@@ -1,0 +1,145 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("CONTENT_DATABASE_URL")
+}
+
+model Post {
+  id        String      @id @default(uuid()) @db.Uuid
+  authorId  String      @db.Uuid
+  caption   String?
+  location  String?
+  status    String      @default("PUBLISHED")
+  pinnedAt  DateTime?
+  version   Int         @default(1)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  media     PostMedia[]
+  likes     PostLike[]
+  saves     PostSave[]
+  comments  Comment[]
+  feedItems FeedItem[]
+  tags      PostTag[]
+
+  @@index([authorId, createdAt])
+}
+
+model PostTag {
+  postId String @db.Uuid
+  tag    String
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([postId, tag])
+  @@index([tag, postId])
+}
+
+model PostMutation {
+  id             String   @id @default(uuid()) @db.Uuid
+  authorId       String   @db.Uuid
+  postId         String   @db.Uuid
+  action         String
+  idempotencyKey String   @db.Uuid
+  createdAt      DateTime @default(now())
+
+  @@unique([authorId, idempotencyKey])
+  @@index([postId, createdAt])
+}
+
+model FeedItem {
+  id          String   @id @default(uuid()) @db.Uuid
+  viewerId    String   @db.Uuid
+  postId      String   @db.Uuid
+  authorId    String   @db.Uuid
+  publishedAt DateTime @default(now())
+  post        Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([viewerId, postId])
+  @@index([viewerId, publishedAt, postId])
+}
+
+model Comment {
+  id              String    @id @default(uuid()) @db.Uuid
+  postId          String    @db.Uuid
+  authorId        String    @db.Uuid
+  parentCommentId String?   @db.Uuid
+  idempotencyKey  String    @db.Uuid
+  body            String
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  post            Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  parent          Comment?  @relation("CommentReplies", fields: [parentCommentId], references: [id], onDelete: Cascade)
+  replies         Comment[] @relation("CommentReplies")
+
+  @@unique([authorId, idempotencyKey])
+  @@index([postId, parentCommentId, createdAt, id])
+}
+
+model PostLike {
+  postId    String   @db.Uuid
+  userId    String   @db.Uuid
+  createdAt DateTime @default(now())
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  @@id([postId, userId])
+  @@index([userId, createdAt])
+}
+
+model PostSave {
+  postId    String   @db.Uuid
+  userId    String   @db.Uuid
+  createdAt DateTime @default(now())
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  @@id([postId, userId])
+  @@index([userId, createdAt])
+}
+
+model MediaAsset {
+  id          String   @id @default(uuid()) @db.Uuid
+  ownerId     String   @db.Uuid
+  objectKey   String   @unique
+  contentType String
+  status      String   @default("PENDING_UPLOAD")
+  createdAt   DateTime @default(now())
+  multipart   MultipartUpload?
+}
+
+model MultipartUpload {
+  mediaId       String   @id @db.Uuid
+  ownerId       String   @db.Uuid
+  storageUploadId String @unique
+  partSize      Int
+  expiresAt     DateTime
+  completedAt   DateTime?
+  media         MediaAsset @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId, expiresAt])
+}
+
+model PostMedia {
+  postId  String      @db.Uuid
+  mediaId String      @db.Uuid
+  ordinal Int
+  altText String?
+  post    Post        @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([postId, mediaId])
+  @@unique([postId, ordinal])
+}
+
+model OutboxEvent {
+  id          String    @id @default(uuid()) @db.Uuid
+  topic       String
+  aggregateId String
+  payload     Json
+  createdAt   DateTime  @default(now())
+  publishedAt DateTime?
+
+  @@index([publishedAt, createdAt])
+}
+
+model FanoutEventOperation {
+  eventId     String   @id @db.Uuid
+  processedAt DateTime @default(now())
+}

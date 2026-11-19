@@ -1,0 +1,1 @@
+Read `AGENTS.md`, `docs/CONTEXT/STATE.md`, and `.agents/skills/genx-ui-page/SKILL.md`. Improve one named GenX screen, including loading, empty, error and offline states. Preserve tokens and accessibility. Run affected checks, then update state and roadmap.

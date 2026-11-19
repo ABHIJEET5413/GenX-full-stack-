@@ -1,0 +1,4 @@
+CREATE TABLE "FanoutEventOperation" (
+  "eventId" UUID PRIMARY KEY,
+  "processedAt" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

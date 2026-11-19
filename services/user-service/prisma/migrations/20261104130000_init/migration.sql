@@ -1,0 +1,5 @@
+CREATE TABLE "Profile" ("userId" UUID PRIMARY KEY, "displayName" TEXT NOT NULL, "bio" TEXT, "isPrivate" BOOLEAN NOT NULL DEFAULT false, "createdAt" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP, "updatedAt" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE "Relationship" ("sourceUserId" UUID NOT NULL, "targetUserId" UUID NOT NULL, "status" TEXT NOT NULL DEFAULT 'FOLLOWING', "createdAt" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY ("sourceUserId", "targetUserId"));
+CREATE INDEX "Relationship_targetUserId_createdAt_idx" ON "Relationship" ("targetUserId", "createdAt");
+CREATE TABLE "Block" ("sourceUserId" UUID NOT NULL, "targetUserId" UUID NOT NULL, "createdAt" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY ("sourceUserId", "targetUserId"));
+CREATE TABLE "OutboxEvent" ("id" UUID PRIMARY KEY, "topic" TEXT NOT NULL, "aggregateId" TEXT NOT NULL, "payload" JSONB NOT NULL, "createdAt" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP, "publishedAt" TIMESTAMPTZ);

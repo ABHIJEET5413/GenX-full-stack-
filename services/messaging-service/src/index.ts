@@ -1,0 +1,16 @@
+import { PrismaClient } from '@prisma/client';
+import { buildApp } from './app.js';
+import { PrismaMessagingRepository } from './prisma-repository.js';
+import { UnavailableMessagingRepository } from './repository.js';
+import { attachRealtimeGateway } from './realtime.js';
+import { attachRedisAdapter, redisUrlFor } from './realtime-redis.js';
+import { PrismaNotificationInbox } from './prisma-notification-inbox.js';
+const prisma = process.env.MESSAGING_DATABASE_URL ? new PrismaClient({ datasourceUrl: process.env.MESSAGING_DATABASE_URL }) : undefined;
+const repository = prisma ? new PrismaMessagingRepository(prisma) : new UnavailableMessagingRepository();
+const app = buildApp({ repository, ...(prisma ? { inbox: new PrismaNotificationInbox(prisma) } : {}) });
+const realtime = process.env.ENABLE_REALTIME === 'true' && process.env.AUTH_JWT_SECRET ? attachRealtimeGateway(app.server, repository, process.env.AUTH_JWT_SECRET, process.env.WEB_ORIGIN) : undefined;
+const redisUrl = redisUrlFor(process.env.ENABLE_REALTIME_REDIS === 'true', process.env.REDIS_URL);
+if (realtime && redisUrl) await attachRedisAdapter(realtime, redisUrl);
+const stop = async () => { await realtime?.close(); await app.close(); await prisma?.$disconnect(); process.exit(0); };
+process.on('SIGINT', stop); process.on('SIGTERM', stop);
+await app.listen({ port: Number(process.env.PORT ?? 3004), host: '0.0.0.0' });

@@ -1,0 +1,176 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("MESSAGING_DATABASE_URL")
+}
+
+model Conversation {
+  id        String               @id @default(uuid()) @db.Uuid
+  createdAt DateTime             @default(now())
+  members   ConversationMember[]
+  messages  Message[]
+}
+
+model ConversationMember {
+  conversationId String       @db.Uuid
+  userId         String       @db.Uuid
+  joinedAt       DateTime     @default(now())
+  mutedAt        DateTime?
+  archivedAt     DateTime?
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  @@id([conversationId, userId])
+  @@index([userId, joinedAt])
+}
+
+model Message {
+  id             String       @id @default(uuid()) @db.Uuid
+  conversationId String       @db.Uuid
+  senderId       String       @db.Uuid
+  body           String?
+  createdAt      DateTime     @default(now())
+  editedAt       DateTime?
+  unsentAt       DateTime?
+  vanishAt       DateTime?
+  replyToMessageId String? @db.Uuid
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  receipts       MessageReceipt[]
+  reactions      MessageReaction[]
+  replyTo        Message? @relation("MessageReplies", fields: [replyToMessageId], references: [id], onDelete: SetNull)
+  replies        Message[] @relation("MessageReplies")
+  @@index([conversationId, createdAt, id])
+  @@index([replyToMessageId, createdAt, id])
+  @@index([vanishAt])
+}
+
+model MessageReceipt {
+  messageId    String   @db.Uuid
+  userId       String   @db.Uuid
+  deliveredAt  DateTime?
+  readAt       DateTime?
+  message      Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  @@id([messageId, userId])
+  @@index([userId, readAt])
+}
+
+model MessageReaction {
+  messageId String   @db.Uuid
+  userId    String   @db.Uuid
+  emoji     String   @db.VarChar(16)
+  createdAt DateTime @default(now())
+  message   Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  @@id([messageId, userId, emoji])
+  @@index([messageId, createdAt])
+}
+
+model MessageOperation {
+  id             String   @id @default(uuid()) @db.Uuid
+  senderId       String   @db.Uuid
+  idempotencyKey String   @db.Uuid
+  messageId      String   @db.Uuid
+  createdAt      DateTime @default(now())
+  @@unique([senderId, idempotencyKey])
+}
+
+model MessageReceiptOperation {
+  id             String   @id @default(uuid()) @db.Uuid
+  readerId       String   @db.Uuid
+  idempotencyKey String   @db.Uuid
+  messageId      String   @db.Uuid
+  createdAt      DateTime @default(now())
+  @@unique([readerId, idempotencyKey])
+}
+
+model MessageEditOperation {
+  id             String   @id @default(uuid()) @db.Uuid
+  editorId       String   @db.Uuid
+  idempotencyKey String   @db.Uuid
+  messageId      String   @db.Uuid
+  createdAt      DateTime @default(now())
+  @@unique([editorId, idempotencyKey])
+}
+
+model MessageUnsendOperation {
+  id             String   @id @default(uuid()) @db.Uuid
+  senderId       String   @db.Uuid
+  idempotencyKey String   @db.Uuid
+  messageId      String   @db.Uuid
+  createdAt      DateTime @default(now())
+  @@unique([senderId, idempotencyKey])
+}
+
+model MessageReactionOperation {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @db.Uuid
+  idempotencyKey String   @db.Uuid
+  messageId      String   @db.Uuid
+  createdAt      DateTime @default(now())
+  @@unique([userId, idempotencyKey])
+}
+
+model ConversationPreferenceOperation {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @db.Uuid
+  idempotencyKey String   @db.Uuid
+  conversationId String   @db.Uuid
+  action         String   @db.VarChar(16)
+  createdAt      DateTime @default(now())
+  @@unique([userId, idempotencyKey])
+}
+
+model Notification {
+  id            String    @id @default(uuid()) @db.Uuid
+  recipientId   String    @db.Uuid
+  groupKey      String
+  type          String    @db.VarChar(32)
+  conversationId String?  @db.Uuid
+  actorId       String    @db.Uuid
+  count         Int       @default(1)
+  latestEventAt DateTime
+  readAt        DateTime?
+  deliveries    NotificationDelivery[]
+  @@unique([recipientId, groupKey])
+  @@index([recipientId, latestEventAt, id])
+}
+
+model NotificationDelivery {
+  id             String       @id @default(uuid()) @db.Uuid
+  notificationId String       @db.Uuid
+  channel        String       @db.VarChar(16)
+  status         String       @db.VarChar(16) @default("PENDING")
+  attempts       Int          @default(0)
+  lastError      String?
+  sentAt         DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  notification   Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  @@unique([notificationId, channel])
+  @@index([status, updatedAt])
+}
+
+model NotificationEventOperation {
+  id        String   @id @default(uuid()) @db.Uuid
+  eventId   String   @unique @db.Uuid
+  createdAt DateTime @default(now())
+}
+
+model ConversationOperation {
+  id             String   @id @default(uuid()) @db.Uuid
+  creatorId      String   @db.Uuid
+  idempotencyKey String   @db.Uuid
+  conversationId String   @db.Uuid
+  createdAt      DateTime @default(now())
+  @@unique([creatorId, idempotencyKey])
+}
+
+model OutboxEvent {
+  id          String    @id @default(uuid()) @db.Uuid
+  topic       String
+  aggregateId String
+  payload     Json
+  createdAt   DateTime  @default(now())
+  publishedAt DateTime?
+  @@index([publishedAt, createdAt])
+}
