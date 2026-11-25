@@ -8,3 +8,5 @@ Prerequisite: Phase 13 and 14.
 4. Document scaled extrapolation, cell strategy and capacity limits.
 
 Exit: SLO evidence and chaos reports exist; known limits have mitigations or release flags.
+
+Status: CODE COMPLETE — `tests/load/` (`feed-and-chat.js`, `socket-fanout.js`), `tests/chaos/resilience-chaos.test.ts` (`pnpm test:chaos`), `scripts/chaos-drill.sh`, and `docs/SCALING.md` verified locally. Live `k6` & Docker cluster chaos drills marked `UNVERIFIED-ENV`.
