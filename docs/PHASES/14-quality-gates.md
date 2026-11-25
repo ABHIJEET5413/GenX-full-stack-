@@ -8,3 +8,5 @@ Prerequisite: deployed local composition.
 4. Set coverage thresholds and architectural guard automation.
 
 Exit: the release-critical test pyramid is green in CI.
+
+Status: CODE COMPLETE — Consumer-driven contract suite (`tests/contracts/gateway-contracts.test.ts` + Vitest coverage thresholds), desktop/mobile Playwright E2E spec (`tests/e2e/playwright.config.ts`, `tests/e2e/genx-critical.spec.ts`), `lighthouserc.json`, full workspace `pnpm typecheck`, `pnpm test`, and `pnpm guards` verified locally. Live browser E2E/Testcontainers runtime marked `UNVERIFIED-ENV`.
