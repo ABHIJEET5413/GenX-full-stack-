@@ -313,3 +313,34 @@ export const createListingSchema = z.object({
   idempotencyKey: z.string().uuid(),
 }).strict();
 export const communityListQuerySchema = z.object({ ...cursorQueryFields }).strict();
+
+// Creator Tools, Search & Recommendations Phase 10
+export const linkInBioItemSchema = z.object({
+  label: z.string().trim().min(1).max(60),
+  url: z.string().trim().url().max(500),
+}).strict();
+export const upsertBioLinksSchema = z.object({
+  headline: z.string().trim().max(160).default(''),
+  links: z.array(linkInBioItemSchema).max(12),
+  idempotencyKey: z.string().uuid(),
+}).strict();
+export const creatorHandleParamsSchema = z.object({ userId: z.string().uuid() }).strict();
+export const recommendQuerySchema = z.object({
+  surface: z.enum(['HOME', 'EXPLORE', 'REELS']).default('EXPLORE'),
+  experimentKey: z.string().trim().min(1).max(64).default('feed_rank_v1'),
+  ...cursorQueryFields,
+}).strict();
+export const createSubscriptionSchema = z.object({
+  creatorId: z.string().uuid(),
+  tier: z.enum(['SUPPORTER', 'PRO']).default('SUPPORTER'),
+  testMode: z.literal(true).default(true),
+  idempotencyKey: z.string().uuid(),
+}).strict();
+export const createTipSchema = z.object({
+  creatorId: z.string().uuid(),
+  amountCents: z.number().int().min(100).max(50_000),
+  currency: z.string().trim().length(3).default('USD'),
+  note: z.string().trim().max(200).optional(),
+  testMode: z.literal(true).default(true),
+  idempotencyKey: z.string().uuid(),
+}).strict();

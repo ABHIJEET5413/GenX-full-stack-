@@ -11,6 +11,7 @@ import type { UserServiceClient } from './user-client.js';
 import { registerAuthRoutes } from './routes/auth.js';
 import { registerCommunityRoutes } from './routes/community.js';
 import { registerContentRoutes } from './routes/content.js';
+import { registerCreatorRecommendationRoutes } from './routes/creator.js';
 import { registerDiscoveryRoutes } from './routes/discovery.js';
 import { registerMediaRealtimeRoutes } from './routes/media-realtime.js';
 import { registerMessagingRoutes } from './routes/messaging.js';
@@ -30,6 +31,7 @@ export type Dependencies = {
   gameClient?: ServiceForwardClient | undefined;
   matchmakingClient?: ServiceForwardClient | undefined;
   communityClient?: ServiceForwardClient | undefined;
+  recommendationClient?: ServiceForwardClient | undefined;
   accessVerifier?: AccessVerifier | undefined;
 };
 
@@ -45,6 +47,7 @@ export const buildGateway = ({
   gameClient,
   matchmakingClient,
   communityClient,
+  recommendationClient,
   accessVerifier
 }: Dependencies): FastifyInstance => {
   const app = Fastify({ logger: true, genReqId: () => correlationId() }).withTypeProvider<ZodTypeProvider>();
@@ -71,6 +74,7 @@ export const buildGateway = ({
   registerMediaRealtimeRoutes(app, { callClient, liveClient, watchClient, accessVerifier });
   registerPlayMatchmakingRoutes(app, { gameClient, matchmakingClient, accessVerifier });
   registerCommunityRoutes(app, { communityClient, accessVerifier });
+  registerCreatorRecommendationRoutes(app, { recommendationClient, accessVerifier });
   registerMessagingRoutes(app, { messagingClient, userClient, accessVerifier });
 
   return app;

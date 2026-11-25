@@ -53,6 +53,10 @@ import type {
   CreatorPageRecord,
   CommunityEventRecord,
   MarketplaceListingRecord,
+  BioLinkRecord,
+  BioProfileRecord,
+  CreatorInsightsRecord,
+  RankedRecommendationRecord,
 } from './social-types';
 
 export type * from './social-types';
@@ -615,4 +619,12 @@ export const socialApi = {
     request('/v1/marketplace/listings', { method: 'POST', body: JSON.stringify({ ...input, idempotencyKey: idempotencyKey() }) }),
   listListings: (cursor?: string, limit = 20): Promise<Page<MarketplaceListingRecord>> =>
     request(`/v1/marketplace/listings${qs({ cursor, limit })}`),
+  // Phase 10: Creator Studio & Recommendations
+  recommendations: (surface: 'HOME' | 'EXPLORE' | 'REELS' = 'EXPLORE', experimentKey = 'feed_rank_v1', cursor?: string, limit = 20): Promise<Page<RankedRecommendationRecord>> =>
+    request(`/v1/recommendations${qs({ surface, experimentKey, cursor, limit })}`),
+  upsertCreatorBio: (headline: string, links: BioLinkRecord[]): Promise<BioProfileRecord> =>
+    request('/v1/creator/bio', { method: 'POST', body: JSON.stringify({ headline, links, idempotencyKey: idempotencyKey() }) }),
+  creatorInsights: (): Promise<CreatorInsightsRecord> => request('/v1/creator/insights'),
+  sendCreatorTip: (creatorId: string, amountCents: number, note?: string): Promise<{ id: string; testMode: boolean }> =>
+    request('/v1/creator/tips', { method: 'POST', body: JSON.stringify({ creatorId, amountCents, currency: 'USD', ...(note ? { note } : {}), testMode: true, idempotencyKey: idempotencyKey() }) }),
 };

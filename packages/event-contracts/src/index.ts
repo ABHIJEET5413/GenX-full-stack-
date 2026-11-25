@@ -84,6 +84,11 @@ export const communityPageInsightV1 = eventSchema(z.literal('community.page.insi
 export const communityEventRsvpV1 = eventSchema(z.literal('community.event.rsvp.v1'), z.object({ eventId: uuid(), userId: uuid(), status: z.enum(['GOING', 'MAYBE', 'NOT_GOING']), idempotencyKey: uuid() }));
 export const marketplaceListingCreatedV1 = eventSchema(z.literal('community.marketplace.listing-created.v1'), z.object({ listingId: uuid(), sellerId: uuid(), priceCents: z.number().int().min(0), currency: z.string().length(3), idempotencyKey: uuid() }));
 
+// Creator & Recommendation domain (Phase 10)
+export const creatorBioUpdatedV1 = eventSchema(z.literal('creator.bio.updated.v1'), z.object({ userId: uuid(), linkCount: z.number().int().min(0), idempotencyKey: uuid() }));
+export const creatorTipSentV1 = eventSchema(z.literal('creator.tip.sent.v1'), z.object({ tipId: uuid(), senderId: uuid(), creatorId: uuid(), amountCents: z.number().int().min(100), currency: z.string().length(3), testMode: z.literal(true), idempotencyKey: uuid() }));
+export const creatorSubscribedV1 = eventSchema(z.literal('creator.subscription.created.v1'), z.object({ subscriptionId: uuid(), subscriberId: uuid(), creatorId: uuid(), tier: z.enum(['SUPPORTER', 'PRO']), testMode: z.literal(true), idempotencyKey: uuid() }));
+
 export const TOPIC_REGISTRY = {
   'identity.user.registered.v1': userRegisteredV1,
   'identity.user.email-verified.v1': emailVerifiedV1,
@@ -138,6 +143,9 @@ export const TOPIC_REGISTRY = {
   'community.page.insight-recorded.v1': communityPageInsightV1,
   'community.event.rsvp.v1': communityEventRsvpV1,
   'community.marketplace.listing-created.v1': marketplaceListingCreatedV1,
+  'creator.bio.updated.v1': creatorBioUpdatedV1,
+  'creator.tip.sent.v1': creatorTipSentV1,
+  'creator.subscription.created.v1': creatorSubscribedV1,
 } as const;
 
 export type BaseEvent = z.infer<typeof baseEventSchema>;
@@ -186,5 +194,8 @@ export type CommunityModerationResolvedV1 = z.infer<typeof communityModerationRe
 export type CommunityPageInsightV1 = z.infer<typeof communityPageInsightV1>;
 export type CommunityEventRsvpV1 = z.infer<typeof communityEventRsvpV1>;
 export type MarketplaceListingCreatedV1 = z.infer<typeof marketplaceListingCreatedV1>;
+export type CreatorBioUpdatedV1 = z.infer<typeof creatorBioUpdatedV1>;
+export type CreatorTipSentV1 = z.infer<typeof creatorTipSentV1>;
+export type CreatorSubscribedV1 = z.infer<typeof creatorSubscribedV1>;
 export type EventTopic = keyof typeof TOPIC_REGISTRY;
 export type DomainEvent = z.infer<(typeof TOPIC_REGISTRY)[EventTopic]>;

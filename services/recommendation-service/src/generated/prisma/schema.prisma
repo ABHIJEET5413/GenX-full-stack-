@@ -1,0 +1,75 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("RECOMMENDATION_DATABASE_URL")
+}
+
+model RecommendationCandidate {
+  id          String   @id @default(uuid()) @db.Uuid
+  authorId    String   @db.Uuid
+  surface     String   @db.VarChar(16)
+  title       String   @db.VarChar(160)
+  tags        String[]
+  engagement  Float    @default(0)
+  freshnessMs Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  @@index([surface, createdAt, id])
+}
+
+model CreatorBioProfile {
+  userId    String   @id @db.Uuid
+  headline  String   @default("")
+  links     Json     @default("[]")
+  updatedAt DateTime @updatedAt
+}
+
+model CreatorSubscription {
+  id           String   @id @default(uuid()) @db.Uuid
+  subscriberId String   @db.Uuid
+  creatorId    String   @db.Uuid
+  tier         String   @db.VarChar(16)
+  testMode     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  @@unique([subscriberId, creatorId])
+  @@index([creatorId, createdAt])
+}
+
+model CreatorTip {
+  id          String   @id @default(uuid()) @db.Uuid
+  senderId    String   @db.Uuid
+  creatorId   String   @db.Uuid
+  amountCents Int
+  currency    String   @db.VarChar(3)
+  note        String?
+  testMode    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  @@index([creatorId, createdAt])
+}
+
+model CreatorOperation {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @db.Uuid
+  idempotencyKey String   @db.Uuid
+  resourceId     String   @db.Uuid
+  action         String   @db.VarChar(32)
+  createdAt      DateTime @default(now())
+
+  @@unique([userId, idempotencyKey])
+}
+
+model OutboxEvent {
+  id          String    @id @default(uuid()) @db.Uuid
+  topic       String    @db.VarChar(128)
+  payload     Json
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([publishedAt, createdAt, id])
+}
