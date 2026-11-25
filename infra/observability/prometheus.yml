@@ -1,0 +1,29 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  - job_name: genx-api-gateway
+    static_configs:
+      - targets: ['api-gateway:4000']
+  - job_name: genx-search-service
+    static_configs:
+      - targets: ['search-service:3005']
+  - job_name: genx-core-services
+    static_configs:
+      - targets:
+          - 'auth-service:3001'
+          - 'user-service:3002'
+          - 'content-service:3003'
+          - 'messaging-service:3004'
+          - 'call-service:3006'
+          - 'live-service:3007'
+          - 'watch-service:3008'
+          - 'game-service:3009'
+          - 'matchmaking-service:3010'
+          - 'community-service:3011'
+          - 'recommendation-service:3012'
+          - 'trust-admin-service:3013'

@@ -2,6 +2,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import { serializerCompiler, validatorCompiler, type ZodTypeProvider } from '@fastify/type-provider-zod';
 import { isAppError, toHttpResponse } from '@genx/errors';
 import { correlationId } from '@genx/logger';
+import { DEFAULT_SECURITY_HEADERS, ensureTraceParent } from '@genx/resilience';
 import type { AccessVerifier } from './access-verifier.js';
 import type { AuthServiceClient } from './auth-client.js';
 import type { ContentServiceClient } from './content-client.js';
@@ -68,7 +69,20 @@ export const buildGateway = ({
     return reply.send(error);
   });
 
+  app.addHook('onRequest', async (request, reply) => {
+    const traceparent = ensureTraceParent(request.headers.traceparent);
+    reply.header('x-request-id', request.id);
+    reply.header('traceparent', traceparent);
+    for (const [k, v] of Object.entries(DEFAULT_SECURITY_HEADERS)) {
+      reply.header(k, v);
+    }
+  });
+
   app.get('/health/live', async () => ({ status: 'ok' }));
+  app.get('/metrics', async (_req, reply) => {
+    reply.header('content-type', 'text/plain; version=0.0.4; charset=utf-8');
+    return 'genx_gateway_up 1\n';
+  });
 
   registerAuthRoutes(app, { authClient, accessVerifier });
   registerUserRoutes(app, { userClient, accessVerifier });

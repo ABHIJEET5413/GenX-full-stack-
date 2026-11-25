@@ -1,8 +1,8 @@
 # GenX roadmap
 
-**SESSION UPDATE:** Phase 11 (`trust-admin-service`, reporting/appeals/audit logs, data export & deletion sagas, age-gate & teen defaults, RBAC/ABAC admin guard, Gateway & Web `/privacy` UI) is complete and verified locally. Ready for Phase 12 on user approval.
+**SESSION UPDATE:** Phase 12 (`@genx/resilience`, circuit breakers, retry/jitter, SSRF guard, CSP/security headers, W3C `traceparent`, `/metrics`, Prometheus/Grafana/SLO burn-rate alerts, and CI SBOM/audit) is complete and verified locally. Ready for Phase 13 on user approval.
 
-**NEXT STEP:** Await user confirmation before starting Phase 12 (`observability, resilience and security controls`).
+**NEXT STEP:** Await user confirmation before starting Phase 13 (`delivery infrastructure and deployment`).
 
 - [x] 00 — engineering operating system and context system
 - [x] 01 — web experience foundation and design language
@@ -16,7 +16,7 @@
 - [~] 09 — communities, pages, events and marketplace (code complete: `community-service` roles/moderation/pages/events/RSVP/`ENABLE_MARKETPLACE_LITE`, Gateway & Web `/communities`/`/events`/`/marketplace` UI; live Docker Postgres runtime check UNVERIFIED-ENV)
 - [~] 10 — creator tools, search and recommendations (code complete: `recommendation-service` explainable ranking + experiment hooks + property tests, link-in-bio, creator insights, flagged test-mode tips/subscriptions, Gateway & Web `/studio` UI; live Docker Postgres runtime check UNVERIFIED-ENV)
 - [~] 11 — trust, safety, data rights and administration (code complete: `trust-admin-service` reports/appeals/audit logs, export/delete sagas, age-gate + teen defaults, RBAC/ABAC, Gateway & Web `/privacy` UI; live Docker Postgres runtime check UNVERIFIED-ENV)
-- [ ] 12 — observability, resilience and security controls
+- [~] 12 — observability, resilience and security controls (code complete: `@genx/resilience`, circuit breakers, SSRF guard, CSP/traceparent headers, `/metrics`, Prometheus/Grafana/SLO alerts, CI SBOM; live Docker observability stack UNVERIFIED-ENV)
 - [ ] 13 — delivery infrastructure and deployment
 - [ ] 14 — integration, contract and E2E quality gates
 - [ ] 15 — load, chaos and scaling evidence

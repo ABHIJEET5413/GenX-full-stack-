@@ -1,0 +1,24 @@
+groups:
+  - name: genx-slo-burn-rate
+    rules:
+      - alert: GenxGatewayHighErrorBurnRate
+        expr: sum(rate(genx_http_requests_total{status=~"5.."}[5m])) / sum(rate(genx_http_requests_total[5m])) > 0.02
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "GenX API Gateway 5xx error budget burn rate > 2%"
+      - alert: GenxSearchIndexLagHigh
+        expr: search_index_lag_ms > 5000
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "GenX Search index lag exceeded 5000ms"
+      - alert: GenxServiceDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "GenX service target {{ $labels.job }} is down"
