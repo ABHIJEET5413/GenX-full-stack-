@@ -320,3 +320,50 @@ export type BlindDateSessionRecord = {
   createdAt: string;
 };
 export type BlindDateMessageRecord = { id: string; senderId: string; body: string; createdAt: string };
+
+// Phase 09: Communities, Pages, Events & Marketplace
+export type CommunityRecord = {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  ownerId: string;
+  topics: string[];
+  rules: string[];
+  memberCount: number;
+  createdAt: string;
+};
+export type CreatorPageRecord = {
+  id: string;
+  slug: string;
+  title: string;
+  category: string;
+  ownerId: string;
+  viewsCount: number;
+  followsCount: number;
+  clicksCount: number;
+  createdAt: string;
+};
+export type CommunityEventRecord = {
+  id: string;
+  communityId: string | null;
+  hostId: string;
+  title: string;
+  startsAtIso: string;
+  timezone: string;
+  localDisplay: string;
+  reminderAtIso: string;
+  location: string;
+  goingCount: number;
+  createdAt: string;
+};
+export type MarketplaceListingRecord = {
+  id: string;
+  sellerId: string;
+  title: string;
+  priceCents: number;
+  currency: string;
+  location: string;
+  status: string;
+  createdAt: string;
+};

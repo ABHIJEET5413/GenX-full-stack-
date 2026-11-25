@@ -49,6 +49,10 @@ import type {
   LeaderboardEntryRecord,
   BlindDateSessionRecord,
   BlindDateMessageRecord,
+  CommunityRecord,
+  CreatorPageRecord,
+  CommunityEventRecord,
+  MarketplaceListingRecord,
 } from './social-types';
 
 export type * from './social-types';
@@ -592,4 +596,23 @@ export const socialApi = {
       method: 'POST',
       body: JSON.stringify({ idempotencyKey: idempotencyKey() }),
     }),
+  // Phase 09: Communities, Pages, Events & Marketplace
+  createCommunity: (input: { slug: string; name: string; description: string; topics: string[]; rules: string[] }): Promise<CommunityRecord> =>
+    request('/v1/communities', { method: 'POST', body: JSON.stringify({ ...input, idempotencyKey: idempotencyKey() }) }),
+  listCommunities: (cursor?: string, limit = 20): Promise<Page<CommunityRecord>> =>
+    request(`/v1/communities${qs({ cursor, limit })}`),
+  joinCommunity: (communityId: string): Promise<{ communityId: string; userId: string; role: string }> =>
+    request(`/v1/communities/${encodeURIComponent(communityId)}/join`, { method: 'POST', body: JSON.stringify({ idempotencyKey: idempotencyKey() }) }),
+  createCreatorPage: (input: { slug: string; title: string; category: string }): Promise<CreatorPageRecord> =>
+    request('/v1/pages', { method: 'POST', body: JSON.stringify({ ...input, idempotencyKey: idempotencyKey() }) }),
+  createEvent: (input: { communityId?: string; title: string; startsAtIso: string; timezone: string; location: string }): Promise<CommunityEventRecord> =>
+    request('/v1/events', { method: 'POST', body: JSON.stringify({ ...input, idempotencyKey: idempotencyKey() }) }),
+  listEvents: (cursor?: string, limit = 20): Promise<Page<CommunityEventRecord>> =>
+    request(`/v1/events${qs({ cursor, limit })}`),
+  rsvpEvent: (eventId: string, status: 'GOING' | 'MAYBE' | 'NOT_GOING'): Promise<{ eventId: string; userId: string; status: string }> =>
+    request(`/v1/events/${encodeURIComponent(eventId)}/rsvp`, { method: 'POST', body: JSON.stringify({ status, idempotencyKey: idempotencyKey() }) }),
+  createListing: (input: { title: string; priceCents: number; currency: string; location: string }): Promise<MarketplaceListingRecord> =>
+    request('/v1/marketplace/listings', { method: 'POST', body: JSON.stringify({ ...input, idempotencyKey: idempotencyKey() }) }),
+  listListings: (cursor?: string, limit = 20): Promise<Page<MarketplaceListingRecord>> =>
+    request(`/v1/marketplace/listings${qs({ cursor, limit })}`),
 };

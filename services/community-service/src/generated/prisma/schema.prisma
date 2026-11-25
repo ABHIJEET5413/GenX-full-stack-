@@ -1,0 +1,124 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("COMMUNITY_DATABASE_URL")
+}
+
+model Community {
+  id          String            @id @default(uuid()) @db.Uuid
+  slug        String            @unique @db.VarChar(64)
+  name        String            @db.VarChar(120)
+  description String            @default("")
+  ownerId     String            @db.Uuid
+  topics      String[]
+  rules       String[]
+  createdAt   DateTime          @default(now())
+  members     CommunityMember[]
+  queueItems  ModerationItem[]
+
+  @@index([createdAt, id])
+}
+
+model CommunityMember {
+  communityId String    @db.Uuid
+  userId      String    @db.Uuid
+  role        String    @default("MEMBER") @db.VarChar(16)
+  joinedAt    DateTime  @default(now())
+  community   Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+
+  @@id([communityId, userId])
+  @@index([userId, communityId])
+}
+
+model ModerationItem {
+  id          String    @id @default(uuid()) @db.Uuid
+  communityId String    @db.Uuid
+  reporterId  String    @db.Uuid
+  targetType  String    @db.VarChar(16)
+  targetId    String    @db.Uuid
+  reason      String
+  status      String    @default("OPEN") @db.VarChar(16)
+  resolvedBy  String?   @db.Uuid
+  note        String?
+  createdAt   DateTime  @default(now())
+  resolvedAt  DateTime?
+  community   Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+
+  @@index([communityId, status, createdAt, id])
+}
+
+model CreatorPage {
+  id           String   @id @default(uuid()) @db.Uuid
+  slug         String   @unique @db.VarChar(64)
+  title        String   @db.VarChar(120)
+  category     String   @db.VarChar(48)
+  ownerId      String   @db.Uuid
+  viewsCount   Int      @default(0)
+  followsCount Int      @default(0)
+  clicksCount  Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt, id])
+}
+
+model CommunityEvent {
+  id          String      @id @default(uuid()) @db.Uuid
+  communityId String?     @db.Uuid
+  hostId      String      @db.Uuid
+  title       String      @db.VarChar(140)
+  startsAt    DateTime
+  timezone    String      @db.VarChar(64)
+  location    String      @db.VarChar(200)
+  createdAt   DateTime    @default(now())
+  rsvps       EventRsvp[]
+
+  @@index([startsAt, id])
+}
+
+model EventRsvp {
+  eventId   String         @db.Uuid
+  userId    String         @db.Uuid
+  status    String         @db.VarChar(16)
+  updatedAt DateTime       @updatedAt
+  event     CommunityEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@id([eventId, userId])
+}
+
+model MarketplaceListing {
+  id         String   @id @default(uuid()) @db.Uuid
+  sellerId   String   @db.Uuid
+  title      String   @db.VarChar(140)
+  priceCents Int
+  currency   String   @db.VarChar(3)
+  location   String   @db.VarChar(120)
+  status     String   @default("ACTIVE") @db.VarChar(16)
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt, id])
+}
+
+model CommunityOperation {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @db.Uuid
+  idempotencyKey String   @db.Uuid
+  resourceId     String   @db.Uuid
+  action         String   @db.VarChar(32)
+  createdAt      DateTime @default(now())
+
+  @@unique([userId, idempotencyKey])
+}
+
+model OutboxEvent {
+  id          String    @id @default(uuid()) @db.Uuid
+  topic       String    @db.VarChar(128)
+  payload     Json
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([publishedAt, createdAt, id])
+}

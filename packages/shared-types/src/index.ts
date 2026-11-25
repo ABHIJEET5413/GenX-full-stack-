@@ -250,3 +250,66 @@ export const blindDateChatSchema = z.object({
 export const blindDateActionSchema = z.object({
   idempotencyKey: z.string().uuid(),
 }).strict();
+
+// Communities, Pages, Events & Marketplace-Lite Phase 09
+export const communityRoleSchema = z.enum(['OWNER', 'ADMIN', 'MODERATOR', 'MEMBER']);
+export const communityParamsSchema = z.object({ communityId: z.string().uuid() }).strict();
+export const communityMemberParamsSchema = z.object({ communityId: z.string().uuid(), memberId: z.string().uuid() }).strict();
+export const createCommunitySchema = z.object({
+  slug: z.string().trim().min(3).max(48).regex(/^[a-z0-9-]+$/),
+  name: z.string().trim().min(2).max(100),
+  description: z.string().trim().max(1_000).default(''),
+  topics: z.array(z.string().trim().min(1).max(32)).max(10).default([]),
+  rules: z.array(z.string().trim().min(1).max(200)).max(20).default([]),
+  idempotencyKey: z.string().uuid(),
+}).strict();
+export const joinCommunitySchema = z.object({ idempotencyKey: z.string().uuid() }).strict();
+export const updateMemberRoleSchema = z.object({
+  role: communityRoleSchema,
+  idempotencyKey: z.string().uuid(),
+}).strict();
+export const createModerationItemSchema = z.object({
+  targetType: z.enum(['POST', 'COMMENT', 'USER']),
+  targetId: z.string().uuid(),
+  reason: z.string().trim().min(3).max(300),
+  idempotencyKey: z.string().uuid(),
+}).strict();
+export const moderationParamsSchema = z.object({ communityId: z.string().uuid(), itemId: z.string().uuid() }).strict();
+export const resolveModerationSchema = z.object({
+  decision: z.enum(['APPROVED', 'REMOVED', 'DISMISSED']),
+  note: z.string().trim().max(300).optional(),
+  idempotencyKey: z.string().uuid(),
+}).strict();
+export const createCreatorPageSchema = z.object({
+  slug: z.string().trim().min(3).max(48).regex(/^[a-z0-9-]+$/),
+  title: z.string().trim().min(2).max(120),
+  category: z.string().trim().min(2).max(48),
+  idempotencyKey: z.string().uuid(),
+}).strict();
+export const pageParamsSchema = z.object({ pageId: z.string().uuid() }).strict();
+export const recordPageInsightSchema = z.object({
+  metric: z.enum(['VIEW', 'FOLLOW', 'CLICK']),
+  count: z.number().int().min(1).max(10_000).default(1),
+  idempotencyKey: z.string().uuid(),
+}).strict();
+export const createEventSchema = z.object({
+  communityId: z.string().uuid().optional(),
+  title: z.string().trim().min(2).max(140),
+  startsAtIso: z.string().datetime({ offset: true }),
+  timezone: z.string().trim().min(1).max(64),
+  location: z.string().trim().min(1).max(200),
+  idempotencyKey: z.string().uuid(),
+}).strict();
+export const eventParamsSchema = z.object({ eventId: z.string().uuid() }).strict();
+export const rsvpEventSchema = z.object({
+  status: z.enum(['GOING', 'MAYBE', 'NOT_GOING']),
+  idempotencyKey: z.string().uuid(),
+}).strict();
+export const createListingSchema = z.object({
+  title: z.string().trim().min(2).max(140),
+  priceCents: z.number().int().min(0).max(100_000_000),
+  currency: z.string().trim().length(3).default('USD'),
+  location: z.string().trim().min(1).max(120),
+  idempotencyKey: z.string().uuid(),
+}).strict();
+export const communityListQuerySchema = z.object({ ...cursorQueryFields }).strict();
