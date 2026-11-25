@@ -1,0 +1,91 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("GAME_DATABASE_URL")
+}
+
+model GameMatch {
+  id          String            @id @default(uuid()) @db.Uuid
+  kind        String            @db.VarChar(32)
+  mode        String            @db.VarChar(16)
+  status      String            @db.VarChar(16) @default("WAITING")
+  creatorId   String            @db.Uuid
+  winnerId    String?           @db.Uuid
+  rematchOfId String?           @db.Uuid
+  turn        Int               @default(0)
+  eloDelta    Int               @default(0)
+  state       Json
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  players     GameParticipant[]
+  moves       GameMove[]
+
+  @@index([kind, createdAt, id])
+  @@index([createdAt, id])
+}
+
+model GameParticipant {
+  matchId  String    @db.Uuid
+  userId   String    @db.Uuid
+  role     String    @db.VarChar(16) @default("PLAYER")
+  seat     Int       @default(0)
+  joinedAt DateTime  @default(now())
+  match    GameMatch @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@id([matchId, userId])
+  @@index([userId, matchId])
+}
+
+model GameMove {
+  id             String    @id @default(uuid()) @db.Uuid
+  matchId        String    @db.Uuid
+  actorId        String    @db.Uuid
+  idempotencyKey String    @db.Uuid
+  turn           Int
+  action         Json
+  resultState    Json
+  createdAt      DateTime  @default(now())
+  match          GameMatch @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@unique([matchId, idempotencyKey])
+  @@index([matchId, turn, id])
+}
+
+model PlayerRating {
+  userId      String   @db.Uuid
+  kind        String   @db.VarChar(32)
+  elo         Int      @default(1200)
+  wins        Int      @default(0)
+  losses      Int      @default(0)
+  draws       Int      @default(0)
+  gamesPlayed Int      @default(0)
+  updatedAt   DateTime @updatedAt
+
+  @@id([userId, kind])
+  @@index([kind, elo, userId])
+}
+
+model OutboxEvent {
+  id          String    @id @default(uuid()) @db.Uuid
+  topic       String    @db.VarChar(128)
+  payload     Json
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([publishedAt, createdAt, id])
+}
+
+model GameOperation {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @db.Uuid
+  idempotencyKey String   @db.Uuid
+  matchId        String   @db.Uuid
+  action         String   @db.VarChar(24)
+  createdAt      DateTime @default(now())
+
+  @@unique([userId, idempotencyKey])
+}

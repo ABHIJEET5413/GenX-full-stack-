@@ -1,0 +1,64 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("MATCHMAKING_DATABASE_URL")
+}
+
+model BlindDateSession {
+  id                 String                 @id @default(uuid()) @db.Uuid
+  status             String                 @default("CHATTING") @db.VarChar(24)
+  compatibilityScore Float                  @default(0)
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+  participants       BlindDateParticipant[]
+  messages           BlindDateMessage[]
+
+  @@index([status, createdAt, id])
+}
+
+model BlindDateParticipant {
+  sessionId String           @db.Uuid
+  userId    String           @db.Uuid
+  revealed  Boolean          @default(false)
+  joinedAt  DateTime         @default(now())
+  session   BlindDateSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@id([sessionId, userId])
+  @@index([userId, sessionId])
+}
+
+model BlindDateMessage {
+  id        String           @id @default(uuid()) @db.Uuid
+  sessionId String           @db.Uuid
+  senderId  String           @db.Uuid
+  body      String
+  createdAt DateTime         @default(now())
+  session   BlindDateSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, createdAt, id])
+}
+
+model MatchmakingOperation {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @db.Uuid
+  idempotencyKey String   @db.Uuid
+  sessionId      String?  @db.Uuid
+  action         String   @db.VarChar(24)
+  createdAt      DateTime @default(now())
+
+  @@unique([userId, idempotencyKey])
+}
+
+model OutboxEvent {
+  id          String    @id @default(uuid()) @db.Uuid
+  topic       String    @db.VarChar(128)
+  payload     Json
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([publishedAt, createdAt, id])
+}

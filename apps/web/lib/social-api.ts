@@ -43,6 +43,12 @@ import type {
   WatchPartySourceType,
   WatchPartyState,
   WatchPartyChatRecord,
+  GameKind,
+  GameMode,
+  GameMatchRecord,
+  LeaderboardEntryRecord,
+  BlindDateSessionRecord,
+  BlindDateMessageRecord,
 } from './social-types';
 
 export type * from './social-types';
@@ -531,4 +537,59 @@ export const socialApi = {
     request(`/v1/watch/parties/${encodeURIComponent(partyId)}/chat`, { method: 'POST', body: JSON.stringify({ body, idempotencyKey: idempotencyKey() }) }),
   listWatchChat: (partyId: string, cursor?: string, limit = 30): Promise<Page<WatchPartyChatRecord>> =>
     request(`/v1/watch/parties/${encodeURIComponent(partyId)}/chat${qs({ cursor, limit })}`),
+  // Phase 08: Play & Matchmaking
+  createGameMatch: (kind: GameKind, mode: GameMode = 'PVP', opponentId?: string): Promise<GameMatchRecord> =>
+    request('/v1/games/matches', {
+      method: 'POST',
+      body: JSON.stringify({ kind, mode, ...(opponentId ? { opponentId } : {}), idempotencyKey: idempotencyKey() }),
+    }),
+  listGameMatches: (kind?: GameKind, cursor?: string, limit = 20): Promise<Page<GameMatchRecord>> =>
+    request(`/v1/games/matches${qs({ kind, cursor, limit })}`),
+  getGameMatch: (matchId: string): Promise<GameMatchRecord> =>
+    request(`/v1/games/matches/${encodeURIComponent(matchId)}`),
+  joinGameMatch: (matchId: string, role: 'PLAYER' | 'SPECTATOR' = 'PLAYER'): Promise<GameMatchRecord> =>
+    request(`/v1/games/matches/${encodeURIComponent(matchId)}/join`, {
+      method: 'POST',
+      body: JSON.stringify({ role, idempotencyKey: idempotencyKey() }),
+    }),
+  submitGameMove: (matchId: string, action: Record<string, unknown>, expectedTurn?: number): Promise<GameMatchRecord> =>
+    request(`/v1/games/matches/${encodeURIComponent(matchId)}/moves`, {
+      method: 'POST',
+      body: JSON.stringify({ action, ...(expectedTurn !== undefined ? { expectedTurn } : {}), idempotencyKey: idempotencyKey() }),
+    }),
+  rematchGame: (matchId: string): Promise<GameMatchRecord> =>
+    request(`/v1/games/matches/${encodeURIComponent(matchId)}/rematch`, {
+      method: 'POST',
+      body: JSON.stringify({ idempotencyKey: idempotencyKey() }),
+    }),
+  gameLeaderboard: (kind: GameKind, cursor?: string, limit = 20): Promise<Page<LeaderboardEntryRecord>> =>
+    request(`/v1/games/leaderboards${qs({ kind, cursor, limit })}`),
+  joinBlindDateQueue: (input: {
+    interests: string[];
+    age: number;
+    minAge: number;
+    maxAge: number;
+    blockedUserIds?: string[];
+  }): Promise<BlindDateSessionRecord | { queued: true }> =>
+    request('/v1/matchmaking/queue', {
+      method: 'POST',
+      body: JSON.stringify({ ...input, blockedUserIds: input.blockedUserIds ?? [], idempotencyKey: idempotencyKey() }),
+    }),
+  getBlindDateSession: (sessionId: string): Promise<BlindDateSessionRecord> =>
+    request(`/v1/matchmaking/sessions/${encodeURIComponent(sessionId)}`),
+  sendBlindDateChat: (sessionId: string, body: string): Promise<BlindDateMessageRecord> =>
+    request(`/v1/matchmaking/sessions/${encodeURIComponent(sessionId)}/chat`, {
+      method: 'POST',
+      body: JSON.stringify({ body, idempotencyKey: idempotencyKey() }),
+    }),
+  revealBlindDate: (sessionId: string): Promise<BlindDateSessionRecord> =>
+    request(`/v1/matchmaking/sessions/${encodeURIComponent(sessionId)}/reveal`, {
+      method: 'POST',
+      body: JSON.stringify({ idempotencyKey: idempotencyKey() }),
+    }),
+  skipBlindDate: (sessionId: string): Promise<BlindDateSessionRecord> =>
+    request(`/v1/matchmaking/sessions/${encodeURIComponent(sessionId)}/skip`, {
+      method: 'POST',
+      body: JSON.stringify({ idempotencyKey: idempotencyKey() }),
+    }),
 };

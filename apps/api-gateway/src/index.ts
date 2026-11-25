@@ -21,6 +21,8 @@ const env = loadEnv(
     CALL_SERVICE_URL: z.string().url().default('http://localhost:3006'),
     LIVE_SERVICE_URL: z.string().url().default('http://localhost:3007'),
     WATCH_SERVICE_URL: z.string().url().default('http://localhost:3008'),
+    GAME_SERVICE_URL: z.string().url().default('http://localhost:3009'),
+    MATCHMAKING_SERVICE_URL: z.string().url().default('http://localhost:3010'),
     AUTH_JWT_SECRET: optionalString()
   })
 );
@@ -35,6 +37,8 @@ const app = buildGateway({
   callClient: new BaseHttpServiceClient(env.CALL_SERVICE_URL),
   liveClient: new BaseHttpServiceClient(env.LIVE_SERVICE_URL),
   watchClient: new BaseHttpServiceClient(env.WATCH_SERVICE_URL),
+  gameClient: new BaseHttpServiceClient(env.GAME_SERVICE_URL),
+  matchmakingClient: new BaseHttpServiceClient(env.MATCHMAKING_SERVICE_URL),
   ...(env.AUTH_JWT_SECRET ? { accessVerifier: new AccessVerifier(env.AUTH_JWT_SECRET) } : {})
 });
 
