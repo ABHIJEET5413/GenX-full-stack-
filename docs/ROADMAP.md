@@ -1,8 +1,8 @@
 # GenX roadmap
 
-**SESSION UPDATE:** Phase 15 (Load, Chaos & Scaling Evidence: `k6` profiles, executable chaos drills `pnpm test:chaos`, `scripts/chaos-drill.sh`, and `docs/SCALING.md`) is complete and verified locally. Ready for final Phase 16 on user approval.
+**SESSION UPDATE:** All Phases 00–16 of GenX `v1.0.0` are complete and verified locally. See `docs/RELEASE_CHECKLIST.md` and `docs/RELEASE_NOTES_v1.0.0.md`.
 
-**NEXT STEP:** Await user confirmation before starting Phase 16 (`release readiness`).
+**NEXT STEP:** Start Docker/staging infrastructure to run `UNVERIFIED-ENV` live DB migrations, `k6` load tests, and Playwright browser E2E before production GA.
 
 - [x] 00 — engineering operating system and context system
 - [x] 01 — web experience foundation and design language
@@ -20,4 +20,4 @@
 - [~] 13 — delivery infrastructure and deployment (code complete: non-root Dockerfiles, Compose dev/prod, Helm/K8s HPA/PDB/NetworkPolicy/sticky Ingress, Terraform, ArgoCD, CI CodeQL; live Docker daemon runtime UNVERIFIED-ENV)
 - [~] 14 — integration, contract and E2E quality gates (code complete: `tests/contracts/`, Playwright desktop/mobile E2E spec, `lighthouserc.json`, coverage thresholds, full `pnpm typecheck` + `pnpm test` + `pnpm guards`; live Testcontainers/Playwright browser runtime UNVERIFIED-ENV)
 - [~] 15 — load, chaos and scaling evidence (code complete: `tests/load/` k6 profiles, `tests/chaos/` fault drills `pnpm test:chaos`, `scripts/chaos-drill.sh`, `docs/SCALING.md`; live k6/Docker chaos UNVERIFIED-ENV)
-- [ ] 16 — release readiness
+- [~] 16 — release readiness (complete: `v1.0.0` release notes, `docs/RELEASE_CHECKLIST.md`, `ONCALL.md`, `ROLLBACK.md`, full workspace verification & tag `v1.0.0`; live staging Docker/DB/E2E runtime UNVERIFIED-ENV)
