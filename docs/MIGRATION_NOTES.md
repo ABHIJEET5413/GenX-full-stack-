@@ -220,6 +220,15 @@ All Prisma schema migrations across GenX services follow the expand-and-contract
 
 ---
 
+## call-service, live-service, watch-service (Phase 07 baselines)
+
+### 1. `20261126140000_init_calls`, `20261126140000_init_live`, `20261126140000_init_watch`
+- **Changes**: Additive baselines creating `CallSession`/`CallParticipant`/`CallSignal`/`CallOperation`, `LiveStream`/`LiveChatMessage`/`LiveOperation`, and `WatchParty`/`WatchPartyMember`/`WatchPartyChat`/`WatchOperation` plus each service's `OutboxEvent`.
+- **Expand/Contract**: Purely additive per-service schema baselines.
+- **Rollback**: Drop the respective service tables only before live production sessions exist.
+
+---
+
 ## messaging-service (`services/messaging-service/prisma/migrations/`)
 
 ### 1. `20261106100000_init`

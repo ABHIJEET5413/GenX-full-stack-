@@ -11,8 +11,10 @@ import type { UserServiceClient } from './user-client.js';
 import { registerAuthRoutes } from './routes/auth.js';
 import { registerContentRoutes } from './routes/content.js';
 import { registerDiscoveryRoutes } from './routes/discovery.js';
+import { registerMediaRealtimeRoutes } from './routes/media-realtime.js';
 import { registerMessagingRoutes } from './routes/messaging.js';
 import { registerUserRoutes } from './routes/user.js';
+import type { ServiceForwardClient } from './routes/helpers.js';
 
 export type Dependencies = {
   authClient: AuthServiceClient;
@@ -20,6 +22,9 @@ export type Dependencies = {
   contentClient?: ContentServiceClient | undefined;
   messagingClient?: MessagingServiceClient | undefined;
   searchClient?: SearchServiceClient | undefined;
+  callClient?: ServiceForwardClient | undefined;
+  liveClient?: ServiceForwardClient | undefined;
+  watchClient?: ServiceForwardClient | undefined;
   accessVerifier?: AccessVerifier | undefined;
 };
 
@@ -29,6 +34,9 @@ export const buildGateway = ({
   contentClient,
   messagingClient,
   searchClient,
+  callClient,
+  liveClient,
+  watchClient,
   accessVerifier
 }: Dependencies): FastifyInstance => {
   const app = Fastify({ logger: true, genReqId: () => correlationId() }).withTypeProvider<ZodTypeProvider>();
@@ -52,6 +60,7 @@ export const buildGateway = ({
   registerUserRoutes(app, { userClient, accessVerifier });
   registerContentRoutes(app, { contentClient, accessVerifier });
   registerDiscoveryRoutes(app, { contentClient, userClient, searchClient, accessVerifier });
+  registerMediaRealtimeRoutes(app, { callClient, liveClient, watchClient, accessVerifier });
   registerMessagingRoutes(app, { messagingClient, userClient, accessVerifier });
 
   return app;

@@ -122,6 +122,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         </nav>
 
         <div className={styles.controls}>
+          <div className={styles.rowActions} aria-label="Realtime media spaces">
+            <Link href="/calls" className={styles.authLink}>Calls</Link>
+            <Link href="/live" className={styles.authLink}>Live</Link>
+            <Link href="/watch" className={styles.authLink}>Watch</Link>
+          </div>
           <label className={styles.controlRow}>
             <span className={styles.controlLabel}>Theme</span>
             <select

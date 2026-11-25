@@ -1,0 +1,33 @@
+.pipDock {
+  position: fixed;
+  right: 20px;
+  bottom: 76px;
+  z-index: 90;
+  width: 280px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--line));
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(20px);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+  padding: 12px 14px;
+  display: grid;
+  gap: 10px;
+}
+
+.pipHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.pipMeta {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.pipActions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}

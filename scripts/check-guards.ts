@@ -14,7 +14,7 @@ interface GuardCheckResult {
   readonly violations: readonly Violation[];
 }
 
-const IGNORED_DIRS = new Set(['node_modules', 'dist', '.next', '.git']);
+const IGNORED_DIRS = new Set(['node_modules', 'dist', '.next', '.git', 'generated']);
 const root = process.cwd();
 
 function toPosixRelative(filePath: string): string {

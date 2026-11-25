@@ -1,0 +1,72 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("CALL_DATABASE_URL")
+}
+
+model CallSession {
+  id              String            @id @default(uuid()) @db.Uuid
+  initiatorId     String            @db.Uuid
+  conversationId  String?           @db.Uuid
+  mode            String            @db.VarChar(16)
+  status          String            @default("INITIATED") @db.VarChar(16)
+  livekitRoomName String?
+  startedAt       DateTime?
+  endedAt         DateTime?
+  createdAt       DateTime          @default(now())
+  participants    CallParticipant[]
+  signals         CallSignal[]
+
+  @@index([initiatorId, createdAt, id])
+  @@index([createdAt, id])
+}
+
+model CallParticipant {
+  callId   String      @db.Uuid
+  userId   String      @db.Uuid
+  state    String      @default("INVITED") @db.VarChar(16)
+  joinedAt DateTime?
+  leftAt   DateTime?
+  call     CallSession @relation(fields: [callId], references: [id], onDelete: Cascade)
+
+  @@id([callId, userId])
+  @@index([userId, callId])
+}
+
+model CallSignal {
+  id        String      @id @default(uuid()) @db.Uuid
+  callId    String      @db.Uuid
+  senderId  String      @db.Uuid
+  kind      String      @db.VarChar(24)
+  payload   Json
+  createdAt DateTime    @default(now())
+  call      CallSession @relation(fields: [callId], references: [id], onDelete: Cascade)
+
+  @@index([callId, createdAt, id])
+}
+
+model CallOperation {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @db.Uuid
+  idempotencyKey String   @db.Uuid
+  callId         String   @db.Uuid
+  action         String   @db.VarChar(24)
+  createdAt      DateTime @default(now())
+
+  @@unique([userId, idempotencyKey])
+}
+
+model OutboxEvent {
+  id          String    @id @default(uuid()) @db.Uuid
+  topic       String
+  aggregateId String
+  payload     Json
+  createdAt   DateTime  @default(now())
+  publishedAt DateTime?
+
+  @@index([publishedAt, createdAt])
+}

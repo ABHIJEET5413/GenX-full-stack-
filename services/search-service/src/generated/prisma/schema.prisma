@@ -1,0 +1,30 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("SEARCH_DATABASE_URL")
+}
+
+model SearchDocument {
+  id        String   @id @default(uuid()) @db.Uuid
+  entityId  String
+  type      String   @db.VarChar(16)
+  title     String
+  subtitle  String?
+  tags      String[]
+  score     Float    @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([type, entityId])
+  @@index([type, score, id])
+}
+
+model SearchEventOperation {
+  eventId     String   @id @db.Uuid
+  lagMs       Int      @default(0)
+  processedAt DateTime @default(now())
+}

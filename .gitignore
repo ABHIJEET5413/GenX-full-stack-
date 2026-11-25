@@ -7,3 +7,4 @@ coverage/
 .env.local
 *.log
 docs/VERIFY_REPORT.md
+src/generated/

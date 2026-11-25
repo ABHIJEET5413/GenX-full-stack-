@@ -65,6 +65,13 @@ export const notificationCreatedV1 = eventSchema(z.literal('messaging.notificati
 // Search domain
 export const searchDocumentIndexedV1 = eventSchema(z.literal('search.document.indexed.v1'), z.object({ documentId: z.string().min(1), documentType: z.enum(['USER', 'POST', 'REEL', 'HASHTAG']), title: z.string().min(1), tags: z.array(z.string()).default([]), score: z.number().default(0), indexedAt: isoDateTime().optional() }));
 
+// Realtime media domain (Phase 07)
+export const callStartedV1 = eventSchema(z.literal('calls.call.started.v1'), z.object({ callId: uuid(), initiatorId: uuid(), mode: z.enum(['AUDIO', 'VIDEO', 'GROUP']), participantIds: z.array(uuid()).min(1), idempotencyKey: uuid() }));
+export const callEndedV1 = eventSchema(z.literal('calls.call.ended.v1'), z.object({ callId: uuid(), actorId: uuid(), action: z.enum(['ACCEPT', 'DECLINE', 'END']), idempotencyKey: uuid() }));
+export const liveStreamStartedV1 = eventSchema(z.literal('live.stream.started.v1'), z.object({ streamId: uuid(), hostId: uuid(), title: z.string().min(1), idempotencyKey: uuid() }));
+export const liveStreamEndedV1 = eventSchema(z.literal('live.stream.ended.v1'), z.object({ streamId: uuid(), hostId: uuid(), replayUrl: z.string().optional(), idempotencyKey: uuid() }));
+export const watchPartySyncedV1 = eventSchema(z.literal('watch.party.synced.v1'), z.object({ partyId: uuid(), actorId: uuid(), status: z.enum(['PLAYING', 'PAUSED']), positionMs: z.number().int().min(0), version: z.number().int().min(1), idempotencyKey: uuid() }));
+
 export const TOPIC_REGISTRY = {
   'identity.user.registered.v1': userRegisteredV1,
   'identity.user.email-verified.v1': emailVerifiedV1,
@@ -106,6 +113,11 @@ export const TOPIC_REGISTRY = {
   'messaging.message-request.declined.v1': messageRequestRespondedV1,
   'messaging.notification.created.v1': notificationCreatedV1,
   'search.document.indexed.v1': searchDocumentIndexedV1,
+  'calls.call.started.v1': callStartedV1,
+  'calls.call.ended.v1': callEndedV1,
+  'live.stream.started.v1': liveStreamStartedV1,
+  'live.stream.ended.v1': liveStreamEndedV1,
+  'watch.party.synced.v1': watchPartySyncedV1,
 } as const;
 
 export type BaseEvent = z.infer<typeof baseEventSchema>;
