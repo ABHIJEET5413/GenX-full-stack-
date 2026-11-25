@@ -1,0 +1,25 @@
+.wrap { position: relative; display: inline-flex; flex-shrink: 0; }
+.img {
+  border-radius: 50%; object-fit: cover; display: block;
+  background: var(--surface); color: var(--ink);
+}
+.fallback {
+  border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: var(--surface); color: var(--accent); font-weight: 600;
+  text-transform: uppercase;
+}
+.xs { width: 24px; height: 24px; font-size: 0.625rem; }
+.sm { width: 32px; height: 32px; font-size: 0.75rem; }
+.md { width: 48px; height: 48px; font-size: 0.875rem; }
+.lg { width: 64px; height: 64px; font-size: 1.125rem; }
+.xl { width: 96px; height: 96px; font-size: 1.5rem; }
+.dot {
+  position: absolute; bottom: 0; right: 0; border-radius: 50%;
+  border: 2px solid var(--bg); width: 25%; height: 25%; min-width: 8px; min-height: 8px;
+}
+.online { background: var(--success); }
+.offline { background: var(--muted); }
+.ring {
+  padding: 3px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--warning), var(--error));
+}

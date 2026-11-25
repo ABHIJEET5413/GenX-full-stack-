@@ -2,8 +2,8 @@ import { Prisma, type PrismaClient } from '@prisma/client';
 
 const duplicate = (error: unknown): boolean => error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
 
-export const consumeMessageNotifications = async (prisma: PrismaClient, batchSize = 100): Promise<number> => {
-  const events = await prisma.outboxEvent.findMany({ where: { topic: 'messaging.message.sent.v1' }, orderBy: { createdAt: 'asc' }, take: batchSize });
+export const consumeMessageNotifications = async (prisma: PrismaClient, batchSize = 100, messageIds?: readonly string[]): Promise<number> => {
+  const events = await prisma.outboxEvent.findMany({ where: { topic: 'messaging.message.sent.v1', ...(messageIds ? { aggregateId: { in: [...messageIds] } } : {}) }, orderBy: { createdAt: 'asc' }, take: batchSize });
   let processed = 0;
   for (const event of events) {
     const delivered = await prisma.$transaction(async (database) => {

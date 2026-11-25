@@ -1,6 +1,23 @@
 name: genx-local
 
 services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: genx
+      POSTGRES_PASSWORD: genx
+      POSTGRES_DB: genx_auth
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/10-genx-databases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U genx -d genx_auth"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
   redis:
     image: redis:7.4-alpine
     command: ["redis-server", "--appendonly", "yes"]
@@ -43,6 +60,7 @@ services:
       retries: 30
 
 volumes:
+  postgres-data:
   redis-data:
   rabbitmq-data:
   localstack-data:

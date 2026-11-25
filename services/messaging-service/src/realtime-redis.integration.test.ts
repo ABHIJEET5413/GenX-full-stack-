@@ -3,7 +3,7 @@ import { SignJWT } from 'jose';
 import { io, type Socket } from 'socket.io-client';
 import { describe, expect, it } from 'vitest';
 import { buildApp } from './app.js';
-import { attachRealtimeGateway } from './realtime.js';
+import { attachRealtimeGateway, broadcastMessage } from './realtime.js';
 import { attachRedisAdapter } from './realtime-redis.js';
 
 const redisUrl = process.env.REDIS_URL;
@@ -41,7 +41,7 @@ const repository = {
 };
 
 describe.skipIf(!redisUrl)('Redis-backed realtime gateway', () => {
-  it('forwards typing between separate Socket.io replicas', async () => {
+  it('forwards typing and committed messages between separate Socket.io replicas', async () => {
     const firstApp = buildApp({ repository });
     const secondApp = buildApp({ repository });
     const firstRealtime = attachRealtimeGateway(firstApp.server, repository, secret);
@@ -64,6 +64,9 @@ describe.skipIf(!redisUrl)('Redis-backed realtime gateway', () => {
       const typing = new Promise<{ conversationId: string; active: boolean; userId: string }>((resolve) => receiver.once('conversation:typing', resolve));
       sender.emit('conversation:typing', { conversationId, active: true });
       await expect(typing).resolves.toEqual({ conversationId, active: true, userId: firstUserId });
+      const message = new Promise<{ id: string; conversationId: string; createdAt: string }>((resolve) => receiver.once('conversation:message', resolve));
+      broadcastMessage(firstRealtime, { id: '123e4567-e89b-12d3-a456-426614174004', conversationId, senderId: firstUserId, body: 'Cross-replica hello', createdAt: new Date(), editedAt: null, unsentAt: null, vanishAt: null, replyToMessageId: null });
+      await expect(message).resolves.toMatchObject({ conversationId, createdAt: expect.any(String) });
     } finally {
       sender.disconnect();
       receiver.disconnect();

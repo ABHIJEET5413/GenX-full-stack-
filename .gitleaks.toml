@@ -1,0 +1,31 @@
+title = "GenX Gitleaks configuration"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Allow test fixtures, local development placeholders, and example configurations"
+paths = [
+  '''^\.env\.example$''',
+  '''^pnpm-lock\.yaml$''',
+  '''^packages/testing/''',
+  '''(?:^|/)__fixtures__/''',
+  '''\.tsbuildinfo$''',
+  '''\.pdf$''',
+]
+regexes = [
+  '''a-long-development-secret-that-is-not-for-production''',
+  '''replace-with-a-32-character-local-development-secret''',
+  '''postgresql://genx:genx@localhost:[0-9]+/''',
+  '''JBSWY3DPEHPK3PXP''',
+  '''correct-horse-battery''',
+]
+stopwords = [
+  "example",
+  "placeholder",
+  "not-for-production",
+  "replace-with",
+  "dummy",
+  "localhost",
+  "unused",
+]

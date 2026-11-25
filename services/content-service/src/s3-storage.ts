@@ -13,6 +13,7 @@ export class S3CompatibleStorage implements ObjectStorageSigner, ObjectStorageVe
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
     return { uploadUrl: this.presign('PUT', objectKey, expiresAt, { 'content-type': contentType }), expiresAt };
   }
+  createDownload(objectKey: string): string { return this.presign('GET', objectKey, new Date(Date.now() + 15 * 60 * 1000), {}); }
   async exists(objectKey: string): Promise<boolean> {
     const date = new Date(); const target = this.target(objectKey); const headers = { host: target.host, 'x-amz-content-sha256': 'UNSIGNED-PAYLOAD', 'x-amz-date': this.stamp(date).full };
     const authorization = this.authorization('HEAD', target, date, '', headers, 'UNSIGNED-PAYLOAD');
@@ -38,7 +39,7 @@ export class S3CompatibleStorage implements ObjectStorageSigner, ObjectStorageVe
     const response = await fetch(target, { method: 'POST', body, headers: { ...headers, authorization: this.authorization('POST', target, date, target.searchParams.toString(), headers, payloadHash) } });
     if (!response.ok) throw new Error('MULTIPART_COMPLETE_FAILED');
   }
-  private presign(method: 'PUT', objectKey: string, expiresAt: Date, extraHeaders: Record<string, string>, extraQuery: Record<string, string> = {}): string {
+  private presign(method: 'PUT' | 'GET', objectKey: string, expiresAt: Date, extraHeaders: Record<string, string>, extraQuery: Record<string, string> = {}): string {
     const target = this.target(objectKey); const date = new Date(); const stamp = this.stamp(date); const scope = `${stamp.day}/${this.config.region}/s3/aws4_request`;
     const headers = { ...extraHeaders, host: target.host }; const signedHeaders = Object.keys(headers).sort().join(';');
     const query = new URLSearchParams({ ...extraQuery, 'X-Amz-Algorithm': 'AWS4-HMAC-SHA256', 'X-Amz-Credential': `${this.config.accessKeyId}/${scope}`, 'X-Amz-Date': stamp.full, 'X-Amz-Expires': String(Math.max(1, Math.floor((expiresAt.valueOf() - date.valueOf()) / 1000))), 'X-Amz-SignedHeaders': signedHeaders });

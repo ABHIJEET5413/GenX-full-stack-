@@ -1,0 +1,133 @@
+import { z } from 'zod';
+
+const uuid = () => z.string().uuid();
+const isoDateTime = () => z.string().datetime();
+
+export const baseEventSchema = z.object({
+  eventId: uuid(),
+  topic: z.string().min(1),
+  version: z.number().int().positive().default(1),
+  timestamp: isoDateTime(),
+  aggregateId: z.string().min(1),
+});
+
+const eventSchema = <TTopic extends z.ZodType<string>, TPayload extends z.ZodTypeAny>(
+  topic: TTopic,
+  payload: TPayload,
+) => baseEventSchema.extend({ topic, version: z.literal(1).default(1), payload });
+
+// Auth domain
+export const userRegisteredV1 = eventSchema(z.literal('identity.user.registered.v1'), z.object({ userId: uuid(), email: z.string().email(), username: z.string().min(1) }));
+export const emailVerifiedV1 = eventSchema(z.literal('identity.user.email-verified.v1'), z.object({ userId: uuid() }));
+export const sessionCreatedV1 = eventSchema(z.literal('identity.session.created.v1'), z.object({ sessionId: uuid(), userId: uuid(), familyId: uuid(), expiresAt: isoDateTime() }));
+export const loginAlertV1 = eventSchema(z.literal('identity.login.alert.v1'), z.object({ userId: uuid(), sessionId: uuid(), method: z.enum(['PASSWORD', 'OAUTH', 'PASSKEY']).optional(), userAgent: z.string().min(1).optional() }));
+export const passkeyRegisteredV1 = eventSchema(z.literal('identity.passkey.registered.v1'), z.object({ userId: uuid(), credentialId: z.string().min(1), deviceName: z.string().min(1).nullable().optional() }));
+
+// Social domain
+export const followCreatedV1 = eventSchema(z.literal('social.relationship.following.v1'), z.object({ sourceUserId: uuid(), targetUserId: uuid(), idempotencyKey: uuid() }));
+export const followRemovedV1 = eventSchema(z.literal('social.relationship.removed.v1'), z.object({ sourceUserId: uuid(), targetUserId: uuid(), idempotencyKey: uuid() }));
+export const blockCreatedV1 = eventSchema(z.literal('social.user.blocked.v1'), z.object({ sourceUserId: uuid(), targetUserId: uuid(), idempotencyKey: uuid() }));
+export const followRespondedV1 = eventSchema(z.literal('social.follow.responded.v1'), z.object({ requesterId: uuid(), targetUserId: uuid(), action: z.enum(['ACCEPT', 'DECLINE']), idempotencyKey: uuid() }));
+export const unfollowedV1 = eventSchema(z.literal('social.unfollowed.v1'), z.object({ sourceUserId: uuid(), targetUserId: uuid(), idempotencyKey: uuid() }));
+export const unblockedV1 = eventSchema(z.literal('social.unblocked.v1'), z.object({ sourceUserId: uuid(), targetUserId: uuid(), idempotencyKey: uuid() }));
+
+// Content domain
+export const postPublishedV1 = eventSchema(z.literal('content.post.published.v1'), z.object({ postId: uuid(), authorId: uuid(), mediaIds: z.array(uuid()).min(1), tags: z.array(z.string()).default([]), idempotencyKey: uuid() }));
+export const postScheduledV1 = eventSchema(z.literal('content.post.scheduled.v1'), z.object({ postId: uuid(), authorId: uuid(), scheduledAt: isoDateTime(), mediaIds: z.array(uuid()).min(1), idempotencyKey: uuid() }));
+export const postLikedV1 = eventSchema(z.literal('content.post.liked.v1'), z.object({ postId: uuid(), userId: uuid(), idempotencyKey: uuid() }));
+export const postSavedV1 = eventSchema(z.literal('content.post.saved.v1'), z.object({ postId: uuid(), userId: uuid(), idempotencyKey: uuid() }));
+export const collectionUpdatedV1 = eventSchema(z.literal('content.collection.updated.v1'), z.object({ collectionId: uuid(), ownerId: uuid(), action: z.enum(['CREATED', 'ITEM_ADDED', 'ITEM_REMOVED', 'DELETED']), postId: uuid().nullable().optional(), idempotencyKey: uuid() }));
+export const commentCreatedV1 = eventSchema(z.literal('content.comment.created.v1'), z.object({ commentId: uuid(), postId: uuid(), authorId: uuid(), parentCommentId: uuid().nullable(), idempotencyKey: uuid() }));
+export const mediaUploadCompletedV1 = eventSchema(z.literal('content.media.upload-completed.v1'), z.object({ mediaId: uuid(), ownerId: uuid(), objectKey: z.string().min(1), contentType: z.string().min(1) }));
+export const storyCreatedV1 = eventSchema(z.literal('content.story.created.v1'), z.object({ storyId: uuid(), authorId: uuid(), audience: z.enum(['PUBLIC', 'FOLLOWERS', 'CLOSE_FRIENDS', 'CUSTOM']), expiresAt: isoDateTime(), mediaIds: z.array(uuid()).min(1), idempotencyKey: uuid() }));
+export const storyViewedV1 = eventSchema(z.literal('content.story.viewed.v1'), z.object({ storyId: uuid(), authorId: uuid(), viewerId: uuid() }));
+export const storyReactedV1 = eventSchema(z.literal('content.story.reacted.v1'), z.object({ storyId: uuid(), authorId: uuid(), userId: uuid(), emoji: z.string().min(1), idempotencyKey: uuid() }));
+
+// Messaging domain
+export const messageCreatedV1 = eventSchema(z.literal('messaging.message.sent.v1'), z.object({ messageId: uuid(), conversationId: uuid(), senderId: uuid(), replyToMessageId: uuid().nullable(), vanishAt: isoDateTime().nullable(), idempotencyKey: uuid() }));
+export const messageEditedV1 = eventSchema(z.literal('messaging.message.edited.v1'), z.object({ messageId: uuid(), conversationId: uuid(), senderId: uuid(), idempotencyKey: uuid() }));
+export const messageUnsendV1 = eventSchema(z.literal('messaging.message.unsent.v1'), z.object({ messageId: uuid(), conversationId: uuid(), senderId: uuid(), idempotencyKey: uuid() }));
+export const messageForwardedV1 = eventSchema(z.literal('messaging.message.forwarded.v1'), z.object({ sourceMessageId: uuid(), forwardedMessageId: uuid(), targetConversationId: uuid(), senderId: uuid(), idempotencyKey: uuid() }));
+export const messageStarredV1 = eventSchema(z.literal('messaging.message.starred.v1'), z.object({ messageId: uuid(), conversationId: uuid(), userId: uuid(), starred: z.boolean(), idempotencyKey: uuid() }));
+export const messageReactionV1 = eventSchema(z.enum(['messaging.message.reaction.added.v1', 'messaging.message.reaction.removed.v1']), z.object({ messageId: uuid(), conversationId: uuid(), userId: uuid(), emoji: z.string().min(1), idempotencyKey: uuid() }));
+export const messagePinV1 = eventSchema(z.enum(['messaging.message.pin.added.v1', 'messaging.message.pin.removed.v1']), z.object({ messageId: uuid(), conversationId: uuid(), userId: uuid(), pinned: z.boolean(), idempotencyKey: uuid() }));
+export const conversationCreatedV1 = eventSchema(z.literal('messaging.conversation.created.v1'), z.object({ conversationId: uuid(), creatorId: uuid(), memberIds: z.array(uuid()).min(1), idempotencyKey: uuid() }));
+export const messageRequestCreatedV1 = eventSchema(z.literal('messaging.message-request.created.v1'), z.object({ requestId: uuid(), conversationId: uuid(), requesterId: uuid(), recipientId: uuid(), messageId: uuid(), idempotencyKey: uuid() }));
+export const messageRequestRespondedV1 = eventSchema(z.enum(['messaging.message-request.accepted.v1', 'messaging.message-request.declined.v1']), z.object({ requestId: uuid(), conversationId: uuid(), requesterId: uuid(), recipientId: uuid(), action: z.enum(['ACCEPT', 'DECLINE']), idempotencyKey: uuid() }));
+
+// Notification domain
+export const notificationCreatedV1 = eventSchema(z.literal('messaging.notification.created.v1'), z.object({ notificationId: uuid(), recipientId: uuid(), type: z.string().min(1) }));
+
+export const TOPIC_REGISTRY = {
+  'identity.user.registered.v1': userRegisteredV1,
+  'identity.user.email-verified.v1': emailVerifiedV1,
+  'identity.session.created.v1': sessionCreatedV1,
+  'identity.login.alert.v1': loginAlertV1,
+  'identity.passkey.registered.v1': passkeyRegisteredV1,
+  'social.relationship.following.v1': followCreatedV1,
+  'social.relationship.removed.v1': followRemovedV1,
+  'social.user.blocked.v1': blockCreatedV1,
+  'social.follow.responded.v1': followRespondedV1,
+  'social.unfollowed.v1': unfollowedV1,
+  'social.unblocked.v1': unblockedV1,
+  'content.post.published.v1': postPublishedV1,
+  'content.post.scheduled.v1': postScheduledV1,
+  'content.post.liked.v1': postLikedV1,
+  'content.post.saved.v1': postSavedV1,
+  'content.collection.updated.v1': collectionUpdatedV1,
+  'content.comment.created.v1': commentCreatedV1,
+  'content.media.upload-completed.v1': mediaUploadCompletedV1,
+  'content.story.created.v1': storyCreatedV1,
+  'content.story.viewed.v1': storyViewedV1,
+  'content.story.reacted.v1': storyReactedV1,
+  'messaging.message.sent.v1': messageCreatedV1,
+  'messaging.message.edited.v1': messageEditedV1,
+  'messaging.message.unsent.v1': messageUnsendV1,
+  'messaging.message.forwarded.v1': messageForwardedV1,
+  'messaging.message.starred.v1': messageStarredV1,
+  'messaging.message.reaction.added.v1': messageReactionV1,
+  'messaging.message.reaction.removed.v1': messageReactionV1,
+  'messaging.message.pin.added.v1': messagePinV1,
+  'messaging.message.pin.removed.v1': messagePinV1,
+  'messaging.conversation.created.v1': conversationCreatedV1,
+  'messaging.message-request.created.v1': messageRequestCreatedV1,
+  'messaging.message-request.accepted.v1': messageRequestRespondedV1,
+  'messaging.message-request.declined.v1': messageRequestRespondedV1,
+  'messaging.notification.created.v1': notificationCreatedV1,
+} as const;
+
+export type BaseEvent = z.infer<typeof baseEventSchema>;
+export type UserRegisteredV1 = z.infer<typeof userRegisteredV1>;
+export type EmailVerifiedV1 = z.infer<typeof emailVerifiedV1>;
+export type SessionCreatedV1 = z.infer<typeof sessionCreatedV1>;
+export type LoginAlertV1 = z.infer<typeof loginAlertV1>;
+export type PasskeyRegisteredV1 = z.infer<typeof passkeyRegisteredV1>;
+export type FollowCreatedV1 = z.infer<typeof followCreatedV1>;
+export type FollowRemovedV1 = z.infer<typeof followRemovedV1>;
+export type BlockCreatedV1 = z.infer<typeof blockCreatedV1>;
+export type FollowRespondedV1 = z.infer<typeof followRespondedV1>;
+export type UnfollowedV1 = z.infer<typeof unfollowedV1>;
+export type UnblockedV1 = z.infer<typeof unblockedV1>;
+export type PostPublishedV1 = z.infer<typeof postPublishedV1>;
+export type PostScheduledV1 = z.infer<typeof postScheduledV1>;
+export type PostLikedV1 = z.infer<typeof postLikedV1>;
+export type PostSavedV1 = z.infer<typeof postSavedV1>;
+export type CollectionUpdatedV1 = z.infer<typeof collectionUpdatedV1>;
+export type CommentCreatedV1 = z.infer<typeof commentCreatedV1>;
+export type MediaUploadCompletedV1 = z.infer<typeof mediaUploadCompletedV1>;
+export type StoryCreatedV1 = z.infer<typeof storyCreatedV1>;
+export type StoryViewedV1 = z.infer<typeof storyViewedV1>;
+export type StoryReactedV1 = z.infer<typeof storyReactedV1>;
+export type MessageCreatedV1 = z.infer<typeof messageCreatedV1>;
+export type MessageEditedV1 = z.infer<typeof messageEditedV1>;
+export type MessageUnsendV1 = z.infer<typeof messageUnsendV1>;
+export type MessageForwardedV1 = z.infer<typeof messageForwardedV1>;
+export type MessageStarredV1 = z.infer<typeof messageStarredV1>;
+export type MessageReactionV1 = z.infer<typeof messageReactionV1>;
+export type MessagePinV1 = z.infer<typeof messagePinV1>;
+export type ConversationCreatedV1 = z.infer<typeof conversationCreatedV1>;
+export type MessageRequestCreatedV1 = z.infer<typeof messageRequestCreatedV1>;
+export type MessageRequestRespondedV1 = z.infer<typeof messageRequestRespondedV1>;
+export type NotificationCreatedV1 = z.infer<typeof notificationCreatedV1>;
+export type EventTopic = keyof typeof TOPIC_REGISTRY;
+export type DomainEvent = z.infer<(typeof TOPIC_REGISTRY)[EventTopic]>;

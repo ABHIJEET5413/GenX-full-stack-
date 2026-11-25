@@ -1,0 +1,13 @@
+.badge {
+  display: inline-flex; align-items: center; padding: 2px 8px;
+  border-radius: 9999px; font-size: 0.75rem; font-weight: 600; line-height: 1.4;
+}
+.default { background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+.success { background: var(--success); color: #fff; }
+.warning { background: var(--warning); color: #000; }
+.error { background: var(--error); color: #fff; }
+.accent { background: var(--accent); color: var(--bg); }
+.dot {
+  width: 8px; height: 8px; padding: 0; border-radius: 50%;
+  display: inline-block; border: none;
+}

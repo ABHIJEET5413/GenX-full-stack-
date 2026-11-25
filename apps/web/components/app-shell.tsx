@@ -1,0 +1,173 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useEffect, useState, type ReactNode } from 'react';
+import { type Theme, useTheme } from '@genx/ui-kit';
+import { useLocale } from './app-providers';
+import styles from './app-shell.module.css';
+
+const THEME_OPTIONS: readonly Theme[] = ['dark', 'neon', 'cyberpunk', 'light', 'system'];
+
+interface NavItem {
+  href: string;
+  icon: string;
+  labelKey: 'nav.home' | 'nav.explore' | 'nav.messages' | 'nav.notifications' | 'nav.profile';
+  match: (pathname: string) => boolean;
+}
+
+const NAV_ITEMS: readonly NavItem[] = [
+  { href: '/', icon: '⌂', labelKey: 'nav.home', match: (p) => p === '/' || p.startsWith('/post/') },
+  { href: '/explore', icon: '⌕', labelKey: 'nav.explore', match: (p) => p.startsWith('/explore') },
+  { href: '/messages', icon: '✉', labelKey: 'nav.messages', match: (p) => p.startsWith('/messages') },
+  { href: '/notifications', icon: '✦', labelKey: 'nav.notifications', match: (p) => p.startsWith('/notifications') },
+  { href: '/profile', icon: '◉', labelKey: 'nav.profile', match: (p) => p.startsWith('/profile') || p.startsWith('/u/') },
+];
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const pathname = usePathname() ?? '/';
+  const { theme, setTheme, toggleTheme } = useTheme();
+  const { locale, toggleLocale, tr } = useLocale();
+  const [offline, setOffline] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+
+  useEffect(() => {
+    setOffline(!navigator.onLine);
+    setSignedIn(Boolean(sessionStorage.getItem('genx.accessToken')));
+    const onOffline = () => setOffline(true);
+    const onOnline = () => setOffline(false);
+    window.addEventListener('offline', onOffline);
+    window.addEventListener('online', onOnline);
+    return () => {
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener('online', onOnline);
+    };
+  }, [pathname]);
+
+  const signOut = () => {
+    sessionStorage.removeItem('genx.accessToken');
+    setSignedIn(false);
+    window.location.assign('/login');
+  };
+
+  return (
+    <div className={styles.shell}>
+      <aside className={styles.sidebar} aria-label="GenX navigation">
+        <Link href="/" className={styles.brand} aria-label="GenX home">
+          <span>G</span>enX<i>·</i>
+        </Link>
+
+        <nav className={styles.navList} aria-label="Primary">
+          {NAV_ITEMS.map((item) => {
+            const active = item.match(pathname);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`${styles.navLink} ${active ? styles.navLinkActive : ''}`}
+                aria-current={active ? 'page' : undefined}
+              >
+                <span className={styles.navIcon} aria-hidden="true">{item.icon}</span>
+                <span>{tr(item.labelKey)}</span>
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className={styles.controls}>
+          <label className={styles.controlRow}>
+            <span className={styles.controlLabel}>Theme</span>
+            <select
+              aria-label="Theme selector"
+              className={styles.select}
+              value={theme}
+              onChange={(event) => setTheme(event.target.value as Theme)}
+            >
+              {THEME_OPTIONS.map((option) => (
+                <option key={option} value={option}>
+                  {tr(`themes.${option}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <div className={styles.rowActions}>
+            <button
+              type="button"
+              className={styles.langToggle}
+              onClick={toggleLocale}
+              aria-label={locale === 'en' ? 'Switch language to Hindi' : 'Switch language to English'}
+            >
+              {locale === 'en' ? 'EN / हि' : 'हि / EN'}
+            </button>
+
+            {signedIn ? (
+              <button type="button" className={styles.authLink} onClick={signOut}>
+                Sign out
+              </button>
+            ) : (
+              <Link href="/login" className={styles.authLink}>
+                {tr('auth.signIn')}
+              </Link>
+            )}
+          </div>
+        </div>
+      </aside>
+
+      <div className={styles.contentWrap}>
+        <header className={styles.mobileTop}>
+          <Link href="/" className={styles.brand} aria-label="GenX home">
+            <span>G</span>enX<i>·</i>
+          </Link>
+          <div className={styles.mobileControls}>
+            <button
+              type="button"
+              className={styles.langToggle}
+              onClick={toggleTheme}
+              aria-label={`Switch theme (current ${theme})`}
+            >
+              {tr(`themes.${theme}`)}
+            </button>
+            <button
+              type="button"
+              className={styles.langToggle}
+              onClick={toggleLocale}
+              aria-label="Toggle language"
+            >
+              {locale === 'en' ? 'EN/हि' : 'हि/EN'}
+            </button>
+          </div>
+        </header>
+
+        {offline && (
+          <div className={styles.offlineBanner} role="status" aria-live="polite">
+            {tr('feed.offline')} — changes cannot sync until your connection returns.
+          </div>
+        )}
+
+        <main className={styles.main} id="main-content">
+          {children}
+        </main>
+      </div>
+
+      <nav className={styles.bottomBar} aria-label="Mobile navigation">
+        {NAV_ITEMS.map((item) => {
+          const active = item.match(pathname);
+          const label = tr(item.labelKey);
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`${styles.bottomLink} ${active ? styles.bottomLinkActive : ''}`}
+              aria-current={active ? 'page' : undefined}
+              aria-label={label}
+            >
+              <span aria-hidden="true">{item.icon}</span>
+              <span>{label}</span>
+            </Link>
+          );
+        })}
+      </nav>
+    </div>
+  );
+}

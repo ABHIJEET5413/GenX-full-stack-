@@ -1,0 +1,33 @@
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border: 1px solid transparent; border-radius: 8px; cursor: pointer;
+  font-weight: 600; font-family: inherit; transition: all 0.15s ease;
+  position: relative; white-space: nowrap; line-height: 1;
+}
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.sm { height: 32px; padding: 0 12px; font-size: 0.8125rem; }
+.md { height: 40px; padding: 0 16px; font-size: 0.875rem; }
+.lg { height: 48px; padding: 0 24px; font-size: 1rem; }
+.primary {
+  background: var(--accent); color: var(--bg); border-color: var(--accent);
+}
+.primary:hover:not(:disabled) { filter: brightness(1.1); }
+.secondary {
+  background: var(--surface); color: var(--ink); border-color: var(--accent);
+}
+.secondary:hover:not(:disabled) { background: var(--line); }
+.ghost {
+  background: transparent; color: var(--ink); border-color: transparent;
+}
+.ghost:hover:not(:disabled) { background: var(--surface); }
+.danger {
+  background: var(--error); color: #fff; border-color: var(--error);
+}
+.danger:hover:not(:disabled) { filter: brightness(1.1); }
+.full { width: 100%; }
+.spinner {
+  width: 1em; height: 1em; border: 2px solid currentColor;
+  border-right-color: transparent; border-radius: 50%;
+  animation: spin 0.6s linear infinite; display: inline-block;
+}
+@keyframes spin { to { transform: rotate(360deg); } }

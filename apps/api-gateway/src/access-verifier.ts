@@ -13,4 +13,9 @@ export class AccessVerifier {
       return typeof payload.sub === 'string' ? payload.sub : undefined;
     } catch { return undefined; }
   }
+  async identity(authorization: string | undefined): Promise<{ userId: string; isTeen: boolean } | undefined> {
+    if (!authorization?.startsWith('Bearer ')) return undefined;
+    try { const { payload } = await jwtVerify(authorization.slice(7), this.key, { algorithms: ['HS256'] }); return typeof payload.sub === 'string' && typeof payload.teen === 'boolean' ? { userId: payload.sub, isTeen: payload.teen } : undefined; }
+    catch { return undefined; }
+  }
 }

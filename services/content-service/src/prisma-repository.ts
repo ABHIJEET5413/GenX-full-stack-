@@ -1,49 +1,117 @@
 import { PrismaClient, type Prisma } from '@prisma/client';
-import type { CommentPage, ContentMediaRepository, ContentRepository, CreateComment, CreatedComment, CreatePost, CreatedPost, PostPage } from './repository.js';
+import type { CommentPage, ContentMediaRepository, ContentRepository, CreateComment, CreatedComment, CreatePost, CreatedPost, PostDetail, PostPage } from './repository.js';
 import type { MultipartRepository } from './media.js';
-import { IdempotencyConflictError, MediaNotReadyError, ParentCommentInvalidError, PostNotFoundError } from './repository.js';
+import { decodeKeysetCursor, encodeKeysetCursor, IdempotencyConflictError, MediaNotReadyError, ParentCommentInvalidError, PostNotFoundError } from './repository.js';
+
+type PostMutationAction = 'ARCHIVE' | 'UNARCHIVE' | 'PIN' | 'UNPIN';
+
+const POST_MUTATIONS: Record<PostMutationAction, { data: () => Prisma.PostUpdateInput; topic: string }> = {
+  ARCHIVE: { data: () => ({ status: 'ARCHIVED', pinnedAt: null }), topic: 'content.post.archived.v1' },
+  UNARCHIVE: { data: () => ({ status: 'PUBLISHED' }), topic: 'content.post.unarchived.v1' },
+  PIN: { data: () => ({ pinnedAt: new Date() }), topic: 'content.post.pinned.v1' },
+  UNPIN: { data: () => ({ pinnedAt: null }), topic: 'content.post.unpinned.v1' }
+};
 
 export class PrismaContentRepository implements ContentRepository, ContentMediaRepository, MultipartRepository {
   constructor(private readonly prisma: PrismaClient) {}
   async isReady(): Promise<boolean> { try { await this.prisma.$queryRaw`SELECT 1`; return true; } catch { return false; } }
+
   async publish(authorId: string, input: CreatePost): Promise<CreatedPost> {
     return this.prisma.$transaction(async (database: Prisma.TransactionClient) => {
       const prior = await database.postMutation.findUnique({ where: { authorId_idempotencyKey: { authorId, idempotencyKey: input.idempotencyKey } } });
       if (prior) {
         if (prior.action !== 'PUBLISH') throw new IdempotencyConflictError();
-        const existing = await database.post.findFirst({ where: { id: prior.postId, authorId }, select: { id: true, authorId: true, createdAt: true } });
+        const existing = await database.post.findFirst({
+          where: { id: prior.postId, authorId },
+          select: { id: true, authorId: true, createdAt: true, status: true, scheduledAt: true }
+        });
         if (existing) return existing;
         throw new IdempotencyConflictError();
       }
       const assets = await database.mediaAsset.findMany({ where: { id: { in: input.mediaIds }, ownerId: authorId, status: 'READY' }, select: { id: true } });
       if (assets.length !== input.mediaIds.length) throw new MediaNotReadyError();
-      const post = await database.post.create({ data: { authorId, caption: input.caption ?? null, location: input.location ?? null }, select: { id: true, authorId: true, createdAt: true } });
+      const scheduledAt = input.scheduledAt && input.scheduledAt > new Date() ? input.scheduledAt : null;
+      const post = await database.post.create({
+        data: {
+          authorId,
+          caption: input.caption ?? null,
+          location: input.location ?? null,
+          ...(scheduledAt ? { status: 'SCHEDULED', scheduledAt } : {})
+        },
+        select: { id: true, authorId: true, createdAt: true, status: true, scheduledAt: true }
+      });
       const altText = new Map((input.mediaAltText ?? []).map((item) => [item.mediaId, item.altText]));
       await database.postMedia.createMany({ data: input.mediaIds.map((mediaId, ordinal) => ({ postId: post.id, mediaId, ordinal, altText: altText.get(mediaId) ?? null })) });
       if (input.tags?.length) await database.postTag.createMany({ data: input.tags.map((tag) => ({ postId: post.id, tag })) });
       await database.postMutation.create({ data: { authorId, postId: post.id, action: 'PUBLISH', idempotencyKey: input.idempotencyKey } });
-      await database.outboxEvent.create({ data: { topic: 'content.post.published.v1', aggregateId: post.id, payload: { postId: post.id, authorId, mediaIds: input.mediaIds, tags: input.tags ?? [], idempotencyKey: input.idempotencyKey } } });
+      await database.outboxEvent.create({
+        data: scheduledAt
+          ? { topic: 'content.post.scheduled.v1', aggregateId: post.id, payload: { postId: post.id, authorId, scheduledAt: scheduledAt.toISOString(), mediaIds: input.mediaIds, idempotencyKey: input.idempotencyKey } }
+          : { topic: 'content.post.published.v1', aggregateId: post.id, payload: { postId: post.id, authorId, mediaIds: input.mediaIds, tags: input.tags ?? [], idempotencyKey: input.idempotencyKey } }
+      });
       return post;
     });
   }
+
+  async getPost(postId: string): Promise<PostDetail | null> {
+    const post = await this.prisma.post.findUnique({
+      where: { id: postId },
+      select: {
+        id: true,
+        authorId: true,
+        caption: true,
+        location: true,
+        status: true,
+        pinnedAt: true,
+        scheduledAt: true,
+        createdAt: true,
+        media: { orderBy: { ordinal: 'asc' }, select: { altText: true, media: { select: { objectKey: true, contentType: true } } } },
+        _count: { select: { likes: true, comments: true } }
+      }
+    });
+    if (!post) return null;
+    return {
+      id: post.id,
+      authorId: post.authorId,
+      caption: post.caption,
+      location: post.location,
+      status: post.status,
+      pinnedAt: post.pinnedAt,
+      scheduledAt: post.scheduledAt,
+      createdAt: post.createdAt,
+      media: post.media.map((entry) => ({ ...entry.media, altText: entry.altText })),
+      likeCount: post._count.likes,
+      commentCount: post._count.comments
+    };
+  }
+
   async listByAuthor(authorId: string, cursor: string | undefined, limit: number): Promise<PostPage> {
-    const key = cursor ? this.decodeCursor(cursor) : undefined;
-    const rows = await this.prisma.post.findMany({ where: { authorId, status: 'PUBLISHED', ...(key ? { OR: [{ createdAt: { lt: key.createdAt } }, { createdAt: key.createdAt, id: { lt: key.id } }] } : {}) }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: limit + 1, select: { id: true, authorId: true, caption: true, location: true, createdAt: true } });
+    const key = cursor ? decodeKeysetCursor(cursor) : undefined;
+    const rows = await this.prisma.post.findMany({
+      where: { authorId, status: 'PUBLISHED', ...(key ? { OR: [{ createdAt: { lt: key.createdAt } }, { createdAt: key.createdAt, id: { lt: key.id } }] } : {}) },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: limit + 1,
+      select: { id: true, authorId: true, caption: true, location: true, createdAt: true, media: { orderBy: { ordinal: 'asc' }, select: { altText: true, media: { select: { objectKey: true, contentType: true } } } } }
+    });
     const items = rows.slice(0, limit); const last = items.at(-1);
-    return { items, ...(rows.length > limit && last ? { nextCursor: Buffer.from(JSON.stringify([last.createdAt.toISOString(), last.id])).toString('base64url') } : {}) };
+    return { items: items.map((row) => ({ ...row, media: row.media.map((entry) => ({ ...entry.media, altText: entry.altText })) })), ...(rows.length > limit && last ? { nextCursor: encodeKeysetCursor(last.createdAt, last.id) } : {}) };
   }
+
   async listHomeFeed(viewerId: string, cursor: string | undefined, limit: number): Promise<PostPage> {
-    const key = cursor ? this.decodeCursor(cursor) : undefined;
-    const rows = await this.prisma.feedItem.findMany({ where: { viewerId, post: { status: 'PUBLISHED' }, ...(key ? { OR: [{ publishedAt: { lt: key.createdAt } }, { publishedAt: key.createdAt, postId: { lt: key.id } }] } : {}) }, orderBy: [{ publishedAt: 'desc' }, { postId: 'desc' }], take: limit + 1, select: { postId: true, publishedAt: true, post: { select: { id: true, authorId: true, caption: true, location: true, createdAt: true } } } });
+    const key = cursor ? decodeKeysetCursor(cursor) : undefined;
+    const rows = await this.prisma.feedItem.findMany({
+      where: { viewerId, post: { status: 'PUBLISHED' }, ...(key ? { OR: [{ publishedAt: { lt: key.createdAt } }, { publishedAt: key.createdAt, postId: { lt: key.id } }] } : {}) },
+      orderBy: [{ publishedAt: 'desc' }, { postId: 'desc' }],
+      take: limit + 1,
+      select: { postId: true, publishedAt: true, post: { select: { id: true, authorId: true, caption: true, location: true, createdAt: true, media: { orderBy: { ordinal: 'asc' }, select: { altText: true, media: { select: { objectKey: true, contentType: true } } } } } } }
+    });
     const entries = rows.slice(0, limit); const last = entries.at(-1);
-    return { items: entries.map((entry) => entry.post), ...(rows.length > limit && last ? { nextCursor: Buffer.from(JSON.stringify([last.publishedAt.toISOString(), last.postId])).toString('base64url') } : {}) };
+    return { items: entries.map((entry) => ({ ...entry.post, media: entry.post.media.map((media) => ({ ...media.media, altText: media.altText })) })), ...(rows.length > limit && last ? { nextCursor: encodeKeysetCursor(last.publishedAt, last.postId) } : {}) };
   }
-  async like(userId: string, postId: string, idempotencyKey: string): Promise<void> {
-    await this.engage(userId, postId, idempotencyKey, 'LIKE');
-  }
-  async save(userId: string, postId: string, idempotencyKey: string): Promise<void> {
-    await this.engage(userId, postId, idempotencyKey, 'SAVE');
-  }
+
+  async like(userId: string, postId: string, idempotencyKey: string): Promise<void> { await this.engage(userId, postId, idempotencyKey, 'LIKE'); }
+  async save(userId: string, postId: string, idempotencyKey: string): Promise<void> { await this.engage(userId, postId, idempotencyKey, 'SAVE'); }
+
   private async engage(userId: string, postId: string, idempotencyKey: string, action: 'LIKE' | 'SAVE'): Promise<void> {
     await this.prisma.$transaction(async (database: Prisma.TransactionClient) => {
       const prior = await database.postMutation.findUnique({ where: { authorId_idempotencyKey: { authorId: userId, idempotencyKey } } });
@@ -61,8 +129,12 @@ export class PrismaContentRepository implements ContentRepository, ContentMediaR
       await database.postMutation.create({ data: { authorId: userId, postId, action, idempotencyKey } });
     });
   }
+
   async archive(authorId: string, postId: string, idempotencyKey: string): Promise<void> { await this.mutatePost(authorId, postId, idempotencyKey, 'ARCHIVE'); }
+  async unarchive(authorId: string, postId: string, idempotencyKey: string): Promise<void> { await this.mutatePost(authorId, postId, idempotencyKey, 'UNARCHIVE'); }
   async pin(authorId: string, postId: string, idempotencyKey: string): Promise<void> { await this.mutatePost(authorId, postId, idempotencyKey, 'PIN'); }
+  async unpin(authorId: string, postId: string, idempotencyKey: string): Promise<void> { await this.mutatePost(authorId, postId, idempotencyKey, 'UNPIN'); }
+
   async createComment(authorId: string, input: CreateComment): Promise<CreatedComment> {
     return this.prisma.$transaction(async (database: Prisma.TransactionClient) => {
       const existing = await database.comment.findUnique({ where: { authorId_idempotencyKey: { authorId, idempotencyKey: input.idempotencyKey } }, select: { id: true, postId: true, authorId: true, parentCommentId: true, body: true, createdAt: true } });
@@ -78,12 +150,14 @@ export class PrismaContentRepository implements ContentRepository, ContentMediaR
       return comment;
     });
   }
+
   async listComments(postId: string, parentCommentId: string | undefined, cursor: string | undefined, limit: number): Promise<CommentPage> {
-    const key = cursor ? this.decodeCursor(cursor) : undefined;
+    const key = cursor ? decodeKeysetCursor(cursor) : undefined;
     const rows = await this.prisma.comment.findMany({ where: { postId, parentCommentId: parentCommentId ?? null, ...(key ? { OR: [{ createdAt: { lt: key.createdAt } }, { createdAt: key.createdAt, id: { lt: key.id } }] } : {}) }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: limit + 1, select: { id: true, postId: true, authorId: true, parentCommentId: true, body: true, createdAt: true } });
     const items = rows.slice(0, limit); const last = items.at(-1);
-    return { items, ...(rows.length > limit && last ? { nextCursor: Buffer.from(JSON.stringify([last.createdAt.toISOString(), last.id])).toString('base64url') } : {}) };
+    return { items, ...(rows.length > limit && last ? { nextCursor: encodeKeysetCursor(last.createdAt, last.id) } : {}) };
   }
+
   async createPendingAsset(ownerId: string, mediaId: string, objectKey: string, contentType: string): Promise<void> {
     await this.prisma.mediaAsset.create({ data: { id: mediaId, ownerId, objectKey, contentType } });
   }
@@ -114,18 +188,17 @@ export class PrismaContentRepository implements ContentRepository, ContentMediaR
       await database.multipartUpload.update({ where: { mediaId }, data: { completedAt: new Date() } });
     });
   }
-  private async mutatePost(authorId: string, postId: string, idempotencyKey: string, action: 'ARCHIVE' | 'PIN'): Promise<void> {
+
+  private async mutatePost(authorId: string, postId: string, idempotencyKey: string, action: PostMutationAction): Promise<void> {
+    const mutation = POST_MUTATIONS[action];
     await this.prisma.$transaction(async (database: Prisma.TransactionClient) => {
       const prior = await database.postMutation.findUnique({ where: { authorId_idempotencyKey: { authorId, idempotencyKey } } });
       if (prior) { if (prior.postId === postId && prior.action === action) return; throw new IdempotencyConflictError(); }
       const post = await database.post.findFirst({ where: { id: postId, authorId }, select: { id: true, status: true } });
       if (!post) throw new PostNotFoundError();
-      await database.post.update({ where: { id: postId }, data: action === 'ARCHIVE' ? { status: 'ARCHIVED', pinnedAt: null } : { pinnedAt: new Date() } });
+      await database.post.update({ where: { id: postId }, data: mutation.data() });
       await database.postMutation.create({ data: { authorId, postId, action, idempotencyKey } });
-      await database.outboxEvent.create({ data: { topic: action === 'ARCHIVE' ? 'content.post.archived.v1' : 'content.post.pinned.v1', aggregateId: postId, payload: { postId, authorId, idempotencyKey } } });
+      await database.outboxEvent.create({ data: { topic: mutation.topic, aggregateId: postId, payload: { postId, authorId, idempotencyKey } } });
     });
-  }
-  private decodeCursor(cursor: string): { createdAt: Date; id: string } {
-    try { const [timestamp, id] = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8')) as unknown[]; if (typeof timestamp !== 'string' || typeof id !== 'string') throw new Error(); const createdAt = new Date(timestamp); if (Number.isNaN(createdAt.valueOf())) throw new Error(); return { createdAt, id }; } catch { throw new Error('INVALID_CURSOR'); }
   }
 }

@@ -1,0 +1,203 @@
+'use client';
+
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
+import { FormEvent, useEffect, useState } from 'react';
+import { Avatar, Badge, Button, Card, Spinner, useToast } from '@genx/ui-kit';
+import { useLocale } from '../../../components/app-providers';
+import { AppShell } from '../../../components/app-shell';
+import { MediaCarousel } from '../../../components/media-carousel';
+import { formatApiError, isOfflineError, shortUserId } from '../../../lib/error-messages';
+import { socialApi, type CommentRecord, type PostDetail } from '../../../lib/social-api';
+import styles from './post-detail.module.css';
+
+type LoadState = 'loading' | 'ready' | 'error' | 'offline';
+
+export default function PostDetailPage() {
+  const params = useParams<{ id: string }>();
+  const postId = params?.id ?? '';
+  const { tr } = useLocale();
+  const { addToast } = useToast();
+
+  const [state, setState] = useState<LoadState>('loading');
+  const [post, setPost] = useState<PostDetail | null>(null);
+  const [comments, setComments] = useState<CommentRecord[]>([]);
+  const [repliesByParent, setRepliesByParent] = useState<Record<string, CommentRecord[]>>({});
+  const [replyTarget, setReplyTarget] = useState<CommentRecord | null>(null);
+  const [body, setBody] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
+  const [archived, setArchived] = useState(false);
+
+  const load = async () => {
+    if (!postId) return;
+    setState('loading');
+    setErrorMsg('');
+    try {
+      const [detail, commentPage] = await Promise.all([
+        socialApi.getPost(postId),
+        socialApi.getComments(postId),
+      ]);
+      setPost(detail);
+      setArchived(detail.status === 'ARCHIVED');
+      setComments(commentPage.items);
+      setState('ready');
+    } catch (error) {
+      setState(isOfflineError(error) ? 'offline' : 'error');
+      setErrorMsg(formatApiError(error));
+    }
+  };
+
+  useEffect(() => {
+    void load();
+  }, [postId]);
+
+  const loadReplies = async (parentId: string) => {
+    try {
+      const page = await socialApi.getComments(postId, parentId);
+      setRepliesByParent((prev) => ({ ...prev, [parentId]: page.items }));
+    } catch (error) {
+      addToast('error', formatApiError(error));
+    }
+  };
+
+  const submitComment = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!body.trim()) return;
+    try {
+      const created = await socialApi.comment(postId, body.trim(), replyTarget?.id);
+      if (replyTarget) {
+        setRepliesByParent((prev) => ({
+          ...prev,
+          [replyTarget.id]: [...(prev[replyTarget.id] ?? []), created],
+        }));
+      } else {
+        setComments((prev) => [created, ...prev]);
+      }
+      setPost((prev) => (prev ? { ...prev, commentCount: prev.commentCount + 1 } : prev));
+      setBody('');
+      setReplyTarget(null);
+      addToast('success', 'Comment posted.');
+    } catch (error) {
+      addToast('error', formatApiError(error));
+    }
+  };
+
+  const runPostAction = async (fn: () => Promise<void>, label: string, onSuccess?: () => void) => {
+    try {
+      await fn();
+      onSuccess?.();
+      addToast('success', label);
+    } catch (error) {
+      addToast('error', formatApiError(error));
+    }
+  };
+
+  return (
+    <AppShell>
+      <div className={styles.stack}>
+        <Link href="/" className={styles.backLink}>← Back to feed</Link>
+
+        {state === 'loading' && (
+          <Card variant="flat" padding={28} className={styles.state} role="status">
+            <Spinner size="md" />
+            <p>Loading post…</p>
+          </Card>
+        )}
+
+        {(state === 'error' || state === 'offline') && (
+          <Card variant="flat" padding={28} className={styles.state} role="alert">
+            <p>{state === 'offline' ? tr('feed.offline') : errorMsg}</p>
+            <Button type="button" onClick={() => void load()}>Try again</Button>
+          </Card>
+        )}
+
+        {state === 'ready' && post && (
+          <>
+            <Card variant="flat" padding={22}>
+              <header className={styles.postHeader}>
+                <Avatar name={post.authorId.slice(0, 2).toUpperCase()} size="md" />
+                <div className={styles.meta}>
+                  <Link href={`/u/${post.authorId}`} className={styles.authorLink}>{shortUserId(post.authorId)}</Link>
+                  <small>{new Date(post.createdAt).toLocaleString()}{post.location ? ` · ${post.location}` : ''}</small>
+                </div>
+                <div className={styles.badges}>
+                  {post.pinnedAt && <Badge variant="accent">Pinned</Badge>}
+                  {archived && <Badge variant="warning">Archived</Badge>}
+                  {post.scheduledAt && <Badge variant="default">Scheduled</Badge>}
+                </div>
+              </header>
+
+              <MediaCarousel media={post.media} />
+              <p className={styles.caption}>{post.caption || <em>Media post</em>}</p>
+              <p className={styles.counts}>{post.likeCount} likes · {post.commentCount} comments</p>
+
+              <div className={styles.actions}>
+                <Button type="button" size="sm" variant="ghost" onClick={() => void runPostAction(() => socialApi.like(post.id), 'Liked.', () => setPost((p) => (p ? { ...p, likeCount: p.likeCount + 1 } : p)))}>
+                  {tr('feed.like')}
+                </Button>
+                <Button type="button" size="sm" variant="ghost" onClick={() => void runPostAction(() => socialApi.save(post.id), 'Saved.')}>
+                  {tr('feed.save')}
+                </Button>
+                <Button type="button" size="sm" variant="ghost" onClick={() => void runPostAction(() => (post.pinnedAt ? socialApi.unpin(post.id) : socialApi.pin(post.id)), post.pinnedAt ? 'Unpinned.' : 'Pinned.', () => setPost((p) => (p ? { ...p, pinnedAt: p.pinnedAt ? null : new Date().toISOString() } : p)))}>
+                  {post.pinnedAt ? 'Unpin' : tr('feed.pin')}
+                </Button>
+                <Button type="button" size="sm" variant="ghost" onClick={() => void runPostAction(() => (archived ? socialApi.unarchive(post.id) : socialApi.archive(post.id)), archived ? 'Unarchived.' : 'Archived.', () => setArchived((a) => !a))}>
+                  {archived ? 'Unarchive' : tr('feed.archive')}
+                </Button>
+              </div>
+            </Card>
+
+            <Card variant="glass" padding={20}>
+              <h2>Threaded comments</h2>
+              <form onSubmit={submitComment} className={styles.commentForm}>
+                {replyTarget && (
+                  <div className={styles.replyBanner}>
+                    <span>Replying to {shortUserId(replyTarget.authorId)}</span>
+                    <Button type="button" size="sm" variant="ghost" onClick={() => setReplyTarget(null)}>Cancel</Button>
+                  </div>
+                )}
+                <div className={styles.commentRow}>
+                  <input className={styles.commentInput} value={body} onChange={(e) => setBody(e.target.value)} maxLength={2000} placeholder="Write a comment or reply…" aria-label="Comment body" />
+                  <Button type="submit" size="sm">{tr('feed.postComment')}</Button>
+                </div>
+              </form>
+
+              {comments.length === 0 ? (
+                <p className={styles.counts}>No comments yet. Start the thread.</p>
+              ) : (
+                <ul className={styles.comments}>
+                  {comments.map((comment) => (
+                    <li key={comment.id} className={styles.commentItem}>
+                      <div className={styles.commentHead}>
+                        <Link href={`/u/${comment.authorId}`} className={styles.authorLink}>{shortUserId(comment.authorId)}</Link>
+                        <small>{new Date(comment.createdAt).toLocaleString()}</small>
+                      </div>
+                      <p className={styles.commentBody}>{comment.body}</p>
+                      <div className={styles.commentTools}>
+                        <Button type="button" size="sm" variant="ghost" onClick={() => setReplyTarget(comment)}>Reply</Button>
+                        <Button type="button" size="sm" variant="ghost" onClick={() => void loadReplies(comment.id)}>Load replies</Button>
+                      </div>
+                      {(repliesByParent[comment.id]?.length ?? 0) > 0 && (
+                        <ul className={styles.replies}>
+                          {repliesByParent[comment.id]?.map((reply) => (
+                            <li key={reply.id}>
+                              <div className={styles.commentHead}>
+                                <Link href={`/u/${reply.authorId}`} className={styles.authorLink}>{shortUserId(reply.authorId)}</Link>
+                                <small>{new Date(reply.createdAt).toLocaleString()}</small>
+                              </div>
+                              <p className={styles.commentBody}>{reply.body}</p>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          </>
+        )}
+      </div>
+    </AppShell>
+  );
+}

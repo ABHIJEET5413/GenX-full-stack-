@@ -22,9 +22,9 @@ describe('CacheAsideFeedReader', () => {
   it('ranks deterministically by score then chronological tie-breakers', () => {
     const timestamp = new Date('2026-01-01T00:00:00.000Z');
     const items: PostSummary[] = [
-      { id: 'a', authorId: 'author-1', caption: null, location: null, createdAt: timestamp },
-      { id: 'b', authorId: 'author-2', caption: null, location: null, createdAt: timestamp },
-      { id: 'c', authorId: 'author-3', caption: null, location: null, createdAt: new Date('2026-01-02T00:00:00.000Z') }
+      { id: 'a', authorId: 'author-1', caption: null, location: null, media: [], createdAt: timestamp },
+      { id: 'b', authorId: 'author-2', caption: null, location: null, media: [], createdAt: timestamp },
+      { id: 'c', authorId: 'author-3', caption: null, location: null, media: [], createdAt: new Date('2026-01-02T00:00:00.000Z') }
     ];
     const ranker = new FeedRanker((item) => item.id === 'a' ? 2 : 1);
     expect(ranker.rank(items).map((item) => item.id)).toEqual(['a', 'c', 'b']);

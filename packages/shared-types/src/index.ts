@@ -1,27 +1,38 @@
 import { z } from 'zod';
 
+const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1_000;
+const isWithinFutureWindow = (date: Date, maxAheadMs: number): boolean => date > new Date() && date.getTime() <= Date.now() + maxAheadMs;
+const cursorQueryFields = { cursor: z.string().min(1).max(256).optional(), limit: z.coerce.number().int().min(1).max(50).default(20) };
+const queryBoolean = z.union([z.boolean(), z.enum(['true', 'false']).transform((value) => value === 'true')]);
+
 export const emailSchema = z.string().trim().toLowerCase().email().max(254);
 export const passwordSchema = z.string().min(12).max(128);
+export const birthDateSchema = z.coerce.date().refine((value) => value <= new Date(), 'Birth date cannot be in the future');
 export const registerRequestSchema = z.object({
   email: emailSchema,
   password: passwordSchema,
   username: z.string().trim().toLowerCase().regex(/^[a-z0-9._]{3,30}$/),
+  dateOfBirth: birthDateSchema,
   idempotencyKey: z.string().uuid()
 }).strict();
-export const loginRequestSchema = z.object({ email: emailSchema, password: passwordSchema }).strict();
+export const totpCodeSchema = z.string().regex(/^\d{6}$/);
+export const loginRequestSchema = z.object({ email: emailSchema, password: passwordSchema, totpCode: totpCodeSchema.optional() }).strict();
+export const totpVerifySchema = z.object({ code: totpCodeSchema }).strict();
 export const verifyEmailRequestSchema = z.object({ token: z.string().min(1) }).strict();
+export const sessionParamsSchema = z.object({ sessionId: z.string().uuid() }).strict();
 export const relationshipActionSchema = z.object({ targetUserId: z.string().uuid(), idempotencyKey: z.string().uuid() }).strict();
 export const blockActionSchema = relationshipActionSchema;
 export const relationshipListQuerySchema = z.object({ cursor: z.string().min(1).max(256).optional(), limit: z.coerce.number().int().min(1).max(50).default(20) }).strict();
 export const relationshipPreferenceSchema = relationshipActionSchema.extend({ preference: z.enum(['MUTE', 'RESTRICT', 'CLOSE_FRIEND']) });
-export const profileUpdateSchema = z.object({ displayName: z.string().trim().min(1).max(80), bio: z.string().trim().max(160).optional(), isPrivate: z.boolean() }).strict();
+export const profileUpdateSchema = z.object({ displayName: z.string().trim().min(1).max(80), bio: z.string().trim().max(160).optional(), avatarMediaId: z.string().uuid().optional(), isPrivate: z.boolean() }).strict();
 export const profileParamsSchema = z.object({ userId: z.string().uuid() }).strict();
-export const createPostSchema = z.object({ idempotencyKey: z.string().uuid(), caption: z.string().trim().max(2_200).optional(), mediaIds: z.array(z.string().uuid()).min(1).max(10), mediaAltText: z.array(z.object({ mediaId: z.string().uuid(), altText: z.string().trim().min(1).max(1_000) }).strict()).max(10).optional(), tags: z.array(z.string().trim().toLowerCase().regex(/^[a-z0-9_]{1,50}$/)).max(20).optional(), location: z.string().trim().max(120).optional() }).strict().superRefine((input, context) => {
+export const createPostSchema = z.object({ idempotencyKey: z.string().uuid(), caption: z.string().trim().max(2_200).optional(), mediaIds: z.array(z.string().uuid()).min(1).max(10), mediaAltText: z.array(z.object({ mediaId: z.string().uuid(), altText: z.string().trim().min(1).max(1_000) }).strict()).max(10).optional(), tags: z.array(z.string().trim().toLowerCase().regex(/^[a-z0-9_]{1,50}$/)).max(20).optional(), location: z.string().trim().max(120).optional(), scheduledAt: z.coerce.date().optional() }).strict().superRefine((input, context) => {
   if (new Set(input.mediaIds).size !== input.mediaIds.length) context.addIssue({ code: z.ZodIssueCode.custom, message: 'Media IDs must be unique', path: ['mediaIds'] });
   const descriptions = input.mediaAltText ?? [];
   if (new Set(descriptions.map((item) => item.mediaId)).size !== descriptions.length) context.addIssue({ code: z.ZodIssueCode.custom, message: 'Media alt text entries must be unique', path: ['mediaAltText'] });
   if (descriptions.some((item) => !input.mediaIds.includes(item.mediaId))) context.addIssue({ code: z.ZodIssueCode.custom, message: 'Media alt text must refer to an attached asset', path: ['mediaAltText'] });
   if (new Set(input.tags ?? []).size !== (input.tags ?? []).length) context.addIssue({ code: z.ZodIssueCode.custom, message: 'Tags must be unique', path: ['tags'] });
+  if (input.scheduledAt && !isWithinFutureWindow(input.scheduledAt, THIRTY_DAYS_MS)) context.addIssue({ code: z.ZodIssueCode.custom, message: 'scheduledAt must be within the next 30 days', path: ['scheduledAt'] });
 });
 export const createUploadSchema = z.object({ filename: z.string().trim().min(1).max(255), contentType: z.enum(['image/jpeg', 'image/png', 'image/webp', 'video/mp4']), contentLength: z.number().int().positive().max(500_000_000), idempotencyKey: z.string().uuid() }).strict();
 export const createMultipartUploadSchema = createUploadSchema.extend({ partSize: z.number().int().min(5_000_000).max(100_000_000).default(10_000_000) }).strict().superRefine((input, context) => { if (Math.ceil(input.contentLength / input.partSize) > 10000) context.addIssue({ code: z.ZodIssueCode.custom, message: 'Upload has too many parts', path: ['partSize'] }); });
@@ -33,12 +44,26 @@ export const postParamsSchema = z.object({ postId: z.string().uuid() }).strict()
 export const createCommentSchema = z.object({ postId: z.string().uuid(), parentCommentId: z.string().uuid().optional(), body: z.string().trim().min(1).max(2_000), idempotencyKey: z.string().uuid() }).strict();
 export const commentListQuerySchema = contentListQuerySchema.extend({ parentCommentId: z.string().uuid().optional() });
 export const feedListQuerySchema = contentListQuerySchema;
+export const createStorySchema = z.object({ idempotencyKey: z.string().uuid(), mediaIds: z.array(z.string().uuid()).min(1).max(10), audience: z.enum(['PUBLIC', 'FOLLOWERS', 'CLOSE_FRIENDS', 'CUSTOM']), audienceUserIds: z.array(z.string().uuid()).max(50).optional(), expiresAt: z.coerce.date().optional() }).strict().superRefine((input, context) => {
+  if (new Set(input.mediaIds).size !== input.mediaIds.length) context.addIssue({ code: z.ZodIssueCode.custom, message: 'Media IDs must be unique', path: ['mediaIds'] });
+  if (input.audience === 'CUSTOM' && !input.audienceUserIds?.length) context.addIssue({ code: z.ZodIssueCode.custom, message: 'Custom stories require audience members', path: ['audienceUserIds'] });
+  if (input.audience !== 'CUSTOM' && input.audienceUserIds?.length) context.addIssue({ code: z.ZodIssueCode.custom, message: 'Audience members are only valid for custom stories', path: ['audienceUserIds'] });
+  if (input.expiresAt && (input.expiresAt <= new Date() || input.expiresAt.getTime() > Date.now() + 48 * 60 * 60 * 1_000)) context.addIssue({ code: z.ZodIssueCode.custom, message: 'expiresAt must be within the next 48 hours', path: ['expiresAt'] });
+});
+export const storyParamsSchema = z.object({ storyId: z.string().uuid() }).strict();
 export const createConversationSchema = z.object({ memberIds: z.array(z.string().uuid()).min(2).max(50), idempotencyKey: z.string().uuid() }).strict().superRefine((input, context) => { if (new Set(input.memberIds).size !== input.memberIds.length) context.addIssue({ code: z.ZodIssueCode.custom, message: 'Conversation members must be unique', path: ['memberIds'] }); });
-export const sendMessageSchema = z.object({ conversationId: z.string().uuid(), replyToMessageId: z.string().uuid().optional(), body: z.string().trim().min(1).max(4_000), vanishAt: z.coerce.date().optional(), idempotencyKey: z.string().uuid() }).strict().superRefine((input, context) => { if (input.vanishAt && (input.vanishAt <= new Date() || input.vanishAt.getTime() > Date.now() + 30 * 24 * 60 * 60 * 1_000)) context.addIssue({ code: z.ZodIssueCode.custom, message: 'vanishAt must be within the next 30 days', path: ['vanishAt'] }); });
+export const createMessageRequestSchema = z.object({ recipientId: z.string().uuid(), body: z.string().trim().min(1).max(4_000), idempotencyKey: z.string().uuid() }).strict();
+export const respondMessageRequestSchema = z.object({ requestId: z.string().uuid(), action: z.enum(['ACCEPT', 'DECLINE']), idempotencyKey: z.string().uuid() }).strict();
+export const messageRequestListQuerySchema = z.object({ cursor: z.string().min(1).max(256).optional(), limit: z.coerce.number().int().min(1).max(50).default(20) }).strict();
+export const sendMessageSchema = z.object({ conversationId: z.string().uuid(), replyToMessageId: z.string().uuid().optional(), body: z.string().trim().min(1).max(4_000).optional(), attachmentMediaId: z.string().uuid().optional(), attachmentType: z.enum(['IMAGE', 'VIDEO', 'AUDIO_VOICE', 'FILE']).optional(), linkPreviewUrl: z.string().trim().url().max(2_048).optional(), vanishAt: z.coerce.date().optional(), idempotencyKey: z.string().uuid() }).strict().superRefine((input, context) => {
+  if (!input.body && !input.attachmentMediaId) context.addIssue({ code: z.ZodIssueCode.custom, message: 'Message body is required when no attachment is provided', path: ['body'] });
+  if (input.vanishAt && !isWithinFutureWindow(input.vanishAt, THIRTY_DAYS_MS)) context.addIssue({ code: z.ZodIssueCode.custom, message: 'vanishAt must be within the next 30 days', path: ['vanishAt'] });
+});
 export const messageReceiptSchema = z.object({ messageId: z.string().uuid(), status: z.enum(['DELIVERED', 'READ']), idempotencyKey: z.string().uuid() }).strict();
 export const editMessageSchema = z.object({ messageId: z.string().uuid(), body: z.string().trim().min(1).max(4_000), idempotencyKey: z.string().uuid() }).strict();
 export const unsendMessageSchema = z.object({ messageId: z.string().uuid(), idempotencyKey: z.string().uuid() }).strict();
 export const messageReactionSchema = z.object({ messageId: z.string().uuid(), emoji: z.string().trim().min(1).max(16), idempotencyKey: z.string().uuid() }).strict();
+export const messagePinSchema = z.object({ messageId: z.string().uuid(), pinned: z.boolean(), idempotencyKey: z.string().uuid() }).strict();
 export const conversationMuteSchema = z.object({ conversationId: z.string().uuid(), muted: z.boolean(), idempotencyKey: z.string().uuid() }).strict();
 export const conversationArchiveSchema = z.object({ conversationId: z.string().uuid(), archived: z.boolean(), idempotencyKey: z.string().uuid() }).strict();
 export const messageSearchQuerySchema = z.object({ conversationId: z.string().uuid().optional(), query: z.string().trim().min(1).max(120), cursor: z.string().min(1).max(256).optional(), limit: z.coerce.number().int().min(1).max(50).default(20) }).strict();
@@ -47,3 +72,38 @@ export const markNotificationReadSchema = z.object({ notificationId: z.string().
 export const authErrorSchema = z.object({ code: z.string(), message: z.string(), requestId: z.string() });
 export type RegisterRequest = z.infer<typeof registerRequestSchema>;
 export type AuthError = z.infer<typeof authErrorSchema>;
+
+// Auth Wave 1
+export const oauthCallbackQuerySchema = z.object({ code: z.string().trim().min(1).max(2_048), state: z.string().trim().min(1).max(2_048) }).strict();
+export const passkeyRegisterFinishSchema = z.object({ credentialId: z.string().trim().min(1).max(1_024), publicKey: z.string().trim().min(1).max(4_096), transports: z.array(z.string().trim().min(1).max(32)).max(10).optional(), deviceName: z.string().trim().min(1).max(120).optional() }).strict();
+export const passkeyLoginStartSchema = z.object({ email: emailSchema.optional() }).strict();
+export const passkeyLoginFinishSchema = z.object({ credentialId: z.string().trim().min(1).max(1_024), challenge: z.string().trim().min(1).max(1_024), signature: z.string().trim().min(1).max(4_096), clientDataJson: z.string().trim().min(1).max(8_192), authenticatorData: z.string().trim().min(1).max(4_096) }).strict();
+
+// Social Graph Wave 1
+export const followRequestRespondSchema = z.object({ requesterId: z.string().uuid(), action: z.enum(['ACCEPT', 'DECLINE']), idempotencyKey: z.string().uuid() }).strict();
+export const preferenceListQuerySchema = z.object({ preference: z.enum(['MUTE', 'RESTRICT', 'CLOSE_FRIEND']), ...cursorQueryFields }).strict();
+export const presenceVisibilitySchema = z.object({ visibility: z.enum(['EVERYONE', 'FOLLOWERS', 'NOBODY']) }).strict();
+export const verificationRequestSchema = z.object({ reason: z.string().trim().min(10).max(500), idempotencyKey: z.string().uuid() }).strict();
+
+// Content Wave 1
+export const createCollectionSchema = z.object({ name: z.string().trim().min(1).max(80), isPrivate: z.boolean().default(true), idempotencyKey: z.string().uuid() }).strict();
+export const collectionItemActionSchema = z.object({ collectionId: z.string().uuid(), postId: z.string().uuid(), idempotencyKey: z.string().uuid() }).strict();
+export const collectionParamsSchema = z.object({ collectionId: z.string().uuid() }).strict();
+
+// Messaging Wave 1
+export const conversationListQuerySchema = z.object({ ...cursorQueryFields, includeArchived: queryBoolean.optional() }).strict();
+export const conversationMessagesQuerySchema = z.object({ ...cursorQueryFields }).strict();
+export const conversationParamsSchema = z.object({ conversationId: z.string().uuid() }).strict();
+export const forwardMessageSchema = z.object({ messageId: z.string().uuid(), targetConversationId: z.string().uuid(), idempotencyKey: z.string().uuid() }).strict();
+export const messageStarSchema = z.object({ messageId: z.string().uuid(), starred: z.boolean(), idempotencyKey: z.string().uuid() }).strict();
+export const linkPreviewRequestSchema = z.object({ url: z.string().trim().url().max(2_048) }).strict();
+export const presenceUpdateSchema = z.object({ status: z.enum(['ONLINE', 'AWAY', 'OFFLINE']) }).strict();
+export const presenceQuerySchema = z.object({ userIds: z.array(z.string().uuid()).max(50) }).strict();
+
+// Stories Wave 2 prep
+export const storyListQuerySchema = z.object({ authorId: z.string().uuid().optional(), ...cursorQueryFields }).strict();
+export const storyReactionSchema = z.object({ storyId: z.string().uuid(), emoji: z.string().trim().min(1).max(16), idempotencyKey: z.string().uuid() }).strict();
+export const storyReplySchema = z.object({ storyId: z.string().uuid(), body: z.string().trim().min(1).max(1_000), idempotencyKey: z.string().uuid() }).strict();
+export const storyPollCreateSchema = z.object({ storyId: z.string().uuid(), question: z.string().trim().min(1).max(140), options: z.array(z.string().trim().min(1).max(100)).min(2).max(4), idempotencyKey: z.string().uuid() }).strict();
+export const storyPollVoteSchema = z.object({ pollId: z.string().uuid(), optionIndex: z.number().int().min(0).max(3), idempotencyKey: z.string().uuid() }).strict();
+export const createHighlightSchema = z.object({ title: z.string().trim().min(1).max(60), storyIds: z.array(z.string().uuid()).min(1).max(50), coverMediaId: z.string().uuid().optional(), idempotencyKey: z.string().uuid() }).strict();

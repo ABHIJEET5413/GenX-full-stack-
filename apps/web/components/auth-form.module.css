@@ -1,0 +1,142 @@
+.page {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 18% 12%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 45%),
+    var(--bg);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.card {
+  width: min(100%, 450px);
+  border-radius: 18px;
+}
+
+.brand {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -2px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.brand span,
+.brand i,
+.kicker,
+.switch a {
+  color: var(--accent);
+}
+
+.brand span {
+  font-family: 'Instrument Serif', serif;
+  font-size: 36px;
+  font-style: italic;
+}
+
+.brand i {
+  font-style: normal;
+}
+
+.kicker {
+  font: 11px 'DM Mono', monospace;
+  letter-spacing: 1px;
+  margin: 28px 0 10px;
+}
+
+.card h1 {
+  font-size: 36px;
+  letter-spacing: -1.5px;
+  margin: 0;
+}
+
+.card h1 em {
+  font-family: 'Instrument Serif', serif;
+  font-size: 44px;
+  font-weight: 400;
+}
+
+.description {
+  color: var(--muted);
+  line-height: 1.5;
+  margin: 10px 0 22px;
+}
+
+.form {
+  display: grid;
+  gap: 14px;
+}
+
+.dateLabel {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.dateInput {
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.notice,
+.error {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.notice {
+  color: var(--accent);
+}
+
+.error {
+  color: var(--error);
+}
+
+.altAuth {
+  margin-top: 14px;
+  display: grid;
+  gap: 10px;
+}
+
+.oauthRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.oauthLink {
+  height: 38px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 0.85rem;
+  font-weight: 600;
+  display: grid;
+  place-items: center;
+}
+
+.oauthLink:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.switch {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin: 22px 0 0;
+}
+
+.switch a {
+  font-weight: 700;
+}

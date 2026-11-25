@@ -1,0 +1,134 @@
+.stack {
+  display: grid;
+  gap: 18px;
+}
+
+.backLink,
+.authorLink {
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.postHeader {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.meta {
+  display: grid;
+  gap: 2px;
+}
+
+.meta small {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.badges {
+  margin-left: auto;
+  display: flex;
+  gap: 6px;
+}
+
+.caption {
+  margin: 14px 0 8px;
+  line-height: 1.55;
+}
+
+.counts {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin: 0 0 10px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.commentForm {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.replyBanner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.82rem;
+  color: var(--accent);
+}
+
+.commentRow {
+  display: flex;
+  gap: 10px;
+}
+
+.commentInput {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  padding: 0 12px;
+}
+
+.comments {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.commentItem {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  display: grid;
+  gap: 6px;
+}
+
+.commentHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.84rem;
+}
+
+.commentHead small {
+  color: var(--muted);
+}
+
+.commentBody {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.commentTools {
+  display: flex;
+  gap: 8px;
+}
+
+.replies {
+  list-style: none;
+  margin: 6px 0 0 18px;
+  padding: 0 0 0 12px;
+  border-left: 2px solid var(--line);
+  display: grid;
+  gap: 8px;
+}
+
+.state {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+  color: var(--muted);
+}

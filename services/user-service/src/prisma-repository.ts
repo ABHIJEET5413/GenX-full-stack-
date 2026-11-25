@@ -1,69 +1,367 @@
 import { PrismaClient, type Prisma } from '@prisma/client';
-import type { UserRepository, ProfileUpdate, Profile, RelationshipStatus, RelationshipPage, RelationshipPreference } from './repository.js';
-import { RelationshipBlockedError } from './repository.js';
+import type {
+  FollowRequestAction,
+  FollowRequestResult,
+  PreferencePage,
+  PresenceVisibility,
+  PresenceVisibilityResult,
+  Profile,
+  ProfileUpdate,
+  RelationshipPage,
+  RelationshipPreference,
+  RelationshipStatus,
+  UserRepository,
+  VerificationRequestRecord
+} from './repository.js';
+import {
+  FollowRequestConflictError,
+  FollowRequestNotFoundError,
+  ProfileNotFoundError,
+  RelationshipBlockedError
+} from './repository.js';
+
+const profileSelect = {
+  userId: true,
+  displayName: true,
+  bio: true,
+  avatarMediaId: true,
+  verifiedBadge: true,
+  verificationStatus: true,
+  presenceVisibility: true,
+  isPrivate: true
+} as const;
+
+type ProfileRow = {
+  userId: string;
+  displayName: string;
+  bio: string | null;
+  avatarMediaId: string | null;
+  verifiedBadge: boolean;
+  verificationStatus: string;
+  presenceVisibility: string;
+  isPrivate: boolean;
+};
 
 export class PrismaUserRepository implements UserRepository {
   constructor(private readonly prisma: PrismaClient) {}
-  async isReady(): Promise<boolean> { try { await this.prisma.$queryRaw`SELECT 1`; return true; } catch { return false; } }
-  async updateProfile(userId: string, input: ProfileUpdate): Promise<void> {
-    const profile = { displayName: input.displayName, bio: input.bio ?? null, isPrivate: input.isPrivate };
+
+  async isReady(): Promise<boolean> {
+    try {
+      await this.prisma.$queryRaw`SELECT 1`;
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async updateProfile(userId: string, input: ProfileUpdate, isTeen: boolean): Promise<void> {
+    const profile = {
+      displayName: input.displayName,
+      bio: input.bio ?? null,
+      avatarMediaId: input.avatarMediaId ?? null,
+      isPrivate: isTeen || input.isPrivate,
+      isTeen
+    };
     await this.prisma.profile.upsert({ where: { userId }, create: { userId, ...profile }, update: profile });
   }
+
   async getProfile(userId: string): Promise<Profile | null> {
-    return this.prisma.profile.findUnique({ where: { userId }, select: { userId: true, displayName: true, bio: true, isPrivate: true } });
+    const row = await this.prisma.profile.findUnique({ where: { userId }, select: profileSelect });
+    return row ? this.toProfile(row) : null;
   }
+
   async getProfileForViewer(viewerUserId: string, targetUserId: string): Promise<Profile | null> {
     const profile = await this.getProfile(targetUserId);
     if (!profile) return null;
-    const blocked = await this.prisma.block.findFirst({ where: { OR: [{ sourceUserId: viewerUserId, targetUserId }, { sourceUserId: targetUserId, targetUserId: viewerUserId }] } });
-    if (blocked) return null;
-    if (!profile.isPrivate || viewerUserId === targetUserId) return profile;
-    const follows = await this.prisma.relationship.findUnique({ where: { sourceUserId_targetUserId: { sourceUserId: viewerUserId, targetUserId } }, select: { status: true } });
-    return follows?.status === 'FOLLOWING' ? profile : null;
+    if (await this.isBlocked(this.prisma, viewerUserId, targetUserId)) return null;
+    if (!profile.isPrivate || viewerUserId === targetUserId) return { ...profile, canViewFullProfile: true };
+    const follows = await this.prisma.relationship.findUnique({
+      where: { sourceUserId_targetUserId: { sourceUserId: viewerUserId, targetUserId } },
+      select: { status: true }
+    });
+    const canViewFullProfile = follows?.status === 'FOLLOWING';
+    const { presenceVisibility: _presenceVisibility, ...publicFields } = profile;
+    return { ...publicFields, bio: canViewFullProfile ? profile.bio : null, canViewFullProfile };
   }
+
+  async canInteract(sourceUserId: string, targetUserId: string): Promise<boolean> {
+    return !(await this.isBlocked(this.prisma, sourceUserId, targetUserId));
+  }
+
+  async suggestProfiles(userId: string, limit: number): Promise<Profile[]> {
+    const [relationships, blocks] = await Promise.all([
+      this.prisma.relationship.findMany({ where: { sourceUserId: userId }, select: { targetUserId: true } }),
+      this.prisma.block.findMany({
+        where: { OR: [{ sourceUserId: userId }, { targetUserId: userId }] },
+        select: { sourceUserId: true, targetUserId: true }
+      })
+    ]);
+    const excluded = new Set([userId, ...relationships.map((relationship) => relationship.targetUserId)]);
+    for (const block of blocks) excluded.add(block.sourceUserId === userId ? block.targetUserId : block.sourceUserId);
+    const profiles = await this.prisma.profile.findMany({
+      where: { isPrivate: false },
+      orderBy: { createdAt: 'desc' },
+      take: Math.min(limit * 4, 200),
+      select: profileSelect
+    });
+    return profiles.filter((profile) => !excluded.has(profile.userId)).slice(0, limit).map((row) => this.toProfile(row));
+  }
+
   async follow(sourceUserId: string, targetUserId: string, idempotencyKey: string): Promise<RelationshipStatus> {
     if (sourceUserId === targetUserId) throw new RelationshipBlockedError();
-    return this.prisma.$transaction(async (database: Prisma.TransactionClient) => {
-      const blocked = await database.block.findFirst({ where: { OR: [{ sourceUserId, targetUserId }, { sourceUserId: targetUserId, targetUserId: sourceUserId }] } });
-      if (blocked) throw new RelationshipBlockedError();
+    return this.prisma.$transaction(async (database: Prisma.TransactionClient): Promise<RelationshipStatus> => {
+      if (await this.isBlocked(database, sourceUserId, targetUserId)) throw new RelationshipBlockedError();
       const target = await database.profile.findUnique({ where: { userId: targetUserId }, select: { isPrivate: true } });
       const status: RelationshipStatus = target?.isPrivate ? 'PENDING' : 'FOLLOWING';
-      await database.relationship.upsert({ where: { sourceUserId_targetUserId: { sourceUserId, targetUserId } }, create: { sourceUserId, targetUserId, status }, update: {} });
-      await database.outboxEvent.create({ data: { topic: `social.relationship.${status.toLowerCase()}.v1`, aggregateId: sourceUserId, payload: { sourceUserId, targetUserId, idempotencyKey } } });
-      return status;
+      const edge = await database.relationship.upsert({
+        where: { sourceUserId_targetUserId: { sourceUserId, targetUserId } },
+        create: { sourceUserId, targetUserId, status },
+        update: {}
+      });
+      const resolvedStatus = edge.status as RelationshipStatus;
+      await database.outboxEvent.create({ data: { topic: `social.relationship.${resolvedStatus.toLowerCase()}.v1`, aggregateId: sourceUserId, payload: { sourceUserId, targetUserId, idempotencyKey } } });
+      return resolvedStatus;
     });
   }
+
+  async unfollow(sourceUserId: string, targetUserId: string, idempotencyKey: string): Promise<void> {
+    await this.prisma.$transaction(async (database: Prisma.TransactionClient) => {
+      const deleted = await database.relationship.deleteMany({ where: { sourceUserId, targetUserId } });
+      if (deleted.count > 0) {
+        await database.outboxEvent.create({ data: { topic: 'social.unfollowed.v1', aggregateId: sourceUserId, payload: { sourceUserId, targetUserId, idempotencyKey } } });
+      }
+    });
+  }
+
   async block(sourceUserId: string, targetUserId: string, idempotencyKey: string): Promise<void> {
     await this.prisma.$transaction(async (database: Prisma.TransactionClient) => {
-      await database.block.upsert({ where: { sourceUserId_targetUserId: { sourceUserId, targetUserId } }, create: { sourceUserId, targetUserId }, update: {} });
-      await database.relationship.deleteMany({ where: { OR: [{ sourceUserId, targetUserId }, { sourceUserId: targetUserId, targetUserId: sourceUserId }] } });
+      await database.block.upsert({
+        where: { sourceUserId_targetUserId: { sourceUserId, targetUserId } },
+        create: { sourceUserId, targetUserId },
+        update: {}
+      });
+      await database.relationship.deleteMany({
+        where: { OR: [{ sourceUserId, targetUserId }, { sourceUserId: targetUserId, targetUserId: sourceUserId }] }
+      });
       await database.outboxEvent.create({ data: { topic: 'social.user.blocked.v1', aggregateId: sourceUserId, payload: { sourceUserId, targetUserId, idempotencyKey } } });
     });
   }
-  async listFollowers(userId: string, cursor: string | undefined, limit: number): Promise<RelationshipPage> {
-    const key = cursor ? this.decodeCursor(cursor) : undefined;
-    const rows = await this.prisma.relationship.findMany({ where: { targetUserId: userId, status: 'FOLLOWING', ...(key ? { OR: [{ createdAt: { lt: key.createdAt } }, { createdAt: key.createdAt, sourceUserId: { lt: key.userId } }] } : {}) }, orderBy: [{ createdAt: 'desc' }, { sourceUserId: 'desc' }], take: limit + 1 });
-    return this.page(rows.map((row) => ({ userId: row.sourceUserId, status: row.status as RelationshipStatus, createdAt: row.createdAt })), limit);
+
+  async unblock(sourceUserId: string, targetUserId: string, idempotencyKey: string): Promise<void> {
+    await this.prisma.$transaction(async (database: Prisma.TransactionClient) => {
+      const deleted = await database.block.deleteMany({ where: { sourceUserId, targetUserId } });
+      if (deleted.count > 0) {
+        await database.outboxEvent.create({ data: { topic: 'social.unblocked.v1', aggregateId: sourceUserId, payload: { sourceUserId, targetUserId, idempotencyKey } } });
+      }
+    });
   }
+
+  async listFollowers(userId: string, cursor: string | undefined, limit: number): Promise<RelationshipPage> {
+    return this.listIncoming(userId, 'FOLLOWING', cursor, limit);
+  }
+
+  async listFollowRequests(userId: string, cursor: string | undefined, limit: number): Promise<RelationshipPage> {
+    return this.listIncoming(userId, 'PENDING', cursor, limit);
+  }
+
   async listFollowing(userId: string, cursor: string | undefined, limit: number): Promise<RelationshipPage> {
     const key = cursor ? this.decodeCursor(cursor) : undefined;
-    const rows = await this.prisma.relationship.findMany({ where: { sourceUserId: userId, status: 'FOLLOWING', ...(key ? { OR: [{ createdAt: { lt: key.createdAt } }, { createdAt: key.createdAt, targetUserId: { lt: key.userId } }] } : {}) }, orderBy: [{ createdAt: 'desc' }, { targetUserId: 'desc' }], take: limit + 1 });
-    return this.page(rows.map((row) => ({ userId: row.targetUserId, status: row.status as RelationshipStatus, createdAt: row.createdAt })), limit);
+    const rows = await this.prisma.relationship.findMany({
+      where: {
+        sourceUserId: userId,
+        status: 'FOLLOWING',
+        ...(key ? { OR: [{ createdAt: { lt: key.createdAt } }, { createdAt: key.createdAt, targetUserId: { lt: key.userId } }] } : {})
+      },
+      orderBy: [{ createdAt: 'desc' }, { targetUserId: 'desc' }],
+      take: limit + 1
+    });
+    return this.paginate(rows.map((row) => ({ userId: row.targetUserId, status: row.status as RelationshipStatus, createdAt: row.createdAt })), limit);
   }
-  async setPreference(sourceUserId: string, targetUserId: string, preference: RelationshipPreference, idempotencyKey: string): Promise<void> {
+
+  async respondFollowRequest(
+    userId: string,
+    requesterId: string,
+    action: FollowRequestAction,
+    idempotencyKey: string
+  ): Promise<FollowRequestResult> {
+    return this.prisma.$transaction(async (database: Prisma.TransactionClient): Promise<FollowRequestResult> => {
+      const prior = await database.followRequestOperation.findUnique({
+        where: { userId_idempotencyKey: { userId, idempotencyKey } },
+        select: { requesterId: true, action: true }
+      });
+      if (prior) {
+        if (prior.requesterId !== requesterId || prior.action !== action) throw new FollowRequestConflictError();
+        return { status: prior.action === 'ACCEPT' ? ('FOLLOWING' as const) : ('DECLINED' as const) };
+      }
+      if (await this.isBlocked(database, userId, requesterId)) throw new RelationshipBlockedError();
+      const existing = await database.relationship.findUnique({
+        where: { sourceUserId_targetUserId: { sourceUserId: requesterId, targetUserId: userId } },
+        select: { status: true }
+      });
+      if (!existing || existing.status !== 'PENDING') throw new FollowRequestNotFoundError();
+      if (action === 'ACCEPT') {
+        await database.relationship.update({
+          where: { sourceUserId_targetUserId: { sourceUserId: requesterId, targetUserId: userId } },
+          data: { status: 'FOLLOWING' }
+        });
+      } else {
+        await database.relationship.deleteMany({
+          where: { sourceUserId: requesterId, targetUserId: userId, status: 'PENDING' }
+        });
+      }
+      await database.followRequestOperation.create({ data: { userId, idempotencyKey, requesterId, action } });
+      await database.outboxEvent.create({ data: { topic: 'social.follow.responded.v1', aggregateId: userId, payload: { requesterId, targetUserId: userId, action, idempotencyKey } } });
+      return { status: action === 'ACCEPT' ? 'FOLLOWING' : 'DECLINED' };
+    });
+  }
+
+  async setPreference(
+    sourceUserId: string,
+    targetUserId: string,
+    preference: RelationshipPreference,
+    idempotencyKey: string
+  ): Promise<void> {
     if (sourceUserId === targetUserId) throw new RelationshipBlockedError();
     await this.prisma.$transaction(async (database: Prisma.TransactionClient) => {
-      const blocked = await database.block.findFirst({ where: { OR: [{ sourceUserId, targetUserId }, { sourceUserId: targetUserId, targetUserId: sourceUserId }] } });
-      if (blocked) throw new RelationshipBlockedError();
-      await database.relationshipPreference.upsert({ where: { sourceUserId_targetUserId_preference: { sourceUserId, targetUserId, preference } }, create: { sourceUserId, targetUserId, preference }, update: {} });
+      if (await this.isBlocked(database, sourceUserId, targetUserId)) throw new RelationshipBlockedError();
+      await database.relationshipPreference.upsert({
+        where: { sourceUserId_targetUserId_preference: { sourceUserId, targetUserId, preference } },
+        create: { sourceUserId, targetUserId, preference },
+        update: {}
+      });
       await database.outboxEvent.create({ data: { topic: `social.relationship.preference.${preference.toLowerCase()}.v1`, aggregateId: sourceUserId, payload: { sourceUserId, targetUserId, preference, idempotencyKey } } });
     });
   }
-  private page(items: { userId: string; status: RelationshipStatus; createdAt: Date }[], limit: number): RelationshipPage {
-    const page = items.slice(0, limit); const last = page.at(-1);
-    return { items: page, ...(items.length > limit && last ? { nextCursor: Buffer.from(JSON.stringify([last.createdAt.toISOString(), last.userId])).toString('base64url') } : {}) };
+
+  async removePreference(
+    sourceUserId: string,
+    targetUserId: string,
+    preference: RelationshipPreference,
+    idempotencyKey: string
+  ): Promise<void> {
+    await this.prisma.$transaction(async (database: Prisma.TransactionClient) => {
+      const deleted = await database.relationshipPreference.deleteMany({
+        where: { sourceUserId, targetUserId, preference }
+      });
+      if (deleted.count > 0) {
+        await database.outboxEvent.create({ data: { topic: `social.relationship.preference.${preference.toLowerCase()}.removed.v1`, aggregateId: sourceUserId, payload: { sourceUserId, targetUserId, preference, idempotencyKey } } });
+      }
+    });
   }
+
+  async listPreferences(
+    userId: string,
+    preference: RelationshipPreference,
+    cursor: string | undefined,
+    limit: number
+  ): Promise<PreferencePage> {
+    const key = cursor ? this.decodeCursor(cursor) : undefined;
+    const rows = await this.prisma.relationshipPreference.findMany({
+      where: {
+        sourceUserId: userId,
+        preference,
+        ...(key ? { OR: [{ createdAt: { lt: key.createdAt } }, { createdAt: key.createdAt, targetUserId: { lt: key.userId } }] } : {})
+      },
+      orderBy: [{ createdAt: 'desc' }, { targetUserId: 'desc' }],
+      take: limit + 1
+    });
+    return this.paginate(rows.map((row) => ({ userId: row.targetUserId, preference: row.preference as RelationshipPreference, createdAt: row.createdAt })), limit);
+  }
+
+  async requestVerification(userId: string, reason: string, idempotencyKey: string): Promise<VerificationRequestRecord> {
+    return this.prisma.$transaction(async (database: Prisma.TransactionClient): Promise<VerificationRequestRecord> => {
+      const record = await database.verificationRequest.upsert({
+        where: { userId },
+        create: { userId, reason, status: 'PENDING' },
+        update: { reason, status: 'PENDING' }
+      });
+      await database.profile.updateMany({ where: { userId, verifiedBadge: false }, data: { verificationStatus: 'PENDING' } });
+      await database.outboxEvent.create({ data: { topic: 'social.verification.requested.v1', aggregateId: userId, payload: { requestId: record.id, userId, status: record.status, idempotencyKey } } });
+      return record;
+    });
+  }
+
+  async updatePresenceVisibility(userId: string, visibility: PresenceVisibility): Promise<void> {
+    const updated = await this.prisma.profile.updateMany({ where: { userId }, data: { presenceVisibility: visibility } });
+    if (updated.count === 0) throw new ProfileNotFoundError();
+  }
+
+  async getPresenceVisibility(viewerUserId: string, targetUserId: string): Promise<PresenceVisibilityResult | null> {
+    const profile = await this.prisma.profile.findUnique({ where: { userId: targetUserId }, select: { presenceVisibility: true } });
+    if (!profile) return null;
+    const visibility = profile.presenceVisibility as PresenceVisibility;
+    if (viewerUserId === targetUserId) return { userId: targetUserId, visibility, canViewPresence: true };
+    if (await this.isBlocked(this.prisma, viewerUserId, targetUserId)) return { userId: targetUserId, visibility: 'NOBODY', canViewPresence: false };
+    if (visibility === 'EVERYONE') return { userId: targetUserId, visibility, canViewPresence: true };
+    if (visibility === 'NOBODY') return { userId: targetUserId, visibility, canViewPresence: false };
+    const follows = await this.prisma.relationship.findUnique({
+      where: { sourceUserId_targetUserId: { sourceUserId: viewerUserId, targetUserId } },
+      select: { status: true }
+    });
+    return { userId: targetUserId, visibility, canViewPresence: follows?.status === 'FOLLOWING' };
+  }
+
+  private async listIncoming(
+    userId: string,
+    status: RelationshipStatus,
+    cursor: string | undefined,
+    limit: number
+  ): Promise<RelationshipPage> {
+    const key = cursor ? this.decodeCursor(cursor) : undefined;
+    const rows = await this.prisma.relationship.findMany({
+      where: {
+        targetUserId: userId,
+        status,
+        ...(key ? { OR: [{ createdAt: { lt: key.createdAt } }, { createdAt: key.createdAt, sourceUserId: { lt: key.userId } }] } : {})
+      },
+      orderBy: [{ createdAt: 'desc' }, { sourceUserId: 'desc' }],
+      take: limit + 1
+    });
+    return this.paginate(rows.map((row) => ({ userId: row.sourceUserId, status: row.status as RelationshipStatus, createdAt: row.createdAt })), limit);
+  }
+
+  private async isBlocked(db: PrismaClient | Prisma.TransactionClient, userA: string, userB: string): Promise<boolean> {
+    if (userA === userB) return false;
+    const block = await db.block.findFirst({
+      where: { OR: [{ sourceUserId: userA, targetUserId: userB }, { sourceUserId: userB, targetUserId: userA }] },
+      select: { sourceUserId: true }
+    });
+    return Boolean(block);
+  }
+
+  private toProfile(row: ProfileRow): Profile {
+    return {
+      userId: row.userId,
+      displayName: row.displayName,
+      bio: row.bio,
+      avatarMediaId: row.avatarMediaId,
+      verifiedBadge: row.verifiedBadge,
+      verificationStatus: row.verificationStatus,
+      presenceVisibility: row.presenceVisibility as PresenceVisibility,
+      isPrivate: row.isPrivate
+    };
+  }
+
+  private paginate<T extends { userId: string; createdAt: Date }>(items: T[], limit: number): { items: T[]; nextCursor?: string } {
+    const page = items.slice(0, limit);
+    const last = page.at(-1);
+    return {
+      items: page,
+      ...(items.length > limit && last
+        ? { nextCursor: Buffer.from(JSON.stringify([last.createdAt.toISOString(), last.userId])).toString('base64url') }
+        : {})
+    };
+  }
+
   private decodeCursor(cursor: string): { createdAt: Date; userId: string } {
-    try { const [timestamp, userId] = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8')) as unknown[]; if (typeof timestamp !== 'string' || typeof userId !== 'string') throw new Error(); const createdAt = new Date(timestamp); if (Number.isNaN(createdAt.valueOf())) throw new Error(); return { createdAt, userId }; } catch { throw new Error('INVALID_CURSOR'); }
+    try {
+      const [timestamp, userId] = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8')) as unknown[];
+      if (typeof timestamp !== 'string' || typeof userId !== 'string') throw new Error();
+      const createdAt = new Date(timestamp);
+      if (Number.isNaN(createdAt.valueOf())) throw new Error();
+      return { createdAt, userId };
+    } catch {
+      throw new Error('INVALID_CURSOR');
+    }
   }
 }

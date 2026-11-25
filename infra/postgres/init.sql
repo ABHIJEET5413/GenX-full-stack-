@@ -1,0 +1,1 @@
+CREATE DATABASE genx_user;

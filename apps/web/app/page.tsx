@@ -1,3 +1,3 @@
-import { HomeExperience } from '../components/home-experience';
+import { LiveFeed } from '../components/live-feed';
 
-export default function Page() { return <HomeExperience />; }
+export default function Page() { return <LiveFeed />; }

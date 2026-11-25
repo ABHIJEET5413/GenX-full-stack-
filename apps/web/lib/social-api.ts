@@ -1,0 +1,387 @@
+'use client';
+
+import type {
+  CollectionRecord,
+  CommentRecord,
+  ConversationMessageRecord,
+  ConversationSummary,
+  CreatedPost,
+  CreatePostInput,
+  FeedPost,
+  LinkPreviewMetadata,
+  MessageReceiptRecord,
+  MessageRecord,
+  MessageRequestRecord,
+  NotificationRecord,
+  Page,
+  PostDetail,
+  PreferenceEdge,
+  PresenceRecord,
+  PresenceStatus,
+  PresenceVisibility,
+  PresenceVisibilityResult,
+  Profile,
+  RelationshipEdge,
+  RelationshipPreference,
+  SendMessageInput,
+  StarredMessageRecord,
+  VerificationRequestRecord,
+} from './social-types';
+
+export type * from './social-types';
+
+type Failure = { code?: string; message?: string };
+
+const baseUrl = (): string => process.env.NEXT_PUBLIC_GATEWAY_URL ?? 'http://localhost:4000';
+const token = (): string | null =>
+  typeof window === 'undefined' ? null : sessionStorage.getItem('genx.accessToken');
+const idempotencyKey = (): string => crypto.randomUUID();
+
+const request = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
+  const accessToken = token();
+  if (!accessToken) throw new Error('SIGN_IN_REQUIRED');
+  if (typeof navigator !== 'undefined' && !navigator.onLine) throw new Error('OFFLINE');
+
+  let response: Response;
+  try {
+    response = await fetch(`${baseUrl()}${path}`, {
+      ...init,
+      credentials: 'include',
+      headers: {
+        authorization: `Bearer ${accessToken}`,
+        ...(init.body ? { 'content-type': 'application/json' } : {}),
+        ...init.headers,
+      },
+    });
+  } catch {
+    throw new Error('OFFLINE');
+  }
+
+  if (response.status === 204) return undefined as T;
+  const text = await response.text();
+  let body: unknown = undefined;
+  if (text) {
+    try {
+      body = JSON.parse(text);
+    } catch {
+      body = undefined;
+    }
+  }
+  if (!response.ok) {
+    const error = (body ?? {}) as Failure;
+    throw new Error(error.code ?? error.message ?? 'REQUEST_FAILED');
+  }
+  return body as T;
+};
+
+const qs = (params: Record<string, string | number | boolean | undefined>): string => {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== '') search.set(key, String(value));
+  }
+  const encoded = search.toString();
+  return encoded ? `?${encoded}` : '';
+};
+
+export type UploadItem = { file: File; altText?: string };
+
+export const socialApi = {
+  feed: (cursor?: string, limit = 20): Promise<Page<FeedPost>> =>
+    request<Page<FeedPost>>(`/v1/feed${qs({ cursor, limit })}`),
+  getPost: (postId: string): Promise<PostDetail> =>
+    request<PostDetail>(`/v1/posts/${encodeURIComponent(postId)}`),
+  myPosts: (cursor?: string, limit = 20): Promise<Page<FeedPost>> =>
+    request<Page<FeedPost>>(`/v1/posts/me${qs({ cursor, limit })}`),
+  like: (postId: string): Promise<void> =>
+    request('/v1/posts/like', { method: 'POST', body: JSON.stringify({ postId, idempotencyKey: idempotencyKey() }) }),
+  save: (postId: string): Promise<void> =>
+    request('/v1/posts/save', { method: 'POST', body: JSON.stringify({ postId, idempotencyKey: idempotencyKey() }) }),
+  archive: (postId: string): Promise<void> =>
+    request('/v1/posts/archive', { method: 'POST', body: JSON.stringify({ postId, idempotencyKey: idempotencyKey() }) }),
+  unarchive: (postId: string): Promise<void> =>
+    request('/v1/posts/unarchive', { method: 'POST', body: JSON.stringify({ postId, idempotencyKey: idempotencyKey() }) }),
+  pin: (postId: string): Promise<void> =>
+    request('/v1/posts/pin', { method: 'POST', body: JSON.stringify({ postId, idempotencyKey: idempotencyKey() }) }),
+  unpin: (postId: string): Promise<void> =>
+    request('/v1/posts/unpin', { method: 'POST', body: JSON.stringify({ postId, idempotencyKey: idempotencyKey() }) }),
+  comment: (postId: string, body: string, parentCommentId?: string): Promise<CommentRecord> =>
+    request<CommentRecord>('/v1/comments', {
+      method: 'POST',
+      body: JSON.stringify({
+        postId,
+        body,
+        ...(parentCommentId ? { parentCommentId } : {}),
+        idempotencyKey: idempotencyKey(),
+      }),
+    }),
+  getComments: (
+    postId: string,
+    parentCommentId?: string,
+    cursor?: string,
+    limit = 20,
+  ): Promise<Page<CommentRecord>> =>
+    request<Page<CommentRecord>>(
+      `/v1/posts/${encodeURIComponent(postId)}/comments${qs({ parentCommentId, cursor, limit })}`,
+    ),
+  createCollection: (name: string, isPrivate = true): Promise<CollectionRecord> =>
+    request<CollectionRecord>('/v1/collections', {
+      method: 'POST',
+      body: JSON.stringify({ name, isPrivate, idempotencyKey: idempotencyKey() }),
+    }),
+  listCollections: (cursor?: string, limit = 20): Promise<Page<CollectionRecord>> =>
+    request<Page<CollectionRecord>>(`/v1/collections${qs({ cursor, limit })}`),
+  addCollectionItem: (collectionId: string, postId: string): Promise<void> =>
+    request('/v1/collections/items', {
+      method: 'POST',
+      body: JSON.stringify({ collectionId, postId, idempotencyKey: idempotencyKey() }),
+    }),
+  removeCollectionItem: (collectionId: string, postId: string): Promise<void> =>
+    request('/v1/collections/items/remove', {
+      method: 'POST',
+      body: JSON.stringify({ collectionId, postId, idempotencyKey: idempotencyKey() }),
+    }),
+  listCollectionItems: (collectionId: string, cursor?: string, limit = 20): Promise<Page<FeedPost>> =>
+    request<Page<FeedPost>>(`/v1/collections/${encodeURIComponent(collectionId)}/items${qs({ cursor, limit })}`),
+  myProfile: (): Promise<Profile> => request<Profile>('/v1/profiles/me'),
+  getProfile: (userId: string): Promise<Profile> =>
+    request<Profile>(`/v1/profiles/${encodeURIComponent(userId)}`),
+  updateProfile: (profile: {
+    displayName: string;
+    bio?: string | null | undefined;
+    avatarMediaId?: string | null | undefined;
+    isPrivate: boolean;
+  }): Promise<void> =>
+    request('/v1/profiles/me', {
+      method: 'POST',
+      body: JSON.stringify({
+        displayName: profile.displayName,
+        isPrivate: profile.isPrivate,
+        ...(profile.bio ? { bio: profile.bio } : {}),
+        ...(profile.avatarMediaId ? { avatarMediaId: profile.avatarMediaId } : {}),
+      }),
+    }),
+  requestVerification: (reason: string): Promise<VerificationRequestRecord> =>
+    request<VerificationRequestRecord>('/v1/profiles/verification-request', {
+      method: 'POST',
+      body: JSON.stringify({ reason, idempotencyKey: idempotencyKey() }),
+    }),
+  updatePresenceVisibility: (visibility: PresenceVisibility): Promise<void> =>
+    request('/v1/profiles/presence-visibility', {
+      method: 'POST',
+      body: JSON.stringify({ visibility }),
+    }),
+  getPresenceVisibility: (userId: string): Promise<PresenceVisibilityResult> =>
+    request<PresenceVisibilityResult>(`/v1/profiles/presence-visibility/${encodeURIComponent(userId)}`),
+  followers: (cursor?: string, limit = 20): Promise<Page<RelationshipEdge>> =>
+    request(`/v1/relationships/followers${qs({ cursor, limit })}`),
+  following: (cursor?: string, limit = 20): Promise<Page<RelationshipEdge>> =>
+    request(`/v1/relationships/following${qs({ cursor, limit })}`),
+  suggestions: (limit = 6): Promise<Page<Profile>> =>
+    request<Page<Profile>>(`/v1/profiles/suggestions${qs({ limit })}`),
+  follow: (targetUserId: string): Promise<{ status: 'FOLLOWING' | 'PENDING' }> =>
+    request('/v1/relationships/follow', {
+      method: 'POST',
+      body: JSON.stringify({ targetUserId, idempotencyKey: idempotencyKey() }),
+    }),
+  unfollow: (targetUserId: string): Promise<void> =>
+    request('/v1/relationships/unfollow', {
+      method: 'POST',
+      body: JSON.stringify({ targetUserId, idempotencyKey: idempotencyKey() }),
+    }),
+  block: (targetUserId: string): Promise<void> =>
+    request('/v1/relationships/block', {
+      method: 'POST',
+      body: JSON.stringify({ targetUserId, idempotencyKey: idempotencyKey() }),
+    }),
+  unblock: (targetUserId: string): Promise<void> =>
+    request('/v1/relationships/unblock', {
+      method: 'POST',
+      body: JSON.stringify({ targetUserId, idempotencyKey: idempotencyKey() }),
+    }),
+  followRequests: (cursor?: string, limit = 20): Promise<Page<RelationshipEdge>> =>
+    request(`/v1/relationships/requests${qs({ cursor, limit })}`),
+  respondFollowRequest: (
+    requesterId: string,
+    action: 'ACCEPT' | 'DECLINE',
+  ): Promise<{ status: 'FOLLOWING' | 'DECLINED' }> =>
+    request('/v1/relationships/requests/respond', {
+      method: 'POST',
+      body: JSON.stringify({ requesterId, action, idempotencyKey: idempotencyKey() }),
+    }),
+  setPreference: (targetUserId: string, preference: RelationshipPreference): Promise<void> =>
+    request('/v1/relationships/preference', {
+      method: 'POST',
+      body: JSON.stringify({ targetUserId, preference, idempotencyKey: idempotencyKey() }),
+    }),
+  preferences: (
+    preference: RelationshipPreference,
+    cursor?: string,
+    limit = 20,
+  ): Promise<Page<PreferenceEdge>> =>
+    request(`/v1/relationships/preferences${qs({ preference, cursor, limit })}`),
+  removePreference: (targetUserId: string, preference: RelationshipPreference): Promise<void> =>
+    request('/v1/relationships/preference/remove', {
+      method: 'POST',
+      body: JSON.stringify({ targetUserId, preference, idempotencyKey: idempotencyKey() }),
+    }),
+  conversations: (cursor?: string, limit = 20, includeArchived = false): Promise<Page<ConversationSummary>> =>
+    request(`/v1/conversations${qs({ cursor, limit, includeArchived })}`),
+  createConversation: (memberIds: string[]): Promise<{ id: string }> =>
+    request('/v1/conversations', {
+      method: 'POST',
+      body: JSON.stringify({ memberIds, idempotencyKey: idempotencyKey() }),
+    }),
+  conversationMessages: (
+    conversationId: string,
+    cursor?: string,
+    limit = 30,
+  ): Promise<Page<ConversationMessageRecord>> =>
+    request(`/v1/conversations/${encodeURIComponent(conversationId)}/messages${qs({ cursor, limit })}`),
+  sendMessage: (input: SendMessageInput): Promise<MessageRecord> =>
+    request('/v1/messages', {
+      method: 'POST',
+      body: JSON.stringify({ ...input, idempotencyKey: idempotencyKey() }),
+    }),
+  forwardMessage: (messageId: string, targetConversationId: string): Promise<MessageRecord> =>
+    request('/v1/messages/forward', {
+      method: 'POST',
+      body: JSON.stringify({ messageId, targetConversationId, idempotencyKey: idempotencyKey() }),
+    }),
+  editMessage: (messageId: string, body: string): Promise<MessageRecord> =>
+    request('/v1/messages/edit', {
+      method: 'POST',
+      body: JSON.stringify({ messageId, body, idempotencyKey: idempotencyKey() }),
+    }),
+  unsendMessage: (messageId: string): Promise<MessageRecord> =>
+    request('/v1/messages/unsend', {
+      method: 'POST',
+      body: JSON.stringify({ messageId, idempotencyKey: idempotencyKey() }),
+    }),
+  reactMessage: (messageId: string, emoji: string): Promise<void> =>
+    request('/v1/messages/reaction', {
+      method: 'POST',
+      body: JSON.stringify({ messageId, emoji, idempotencyKey: idempotencyKey() }),
+    }),
+  removeReaction: (messageId: string, emoji: string): Promise<void> =>
+    request('/v1/messages/reaction/remove', {
+      method: 'POST',
+      body: JSON.stringify({ messageId, emoji, idempotencyKey: idempotencyKey() }),
+    }),
+  pinMessage: (messageId: string, pinned: boolean): Promise<void> =>
+    request('/v1/messages/pin', {
+      method: 'POST',
+      body: JSON.stringify({ messageId, pinned, idempotencyKey: idempotencyKey() }),
+    }),
+  starMessage: (messageId: string, starred: boolean): Promise<void> =>
+    request('/v1/messages/star', {
+      method: 'POST',
+      body: JSON.stringify({ messageId, starred, idempotencyKey: idempotencyKey() }),
+    }),
+  starredMessages: (cursor?: string, limit = 20): Promise<Page<StarredMessageRecord>> =>
+    request(`/v1/messages/starred${qs({ cursor, limit })}`),
+  linkPreview: (url: string): Promise<LinkPreviewMetadata> =>
+    request('/v1/messages/link-preview', { method: 'POST', body: JSON.stringify({ url }) }),
+  muteConversation: (conversationId: string, muted: boolean): Promise<void> =>
+    request('/v1/conversations/mute', {
+      method: 'POST',
+      body: JSON.stringify({ conversationId, muted, idempotencyKey: idempotencyKey() }),
+    }),
+  archiveConversation: (conversationId: string, archived: boolean): Promise<void> =>
+    request('/v1/conversations/archive', {
+      method: 'POST',
+      body: JSON.stringify({ conversationId, archived, idempotencyKey: idempotencyKey() }),
+    }),
+  markReceipt: (messageId: string, status: 'DELIVERED' | 'READ'): Promise<MessageReceiptRecord> =>
+    request('/v1/messages/receipt', {
+      method: 'POST',
+      body: JSON.stringify({ messageId, status, idempotencyKey: idempotencyKey() }),
+    }),
+  searchMessages: (
+    query: string,
+    conversationId?: string,
+    cursor?: string,
+    limit = 20,
+  ): Promise<Page<MessageRecord>> =>
+    request(`/v1/messages/search${qs({ query, conversationId, cursor, limit })}`),
+  messageRequests: (cursor?: string, limit = 20): Promise<Page<MessageRequestRecord>> =>
+    request(`/v1/message-requests${qs({ cursor, limit })}`),
+  createMessageRequest: (recipientId: string, body: string): Promise<MessageRequestRecord> =>
+    request('/v1/message-requests', {
+      method: 'POST',
+      body: JSON.stringify({ recipientId, body, idempotencyKey: idempotencyKey() }),
+    }),
+  respondMessageRequest: (requestId: string, action: 'ACCEPT' | 'DECLINE'): Promise<MessageRequestRecord> =>
+    request('/v1/message-requests/respond', {
+      method: 'POST',
+      body: JSON.stringify({ requestId, action, idempotencyKey: idempotencyKey() }),
+    }),
+  updatePresence: (status: PresenceStatus): Promise<PresenceRecord> =>
+    request('/v1/presence', { method: 'POST', body: JSON.stringify({ status }) }),
+  queryPresence: (userIds: string[]): Promise<{ items: PresenceRecord[] }> =>
+    request('/v1/presence/query', { method: 'POST', body: JSON.stringify({ userIds }) }),
+  notifications: (cursor?: string, limit = 20): Promise<Page<NotificationRecord>> =>
+    request(`/v1/notifications${qs({ cursor, limit })}`),
+  markNotificationRead: (notificationId: string): Promise<void> =>
+    request('/v1/notifications/read', {
+      method: 'POST',
+      body: JSON.stringify({ notificationId }),
+    }),
+  uploadMedia: async (file: File): Promise<{ mediaId: string }> => {
+    const contentType = file.type || 'application/octet-stream';
+    const upload = await request<{ mediaId: string; uploadUrl: string }>('/v1/media/uploads', {
+      method: 'POST',
+      body: JSON.stringify({
+        filename: file.name,
+        contentType,
+        contentLength: file.size,
+        idempotencyKey: idempotencyKey(),
+      }),
+    });
+    let uploaded: Response;
+    try {
+      uploaded = await fetch(upload.uploadUrl, {
+        method: 'PUT',
+        headers: { 'content-type': contentType },
+        body: file,
+      });
+    } catch {
+      throw new Error('UPLOAD_OFFLINE');
+    }
+    if (!uploaded.ok) throw new Error('UPLOAD_FAILED');
+    await request('/v1/media/uploads/complete', {
+      method: 'POST',
+      body: JSON.stringify({ mediaId: upload.mediaId, idempotencyKey: idempotencyKey() }),
+    });
+    return { mediaId: upload.mediaId };
+  },
+  createPost: (input: CreatePostInput): Promise<CreatedPost> =>
+    request<CreatedPost>('/v1/posts', {
+      method: 'POST',
+      body: JSON.stringify({ ...input, idempotencyKey: idempotencyKey() }),
+    }),
+  uploadAndPublish: async (
+    items: File | UploadItem[],
+    caption: string,
+    options?: { scheduledAt?: string; location?: string; tags?: string[] },
+  ): Promise<CreatedPost> => {
+    const list: UploadItem[] = Array.isArray(items) ? items : [{ file: items }];
+    const uploaded = await Promise.all(
+      list.map(async (item) => {
+        const { mediaId } = await socialApi.uploadMedia(item.file);
+        return { mediaId, altText: item.altText?.trim() };
+      }),
+    );
+    const mediaAltText = uploaded
+      .filter((entry): entry is { mediaId: string; altText: string } => Boolean(entry.altText))
+      .map((entry) => ({ mediaId: entry.mediaId, altText: entry.altText }));
+
+    return socialApi.createPost({
+      mediaIds: uploaded.map((entry) => entry.mediaId),
+      ...(caption.trim() ? { caption: caption.trim() } : {}),
+      ...(mediaAltText.length > 0 ? { mediaAltText } : {}),
+      ...(options?.scheduledAt ? { scheduledAt: options.scheduledAt } : {}),
+      ...(options?.location ? { location: options.location } : {}),
+      ...(options?.tags?.length ? { tags: options.tags } : {}),
+    });
+  },
+};

@@ -35,7 +35,7 @@ export class RedisRespClient implements RedisCommandClient {
   }
 }
 
-type CachedPage = { items: Array<{ id: string; authorId: string; caption: string | null; location: string | null; createdAt: string }>; nextCursor?: string };
+type CachedPage = { items: Array<{ id: string; authorId: string; caption: string | null; location: string | null; createdAt: string; media: Array<{ objectKey: string; contentType: string; altText: string | null }> }>; nextCursor?: string };
 
 export class RedisFeedCache implements FeedCache {
   constructor(private readonly client: RedisCommandClient) {}
@@ -48,6 +48,6 @@ export class RedisFeedCache implements FeedCache {
   async set(key: string, page: PostPage, ttlSeconds: number): Promise<void> { await this.client.command(['SET', key, JSON.stringify(page), 'EX', String(ttlSeconds)]); }
   private isCachedPage(value: unknown): value is CachedPage {
     if (!value || typeof value !== 'object' || !Array.isArray((value as { items?: unknown }).items)) return false;
-    return (value as { items: unknown[] }).items.every((item) => !!item && typeof item === 'object' && typeof (item as { id?: unknown }).id === 'string' && typeof (item as { authorId?: unknown }).authorId === 'string' && typeof (item as { createdAt?: unknown }).createdAt === 'string');
+    return (value as { items: unknown[] }).items.every((item) => !!item && typeof item === 'object' && typeof (item as { id?: unknown }).id === 'string' && typeof (item as { authorId?: unknown }).authorId === 'string' && typeof (item as { createdAt?: unknown }).createdAt === 'string' && Array.isArray((item as { media?: unknown }).media));
   }
 }

@@ -31,10 +31,11 @@ export const notificationDeliveryAdapters = (environment: NodeJS.ProcessEnv): No
   return adapters;
 };
 
-export const deliverNotifications = async (prisma: PrismaClient, adapters: NotificationDeliveryAdapter[], batchSize = 100): Promise<number> => {
+export const deliverNotifications = async (prisma: PrismaClient, adapters: NotificationDeliveryAdapter[], batchSize = 100, notificationIds?: readonly string[]): Promise<number> => {
   if (adapters.length === 0) return 0;
-  const events = await prisma.outboxEvent.findMany({ where: { topic: 'messaging.notification.created.v1' }, orderBy: { createdAt: 'asc' }, take: batchSize });
-  for (const event of events) for (const adapter of adapters) await prisma.notificationDelivery.upsert({ where: { notificationId_channel: { notificationId: event.aggregateId, channel: adapter.channel } }, create: { notificationId: event.aggregateId, channel: adapter.channel }, update: {} });
+  const events = await prisma.outboxEvent.findMany({ where: { topic: 'messaging.notification.created.v1', ...(notificationIds ? { aggregateId: { in: [...notificationIds] } } : {}) }, orderBy: { createdAt: 'asc' }, take: batchSize });
+  const existingNotificationIds = new Set((await prisma.notification.findMany({ where: { id: { in: events.map((event) => event.aggregateId) } }, select: { id: true } })).map((notification) => notification.id));
+  for (const event of events) if (existingNotificationIds.has(event.aggregateId)) for (const adapter of adapters) await prisma.notificationDelivery.upsert({ where: { notificationId_channel: { notificationId: event.aggregateId, channel: adapter.channel } }, create: { notificationId: event.aggregateId, channel: adapter.channel }, update: {} });
   const pending = await prisma.notificationDelivery.findMany({ where: { status: { in: ['PENDING', 'FAILED'] } }, include: { notification: true }, orderBy: { updatedAt: 'asc' }, take: batchSize });
   let delivered = 0;
   for (const delivery of pending) {

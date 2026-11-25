@@ -1,0 +1,20 @@
+.wrap { display: flex; flex-direction: column; gap: 4px; }
+.label { font-size: 0.875rem; color: var(--ink); font-weight: 500; }
+.field {
+  height: 40px; padding: 0 12px; border-radius: 8px;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  font-size: 0.875rem; font-family: inherit; outline: none;
+  transition: border-color 0.15s ease;
+}
+.field:focus { border-color: var(--accent); }
+.fieldError { border-color: var(--error); }
+.textarea { height: auto; min-height: 80px; padding: 8px 12px; resize: vertical; }
+.helper { font-size: 0.75rem; color: var(--muted); }
+.errorText { font-size: 0.75rem; color: var(--error); }
+.pwWrap { position: relative; display: flex; }
+.pwWrap .field { flex: 1; padding-right: 40px; }
+.pwToggle {
+  position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+  background: none; border: none; color: var(--muted); cursor: pointer;
+  font-size: 0.75rem; padding: 2px 4px;
+}

@@ -25,7 +25,7 @@ const payloadFrom = (value: unknown): PublishPayload | null => {
 };
 
 export const consumeFanoutEvents = async (prisma: PrismaClient, followers: FollowerReader, policy: HybridFanoutPolicy, batchSize = 50): Promise<number> => {
-  const events = await prisma.outboxEvent.findMany({ where: { topic: 'content.post.published.v1' }, orderBy: { createdAt: 'asc' }, take: batchSize });
+  const events = await prisma.outboxEvent.findMany({ where: { topic: 'content.post.published.v1', publishedAt: null }, orderBy: { createdAt: 'asc' }, take: batchSize });
   let consumed = 0;
   for (const event of events) {
     const payload = payloadFrom(event.payload); if (!payload) continue;
@@ -40,6 +40,7 @@ export const consumeFanoutEvents = async (prisma: PrismaClient, followers: Follo
       await prisma.$transaction(async (database) => {
         await database.fanoutEventOperation.create({ data: { eventId: event.id } });
         if (plan.mode === 'FANOUT_ON_WRITE' && viewerIds.length) await database.feedItem.createMany({ data: viewerIds.map((viewerId) => ({ viewerId, postId: payload.postId, authorId: payload.authorId, publishedAt: event.createdAt })), skipDuplicates: true });
+        await database.outboxEvent.update({ where: { id: event.id }, data: { publishedAt: new Date() } });
       });
       consumed += 1;
     } catch (error: unknown) {

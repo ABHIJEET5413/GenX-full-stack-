@@ -1,0 +1,20 @@
+{
+  "name": "@genx/i18n",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "GenX i18n dictionaries for English and Hindi",
+  "main": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3",
+    "vitest": "^2.1.9"
+  }
+}

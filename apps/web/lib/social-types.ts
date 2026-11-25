@@ -1,0 +1,196 @@
+export type Page<T> = { items: T[]; nextCursor?: string };
+
+export type MediaAttachment = {
+  url?: string;
+  contentType: string;
+  altText: string | null;
+};
+
+export type FeedPost = {
+  id: string;
+  authorId: string;
+  caption: string | null;
+  location: string | null;
+  createdAt: string;
+  media: MediaAttachment[];
+};
+
+export type PostDetail = FeedPost & {
+  status: string;
+  pinnedAt: string | null;
+  scheduledAt: string | null;
+  likeCount: number;
+  commentCount: number;
+};
+
+export type CreatedPost = {
+  id: string;
+  authorId: string;
+  createdAt: string;
+  status?: string;
+  scheduledAt?: string | null;
+};
+
+export type CommentRecord = {
+  id: string;
+  postId: string;
+  authorId: string;
+  parentCommentId: string | null;
+  body: string;
+  createdAt: string;
+};
+
+export type CollectionRecord = {
+  id: string;
+  ownerId: string;
+  name: string;
+  isPrivate: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type PresenceVisibility = 'EVERYONE' | 'FOLLOWERS' | 'NOBODY';
+export type RelationshipPreference = 'MUTE' | 'RESTRICT' | 'CLOSE_FRIEND';
+export type RelationshipStatus = 'FOLLOWING' | 'PENDING';
+
+export type Profile = {
+  userId: string;
+  displayName: string;
+  bio: string | null;
+  avatarMediaId: string | null;
+  verifiedBadge: boolean;
+  verificationStatus?: string;
+  presenceVisibility?: PresenceVisibility;
+  isPrivate: boolean;
+  canViewFullProfile?: boolean;
+};
+
+export type RelationshipEdge = {
+  userId: string;
+  status: RelationshipStatus;
+  createdAt: string;
+};
+
+export type PreferenceEdge = {
+  userId: string;
+  preference: RelationshipPreference;
+  createdAt: string;
+};
+
+export type VerificationRequestRecord = {
+  id: string;
+  userId: string;
+  reason: string;
+  status: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type PresenceVisibilityResult = {
+  userId: string;
+  visibility: PresenceVisibility;
+  canViewPresence: boolean;
+};
+
+export type MessageAttachmentType = 'IMAGE' | 'VIDEO' | 'AUDIO_VOICE' | 'FILE';
+
+export type MessageRecord = {
+  id: string;
+  conversationId: string;
+  senderId: string;
+  body: string | null;
+  createdAt: string;
+  editedAt: string | null;
+  unsentAt: string | null;
+  vanishAt: string | null;
+  replyToMessageId: string | null;
+  attachmentMediaId?: string | null;
+  attachmentType?: MessageAttachmentType | string | null;
+  linkPreviewUrl?: string | null;
+  linkPreviewTitle?: string | null;
+  linkPreviewDescription?: string | null;
+  forwardedFromMessageId?: string | null;
+};
+
+export type MessageReactionRecord = { userId: string; emoji: string; createdAt: string };
+export type MessagePinRecord = { pinnedBy: string; pinnedAt: string };
+
+export type ConversationMessageRecord = MessageRecord & {
+  reactions: MessageReactionRecord[];
+  pinned: boolean;
+  pin: MessagePinRecord | null;
+  starred: boolean;
+};
+
+export type ConversationSummary = {
+  id: string;
+  createdAt: string;
+  joinedAt: string;
+  mutedAt: string | null;
+  archivedAt: string | null;
+  memberIds: string[];
+  lastMessage: MessageRecord | null;
+};
+
+export type StarredMessageRecord = MessageRecord & { starredAt: string };
+
+export type MessageRequestRecord = {
+  id: string;
+  conversationId: string;
+  requesterId: string;
+  recipientId: string;
+  status: 'PENDING' | 'ACCEPTED' | 'DECLINED';
+  createdAt: string;
+  respondedAt: string | null;
+};
+
+export type MessageReceiptRecord = {
+  messageId: string;
+  userId: string;
+  deliveredAt: string | null;
+  readAt: string | null;
+};
+
+export type LinkPreviewMetadata = {
+  url: string;
+  title: string | null;
+  description: string | null;
+};
+
+export type PresenceStatus = 'ONLINE' | 'AWAY' | 'OFFLINE';
+export type PresenceRecord = {
+  userId: string;
+  status: PresenceStatus;
+  updatedAt: string | null;
+};
+
+export type NotificationRecord = {
+  id: string;
+  recipientId: string;
+  groupKey: string;
+  type: string;
+  conversationId: string | null;
+  actorId: string;
+  count: number;
+  latestEventAt: string;
+  readAt: string | null;
+};
+
+export type CreatePostInput = {
+  mediaIds: string[];
+  caption?: string;
+  location?: string;
+  tags?: string[];
+  mediaAltText?: Array<{ mediaId: string; altText: string }>;
+  scheduledAt?: string;
+};
+
+export type SendMessageInput = {
+  conversationId: string;
+  body?: string;
+  replyToMessageId?: string;
+  attachmentMediaId?: string;
+  attachmentType?: MessageAttachmentType;
+  linkPreviewUrl?: string;
+  vanishAt?: string;
+};

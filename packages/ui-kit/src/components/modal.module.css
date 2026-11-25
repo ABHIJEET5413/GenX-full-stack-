@@ -1,0 +1,25 @@
+.overlay {
+  position: fixed; inset: 0; z-index: 400;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0,0,0,0.6); backdrop-filter: blur(4px);
+}
+.dialog {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+  color: var(--ink); display: flex; flex-direction: column;
+  max-height: 85vh; overflow: auto; animation: fadeIn 0.15s ease;
+}
+.sm { width: min(400px, 90vw); }
+.md { width: min(560px, 90vw); }
+.lg { width: min(720px, 90vw); }
+.header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 20px; border-bottom: 1px solid var(--line);
+}
+.title { font-size: 1.125rem; font-weight: 600; margin: 0; }
+.closeBtn {
+  background: none; border: none; color: var(--muted); cursor: pointer;
+  font-size: 1.25rem; line-height: 1; padding: 4px;
+}
+.body { padding: 20px; flex: 1; }
+.footer { padding: 12px 20px; border-top: 1px solid var(--line); display: flex; justify-content: flex-end; gap: 8px; }
+@keyframes fadeIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }

@@ -1,16 +1,53 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 import { serializerCompiler, validatorCompiler, type ZodTypeProvider } from '@fastify/type-provider-zod';
-import { commentListQuerySchema, completeMultipartUploadSchema, completeUploadSchema, contentListQuerySchema, createCommentSchema, createMultipartUploadSchema, createPostSchema, createUploadSchema, feedListQuerySchema, postActionSchema, postParamsSchema } from '@genx/shared-types';
-import { IdempotencyConflictError, MediaNotReadyError, ParentCommentInvalidError, PostNotFoundError, type ContentMediaRepository, type ContentRepository } from './repository.js';
+import {
+  collectionItemActionSchema,
+  collectionParamsSchema,
+  commentListQuerySchema,
+  completeMultipartUploadSchema,
+  completeUploadSchema,
+  contentListQuerySchema,
+  createCollectionSchema,
+  createCommentSchema,
+  createMultipartUploadSchema,
+  createPostSchema,
+  createStorySchema,
+  createUploadSchema,
+  feedListQuerySchema,
+  postActionSchema,
+  postParamsSchema
+} from '@genx/shared-types';
+import { IdempotencyConflictError, MediaNotReadyError, ParentCommentInvalidError, PostNotFoundError, type ContentMediaRepository, type ContentRepository, type PostPage, type PostSummary } from './repository.js';
 import { MediaCompletionService, MediaService, MultipartMediaService } from './media.js';
 import type { CacheAsideFeedReader } from './feed.js';
+import type { StoryRepository } from './stories.js';
+import { CollectionNotFoundError, type CollectionRepository } from './collections.js';
 
 const userIdFrom = (value: string | string[] | undefined): string | undefined => typeof value === 'string' && /^[0-9a-f-]{36}$/i.test(value) ? value : undefined;
-export const buildApp = ({ repository, media, multipart, completion, feed }: { repository: ContentRepository & ContentMediaRepository; media?: MediaService; multipart?: MultipartMediaService; completion?: MediaCompletionService; feed?: CacheAsideFeedReader }): FastifyInstance => {
+type MediaUrlSigner = { createDownload(objectKey: string): string };
+const presentPost = <T extends PostSummary>(post: T, signer?: MediaUrlSigner) => ({
+  ...post,
+  media: post.media.map((media) => ({ contentType: media.contentType, altText: media.altText, ...(signer ? { url: signer.createDownload(media.objectKey) } : {}) }))
+});
+const presentPage = (page: PostPage, signer?: MediaUrlSigner) => ({ ...page, items: page.items.map((post) => presentPost(post, signer)) });
+
+export type AppDependencies = {
+  repository: ContentRepository & ContentMediaRepository;
+  media?: MediaService;
+  multipart?: MultipartMediaService;
+  completion?: MediaCompletionService;
+  feed?: CacheAsideFeedReader;
+  mediaUrls?: MediaUrlSigner;
+  stories?: StoryRepository;
+  collections?: CollectionRepository;
+};
+
+export const buildApp = ({ repository, media, multipart, completion, feed, mediaUrls, stories, collections }: AppDependencies): FastifyInstance => {
   const app = Fastify({ logger: true, genReqId: () => crypto.randomUUID() }).withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler); app.setSerializerCompiler(serializerCompiler);
   app.get('/health/live', async () => ({ status: 'ok' }));
   app.get('/health/ready', async (_request, reply) => (await repository.isReady()) ? { status: 'ok' } : reply.code(503).send({ code: 'NOT_READY' }));
+
   app.post('/v1/media/uploads', { schema: { body: createUploadSchema } }, async (request, reply) => {
     const ownerId = userIdFrom(request.headers['x-genx-user-id']);
     if (!ownerId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
@@ -39,25 +76,48 @@ export const buildApp = ({ repository, media, multipart, completion, feed }: { r
     try { return await completion.completeUpload(ownerId, completeUploadSchema.parse(request.body).mediaId) ? reply.code(204).send() : reply.code(409).send({ code: 'MEDIA_NOT_UPLOADED' }); }
     catch { return reply.code(503).send({ code: 'MEDIA_STORAGE_UNAVAILABLE' }); }
   });
+
   app.post('/v1/posts', { schema: { body: createPostSchema } }, async (request, reply) => {
     const authorId = userIdFrom(request.headers['x-genx-user-id']);
     if (!authorId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
     try { return reply.code(201).send(await repository.publish(authorId, createPostSchema.parse(request.body))); }
+    catch (error: unknown) {
+      if (error instanceof MediaNotReadyError) return reply.code(409).send({ code: 'MEDIA_NOT_READY' });
+      if (error instanceof IdempotencyConflictError) return reply.code(409).send({ code: 'IDEMPOTENCY_CONFLICT' });
+      return reply.code(503).send({ code: 'CONTENT_PERSISTENCE_UNAVAILABLE' });
+    }
+  });
+  app.post('/v1/stories', { schema: { body: createStorySchema } }, async (request, reply) => {
+    const authorId = userIdFrom(request.headers['x-genx-user-id']);
+    if (!authorId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
+    if (!stories) return reply.code(503).send({ code: 'STORY_SERVICE_UNAVAILABLE' });
+    try { return reply.code(201).send(await stories.create(authorId, createStorySchema.parse(request.body))); }
     catch (error: unknown) { if (error instanceof MediaNotReadyError) return reply.code(409).send({ code: 'MEDIA_NOT_READY' }); return reply.code(503).send({ code: 'CONTENT_PERSISTENCE_UNAVAILABLE' }); }
   });
   app.get('/v1/posts/me', { schema: { querystring: contentListQuerySchema } }, async (request, reply) => {
     const authorId = userIdFrom(request.headers['x-genx-user-id']);
     if (!authorId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
     const query = contentListQuerySchema.parse(request.query);
-    try { return await repository.listByAuthor(authorId, query.cursor, query.limit); }
+    try { return presentPage(await repository.listByAuthor(authorId, query.cursor, query.limit), mediaUrls); }
     catch { return reply.code(503).send({ code: 'CONTENT_PERSISTENCE_UNAVAILABLE' }); }
+  });
+  app.get('/v1/posts/:postId', { schema: { params: postParamsSchema } }, async (request, reply) => {
+    const viewerId = userIdFrom(request.headers['x-genx-user-id']);
+    if (!viewerId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
+    if (!repository.getPost) return reply.code(503).send({ code: 'CONTENT_PERSISTENCE_UNAVAILABLE' });
+    const params = postParamsSchema.parse(request.params);
+    try {
+      const post = await repository.getPost(params.postId);
+      if (!post || (post.status !== 'PUBLISHED' && post.authorId !== viewerId)) return reply.code(404).send({ code: 'POST_NOT_FOUND' });
+      return presentPost(post, mediaUrls);
+    } catch { return reply.code(503).send({ code: 'CONTENT_PERSISTENCE_UNAVAILABLE' }); }
   });
   app.get('/v1/feed', { schema: { querystring: feedListQuerySchema } }, async (request, reply) => {
     const viewerId = userIdFrom(request.headers['x-genx-user-id']);
     if (!viewerId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
     if (!feed) return reply.code(503).send({ code: 'FEED_READ_MODEL_DISABLED' });
     const query = feedListQuerySchema.parse(request.query);
-    try { return await feed.list(viewerId, query.cursor, query.limit); }
+    try { return presentPage(await feed.list(viewerId, query.cursor, query.limit), mediaUrls); }
     catch { return reply.code(503).send({ code: 'FEED_READ_MODEL_UNAVAILABLE' }); }
   });
   app.post('/v1/comments', { schema: { body: createCommentSchema } }, async (request, reply) => {
@@ -77,31 +137,78 @@ export const buildApp = ({ repository, media, multipart, completion, feed }: { r
     try { return await repository.listComments(params.postId, query.parentCommentId, query.cursor, query.limit); }
     catch { return reply.code(503).send({ code: 'CONTENT_PERSISTENCE_UNAVAILABLE' }); }
   });
-  const engagementRoute = (path: string, action: (userId: string, postId: string, idempotencyKey: string) => Promise<void>) => app.post(path, { schema: { body: postActionSchema } }, async (request, reply) => {
-    const userId = userIdFrom(request.headers['x-genx-user-id']);
-    if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
-    const input = postActionSchema.parse(request.body);
-    try { await action(userId, input.postId, input.idempotencyKey); return reply.code(204).send(); }
+
+  const postActionRoute = (path: string, action?: (userId: string, postId: string, idempotencyKey: string) => Promise<void>) =>
+    app.post(path, { schema: { body: postActionSchema } }, async (request, reply) => {
+      const userId = userIdFrom(request.headers['x-genx-user-id']);
+      if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
+      if (!action) return reply.code(503).send({ code: 'CONTENT_PERSISTENCE_UNAVAILABLE' });
+      const input = postActionSchema.parse(request.body);
+      try { await action(userId, input.postId, input.idempotencyKey); return reply.code(204).send(); }
+      catch (error: unknown) {
+        if (error instanceof PostNotFoundError) return reply.code(404).send({ code: 'POST_NOT_FOUND' });
+        if (error instanceof IdempotencyConflictError) return reply.code(409).send({ code: 'IDEMPOTENCY_CONFLICT' });
+        return reply.code(503).send({ code: 'CONTENT_PERSISTENCE_UNAVAILABLE' });
+      }
+    });
+  postActionRoute('/v1/posts/like', repository.like.bind(repository));
+  postActionRoute('/v1/posts/save', repository.save.bind(repository));
+  postActionRoute('/v1/posts/archive', repository.archive.bind(repository));
+  postActionRoute('/v1/posts/unarchive', repository.unarchive?.bind(repository));
+  postActionRoute('/v1/posts/pin', repository.pin.bind(repository));
+  postActionRoute('/v1/posts/unpin', repository.unpin?.bind(repository));
+
+  app.post('/v1/collections', { schema: { body: createCollectionSchema } }, async (request, reply) => {
+    const ownerId = userIdFrom(request.headers['x-genx-user-id']);
+    if (!ownerId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
+    if (!collections) return reply.code(503).send({ code: 'COLLECTION_SERVICE_UNAVAILABLE' });
+    try { return reply.code(201).send(await collections.createCollection(ownerId, createCollectionSchema.parse(request.body))); }
     catch (error: unknown) {
-      if (error instanceof PostNotFoundError) return reply.code(404).send({ code: 'POST_NOT_FOUND' });
       if (error instanceof IdempotencyConflictError) return reply.code(409).send({ code: 'IDEMPOTENCY_CONFLICT' });
       return reply.code(503).send({ code: 'CONTENT_PERSISTENCE_UNAVAILABLE' });
     }
   });
-  engagementRoute('/v1/posts/like', repository.like.bind(repository));
-  engagementRoute('/v1/posts/save', repository.save.bind(repository));
-  const lifecycleRoute = (path: string, action: (authorId: string, postId: string, idempotencyKey: string) => Promise<void>) => app.post(path, { schema: { body: postActionSchema } }, async (request, reply) => {
-    const authorId = userIdFrom(request.headers['x-genx-user-id']);
-    if (!authorId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
-    const input = postActionSchema.parse(request.body);
-    try { await action(authorId, input.postId, input.idempotencyKey); return reply.code(204).send(); }
+  app.get('/v1/collections', { schema: { querystring: contentListQuerySchema } }, async (request, reply) => {
+    const ownerId = userIdFrom(request.headers['x-genx-user-id']);
+    if (!ownerId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
+    if (!collections) return reply.code(503).send({ code: 'COLLECTION_SERVICE_UNAVAILABLE' });
+    const query = contentListQuerySchema.parse(request.query);
+    try { return await collections.listCollections(ownerId, query.cursor, query.limit); }
     catch (error: unknown) {
-      if (error instanceof PostNotFoundError) return reply.code(404).send({ code: 'POST_NOT_FOUND' });
-      if (error instanceof IdempotencyConflictError) return reply.code(409).send({ code: 'IDEMPOTENCY_CONFLICT' });
+      if (error instanceof Error && error.message === 'INVALID_CURSOR') return reply.code(400).send({ code: 'INVALID_CURSOR' });
       return reply.code(503).send({ code: 'CONTENT_PERSISTENCE_UNAVAILABLE' });
     }
   });
-  lifecycleRoute('/v1/posts/archive', repository.archive.bind(repository));
-  lifecycleRoute('/v1/posts/pin', repository.pin.bind(repository));
+  const collectionItemRoute = (path: string, mode: 'add' | 'remove') =>
+    app.post(path, { schema: { body: collectionItemActionSchema } }, async (request, reply) => {
+      const ownerId = userIdFrom(request.headers['x-genx-user-id']);
+      if (!ownerId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
+      if (!collections) return reply.code(503).send({ code: 'COLLECTION_SERVICE_UNAVAILABLE' });
+      const input = collectionItemActionSchema.parse(request.body);
+      try {
+        if (mode === 'add') await collections.addItem(ownerId, input.collectionId, input.postId, input.idempotencyKey);
+        else await collections.removeItem(ownerId, input.collectionId, input.postId, input.idempotencyKey);
+        return reply.code(204).send();
+      } catch (error: unknown) {
+        if (error instanceof CollectionNotFoundError) return reply.code(404).send({ code: 'COLLECTION_NOT_FOUND' });
+        if (error instanceof PostNotFoundError) return reply.code(404).send({ code: 'POST_NOT_FOUND' });
+        if (error instanceof IdempotencyConflictError) return reply.code(409).send({ code: 'IDEMPOTENCY_CONFLICT' });
+        return reply.code(503).send({ code: 'CONTENT_PERSISTENCE_UNAVAILABLE' });
+      }
+    });
+  collectionItemRoute('/v1/collections/items', 'add');
+  collectionItemRoute('/v1/collections/items/remove', 'remove');
+  app.get('/v1/collections/:collectionId/items', { schema: { params: collectionParamsSchema, querystring: contentListQuerySchema } }, async (request, reply) => {
+    const ownerId = userIdFrom(request.headers['x-genx-user-id']);
+    if (!ownerId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
+    if (!collections) return reply.code(503).send({ code: 'COLLECTION_SERVICE_UNAVAILABLE' });
+    const params = collectionParamsSchema.parse(request.params); const query = contentListQuerySchema.parse(request.query);
+    try { return presentPage(await collections.listItems(ownerId, params.collectionId, query.cursor, query.limit), mediaUrls); }
+    catch (error: unknown) {
+      if (error instanceof CollectionNotFoundError) return reply.code(404).send({ code: 'COLLECTION_NOT_FOUND' });
+      if (error instanceof Error && error.message === 'INVALID_CURSOR') return reply.code(400).send({ code: 'INVALID_CURSOR' });
+      return reply.code(503).send({ code: 'CONTENT_PERSISTENCE_UNAVAILABLE' });
+    }
+  });
   return app;
 };

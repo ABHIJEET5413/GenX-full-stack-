@@ -1,0 +1,46 @@
+export function isOfflineError(error: unknown): boolean {
+  const code = error instanceof Error ? error.message : '';
+  return code === 'OFFLINE' || code === 'UPLOAD_OFFLINE' || (typeof navigator !== 'undefined' && !navigator.onLine);
+}
+
+export function formatApiError(error: unknown, fallback = 'Something went wrong. Please try again.'): string {
+  const code = error instanceof Error ? error.message : 'REQUEST_FAILED';
+  switch (code) {
+    case 'SIGN_IN_REQUIRED':
+    case 'UNAUTHENTICATED':
+      return 'Sign in to continue on GenX.';
+    case 'OFFLINE':
+    case 'UPLOAD_OFFLINE':
+      return 'GenX is unreachable. Check your connection and try again.';
+    case 'FEED_READ_MODEL_DISABLED':
+      return 'The live feed is temporarily unavailable.';
+    case 'PROFILE_NOT_FOUND':
+      return 'Profile not found. Set up your GenX profile to continue.';
+    case 'POST_NOT_FOUND':
+      return 'This post could not be found or is unavailable.';
+    case 'COLLECTION_SERVICE_UNAVAILABLE':
+      return 'Collections are temporarily unavailable.';
+    case 'WEBAUTHN_UNAVAILABLE':
+      return 'Passkey authentication is not enabled on this server yet.';
+    case 'OAUTH_UNAVAILABLE':
+      return 'OAuth sign-in is not configured on this server yet.';
+    case 'NOTIFICATION_SERVICE_UNAVAILABLE':
+      return 'Notifications are temporarily unavailable.';
+    case 'LINK_PREVIEW_DISABLED':
+      return 'Link previews are currently disabled.';
+    case 'UNSAFE_LINK_PREVIEW_URL':
+      return 'That URL cannot be previewed for safety reasons.';
+    case 'RELATIONSHIP_BLOCKED':
+      return 'Interaction is blocked by relationship settings.';
+    case 'MESSAGE_REQUEST_PENDING':
+      return 'This message request must be accepted before sending messages.';
+    case 'SECOND_FACTOR_REQUIRED':
+      return 'Enter your 6-digit authenticator code to continue.';
+    default:
+      return fallback;
+  }
+}
+
+export function shortUserId(userId: string): string {
+  return `@${userId.slice(0, 8)}`;
+}

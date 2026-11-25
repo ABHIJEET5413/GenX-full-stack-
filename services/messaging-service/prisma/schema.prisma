@@ -12,6 +12,7 @@ model Conversation {
   createdAt DateTime             @default(now())
   members   ConversationMember[]
   messages  Message[]
+  request   MessageRequest?
 }
 
 model ConversationMember {
@@ -26,23 +27,42 @@ model ConversationMember {
 }
 
 model Message {
-  id             String       @id @default(uuid()) @db.Uuid
-  conversationId String       @db.Uuid
-  senderId       String       @db.Uuid
-  body           String?
-  createdAt      DateTime     @default(now())
-  editedAt       DateTime?
-  unsentAt       DateTime?
-  vanishAt       DateTime?
-  replyToMessageId String? @db.Uuid
-  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-  receipts       MessageReceipt[]
-  reactions      MessageReaction[]
-  replyTo        Message? @relation("MessageReplies", fields: [replyToMessageId], references: [id], onDelete: SetNull)
-  replies        Message[] @relation("MessageReplies")
+  id                     String            @id @default(uuid()) @db.Uuid
+  conversationId         String            @db.Uuid
+  senderId               String            @db.Uuid
+  body                   String?
+  createdAt              DateTime          @default(now())
+  editedAt               DateTime?
+  unsentAt               DateTime?
+  vanishAt               DateTime?
+  replyToMessageId       String?           @db.Uuid
+  attachmentMediaId      String?           @db.Uuid
+  attachmentType         String?           @db.VarChar(24)
+  linkPreviewUrl         String?
+  linkPreviewTitle       String?
+  linkPreviewDescription String?
+  forwardedFromMessageId String?           @db.Uuid
+  conversation           Conversation      @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  receipts               MessageReceipt[]
+  reactions              MessageReaction[]
+  pin                    MessagePin?
+  stars                  MessageStar[]
+  replyTo                Message?          @relation("MessageReplies", fields: [replyToMessageId], references: [id], onDelete: SetNull)
+  replies                Message[]         @relation("MessageReplies")
+  forwardedFrom          Message?          @relation("MessageForwards", fields: [forwardedFromMessageId], references: [id], onDelete: SetNull)
+  forwards               Message[]         @relation("MessageForwards")
   @@index([conversationId, createdAt, id])
   @@index([replyToMessageId, createdAt, id])
+  @@index([forwardedFromMessageId, createdAt, id])
   @@index([vanishAt])
+}
+
+model MessagePayload {
+  messageId  String   @db.Uuid
+  createdAt  DateTime
+  body       String?
+  @@id([messageId, createdAt])
+  @@index([messageId])
 }
 
 model MessageReceipt {
@@ -63,6 +83,14 @@ model MessageReaction {
   message   Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
   @@id([messageId, userId, emoji])
   @@index([messageId, createdAt])
+}
+
+model MessagePin {
+  messageId String   @id @db.Uuid
+  pinnedBy  String   @db.Uuid
+  pinnedAt  DateTime @default(now())
+  message   Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  @@index([pinnedBy, pinnedAt])
 }
 
 model MessageOperation {
@@ -106,6 +134,55 @@ model MessageReactionOperation {
   userId         String   @db.Uuid
   idempotencyKey String   @db.Uuid
   messageId      String   @db.Uuid
+  createdAt      DateTime @default(now())
+  @@unique([userId, idempotencyKey])
+}
+
+model MessagePinOperation {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @db.Uuid
+  idempotencyKey String   @db.Uuid
+  messageId      String   @db.Uuid
+  createdAt      DateTime @default(now())
+  @@unique([userId, idempotencyKey])
+}
+
+model MessageStar {
+  messageId String   @db.Uuid
+  userId    String   @db.Uuid
+  starredAt DateTime @default(now())
+  message   Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  @@id([messageId, userId])
+  @@index([userId, starredAt, messageId])
+}
+
+model MessageStarOperation {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @db.Uuid
+  idempotencyKey String   @db.Uuid
+  messageId      String   @db.Uuid
+  createdAt      DateTime @default(now())
+  @@unique([userId, idempotencyKey])
+}
+
+model MessageRequest {
+  id             String       @id @default(uuid()) @db.Uuid
+  conversationId String       @unique @db.Uuid
+  requesterId    String       @db.Uuid
+  recipientId    String       @db.Uuid
+  status         String       @db.VarChar(16) @default("PENDING")
+  createdAt      DateTime     @default(now())
+  respondedAt    DateTime?
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  @@index([recipientId, status, createdAt, id])
+  @@index([requesterId, createdAt])
+}
+
+model MessageRequestOperation {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @db.Uuid
+  idempotencyKey String   @db.Uuid
+  requestId      String   @db.Uuid
   createdAt      DateTime @default(now())
   @@unique([userId, idempotencyKey])
 }

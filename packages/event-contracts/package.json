@@ -1,0 +1,19 @@
+{
+  "name": "@genx/event-contracts",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Typed versioned event schemas for the GenX platform",
+  "main": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "echo ok"
+  },
+  "dependencies": {
+    "zod": "^4.2.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3",
+    "vitest": "^2.1.9"
+  }
+}
