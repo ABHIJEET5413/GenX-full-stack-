@@ -1,0 +1,39 @@
+services:
+  api-gateway:
+    build:
+      context: .
+      dockerfile: infra/docker/service.Dockerfile
+      args:
+        SERVICE_DIR: apps/api-gateway
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+    ports:
+      - "4000:4000"
+    restart: unless-stopped
+
+  messaging-service:
+    build:
+      context: .
+      dockerfile: infra/docker/service.Dockerfile
+      args:
+        SERVICE_DIR: services/messaging-service
+    deploy:
+      replicas: 3
+    environment:
+      NODE_ENV: production
+      PORT: 3004
+      ENABLE_REALTIME: "true"
+      ENABLE_REALTIME_REDIS: "true"
+      REDIS_URL: redis://redis:6379
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: infra/docker/web.Dockerfile
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api-gateway
+    restart: unless-stopped

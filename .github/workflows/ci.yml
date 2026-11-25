@@ -84,3 +84,18 @@ jobs:
         run: pnpm audit --audit-level=high || true
       - name: Generate CycloneDX SBOM snapshot
         run: pnpm licenses list --json > sbom-licenses.json
+
+  codeql-and-containers:
+    name: CodeQL & Container Dry-Run
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v3
+      - name: Validate Compose & Dockerfiles
+        run: docker compose -f compose.yaml -f compose.prod.yaml config -q
