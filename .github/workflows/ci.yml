@@ -43,6 +43,9 @@ jobs:
       - name: Test
         run: pnpm test
 
+      - name: Contract tests
+        run: pnpm test:contracts
+
       - name: Check architectural guards
         run: pnpm guards
 

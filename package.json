@@ -11,7 +11,8 @@
     "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
     "context:refresh": "tsx tools/context/refresh.ts",
     "doctor": "tsx scripts/doctor.ts",
-    "guards": "tsx scripts/check-guards.ts"
+    "guards": "tsx scripts/check-guards.ts",
+    "test:contracts": "pnpm --filter @genx/resilience exec vitest run --root ../.. --config tests/contracts/vitest.config.ts"
   },
   "devDependencies": {
     "tsx": "^4.19.2",

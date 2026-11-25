@@ -1,8 +1,8 @@
 # GenX roadmap
 
-**SESSION UPDATE:** Phase 13 (Delivery Infrastructure: non-root Dockerfiles, Compose dev/prod with 3 realtime replicas, Helm/K8s HPA+PDB+NetworkPolicy+sticky Ingress, Terraform, ArgoCD, and CI CodeQL/container validation) is complete and verified locally. Ready for Phase 14 on user approval.
+**SESSION UPDATE:** Phase 14 (Integration, Contract & E2E Quality Gates) is complete and verified across the full workspace (`pnpm typecheck`, `pnpm test`, `pnpm test:contracts`, `pnpm guards`). Ready for Phase 15 on user approval.
 
-**NEXT STEP:** Await user confirmation before starting Phase 14 (`integration, contract and E2E quality gates`).
+**NEXT STEP:** Await user confirmation before starting Phase 15 (`load, chaos and scaling evidence`).
 
 - [x] 00 — engineering operating system and context system
 - [x] 01 — web experience foundation and design language
@@ -18,6 +18,6 @@
 - [~] 11 — trust, safety, data rights and administration (code complete: `trust-admin-service` reports/appeals/audit logs, export/delete sagas, age-gate + teen defaults, RBAC/ABAC, Gateway & Web `/privacy` UI; live Docker Postgres runtime check UNVERIFIED-ENV)
 - [~] 12 — observability, resilience and security controls (code complete: `@genx/resilience`, circuit breakers, SSRF guard, CSP/traceparent headers, `/metrics`, Prometheus/Grafana/SLO alerts, CI SBOM; live Docker observability stack UNVERIFIED-ENV)
 - [~] 13 — delivery infrastructure and deployment (code complete: non-root Dockerfiles, Compose dev/prod, Helm/K8s HPA/PDB/NetworkPolicy/sticky Ingress, Terraform, ArgoCD, CI CodeQL; live Docker daemon runtime UNVERIFIED-ENV)
-- [ ] 14 — integration, contract and E2E quality gates
+- [~] 14 — integration, contract and E2E quality gates (code complete: `tests/contracts/`, Playwright desktop/mobile E2E spec, `lighthouserc.json`, coverage thresholds, full `pnpm typecheck` + `pnpm test` + `pnpm guards`; live Testcontainers/Playwright browser runtime UNVERIFIED-ENV)
 - [ ] 15 — load, chaos and scaling evidence
 - [ ] 16 — release readiness
