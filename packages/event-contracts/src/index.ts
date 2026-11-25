@@ -78,6 +78,12 @@ export const gameMatchCompletedV1 = eventSchema(z.literal('games.match.completed
 export const blindDateMatchedV1 = eventSchema(z.literal('matchmaking.blind-date.matched.v1'), z.object({ sessionId: uuid(), participantIds: z.array(uuid()).length(2), compatibilityScore: z.number().min(0).max(1), idempotencyKey: uuid() }));
 export const blindDateRevealedV1 = eventSchema(z.literal('matchmaking.blind-date.revealed.v1'), z.object({ sessionId: uuid(), participantIds: z.array(uuid()).length(2), status: z.enum(['PARTIAL_REVEAL', 'MUTUAL_REVEAL']), idempotencyKey: uuid() }));
 
+// Communities, Pages, Events & Marketplace domain (Phase 09)
+export const communityModerationResolvedV1 = eventSchema(z.literal('community.moderation.resolved.v1'), z.object({ communityId: uuid(), itemId: uuid(), moderatorId: uuid(), decision: z.enum(['APPROVED', 'REMOVED', 'DISMISSED']), idempotencyKey: uuid() }));
+export const communityPageInsightV1 = eventSchema(z.literal('community.page.insight-recorded.v1'), z.object({ pageId: uuid(), actorId: uuid(), metric: z.enum(['VIEW', 'FOLLOW', 'CLICK']), count: z.number().int().min(1), idempotencyKey: uuid() }));
+export const communityEventRsvpV1 = eventSchema(z.literal('community.event.rsvp.v1'), z.object({ eventId: uuid(), userId: uuid(), status: z.enum(['GOING', 'MAYBE', 'NOT_GOING']), idempotencyKey: uuid() }));
+export const marketplaceListingCreatedV1 = eventSchema(z.literal('community.marketplace.listing-created.v1'), z.object({ listingId: uuid(), sellerId: uuid(), priceCents: z.number().int().min(0), currency: z.string().length(3), idempotencyKey: uuid() }));
+
 export const TOPIC_REGISTRY = {
   'identity.user.registered.v1': userRegisteredV1,
   'identity.user.email-verified.v1': emailVerifiedV1,
@@ -128,6 +134,10 @@ export const TOPIC_REGISTRY = {
   'games.match.completed.v1': gameMatchCompletedV1,
   'matchmaking.blind-date.matched.v1': blindDateMatchedV1,
   'matchmaking.blind-date.revealed.v1': blindDateRevealedV1,
+  'community.moderation.resolved.v1': communityModerationResolvedV1,
+  'community.page.insight-recorded.v1': communityPageInsightV1,
+  'community.event.rsvp.v1': communityEventRsvpV1,
+  'community.marketplace.listing-created.v1': marketplaceListingCreatedV1,
 } as const;
 
 export type BaseEvent = z.infer<typeof baseEventSchema>;
@@ -172,5 +182,9 @@ export type GameMatchCreatedV1 = z.infer<typeof gameMatchCreatedV1>;
 export type GameMatchCompletedV1 = z.infer<typeof gameMatchCompletedV1>;
 export type BlindDateMatchedV1 = z.infer<typeof blindDateMatchedV1>;
 export type BlindDateRevealedV1 = z.infer<typeof blindDateRevealedV1>;
+export type CommunityModerationResolvedV1 = z.infer<typeof communityModerationResolvedV1>;
+export type CommunityPageInsightV1 = z.infer<typeof communityPageInsightV1>;
+export type CommunityEventRsvpV1 = z.infer<typeof communityEventRsvpV1>;
+export type MarketplaceListingCreatedV1 = z.infer<typeof marketplaceListingCreatedV1>;
 export type EventTopic = keyof typeof TOPIC_REGISTRY;
 export type DomainEvent = z.infer<(typeof TOPIC_REGISTRY)[EventTopic]>;
