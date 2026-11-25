@@ -277,3 +277,46 @@ export type WatchPartyState = {
   createdAt: string;
 };
 export type WatchPartyChatRecord = { id: string; partyId: string; senderId: string; body: string; createdAt: string };
+
+// Phase 08: Games & Matchmaking
+export type GameKind =
+  | 'TIC_TAC_TOE'
+  | 'ROCK_PAPER_SCISSORS'
+  | 'GUESS_THE_WORD'
+  | 'CHESS'
+  | 'LUDO'
+  | 'FLAPPY_BIRD';
+export type GameMode = 'PVP' | 'SOLO' | 'RANKED';
+export type GameMatchRecord = {
+  id: string;
+  kind: GameKind;
+  mode: GameMode;
+  status: 'WAITING' | 'ACTIVE' | 'COMPLETED';
+  creatorId: string;
+  winnerId: string | null;
+  rematchOfId: string | null;
+  turn: number;
+  eloDelta: number;
+  state: Record<string, unknown>;
+  participants: Array<{ userId: string; role: 'PLAYER' | 'SPECTATOR'; seat: number }>;
+  presenceUserIds: string[];
+  createdAt: string;
+};
+export type LeaderboardEntryRecord = {
+  userId: string;
+  kind: GameKind;
+  elo: number;
+  wins: number;
+  losses: number;
+  draws: number;
+  gamesPlayed: number;
+};
+export type BlindDateSessionRecord = {
+  id: string;
+  status: 'CHATTING' | 'PARTIAL_REVEAL' | 'MUTUAL_REVEAL' | 'EXPIRED' | 'SKIPPED';
+  compatibilityScore: number;
+  participantIds: string[];
+  revealedUserIds: string[];
+  createdAt: string;
+};
+export type BlindDateMessageRecord = { id: string; senderId: string; body: string; createdAt: string };

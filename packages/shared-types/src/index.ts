@@ -193,3 +193,60 @@ export const watchPartyChatSchema = z.object({
   body: z.string().trim().min(1).max(500),
   idempotencyKey: z.string().uuid(),
 }).strict();
+
+// Play & Games Phase 08
+export const gameKindSchema = z.enum([
+  'TIC_TAC_TOE',
+  'ROCK_PAPER_SCISSORS',
+  'GUESS_THE_WORD',
+  'CHESS',
+  'LUDO',
+  'FLAPPY_BIRD',
+]);
+export const gameMatchParamsSchema = z.object({ matchId: z.string().uuid() }).strict();
+export const createGameMatchSchema = z.object({
+  kind: gameKindSchema,
+  mode: z.enum(['PVP', 'SOLO', 'RANKED']).default('PVP'),
+  opponentId: z.string().uuid().optional(),
+  idempotencyKey: z.string().uuid(),
+}).strict();
+export const joinGameMatchSchema = z.object({
+  role: z.enum(['PLAYER', 'SPECTATOR']).default('PLAYER'),
+  idempotencyKey: z.string().uuid(),
+}).strict();
+export const gameMoveSchema = z.object({
+  action: z.record(z.string(), z.unknown()),
+  expectedTurn: z.number().int().min(0).optional(),
+  idempotencyKey: z.string().uuid(),
+}).strict();
+export const rematchGameSchema = z.object({
+  idempotencyKey: z.string().uuid(),
+}).strict();
+export const gameListQuerySchema = z.object({
+  kind: gameKindSchema.optional(),
+  ...cursorQueryFields,
+}).strict();
+export const leaderboardQuerySchema = z.object({
+  kind: gameKindSchema,
+  ...cursorQueryFields,
+}).strict();
+
+// Explore Blind-Date Matchmaking Phase 08
+export const blindDatePrefsSchema = z.object({
+  interests: z.array(z.string().trim().min(1).max(32)).min(1).max(10),
+  age: z.number().int().min(18).max(120),
+  minAge: z.number().int().min(18).max(120),
+  maxAge: z.number().int().min(18).max(120),
+  blockedUserIds: z.array(z.string().uuid()).max(200).default([]),
+  idempotencyKey: z.string().uuid(),
+}).strict().refine((value) => value.minAge <= value.maxAge, {
+  message: 'minAge must not exceed maxAge',
+});
+export const blindDateMatchParamsSchema = z.object({ sessionId: z.string().uuid() }).strict();
+export const blindDateChatSchema = z.object({
+  body: z.string().trim().min(1).max(500),
+  idempotencyKey: z.string().uuid(),
+}).strict();
+export const blindDateActionSchema = z.object({
+  idempotencyKey: z.string().uuid(),
+}).strict();

@@ -72,6 +72,12 @@ export const liveStreamStartedV1 = eventSchema(z.literal('live.stream.started.v1
 export const liveStreamEndedV1 = eventSchema(z.literal('live.stream.ended.v1'), z.object({ streamId: uuid(), hostId: uuid(), replayUrl: z.string().optional(), idempotencyKey: uuid() }));
 export const watchPartySyncedV1 = eventSchema(z.literal('watch.party.synced.v1'), z.object({ partyId: uuid(), actorId: uuid(), status: z.enum(['PLAYING', 'PAUSED']), positionMs: z.number().int().min(0), version: z.number().int().min(1), idempotencyKey: uuid() }));
 
+// Play & Matchmaking domain (Phase 08)
+export const gameMatchCreatedV1 = eventSchema(z.literal('games.match.created.v1'), z.object({ matchId: uuid(), kind: z.enum(['TIC_TAC_TOE', 'ROCK_PAPER_SCISSORS', 'GUESS_THE_WORD', 'CHESS', 'LUDO', 'FLAPPY_BIRD']), creatorId: uuid(), mode: z.enum(['PVP', 'SOLO', 'RANKED']), idempotencyKey: uuid() }));
+export const gameMatchCompletedV1 = eventSchema(z.literal('games.match.completed.v1'), z.object({ matchId: uuid(), kind: z.enum(['TIC_TAC_TOE', 'ROCK_PAPER_SCISSORS', 'GUESS_THE_WORD', 'CHESS', 'LUDO', 'FLAPPY_BIRD']), winnerId: uuid().nullable(), playerIds: z.array(uuid()).min(1), eloDelta: z.number().int(), idempotencyKey: uuid() }));
+export const blindDateMatchedV1 = eventSchema(z.literal('matchmaking.blind-date.matched.v1'), z.object({ sessionId: uuid(), participantIds: z.array(uuid()).length(2), compatibilityScore: z.number().min(0).max(1), idempotencyKey: uuid() }));
+export const blindDateRevealedV1 = eventSchema(z.literal('matchmaking.blind-date.revealed.v1'), z.object({ sessionId: uuid(), participantIds: z.array(uuid()).length(2), status: z.enum(['PARTIAL_REVEAL', 'MUTUAL_REVEAL']), idempotencyKey: uuid() }));
+
 export const TOPIC_REGISTRY = {
   'identity.user.registered.v1': userRegisteredV1,
   'identity.user.email-verified.v1': emailVerifiedV1,
@@ -118,6 +124,10 @@ export const TOPIC_REGISTRY = {
   'live.stream.started.v1': liveStreamStartedV1,
   'live.stream.ended.v1': liveStreamEndedV1,
   'watch.party.synced.v1': watchPartySyncedV1,
+  'games.match.created.v1': gameMatchCreatedV1,
+  'games.match.completed.v1': gameMatchCompletedV1,
+  'matchmaking.blind-date.matched.v1': blindDateMatchedV1,
+  'matchmaking.blind-date.revealed.v1': blindDateRevealedV1,
 } as const;
 
 export type BaseEvent = z.infer<typeof baseEventSchema>;
@@ -158,5 +168,9 @@ export type MessageRequestCreatedV1 = z.infer<typeof messageRequestCreatedV1>;
 export type MessageRequestRespondedV1 = z.infer<typeof messageRequestRespondedV1>;
 export type NotificationCreatedV1 = z.infer<typeof notificationCreatedV1>;
 export type SearchDocumentIndexedV1 = z.infer<typeof searchDocumentIndexedV1>;
+export type GameMatchCreatedV1 = z.infer<typeof gameMatchCreatedV1>;
+export type GameMatchCompletedV1 = z.infer<typeof gameMatchCompletedV1>;
+export type BlindDateMatchedV1 = z.infer<typeof blindDateMatchedV1>;
+export type BlindDateRevealedV1 = z.infer<typeof blindDateRevealedV1>;
 export type EventTopic = keyof typeof TOPIC_REGISTRY;
 export type DomainEvent = z.infer<(typeof TOPIC_REGISTRY)[EventTopic]>;
