@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  autocompleteQuerySchema,
   collectionItemActionSchema,
   collectionParamsSchema,
   conversationListQuerySchema,
@@ -8,9 +9,15 @@ import {
   createCollectionSchema,
   createHighlightSchema,
   createPostSchema,
+  createReelSchema,
+  exploreQuerySchema,
   followRequestRespondSchema,
   forwardMessageSchema,
+  hashtagParamsSchema,
+  highlightItemActionSchema,
+  highlightListQuerySchema,
   linkPreviewRequestSchema,
+  markSeenSchema,
   messageStarSchema,
   oauthCallbackQuerySchema,
   passkeyLoginFinishSchema,
@@ -20,12 +27,21 @@ import {
   presenceQuerySchema,
   presenceUpdateSchema,
   presenceVisibilitySchema,
+  reelListQuerySchema,
+  reelViewSchema,
+  searchIndexDocumentSchema,
+  searchQuerySchema,
+  searchTypeSchema,
   sendMessageSchema,
+  storyFeedQuerySchema,
   storyListQuerySchema,
   storyPollCreateSchema,
   storyPollVoteSchema,
+  storyQuestionAnswerSchema,
+  storyQuestionCreateSchema,
   storyReactionSchema,
   storyReplySchema,
+  storyViewActionSchema,
   verificationRequestSchema,
 } from './index.js';
 
@@ -175,5 +191,91 @@ describe('@genx/shared-types Wave 1 & Stories prep schemas', () => {
         idempotencyKey: UUID_1,
       }),
     ).toMatchObject({ title: 'Summer 26' });
+  });
+
+  it('validates Phase 06 Stories schemas', () => {
+    expect(storyFeedQuerySchema.parse({})).toEqual({ limit: 20 });
+    expect(storyFeedQuerySchema.parse({ cursor: 'cur-1', limit: '15' })).toEqual({ cursor: 'cur-1', limit: 15 });
+    expect(storyFeedQuerySchema.safeParse({ limit: 51 }).success).toBe(false);
+
+    expect(storyViewActionSchema.parse({ storyId: UUID_1, idempotencyKey: UUID_2 })).toEqual({
+      storyId: UUID_1,
+      idempotencyKey: UUID_2,
+    });
+    expect(
+      storyQuestionCreateSchema.parse({ storyId: UUID_1, prompt: '  Ask me anything  ', idempotencyKey: UUID_2 }),
+    ).toEqual({ storyId: UUID_1, prompt: 'Ask me anything', idempotencyKey: UUID_2 });
+    expect(storyQuestionCreateSchema.safeParse({ storyId: UUID_1, prompt: '   ', idempotencyKey: UUID_2 }).success).toBe(
+      false,
+    );
+    expect(
+      storyQuestionAnswerSchema.parse({ questionId: UUID_1, body: 'Great question!', idempotencyKey: UUID_2 }),
+    ).toMatchObject({ body: 'Great question!' });
+    expect(
+      highlightItemActionSchema.parse({ highlightId: UUID_1, storyId: UUID_2, idempotencyKey: UUID_3 }),
+    ).toMatchObject({ highlightId: UUID_1, storyId: UUID_2 });
+    expect(highlightListQuerySchema.parse({ userId: UUID_1 })).toEqual({ userId: UUID_1, limit: 20 });
+    expect(highlightListQuerySchema.parse({})).toEqual({ limit: 20 });
+  });
+
+  it('validates Phase 06 Reels, Hashtags & Explore schemas', () => {
+    expect(
+      createReelSchema.parse({
+        idempotencyKey: UUID_1,
+        mediaId: UUID_2,
+        caption: 'First reel',
+        durationMs: 15_000,
+        audioTrack: 'Neon Beats',
+        tags: ['Dance', 'GenX_26'],
+      }),
+    ).toMatchObject({ durationMs: 15_000, tags: ['dance', 'genx_26'] });
+    expect(
+      createReelSchema.safeParse({ idempotencyKey: UUID_1, mediaId: UUID_2, durationMs: 0 }).success,
+    ).toBe(false);
+    expect(
+      createReelSchema.safeParse({ idempotencyKey: UUID_1, mediaId: UUID_2, durationMs: 180_001 }).success,
+    ).toBe(false);
+
+    expect(reelListQuerySchema.parse({})).toEqual({ limit: 20 });
+    expect(
+      reelViewSchema.parse({ reelId: UUID_1, watchDurationMs: 0, idempotencyKey: UUID_2 }),
+    ).toMatchObject({ watchDurationMs: 0 });
+    expect(
+      reelViewSchema.safeParse({ reelId: UUID_1, watchDurationMs: 600_001, idempotencyKey: UUID_2 }).success,
+    ).toBe(false);
+
+    expect(exploreQuerySchema.parse({ topic: 'music', limit: '30' })).toEqual({ topic: 'music', limit: 30 });
+    expect(markSeenSchema.parse({ postIds: [UUID_1, UUID_2] })).toEqual({ postIds: [UUID_1, UUID_2] });
+    expect(markSeenSchema.safeParse({ postIds: [] }).success).toBe(false);
+
+    expect(hashtagParamsSchema.parse({ tag: '  GenX_2026 ' })).toEqual({ tag: 'genx_2026' });
+    expect(hashtagParamsSchema.safeParse({ tag: 'bad-tag!' }).success).toBe(false);
+  });
+
+  it('validates Phase 06 Search schemas', () => {
+    expect(searchTypeSchema.parse('HASHTAGS')).toBe('HASHTAGS');
+    expect(autocompleteQuerySchema.parse({ q: '  cyber ' })).toEqual({ q: 'cyber', type: 'ALL', limit: 10 });
+    expect(autocompleteQuerySchema.safeParse({ q: 'cyber', limit: 21 }).success).toBe(false);
+
+    expect(searchQuerySchema.parse({ q: 'neon', type: 'USERS', cursor: 'c1', limit: '25' })).toEqual({
+      q: 'neon',
+      type: 'USERS',
+      cursor: 'c1',
+      limit: 25,
+    });
+    expect(searchQuerySchema.parse({ q: 'neon' })).toEqual({ q: 'neon', type: 'ALL', limit: 20 });
+    expect(searchQuerySchema.safeParse({ q: '   ' }).success).toBe(false);
+
+    const indexed = searchIndexDocumentSchema.parse({
+      id: 'reel-1',
+      type: 'REEL',
+      title: 'Midnight Drift',
+      subtitle: 'Night ride reel',
+      tags: ['drift', 'night'],
+      createdAt: '2026-11-26T00:00:00.000Z',
+    });
+    expect(indexed.score).toBe(0);
+    expect(indexed.createdAt).toBeInstanceOf(Date);
+    expect(searchIndexDocumentSchema.safeParse({ id: '', type: 'USER', title: 'A' }).success).toBe(false);
   });
 });

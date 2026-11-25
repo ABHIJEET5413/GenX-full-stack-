@@ -21,10 +21,18 @@ import type {
   PresenceVisibility,
   PresenceVisibilityResult,
   Profile,
+  ReelSummary,
   RelationshipEdge,
   RelationshipPreference,
+  SearchDoc,
+  SearchType,
   SendMessageInput,
   StarredMessageRecord,
+  StoryAudience,
+  StoryDetail,
+  StoryViewEntry,
+  HighlightSummary,
+  TrendingHashtag,
   VerificationRequestRecord,
 } from './social-types';
 
@@ -384,4 +392,87 @@ export const socialApi = {
       ...(options?.tags?.length ? { tags: options.tags } : {}),
     });
   },
+  // Phase 06: Stories, Reels, Explore & Search
+  storyFeed: (cursor?: string, limit = 20): Promise<Page<StoryDetail>> =>
+    request<Page<StoryDetail>>(`/v1/stories/feed${qs({ cursor, limit })}`),
+  getStory: (storyId: string): Promise<StoryDetail> =>
+    request<StoryDetail>(`/v1/stories/${encodeURIComponent(storyId)}`),
+  createStory: (mediaIds: string[], audience: StoryAudience, audienceUserIds?: string[]): Promise<StoryDetail> =>
+    request<StoryDetail>('/v1/stories', {
+      method: 'POST',
+      body: JSON.stringify({
+        mediaIds,
+        audience,
+        ...(audience === 'CUSTOM' && audienceUserIds?.length ? { audienceUserIds } : {}),
+        idempotencyKey: idempotencyKey(),
+      }),
+    }),
+  viewStory: (storyId: string): Promise<{ viewCount: number }> =>
+    request(`/v1/stories/${encodeURIComponent(storyId)}/view`, {
+      method: 'POST',
+      body: JSON.stringify({ idempotencyKey: idempotencyKey() }),
+    }),
+  storyViews: (storyId: string, cursor?: string, limit = 20): Promise<Page<StoryViewEntry>> =>
+    request(`/v1/stories/${encodeURIComponent(storyId)}/views${qs({ cursor, limit })}`),
+  reactStory: (storyId: string, emoji: string): Promise<void> =>
+    request('/v1/stories/react', {
+      method: 'POST',
+      body: JSON.stringify({ storyId, emoji, idempotencyKey: idempotencyKey() }),
+    }),
+  replyStory: (storyId: string, body: string): Promise<void> =>
+    request('/v1/stories/reply', {
+      method: 'POST',
+      body: JSON.stringify({ storyId, body, idempotencyKey: idempotencyKey() }),
+    }),
+  createStoryPoll: (storyId: string, question: string, options: string[]): Promise<{ id: string }> =>
+    request('/v1/stories/polls', {
+      method: 'POST',
+      body: JSON.stringify({ storyId, question, options, idempotencyKey: idempotencyKey() }),
+    }),
+  voteStoryPoll: (pollId: string, optionIndex: number): Promise<{ pollId: string; counts: number[] }> =>
+    request('/v1/stories/polls/vote', {
+      method: 'POST',
+      body: JSON.stringify({ pollId, optionIndex, idempotencyKey: idempotencyKey() }),
+    }),
+  createStoryQuestion: (storyId: string, prompt: string): Promise<{ id: string }> =>
+    request('/v1/stories/questions', {
+      method: 'POST',
+      body: JSON.stringify({ storyId, prompt, idempotencyKey: idempotencyKey() }),
+    }),
+  answerStoryQuestion: (questionId: string, body: string): Promise<void> =>
+    request('/v1/stories/questions/answer', {
+      method: 'POST',
+      body: JSON.stringify({ questionId, body, idempotencyKey: idempotencyKey() }),
+    }),
+  createHighlight: (title: string, storyIds: string[], coverMediaId?: string): Promise<HighlightSummary> =>
+    request('/v1/stories/highlights', {
+      method: 'POST',
+      body: JSON.stringify({ title, storyIds, ...(coverMediaId ? { coverMediaId } : {}), idempotencyKey: idempotencyKey() }),
+    }),
+  listHighlights: (userId?: string, cursor?: string, limit = 20): Promise<Page<HighlightSummary>> =>
+    request(`/v1/stories/highlights${qs({ userId, cursor, limit })}`),
+  listReels: (cursor?: string, limit = 10): Promise<Page<ReelSummary>> =>
+    request<Page<ReelSummary>>(`/v1/reels${qs({ cursor, limit })}`),
+  createReel: (input: { mediaId: string; caption?: string; durationMs: number; audioTrack?: string }): Promise<ReelSummary> =>
+    request<ReelSummary>('/v1/reels', {
+      method: 'POST',
+      body: JSON.stringify({ ...input, idempotencyKey: idempotencyKey() }),
+    }),
+  viewReel: (reelId: string, watchDurationMs: number): Promise<void> =>
+    request('/v1/reels/view', {
+      method: 'POST',
+      body: JSON.stringify({ reelId, watchDurationMs, idempotencyKey: idempotencyKey() }),
+    }),
+  explore: (topic?: string, cursor?: string, limit = 24): Promise<Page<FeedPost>> =>
+    request<Page<FeedPost>>(`/v1/explore${qs({ topic, cursor, limit })}`),
+  markExploreSeen: (postIds: string[]): Promise<void> =>
+    request('/v1/explore/seen', { method: 'POST', body: JSON.stringify({ postIds }) }),
+  trendingHashtags: (): Promise<{ items: TrendingHashtag[] }> =>
+    request<{ items: TrendingHashtag[] }>('/v1/hashtags/trending'),
+  postsByHashtag: (tag: string, cursor?: string, limit = 20): Promise<Page<FeedPost>> =>
+    request<Page<FeedPost>>(`/v1/hashtags/${encodeURIComponent(tag)}/posts${qs({ cursor, limit })}`),
+  autocomplete: (q: string, type: SearchType = 'ALL', limit = 8): Promise<{ items: SearchDoc[] }> =>
+    request<{ items: SearchDoc[] }>(`/v1/search/autocomplete${qs({ q, type, limit })}`),
+  search: (q: string, type: SearchType = 'ALL', cursor?: string, limit = 20): Promise<Page<SearchDoc>> =>
+    request<Page<SearchDoc>>(`/v1/search${qs({ q, type, cursor, limit })}`),
 };

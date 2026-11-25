@@ -42,6 +42,10 @@ export const mediaUploadCompletedV1 = eventSchema(z.literal('content.media.uploa
 export const storyCreatedV1 = eventSchema(z.literal('content.story.created.v1'), z.object({ storyId: uuid(), authorId: uuid(), audience: z.enum(['PUBLIC', 'FOLLOWERS', 'CLOSE_FRIENDS', 'CUSTOM']), expiresAt: isoDateTime(), mediaIds: z.array(uuid()).min(1), idempotencyKey: uuid() }));
 export const storyViewedV1 = eventSchema(z.literal('content.story.viewed.v1'), z.object({ storyId: uuid(), authorId: uuid(), viewerId: uuid() }));
 export const storyReactedV1 = eventSchema(z.literal('content.story.reacted.v1'), z.object({ storyId: uuid(), authorId: uuid(), userId: uuid(), emoji: z.string().min(1), idempotencyKey: uuid() }));
+export const storyRepliedV1 = eventSchema(z.literal('content.story.replied.v1'), z.object({ storyId: uuid(), authorId: uuid(), userId: uuid(), body: z.string().min(1), replyId: uuid().optional(), idempotencyKey: uuid() }));
+export const storyExpiredV1 = eventSchema(z.literal('content.story.expired.v1'), z.object({ storyId: uuid(), authorId: uuid(), expiredAt: isoDateTime(), mediaIds: z.array(uuid()).default([]) }));
+export const reelPublishedV1 = eventSchema(z.literal('content.reel.published.v1'), z.object({ reelId: uuid(), authorId: uuid(), mediaId: uuid(), durationMs: z.number().int().positive(), tags: z.array(z.string()).default([]), idempotencyKey: uuid() }));
+export const reelViewedV1 = eventSchema(z.literal('content.reel.viewed.v1'), z.object({ reelId: uuid(), authorId: uuid(), viewerId: uuid(), watchDurationMs: z.number().int().min(0), idempotencyKey: uuid() }));
 
 // Messaging domain
 export const messageCreatedV1 = eventSchema(z.literal('messaging.message.sent.v1'), z.object({ messageId: uuid(), conversationId: uuid(), senderId: uuid(), replyToMessageId: uuid().nullable(), vanishAt: isoDateTime().nullable(), idempotencyKey: uuid() }));
@@ -57,6 +61,9 @@ export const messageRequestRespondedV1 = eventSchema(z.enum(['messaging.message-
 
 // Notification domain
 export const notificationCreatedV1 = eventSchema(z.literal('messaging.notification.created.v1'), z.object({ notificationId: uuid(), recipientId: uuid(), type: z.string().min(1) }));
+
+// Search domain
+export const searchDocumentIndexedV1 = eventSchema(z.literal('search.document.indexed.v1'), z.object({ documentId: z.string().min(1), documentType: z.enum(['USER', 'POST', 'REEL', 'HASHTAG']), title: z.string().min(1), tags: z.array(z.string()).default([]), score: z.number().default(0), indexedAt: isoDateTime().optional() }));
 
 export const TOPIC_REGISTRY = {
   'identity.user.registered.v1': userRegisteredV1,
@@ -80,6 +87,10 @@ export const TOPIC_REGISTRY = {
   'content.story.created.v1': storyCreatedV1,
   'content.story.viewed.v1': storyViewedV1,
   'content.story.reacted.v1': storyReactedV1,
+  'content.story.replied.v1': storyRepliedV1,
+  'content.story.expired.v1': storyExpiredV1,
+  'content.reel.published.v1': reelPublishedV1,
+  'content.reel.viewed.v1': reelViewedV1,
   'messaging.message.sent.v1': messageCreatedV1,
   'messaging.message.edited.v1': messageEditedV1,
   'messaging.message.unsent.v1': messageUnsendV1,
@@ -94,6 +105,7 @@ export const TOPIC_REGISTRY = {
   'messaging.message-request.accepted.v1': messageRequestRespondedV1,
   'messaging.message-request.declined.v1': messageRequestRespondedV1,
   'messaging.notification.created.v1': notificationCreatedV1,
+  'search.document.indexed.v1': searchDocumentIndexedV1,
 } as const;
 
 export type BaseEvent = z.infer<typeof baseEventSchema>;
@@ -118,6 +130,10 @@ export type MediaUploadCompletedV1 = z.infer<typeof mediaUploadCompletedV1>;
 export type StoryCreatedV1 = z.infer<typeof storyCreatedV1>;
 export type StoryViewedV1 = z.infer<typeof storyViewedV1>;
 export type StoryReactedV1 = z.infer<typeof storyReactedV1>;
+export type StoryRepliedV1 = z.infer<typeof storyRepliedV1>;
+export type StoryExpiredV1 = z.infer<typeof storyExpiredV1>;
+export type ReelPublishedV1 = z.infer<typeof reelPublishedV1>;
+export type ReelViewedV1 = z.infer<typeof reelViewedV1>;
 export type MessageCreatedV1 = z.infer<typeof messageCreatedV1>;
 export type MessageEditedV1 = z.infer<typeof messageEditedV1>;
 export type MessageUnsendV1 = z.infer<typeof messageUnsendV1>;
@@ -129,5 +145,6 @@ export type ConversationCreatedV1 = z.infer<typeof conversationCreatedV1>;
 export type MessageRequestCreatedV1 = z.infer<typeof messageRequestCreatedV1>;
 export type MessageRequestRespondedV1 = z.infer<typeof messageRequestRespondedV1>;
 export type NotificationCreatedV1 = z.infer<typeof notificationCreatedV1>;
+export type SearchDocumentIndexedV1 = z.infer<typeof searchDocumentIndexedV1>;
 export type EventTopic = keyof typeof TOPIC_REGISTRY;
 export type DomainEvent = z.infer<(typeof TOPIC_REGISTRY)[EventTopic]>;

@@ -194,3 +194,38 @@ export type SendMessageInput = {
   linkPreviewUrl?: string;
   vanishAt?: string;
 };
+
+export type StoryAudience = 'PUBLIC' | 'FOLLOWERS' | 'CLOSE_FRIENDS' | 'CUSTOM';
+export type StoryMediaItem = { mediaId: string; objectKey: string; contentType: string; url?: string };
+export type StoryPollSummary = { id: string; question: string; options: string[]; counts: number[]; myVote: number | null };
+export type StoryQuestionSummary = { id: string; prompt: string; answerCount: number };
+export type StoryDetail = {
+  id: string;
+  authorId: string;
+  audience: StoryAudience | string;
+  expiresAt: string;
+  createdAt: string;
+  media: StoryMediaItem[];
+  viewCount: number;
+  reactionCount: number;
+  replyCount: number;
+  polls: StoryPollSummary[];
+  questions: StoryQuestionSummary[];
+};
+export type StoryViewEntry = { viewerId: string; viewedAt: string };
+export type HighlightSummary = { id: string; ownerId: string; title: string; coverMediaId: string | null; createdAt: string; storyIds: string[] };
+
+export type ReelSummary = FeedPost & { kind: 'REEL'; durationMs: number | null; audioTrack: string | null };
+export type TrendingHashtag = { tag: string; score: number };
+export type SearchType = 'ALL' | 'USERS' | 'HASHTAGS' | 'POSTS';
+export type SearchDocType = 'USER' | 'POST' | 'REEL' | 'HASHTAG';
+export type SearchDoc = {
+  id: string;
+  entityId: string;
+  type: SearchDocType;
+  title: string;
+  subtitle: string | null;
+  tags: string[];
+  score: number;
+  createdAt: string;
+};

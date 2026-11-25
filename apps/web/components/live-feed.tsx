@@ -8,6 +8,7 @@ import { socialApi, type CollectionRecord, type FeedPost } from '../lib/social-a
 import { useLocale } from './app-providers';
 import { AppShell } from './app-shell';
 import { PostCard } from './post-card';
+import { StoryTray } from './story-tray';
 import styles from './live-feed.module.css';
 
 interface DraftMedia {
@@ -159,6 +160,8 @@ export function LiveFeed() {
           {tr('feed.refresh')}
         </Button>
       </section>
+
+      <StoryTray />
 
       <Card variant="glass" padding={22} className={styles.compose} aria-labelledby="publish-heading">
         <h2 id="publish-heading">Share something real</h2>

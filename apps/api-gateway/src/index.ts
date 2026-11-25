@@ -7,6 +7,7 @@ import { AccessVerifier } from './access-verifier.js';
 import { HttpUserServiceClient } from './user-client.js';
 import { HttpContentServiceClient } from './content-client.js';
 import { HttpMessagingServiceClient } from './messaging-client.js';
+import { HttpSearchServiceClient } from './search-client.js';
 
 const env = loadEnv(
   z.object({
@@ -15,6 +16,7 @@ const env = loadEnv(
     USER_SERVICE_URL: z.string().url().default('http://localhost:3002'),
     CONTENT_SERVICE_URL: z.string().url().default('http://localhost:3003'),
     MESSAGING_SERVICE_URL: z.string().url().default('http://localhost:3004'),
+    SEARCH_SERVICE_URL: z.string().url().default('http://localhost:3005'),
     AUTH_JWT_SECRET: optionalString()
   })
 );
@@ -25,6 +27,7 @@ const app = buildGateway({
   userClient: new HttpUserServiceClient(env.USER_SERVICE_URL),
   contentClient: new HttpContentServiceClient(env.CONTENT_SERVICE_URL),
   messagingClient: new HttpMessagingServiceClient(env.MESSAGING_SERVICE_URL),
+  searchClient: new HttpSearchServiceClient(env.SEARCH_SERVICE_URL),
   ...(env.AUTH_JWT_SECRET ? { accessVerifier: new AccessVerifier(env.AUTH_JWT_SECRET) } : {})
 });
 

@@ -14,6 +14,13 @@ export class S3CompatibleStorage implements ObjectStorageSigner, ObjectStorageVe
     return { uploadUrl: this.presign('PUT', objectKey, expiresAt, { 'content-type': contentType }), expiresAt };
   }
   createDownload(objectKey: string): string { return this.presign('GET', objectKey, new Date(Date.now() + 15 * 60 * 1000), {}); }
+  async deleteObject(objectKey: string): Promise<void> {
+    const date = new Date(); const target = this.target(objectKey);
+    const headers = { host: target.host, 'x-amz-content-sha256': 'UNSIGNED-PAYLOAD', 'x-amz-date': this.stamp(date).full };
+    const authorization = this.authorization('DELETE', target, date, '', headers, 'UNSIGNED-PAYLOAD');
+    const response = await this.execute(target, { method: 'DELETE', headers: { ...headers, authorization } });
+    if (response.status >= 400 && response.status !== 404) throw new Error('OBJECT_DELETE_FAILED');
+  }
   async exists(objectKey: string): Promise<boolean> {
     const date = new Date(); const target = this.target(objectKey); const headers = { host: target.host, 'x-amz-content-sha256': 'UNSIGNED-PAYLOAD', 'x-amz-date': this.stamp(date).full };
     const authorization = this.authorization('HEAD', target, date, '', headers, 'UNSIGNED-PAYLOAD');

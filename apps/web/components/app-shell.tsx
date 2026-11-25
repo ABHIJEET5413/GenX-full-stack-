@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { type Theme, useTheme } from '@genx/ui-kit';
+import { socialApi, type SearchDoc } from '../lib/social-api';
 import { useLocale } from './app-providers';
 import styles from './app-shell.module.css';
 
@@ -12,24 +13,37 @@ const THEME_OPTIONS: readonly Theme[] = ['dark', 'neon', 'cyberpunk', 'light', '
 interface NavItem {
   href: string;
   icon: string;
-  labelKey: 'nav.home' | 'nav.explore' | 'nav.messages' | 'nav.notifications' | 'nav.profile';
+  labelKey: 'nav.home' | 'nav.explore' | 'nav.reels' | 'nav.messages' | 'nav.notifications' | 'nav.profile';
   match: (pathname: string) => boolean;
 }
 
 const NAV_ITEMS: readonly NavItem[] = [
-  { href: '/', icon: '⌂', labelKey: 'nav.home', match: (p) => p === '/' || p.startsWith('/post/') },
-  { href: '/explore', icon: '⌕', labelKey: 'nav.explore', match: (p) => p.startsWith('/explore') },
+  { href: '/', icon: '⌂', labelKey: 'nav.home', match: (p) => p === '/' || p.startsWith('/post/') || p.startsWith('/stories/') },
+  { href: '/explore', icon: '⌕', labelKey: 'nav.explore', match: (p) => p.startsWith('/explore') || p.startsWith('/search') },
+  { href: '/reels', icon: '◉', labelKey: 'nav.reels', match: (p) => p.startsWith('/reels') },
   { href: '/messages', icon: '✉', labelKey: 'nav.messages', match: (p) => p.startsWith('/messages') },
   { href: '/notifications', icon: '✦', labelKey: 'nav.notifications', match: (p) => p.startsWith('/notifications') },
-  { href: '/profile', icon: '◉', labelKey: 'nav.profile', match: (p) => p.startsWith('/profile') || p.startsWith('/u/') },
+  { href: '/profile', icon: '☺', labelKey: 'nav.profile', match: (p) => p.startsWith('/profile') || p.startsWith('/u/') },
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? '/';
+  const router = useRouter();
   const { theme, setTheme, toggleTheme } = useTheme();
   const { locale, toggleLocale, tr } = useLocale();
   const [offline, setOffline] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [suggestions, setSuggestions] = useState<SearchDoc[]>([]);
+
+  useEffect(() => {
+    const q = searchQuery.trim();
+    if (!q || !signedIn) { setSuggestions([]); return; }
+    const timer = setTimeout(() => {
+      void socialApi.autocomplete(q, 'ALL', 5).then((res) => setSuggestions(res.items)).catch(() => setSuggestions([]));
+    }, 220);
+    return () => clearTimeout(timer);
+  }, [searchQuery, signedIn]);
 
   useEffect(() => {
     setOffline(!navigator.onLine);
@@ -56,6 +70,39 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Link href="/" className={styles.brand} aria-label="GenX home">
           <span>G</span>enX<i>·</i>
         </Link>
+
+        <form
+          className={styles.searchForm}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!searchQuery.trim()) return;
+            setSuggestions([]);
+            router.push(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
+          }}
+        >
+          <input
+            aria-label="Quick search GenX"
+            className={styles.searchInput}
+            placeholder="Search @users, #tags…"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+          {suggestions.length > 0 && (
+            <ul className={styles.searchDropdown} role="listbox" aria-label="Search suggestions">
+              {suggestions.map((item) => (
+                <li key={item.id}>
+                  <Link
+                    href={item.type === 'USER' ? `/u/${item.entityId}` : item.type === 'HASHTAG' ? `/explore?topic=${encodeURIComponent(item.entityId)}` : `/post/${item.entityId}`}
+                    onClick={() => setSuggestions([])}
+                  >
+                    <strong>{item.title}</strong>
+                    <small>{item.type}</small>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </form>
 
         <nav className={styles.navList} aria-label="Primary">
           {NAV_ITEMS.map((item) => {
