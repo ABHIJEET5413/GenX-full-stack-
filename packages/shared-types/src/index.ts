@@ -344,3 +344,36 @@ export const createTipSchema = z.object({
   testMode: z.literal(true).default(true),
   idempotencyKey: z.string().uuid(),
 }).strict();
+
+// Trust, Safety, Data Rights & Admin Phase 11
+export const createSafetyReportSchema = z.object({
+  targetType: z.enum(['USER', 'POST', 'COMMENT', 'MESSAGE', 'COMMUNITY']),
+  targetId: z.string().uuid(),
+  category: z.enum(['HARASSMENT', 'SPAM', 'IMPERSONATION', 'CSAM', 'SELF_HARM', 'OTHER']),
+  details: z.string().trim().min(5).max(1_000),
+  idempotencyKey: z.string().uuid(),
+}).strict();
+export const safetyReportParamsSchema = z.object({ reportId: z.string().uuid() }).strict();
+export const resolveSafetyReportSchema = z.object({
+  decision: z.enum(['ACTION_TAKEN', 'DISMISSED', 'ESCALATED']),
+  reason: z.string().trim().min(3).max(500),
+  idempotencyKey: z.string().uuid(),
+}).strict();
+export const createAppealSchema = z.object({
+  reportId: z.string().uuid(),
+  statement: z.string().trim().min(5).max(1_000),
+  idempotencyKey: z.string().uuid(),
+}).strict();
+export const updatePrivacySettingsSchema = z.object({
+  ageYears: z.number().int().min(13).max(120),
+  privateAccount: z.boolean().optional(),
+  allowStrangerDms: z.boolean().optional(),
+  personalizedAds: z.boolean().optional(),
+  sensitiveContentFilter: z.enum(['STANDARD', 'STRICT']).optional(),
+  idempotencyKey: z.string().uuid(),
+}).strict();
+export const dataRightRequestSchema = z.object({
+  idempotencyKey: z.string().uuid(),
+  confirmPhrase: z.string().trim().max(40).optional(),
+}).strict();
+export const trustListQuerySchema = z.object({ ...cursorQueryFields }).strict();

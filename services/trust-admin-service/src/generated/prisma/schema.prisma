@@ -1,0 +1,95 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("TRUST_DATABASE_URL")
+}
+
+model SafetyReport {
+  id         String         @id @default(uuid()) @db.Uuid
+  reporterId String         @db.Uuid
+  targetType String         @db.VarChar(24)
+  targetId   String         @db.Uuid
+  category   String         @db.VarChar(32)
+  details    String
+  status     String         @default("OPEN") @db.VarChar(24)
+  reviewerId String?        @db.Uuid
+  resolution String?
+  createdAt  DateTime       @default(now())
+  resolvedAt DateTime?
+  appeals    SafetyAppeal[]
+
+  @@index([status, createdAt, id])
+}
+
+model SafetyAppeal {
+  id        String       @id @default(uuid()) @db.Uuid
+  reportId  String       @db.Uuid
+  userId    String       @db.Uuid
+  statement String
+  status    String       @default("PENDING") @db.VarChar(24)
+  createdAt DateTime     @default(now())
+  report    SafetyReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  @@index([reportId, createdAt])
+}
+
+model PrivacySettings {
+  userId                 String   @id @db.Uuid
+  ageYears               Int
+  isTeen                 Boolean  @default(false)
+  privateAccount         Boolean  @default(false)
+  allowStrangerDms       Boolean  @default(true)
+  personalizedAds        Boolean  @default(false)
+  sensitiveContentFilter String   @default("STANDARD") @db.VarChar(16)
+  updatedAt              DateTime @updatedAt
+}
+
+model DataRightSaga {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @db.Uuid
+  kind        String    @db.VarChar(16)
+  status      String    @db.VarChar(24)
+  bundleUrl   String?
+  scheduledAt DateTime?
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([userId, kind, createdAt])
+}
+
+model AdminAuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  actorId   String   @db.Uuid
+  actorRole String   @db.VarChar(24)
+  action    String   @db.VarChar(48)
+  targetId  String   @db.Uuid
+  reason    String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt, id])
+}
+
+model TrustOperation {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @db.Uuid
+  idempotencyKey String   @db.Uuid
+  resourceId     String   @db.Uuid
+  action         String   @db.VarChar(32)
+  createdAt      DateTime @default(now())
+
+  @@unique([userId, idempotencyKey])
+}
+
+model OutboxEvent {
+  id          String    @id @default(uuid()) @db.Uuid
+  topic       String    @db.VarChar(128)
+  payload     Json
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([publishedAt, createdAt, id])
+}

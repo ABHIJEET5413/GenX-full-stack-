@@ -89,6 +89,12 @@ export const creatorBioUpdatedV1 = eventSchema(z.literal('creator.bio.updated.v1
 export const creatorTipSentV1 = eventSchema(z.literal('creator.tip.sent.v1'), z.object({ tipId: uuid(), senderId: uuid(), creatorId: uuid(), amountCents: z.number().int().min(100), currency: z.string().length(3), testMode: z.literal(true), idempotencyKey: uuid() }));
 export const creatorSubscribedV1 = eventSchema(z.literal('creator.subscription.created.v1'), z.object({ subscriptionId: uuid(), subscriberId: uuid(), creatorId: uuid(), tier: z.enum(['SUPPORTER', 'PRO']), testMode: z.literal(true), idempotencyKey: uuid() }));
 
+// Trust, Safety, Data Rights & Admin domain (Phase 11)
+export const safetyReportCreatedV1 = eventSchema(z.literal('trust.report.created.v1'), z.object({ reportId: uuid(), reporterId: uuid(), targetType: z.enum(['USER', 'POST', 'COMMENT', 'MESSAGE', 'COMMUNITY']), targetId: uuid(), category: z.string().min(1), idempotencyKey: uuid() }));
+export const safetyReportResolvedV1 = eventSchema(z.literal('trust.report.resolved.v1'), z.object({ reportId: uuid(), reviewerId: uuid(), decision: z.enum(['ACTION_TAKEN', 'DISMISSED', 'ESCALATED']), idempotencyKey: uuid() }));
+export const dataExportRequestedV1 = eventSchema(z.literal('privacy.export.requested.v1'), z.object({ jobId: uuid(), userId: uuid(), idempotencyKey: uuid() }));
+export const accountDeletionRequestedV1 = eventSchema(z.literal('privacy.deletion.requested.v1'), z.object({ jobId: uuid(), userId: uuid(), idempotencyKey: uuid() }));
+
 export const TOPIC_REGISTRY = {
   'identity.user.registered.v1': userRegisteredV1,
   'identity.user.email-verified.v1': emailVerifiedV1,
@@ -146,6 +152,10 @@ export const TOPIC_REGISTRY = {
   'creator.bio.updated.v1': creatorBioUpdatedV1,
   'creator.tip.sent.v1': creatorTipSentV1,
   'creator.subscription.created.v1': creatorSubscribedV1,
+  'trust.report.created.v1': safetyReportCreatedV1,
+  'trust.report.resolved.v1': safetyReportResolvedV1,
+  'privacy.export.requested.v1': dataExportRequestedV1,
+  'privacy.deletion.requested.v1': accountDeletionRequestedV1,
 } as const;
 
 export type BaseEvent = z.infer<typeof baseEventSchema>;
@@ -197,5 +207,9 @@ export type MarketplaceListingCreatedV1 = z.infer<typeof marketplaceListingCreat
 export type CreatorBioUpdatedV1 = z.infer<typeof creatorBioUpdatedV1>;
 export type CreatorTipSentV1 = z.infer<typeof creatorTipSentV1>;
 export type CreatorSubscribedV1 = z.infer<typeof creatorSubscribedV1>;
+export type SafetyReportCreatedV1 = z.infer<typeof safetyReportCreatedV1>;
+export type SafetyReportResolvedV1 = z.infer<typeof safetyReportResolvedV1>;
+export type DataExportRequestedV1 = z.infer<typeof dataExportRequestedV1>;
+export type AccountDeletionRequestedV1 = z.infer<typeof accountDeletionRequestedV1>;
 export type EventTopic = keyof typeof TOPIC_REGISTRY;
 export type DomainEvent = z.infer<(typeof TOPIC_REGISTRY)[EventTopic]>;
