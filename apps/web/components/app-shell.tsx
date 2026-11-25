@@ -132,6 +132,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link href="/events" className={styles.authLink}>Events</Link>
             <Link href="/marketplace" className={styles.authLink}>Market</Link>
             <Link href="/studio" className={styles.authLink}>Studio</Link>
+            <Link href="/privacy" className={styles.authLink}>Privacy</Link>
           </div>
           <label className={styles.controlRow}>
             <span className={styles.controlLabel}>Theme</span>

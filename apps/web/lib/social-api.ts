@@ -627,4 +627,13 @@ export const socialApi = {
   creatorInsights: (): Promise<CreatorInsightsRecord> => request('/v1/creator/insights'),
   sendCreatorTip: (creatorId: string, amountCents: number, note?: string): Promise<{ id: string; testMode: boolean }> =>
     request('/v1/creator/tips', { method: 'POST', body: JSON.stringify({ creatorId, amountCents, currency: 'USD', ...(note ? { note } : {}), testMode: true, idempotencyKey: idempotencyKey() }) }),
+  // Phase 11: Trust, Privacy & Data Rights
+  privacySettings: (): Promise<{ ageYears: number; isTeen: boolean; privateAccount: boolean; allowStrangerDms: boolean }> =>
+    request('/v1/privacy/settings'),
+  updatePrivacySettings: (input: { ageYears: number; privateAccount?: boolean; allowStrangerDms?: boolean }): Promise<{ ageYears: number; isTeen: boolean; privateAccount: boolean; allowStrangerDms: boolean }> =>
+    request('/v1/privacy/settings', { method: 'POST', body: JSON.stringify({ ...input, idempotencyKey: idempotencyKey() }) }),
+  requestDataExport: (): Promise<{ id: string; status: string }> =>
+    request('/v1/privacy/export', { method: 'POST', body: JSON.stringify({ idempotencyKey: idempotencyKey() }) }),
+  requestAccountDeletion: (): Promise<{ id: string; status: string }> =>
+    request('/v1/privacy/delete-account', { method: 'POST', body: JSON.stringify({ confirmPhrase: 'DELETE', idempotencyKey: idempotencyKey() }) }),
 };

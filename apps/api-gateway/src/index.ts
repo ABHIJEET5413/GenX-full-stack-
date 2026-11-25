@@ -25,6 +25,7 @@ const env = loadEnv(
     MATCHMAKING_SERVICE_URL: z.string().url().default('http://localhost:3010'),
     COMMUNITY_SERVICE_URL: z.string().url().default('http://localhost:3011'),
     RECOMMENDATION_SERVICE_URL: z.string().url().default('http://localhost:3012'),
+    TRUST_ADMIN_SERVICE_URL: z.string().url().default('http://localhost:3013'),
     AUTH_JWT_SECRET: optionalString()
   })
 );
@@ -43,6 +44,7 @@ const app = buildGateway({
   matchmakingClient: new BaseHttpServiceClient(env.MATCHMAKING_SERVICE_URL),
   communityClient: new BaseHttpServiceClient(env.COMMUNITY_SERVICE_URL),
   recommendationClient: new BaseHttpServiceClient(env.RECOMMENDATION_SERVICE_URL),
+  trustClient: new BaseHttpServiceClient(env.TRUST_ADMIN_SERVICE_URL),
   ...(env.AUTH_JWT_SECRET ? { accessVerifier: new AccessVerifier(env.AUTH_JWT_SECRET) } : {})
 });
 

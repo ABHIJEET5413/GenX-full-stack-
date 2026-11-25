@@ -1,8 +1,8 @@
 # GenX roadmap
 
-**SESSION UPDATE:** Phase 10 (`recommendation-service`, Creator Studio link-in-bio, insights, explainable ranking & experiment hooks, flagged test-mode monetization, Gateway & Web `/studio` UI) is complete and verified locally. Ready for Phase 11 on user approval.
+**SESSION UPDATE:** Phase 11 (`trust-admin-service`, reporting/appeals/audit logs, data export & deletion sagas, age-gate & teen defaults, RBAC/ABAC admin guard, Gateway & Web `/privacy` UI) is complete and verified locally. Ready for Phase 12 on user approval.
 
-**NEXT STEP:** Await user confirmation before starting Phase 11 (`trust, safety, data rights and administration`).
+**NEXT STEP:** Await user confirmation before starting Phase 12 (`observability, resilience and security controls`).
 
 - [x] 00 — engineering operating system and context system
 - [x] 01 — web experience foundation and design language
@@ -15,7 +15,7 @@
 - [~] 08 — server-authoritative games and matchmaking (code complete: `game-service` + 6 engines + property tests, `matchmaking-service` blind-date flow, Gateway & Web `/play`/`/matchmaking` UI; live Docker Postgres/Redis runtime check UNVERIFIED-ENV)
 - [~] 09 — communities, pages, events and marketplace (code complete: `community-service` roles/moderation/pages/events/RSVP/`ENABLE_MARKETPLACE_LITE`, Gateway & Web `/communities`/`/events`/`/marketplace` UI; live Docker Postgres runtime check UNVERIFIED-ENV)
 - [~] 10 — creator tools, search and recommendations (code complete: `recommendation-service` explainable ranking + experiment hooks + property tests, link-in-bio, creator insights, flagged test-mode tips/subscriptions, Gateway & Web `/studio` UI; live Docker Postgres runtime check UNVERIFIED-ENV)
-- [ ] 11 — trust, safety, data rights and administration
+- [~] 11 — trust, safety, data rights and administration (code complete: `trust-admin-service` reports/appeals/audit logs, export/delete sagas, age-gate + teen defaults, RBAC/ABAC, Gateway & Web `/privacy` UI; live Docker Postgres runtime check UNVERIFIED-ENV)
 - [ ] 12 — observability, resilience and security controls
 - [ ] 13 — delivery infrastructure and deployment
 - [ ] 14 — integration, contract and E2E quality gates
