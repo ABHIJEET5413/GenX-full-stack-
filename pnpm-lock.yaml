@@ -592,6 +592,55 @@ importers:
         specifier: ^2.1.8
         version: 2.1.9(@types/node@22.20.5)
 
+  services/recommendation-service:
+    dependencies:
+      '@fastify/type-provider-zod':
+        specifier: ^1.0.3
+        version: 1.0.3(@fastify/swagger@9.9.3)(fastify@5.12.8)(openapi-types@12.1.3)(zod@4.6.7)
+      '@genx/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      '@genx/cursor':
+        specifier: workspace:*
+        version: link:../../packages/cursor
+      '@genx/event-contracts':
+        specifier: workspace:*
+        version: link:../../packages/event-contracts
+      '@genx/logger':
+        specifier: workspace:*
+        version: link:../../packages/logger
+      '@genx/shared-types':
+        specifier: workspace:*
+        version: link:../../packages/shared-types
+      '@prisma/client':
+        specifier: ^6.2.1
+        version: 6.19.3(prisma@6.19.3(typescript@5.9.3))(typescript@5.9.3)
+      fastify:
+        specifier: ^5.2.1
+        version: 5.12.8
+      zod:
+        specifier: ^4.2.0
+        version: 4.6.7
+    devDependencies:
+      '@types/node':
+        specifier: ^22.10.2
+        version: 22.20.5
+      fast-check:
+        specifier: ^3.23.2
+        version: 3.23.2
+      prisma:
+        specifier: ^6.2.1
+        version: 6.19.3(typescript@5.9.3)
+      tsx:
+        specifier: ^4.19.2
+        version: 4.23.15
+      typescript:
+        specifier: ^5.7.3
+        version: 5.9.3
+      vitest:
+        specifier: ^2.1.8
+        version: 2.1.9(@types/node@22.20.5)
+
   services/search-service:
     dependencies:
       '@fastify/type-provider-zod':

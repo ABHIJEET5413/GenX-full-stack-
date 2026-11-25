@@ -367,3 +367,24 @@ export type MarketplaceListingRecord = {
   status: string;
   createdAt: string;
 };
+
+// Phase 10: Creator Studio & Explainable Recommendations
+export type BioLinkRecord = { label: string; url: string };
+export type BioProfileRecord = { userId: string; headline: string; links: BioLinkRecord[]; updatedAt: string };
+export type CreatorInsightsRecord = {
+  userId: string;
+  subscribersCount: number;
+  tipsCount: number;
+  totalTipsCents: number;
+  bioLinksCount: number;
+};
+export type RankedRecommendationRecord = {
+  id: string;
+  authorId: string;
+  title: string;
+  tags: string[];
+  score: number;
+  variant: string;
+  fallbackUsed: boolean;
+  reasons: string[];
+};
