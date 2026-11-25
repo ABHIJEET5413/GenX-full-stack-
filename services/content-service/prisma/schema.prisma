@@ -10,8 +10,12 @@ datasource db {
 model Post {
   id              String           @id @default(uuid()) @db.Uuid
   authorId        String           @db.Uuid
+  kind            String           @default("POST") @db.VarChar(16)
   caption         String?
   location        String?
+  durationMs      Int?
+  audioTrack      String?
+  hlsManifestKey  String?
   status          String           @default("PUBLISHED")
   pinnedAt        DateTime?
   scheduledAt     DateTime?
@@ -24,10 +28,22 @@ model Post {
   comments        Comment[]
   feedItems       FeedItem[]
   tags            PostTag[]
+  mentions        PostMention[]
   collectionItems CollectionItem[]
 
   @@index([authorId, createdAt])
   @@index([status, scheduledAt])
+  @@index([kind, createdAt, id])
+}
+
+model PostMention {
+  postId    String   @db.Uuid
+  username  String
+  createdAt DateTime @default(now())
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([postId, username])
+  @@index([username, postId])
 }
 
 model PostTag {
@@ -111,17 +127,107 @@ model MediaAsset {
 }
 
 model Story {
-  id        String       @id @default(uuid()) @db.Uuid
-  authorId  String       @db.Uuid
-  audience  String       @db.VarChar(16)
-  expiresAt DateTime
-  createdAt DateTime     @default(now())
-  deletedAt DateTime?
-  media     StoryMedia[]
-  viewers   StoryView[]
+  id              String                @id @default(uuid()) @db.Uuid
+  authorId        String                @db.Uuid
+  audience        String                @db.VarChar(16)
+  expiresAt       DateTime
+  createdAt       DateTime              @default(now())
+  deletedAt       DateTime?
+  media           StoryMedia[]
+  viewers         StoryView[]
   audienceMembers StoryAudienceMember[]
+  reactions       StoryReaction[]
+  replies         StoryReply[]
+  polls           StoryPoll[]
+  questions       StoryQuestion[]
+  highlights      StoryHighlightItem[]
   @@index([authorId, expiresAt, id])
   @@index([expiresAt, id])
+}
+
+model StoryReaction {
+  storyId   String   @db.Uuid
+  userId    String   @db.Uuid
+  emoji     String   @db.VarChar(16)
+  createdAt DateTime @default(now())
+  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  @@id([storyId, userId])
+  @@index([storyId, createdAt])
+}
+
+model StoryReply {
+  id             String   @id @default(uuid()) @db.Uuid
+  storyId        String   @db.Uuid
+  senderId       String   @db.Uuid
+  body           String
+  idempotencyKey String   @db.Uuid
+  createdAt      DateTime @default(now())
+  story          Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  @@unique([senderId, idempotencyKey])
+  @@index([storyId, createdAt, id])
+}
+
+model StoryPoll {
+  id        String          @id @default(uuid()) @db.Uuid
+  storyId   String          @db.Uuid
+  question  String
+  options   Json
+  createdAt DateTime        @default(now())
+  story     Story           @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  votes     StoryPollVote[]
+  @@index([storyId, createdAt])
+}
+
+model StoryPollVote {
+  pollId      String    @db.Uuid
+  userId      String    @db.Uuid
+  optionIndex Int
+  createdAt   DateTime  @default(now())
+  poll        StoryPoll @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  @@id([pollId, userId])
+}
+
+model StoryQuestion {
+  id        String                @id @default(uuid()) @db.Uuid
+  storyId   String                @db.Uuid
+  prompt    String
+  createdAt DateTime              @default(now())
+  story     Story                 @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  answers   StoryQuestionAnswer[]
+  @@index([storyId, createdAt])
+}
+
+model StoryQuestionAnswer {
+  id             String        @id @default(uuid()) @db.Uuid
+  questionId     String        @db.Uuid
+  responderId    String        @db.Uuid
+  body           String
+  idempotencyKey String        @db.Uuid
+  createdAt      DateTime      @default(now())
+  question       StoryQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  @@unique([responderId, idempotencyKey])
+  @@index([questionId, createdAt])
+}
+
+model StoryHighlight {
+  id           String               @id @default(uuid()) @db.Uuid
+  ownerId      String               @db.Uuid
+  title        String
+  coverMediaId String?              @db.Uuid
+  createdAt    DateTime             @default(now())
+  items        StoryHighlightItem[]
+  @@index([ownerId, createdAt, id])
+}
+
+model StoryHighlightItem {
+  highlightId String         @db.Uuid
+  storyId     String         @db.Uuid
+  ordinal     Int
+  addedAt     DateTime       @default(now())
+  highlight   StoryHighlight @relation(fields: [highlightId], references: [id], onDelete: Cascade)
+  story       Story          @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  @@id([highlightId, storyId])
+  @@unique([highlightId, ordinal])
 }
 
 model StoryMedia {

@@ -107,3 +107,42 @@ export const storyReplySchema = z.object({ storyId: z.string().uuid(), body: z.s
 export const storyPollCreateSchema = z.object({ storyId: z.string().uuid(), question: z.string().trim().min(1).max(140), options: z.array(z.string().trim().min(1).max(100)).min(2).max(4), idempotencyKey: z.string().uuid() }).strict();
 export const storyPollVoteSchema = z.object({ pollId: z.string().uuid(), optionIndex: z.number().int().min(0).max(3), idempotencyKey: z.string().uuid() }).strict();
 export const createHighlightSchema = z.object({ title: z.string().trim().min(1).max(60), storyIds: z.array(z.string().uuid()).min(1).max(50), coverMediaId: z.string().uuid().optional(), idempotencyKey: z.string().uuid() }).strict();
+
+const hashtagSchema = z.string().trim().toLowerCase().regex(/^[a-z0-9_]{1,50}$/);
+
+// Stories Phase 06
+export const storyFeedQuerySchema = z.object({ ...cursorQueryFields }).strict();
+export const storyViewActionSchema = z.object({ storyId: z.string().uuid(), idempotencyKey: z.string().uuid() }).strict();
+export const storyQuestionCreateSchema = z.object({ storyId: z.string().uuid(), prompt: z.string().trim().min(1).max(140), idempotencyKey: z.string().uuid() }).strict();
+export const storyQuestionAnswerSchema = z.object({ questionId: z.string().uuid(), body: z.string().trim().min(1).max(500), idempotencyKey: z.string().uuid() }).strict();
+export const highlightItemActionSchema = z.object({ highlightId: z.string().uuid(), storyId: z.string().uuid(), idempotencyKey: z.string().uuid() }).strict();
+export const highlightListQuerySchema = z.object({ userId: z.string().uuid().optional(), ...cursorQueryFields }).strict();
+
+// Reels, Hashtags & Explore Phase 06
+export const createReelSchema = z.object({
+  idempotencyKey: z.string().uuid(),
+  mediaId: z.string().uuid(),
+  caption: z.string().trim().max(2_200).optional(),
+  durationMs: z.number().int().positive().max(180_000),
+  audioTrack: z.string().trim().max(120).optional(),
+  tags: z.array(hashtagSchema).max(20).optional(),
+}).strict();
+export const reelListQuerySchema = z.object({ ...cursorQueryFields }).strict();
+export const reelViewSchema = z.object({ reelId: z.string().uuid(), watchDurationMs: z.number().int().min(0).max(600_000), idempotencyKey: z.string().uuid() }).strict();
+export const exploreQuerySchema = z.object({ topic: z.string().trim().max(50).optional(), ...cursorQueryFields }).strict();
+export const markSeenSchema = z.object({ postIds: z.array(z.string().uuid()).min(1).max(100) }).strict();
+export const hashtagParamsSchema = z.object({ tag: hashtagSchema }).strict();
+
+// Search Phase 06
+export const searchTypeSchema = z.enum(['ALL', 'USERS', 'HASHTAGS', 'POSTS']);
+export const autocompleteQuerySchema = z.object({ q: z.string().trim().min(1).max(100), type: searchTypeSchema.default('ALL'), limit: z.coerce.number().int().min(1).max(20).default(10) }).strict();
+export const searchQuerySchema = z.object({ q: z.string().trim().min(1).max(100), type: searchTypeSchema.default('ALL'), ...cursorQueryFields }).strict();
+export const searchIndexDocumentSchema = z.object({
+  id: z.string().min(1),
+  type: z.enum(['USER', 'POST', 'REEL', 'HASHTAG']),
+  title: z.string().trim().min(1).max(200),
+  subtitle: z.string().trim().max(500).optional(),
+  tags: z.array(z.string().trim().min(1).max(100)).optional(),
+  score: z.number().default(0),
+  createdAt: z.coerce.date().optional(),
+}).strict();

@@ -1,0 +1,10 @@
+{
+  "Rules": [
+    {
+      "ID": "genx-expire-ephemeral-stories",
+      "Status": "Enabled",
+      "Filter": { "Prefix": "stories/" },
+      "Expiration": { "Days": 2 }
+    }
+  ]
+}

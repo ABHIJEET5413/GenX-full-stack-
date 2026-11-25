@@ -1,16 +1,16 @@
 # GenX roadmap
 
-**SESSION UPDATE:** Wave 1 (foundation repair, design system, shared packages, CI/guards, and Phase 02–05 code gaps) is complete and unit/build-verified. Entering Phase 06 (stories, reels and discovery).
+**SESSION UPDATE:** Phase 06 (stories, reels, discovery, and search-service) is code-complete and verified via TypeScript, Vitest unit/fake-clock suites, Next.js build (14 routes), and architectural guards. Next is Phase 07 (calls, live, and watch parties).
 
-**NEXT STEP:** Build Phase 06 stories API, audience-checked reads, HyperLogLog view tracking, interactive stickers, highlights, fake-clock expiry purge, reels, hashtags/mentions, Explore trending read models, and autocomplete search with seen-content suppression.
+**NEXT STEP:** Begin Phase 07 in short modular slices: Slice 7A (`call-service` TURN credentials, signaling & call history) -> Slice 7B (LiveKit/watch-service) -> Slice 7C (Gateway & Web PiP call + watch party UI).
 
 - [x] 00 — engineering operating system and context system
 - [x] 01 — web experience foundation and design language
-- [~] 02 — identity, sessions and account safety (code complete incl. OAuth callback, passkeys, Mailpit fallback, login alerts; live OAuth secrets & Docker DB migration check UNVERIFIED-ENV)
-- [~] 03 — social graph, profiles and privacy controls (code complete incl. follow requests, unfollow/unblock, preferences, verification requests, presence visibility, public profile page; Docker DB integration check UNVERIFIED-ENV)
-- [~] 04 — content, media and feed read model (code complete incl. scheduling + fake-clock worker, collections, carousels, alt-text, single post view; Docker DB/Redis/S3 run UNVERIFIED-ENV)
-- [~] 05 — realtime messaging and notifications (code complete incl. conversations/messages lists, attachments, forward, star, SSRF-safe link previews, Redis presence, full web inbox/thread/notifications UI; live notification endpoints & Docker integration run UNVERIFIED-ENV)
-- [~] 06 — stories, reels and discovery (story DB foundation migrated; story API, purge job, reels & discovery next)
+- [~] 02 — identity, sessions and account safety (code complete; live OAuth secrets & Docker DB migration check UNVERIFIED-ENV)
+- [~] 03 — social graph, profiles and privacy controls (code complete; Docker DB integration check UNVERIFIED-ENV)
+- [~] 04 — content, media and feed read model (code complete; Docker DB/Redis/S3 run UNVERIFIED-ENV)
+- [~] 05 — realtime messaging and notifications (code complete; live notification endpoints & Docker integration run UNVERIFIED-ENV)
+- [~] 06 — stories, reels and discovery (code complete incl. stories API/stickers/highlights, fake-clock purge, reels, hashtags/mentions, Explore + Bloom suppression, `search-service`, and Web UI; Docker DB/Meilisearch integration check UNVERIFIED-ENV)
 - [ ] 07 — calls, live and watch parties
 - [ ] 08 — server-authoritative games and matchmaking
 - [ ] 09 — communities, pages, events and marketplace

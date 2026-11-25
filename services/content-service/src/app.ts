@@ -11,7 +11,6 @@ import {
   createCommentSchema,
   createMultipartUploadSchema,
   createPostSchema,
-  createStorySchema,
   createUploadSchema,
   feedListQuerySchema,
   postActionSchema,
@@ -22,6 +21,9 @@ import { MediaCompletionService, MediaService, MultipartMediaService } from './m
 import type { CacheAsideFeedReader } from './feed.js';
 import type { StoryRepository } from './stories.js';
 import { CollectionNotFoundError, type CollectionRepository } from './collections.js';
+import type { DiscoveryRepository } from './discovery.js';
+import { registerStoryRoutes } from './routes/stories.js';
+import { registerDiscoveryRoutes } from './routes/discovery.js';
 
 const userIdFrom = (value: string | string[] | undefined): string | undefined => typeof value === 'string' && /^[0-9a-f-]{36}$/i.test(value) ? value : undefined;
 type MediaUrlSigner = { createDownload(objectKey: string): string };
@@ -40,9 +42,10 @@ export type AppDependencies = {
   mediaUrls?: MediaUrlSigner;
   stories?: StoryRepository;
   collections?: CollectionRepository;
+  discovery?: DiscoveryRepository;
 };
 
-export const buildApp = ({ repository, media, multipart, completion, feed, mediaUrls, stories, collections }: AppDependencies): FastifyInstance => {
+export const buildApp = ({ repository, media, multipart, completion, feed, mediaUrls, stories, collections, discovery }: AppDependencies): FastifyInstance => {
   const app = Fastify({ logger: true, genReqId: () => crypto.randomUUID() }).withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler); app.setSerializerCompiler(serializerCompiler);
   app.get('/health/live', async () => ({ status: 'ok' }));
@@ -87,13 +90,8 @@ export const buildApp = ({ repository, media, multipart, completion, feed, media
       return reply.code(503).send({ code: 'CONTENT_PERSISTENCE_UNAVAILABLE' });
     }
   });
-  app.post('/v1/stories', { schema: { body: createStorySchema } }, async (request, reply) => {
-    const authorId = userIdFrom(request.headers['x-genx-user-id']);
-    if (!authorId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
-    if (!stories) return reply.code(503).send({ code: 'STORY_SERVICE_UNAVAILABLE' });
-    try { return reply.code(201).send(await stories.create(authorId, createStorySchema.parse(request.body))); }
-    catch (error: unknown) { if (error instanceof MediaNotReadyError) return reply.code(409).send({ code: 'MEDIA_NOT_READY' }); return reply.code(503).send({ code: 'CONTENT_PERSISTENCE_UNAVAILABLE' }); }
-  });
+  registerStoryRoutes(app, stories, mediaUrls);
+  registerDiscoveryRoutes(app, discovery, mediaUrls);
   app.get('/v1/posts/me', { schema: { querystring: contentListQuerySchema } }, async (request, reply) => {
     const authorId = userIdFrom(request.headers['x-genx-user-id']);
     if (!authorId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });

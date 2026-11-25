@@ -34,9 +34,9 @@ export class BaseHttpServiceClient {
     return { status: response.status, body: await parseResponseBody(response) };
   }
 
-  async get(path: string, userId: string, requestId: string): Promise<ServiceResult> {
+  async get(path: string, userId: string, requestId: string, extraHeaders?: Record<string, string>): Promise<ServiceResult> {
     const response = await fetch(`${this.baseUrl}${path}`, {
-      headers: { 'x-request-id': requestId, 'x-genx-user-id': userId }
+      headers: { 'x-request-id': requestId, 'x-genx-user-id': userId, ...(extraHeaders ?? {}) }
     });
     return { status: response.status, body: await parseResponseBody(response) };
   }

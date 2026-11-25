@@ -28,9 +28,14 @@ import {
   postPublishedV1,
   postSavedV1,
   postScheduledV1,
+  reelPublishedV1,
+  reelViewedV1,
+  searchDocumentIndexedV1,
   sessionCreatedV1,
   storyCreatedV1,
+  storyExpiredV1,
   storyReactedV1,
+  storyRepliedV1,
   storyViewedV1,
   unblockedV1,
   unfollowedV1,
@@ -195,6 +200,11 @@ const validSamples: ReadonlyArray<{
     topic: 'content.story.reacted.v1',
     payload: { storyId: UUID_1, authorId: UUID_2, userId: UUID_3, emoji: '🔥', idempotencyKey: UUID_4 },
   },
+  { name: 'storyRepliedV1', schema: storyRepliedV1, topic: 'content.story.replied.v1', payload: { storyId: UUID_1, authorId: UUID_2, userId: UUID_3, body: 'Awesome!', replyId: UUID_4, idempotencyKey: UUID_1 } },
+  { name: 'storyExpiredV1', schema: storyExpiredV1, topic: 'content.story.expired.v1', payload: { storyId: UUID_1, authorId: UUID_2, expiredAt: NOW, mediaIds: [UUID_3] } },
+  { name: 'reelPublishedV1', schema: reelPublishedV1, topic: 'content.reel.published.v1', payload: { reelId: UUID_1, authorId: UUID_2, mediaId: UUID_3, durationMs: 12000, tags: ['genx'], idempotencyKey: UUID_4 } },
+  { name: 'reelViewedV1', schema: reelViewedV1, topic: 'content.reel.viewed.v1', payload: { reelId: UUID_1, authorId: UUID_2, viewerId: UUID_3, watchDurationMs: 4500, idempotencyKey: UUID_4 } },
+  { name: 'searchDocumentIndexedV1', schema: searchDocumentIndexedV1, topic: 'search.document.indexed.v1', payload: { documentId: 'post-1', documentType: 'POST', title: 'Sunset', tags: ['travel'], score: 1.5, indexedAt: NOW } },
   {
     name: 'messageCreatedV1',
     schema: messageCreatedV1,
@@ -364,5 +374,14 @@ describe('@genx/event-contracts', () => {
         payload: { userId: UUID_1, sessionId: UUID_2 },
       }).success,
     ).toBe(true);
+  });
+
+  it('validates Phase 06 story, reel, and search contract constraints', () => {
+    expect(storyRepliedV1.safeParse({ ...baseEnvelope('content.story.replied.v1'), payload: { storyId: UUID_1, authorId: UUID_2, userId: UUID_3, body: '', idempotencyKey: UUID_4 } }).success).toBe(false);
+    expect(storyExpiredV1.safeParse({ ...baseEnvelope('content.story.expired.v1'), payload: { storyId: UUID_1, authorId: UUID_2, expiredAt: NOW } }).success).toBe(true);
+    expect(reelPublishedV1.safeParse({ ...baseEnvelope('content.reel.published.v1'), payload: { reelId: UUID_1, authorId: UUID_2, mediaId: UUID_3, durationMs: 0, idempotencyKey: UUID_4 } }).success).toBe(false);
+    expect(reelViewedV1.safeParse({ ...baseEnvelope('content.reel.viewed.v1'), payload: { reelId: UUID_1, authorId: UUID_2, viewerId: UUID_3, watchDurationMs: -1, idempotencyKey: UUID_4 } }).success).toBe(false);
+    expect(searchDocumentIndexedV1.safeParse({ ...baseEnvelope('search.document.indexed.v1'), payload: { documentId: 'u1', documentType: 'USER', title: 'genx' } }).success).toBe(true);
+    expect(searchDocumentIndexedV1.safeParse({ ...baseEnvelope('search.document.indexed.v1'), payload: { documentId: 'u1', documentType: 'STORY', title: 'genx' } }).success).toBe(false);
   });
 });

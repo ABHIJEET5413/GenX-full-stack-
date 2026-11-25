@@ -196,6 +196,28 @@ All Prisma schema migrations across GenX services follow the expand-and-contract
   ALTER TABLE "Post" DROP COLUMN IF EXISTS "scheduledAt";
   ```
 
+### 12. `20261126120000_stories_reels_discovery`
+- **Changes**:
+  - Adds `Post.kind` (`VARCHAR(16) NOT NULL DEFAULT 'POST'`), `Post.durationMs` (`INTEGER`), `Post.audioTrack` (`TEXT`), `Post.hlsManifestKey` (`TEXT`), and index `Post_kind_createdAt_id_idx`.
+  - Creates `PostMention` (`postId` FK -> `Post(id) ON DELETE CASCADE`, `username`, `createdAt`, PK `(postId, username)`, index `PostMention_username_postId_idx`).
+  - Creates `StoryReaction`, `StoryReply`, `StoryPoll`, `StoryPollVote`, `StoryQuestion`, `StoryQuestionAnswer`, `StoryHighlight`, `StoryHighlightItem`.
+- **Expand/Contract**: Purely additive expand for Phase 06 stories, highlights, interactive stickers, reels, and mentions.
+- **Rollback**:
+  ```sql
+  DROP TABLE IF EXISTS "StoryHighlightItem", "StoryHighlight", "StoryQuestionAnswer", "StoryQuestion", "StoryPollVote", "StoryPoll", "StoryReply", "StoryReaction", "PostMention";
+  DROP INDEX IF EXISTS "Post_kind_createdAt_id_idx";
+  ALTER TABLE "Post" DROP COLUMN IF EXISTS "hlsManifestKey", DROP COLUMN IF EXISTS "audioTrack", DROP COLUMN IF EXISTS "durationMs", DROP COLUMN IF EXISTS "kind";
+  ```
+
+---
+
+## search-service (`services/search-service/prisma/migrations/`)
+
+### 1. `20261126120000_init_search`
+- **Changes**: Additive baseline creating `SearchDocument` (`id`, `entityId`, `type`, `title`, `subtitle`, `tags` `TEXT[]`, `score`, `createdAt`, `updatedAt`; unique `(type, entityId)`, index `SearchDocument_type_score_id_idx`) and `SearchEventOperation` (`eventId` PK, `lagMs`, `processedAt`).
+- **Expand/Contract**: Purely additive baseline for search fallback & event indexing lag tracking.
+- **Rollback**: Drop `SearchEventOperation` and `SearchDocument` before production indexing data is relied upon.
+
 ---
 
 ## messaging-service (`services/messaging-service/prisma/migrations/`)

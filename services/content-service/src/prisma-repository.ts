@@ -2,6 +2,7 @@ import { PrismaClient, type Prisma } from '@prisma/client';
 import type { CommentPage, ContentMediaRepository, ContentRepository, CreateComment, CreatedComment, CreatePost, CreatedPost, PostDetail, PostPage } from './repository.js';
 import type { MultipartRepository } from './media.js';
 import { decodeKeysetCursor, encodeKeysetCursor, IdempotencyConflictError, MediaNotReadyError, ParentCommentInvalidError, PostNotFoundError } from './repository.js';
+import { extractHashtagsAndMentions } from './discovery.js';
 
 type PostMutationAction = 'ARCHIVE' | 'UNARCHIVE' | 'PIN' | 'UNPIN';
 
@@ -42,12 +43,15 @@ export class PrismaContentRepository implements ContentRepository, ContentMediaR
       });
       const altText = new Map((input.mediaAltText ?? []).map((item) => [item.mediaId, item.altText]));
       await database.postMedia.createMany({ data: input.mediaIds.map((mediaId, ordinal) => ({ postId: post.id, mediaId, ordinal, altText: altText.get(mediaId) ?? null })) });
-      if (input.tags?.length) await database.postTag.createMany({ data: input.tags.map((tag) => ({ postId: post.id, tag })) });
+      const extracted = extractHashtagsAndMentions(input.caption);
+      const mergedTags = [...new Set([...(input.tags ?? []), ...extracted.tags])].slice(0, 20);
+      if (mergedTags.length) await database.postTag.createMany({ data: mergedTags.map((tag) => ({ postId: post.id, tag })) });
+      if (extracted.mentions.length) await database.postMention.createMany({ data: extracted.mentions.map((username) => ({ postId: post.id, username })) });
       await database.postMutation.create({ data: { authorId, postId: post.id, action: 'PUBLISH', idempotencyKey: input.idempotencyKey } });
       await database.outboxEvent.create({
         data: scheduledAt
           ? { topic: 'content.post.scheduled.v1', aggregateId: post.id, payload: { postId: post.id, authorId, scheduledAt: scheduledAt.toISOString(), mediaIds: input.mediaIds, idempotencyKey: input.idempotencyKey } }
-          : { topic: 'content.post.published.v1', aggregateId: post.id, payload: { postId: post.id, authorId, mediaIds: input.mediaIds, tags: input.tags ?? [], idempotencyKey: input.idempotencyKey } }
+          : { topic: 'content.post.published.v1', aggregateId: post.id, payload: { postId: post.id, authorId, mediaIds: input.mediaIds, tags: mergedTags, mentions: extracted.mentions, idempotencyKey: input.idempotencyKey } }
       });
       return post;
     });
