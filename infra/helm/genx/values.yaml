@@ -1,0 +1,21 @@
+namespace: genx-prod
+imageRegistry: ghcr.io/genx
+tag: latest
+
+gateway:
+  replicas: 2
+  port: 4000
+  minReplicas: 2
+  maxReplicas: 10
+  targetCpu: 70
+
+messaging:
+  replicas: 3
+  port: 3004
+  minReplicas: 3
+  maxReplicas: 12
+  targetCpu: 65
+
+ingress:
+  host: app.genx.example
+  stickyCookieName: GENX_WS_AFFINITY
