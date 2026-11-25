@@ -1,0 +1,60 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("LIVE_DATABASE_URL")
+}
+
+model LiveStream {
+  id              String            @id @default(uuid()) @db.Uuid
+  hostId          String            @db.Uuid
+  title           String
+  status          String            @default("LIVE") @db.VarChar(16)
+  livekitRoomName String
+  replayUrl       String?
+  viewerCount     Int               @default(0)
+  startedAt       DateTime          @default(now())
+  endedAt         DateTime?
+  chat            LiveChatMessage[]
+
+  @@index([status, startedAt, id])
+  @@index([hostId, startedAt, id])
+}
+
+model LiveChatMessage {
+  id             String     @id @default(uuid()) @db.Uuid
+  streamId       String     @db.Uuid
+  senderId       String     @db.Uuid
+  body           String
+  idempotencyKey String     @db.Uuid
+  createdAt      DateTime   @default(now())
+  stream         LiveStream @relation(fields: [streamId], references: [id], onDelete: Cascade)
+
+  @@unique([senderId, idempotencyKey])
+  @@index([streamId, createdAt, id])
+}
+
+model LiveOperation {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @db.Uuid
+  idempotencyKey String   @db.Uuid
+  streamId       String   @db.Uuid
+  action         String   @db.VarChar(24)
+  createdAt      DateTime @default(now())
+
+  @@unique([userId, idempotencyKey])
+}
+
+model OutboxEvent {
+  id          String    @id @default(uuid()) @db.Uuid
+  topic       String
+  aggregateId String
+  payload     Json
+  createdAt   DateTime  @default(now())
+  publishedAt DateTime?
+
+  @@index([publishedAt, createdAt])
+}

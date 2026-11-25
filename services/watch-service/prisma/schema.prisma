@@ -1,0 +1,73 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("WATCH_DATABASE_URL")
+}
+
+model WatchParty {
+  id                String             @id @default(uuid()) @db.Uuid
+  hostId            String             @db.Uuid
+  title             String
+  sourceType        String             @db.VarChar(16)
+  sourceUrl         String
+  status            String             @db.VarChar(16) @default("PAUSED")
+  positionMs        Int                @default(0)
+  playbackRate      Float              @default(1)
+  serverTimestampMs BigInt
+  version           Int                @default(1)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  members           WatchPartyMember[]
+  chat              WatchPartyChat[]
+
+  @@index([createdAt, id])
+}
+
+model WatchPartyMember {
+  partyId  String     @db.Uuid
+  userId   String     @db.Uuid
+  joinedAt DateTime   @default(now())
+  party    WatchParty @relation(fields: [partyId], references: [id], onDelete: Cascade)
+
+  @@id([partyId, userId])
+  @@index([userId, joinedAt])
+}
+
+model WatchPartyChat {
+  id             String     @id @default(uuid()) @db.Uuid
+  partyId        String     @db.Uuid
+  senderId       String     @db.Uuid
+  body           String
+  idempotencyKey String     @db.Uuid
+  createdAt      DateTime   @default(now())
+  party          WatchParty @relation(fields: [partyId], references: [id], onDelete: Cascade)
+
+  @@unique([senderId, idempotencyKey])
+  @@index([partyId, createdAt, id])
+}
+
+model WatchOperation {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @db.Uuid
+  idempotencyKey String   @db.Uuid
+  partyId        String   @db.Uuid
+  action         String   @db.VarChar(24)
+  createdAt      DateTime @default(now())
+
+  @@unique([userId, idempotencyKey])
+}
+
+model OutboxEvent {
+  id          String    @id @default(uuid()) @db.Uuid
+  topic       String
+  aggregateId String
+  payload     Json
+  createdAt   DateTime  @default(now())
+  publishedAt DateTime?
+
+  @@index([publishedAt, createdAt])
+}

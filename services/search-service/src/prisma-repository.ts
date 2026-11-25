@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from './generated/prisma/index.js';
 import { buildCursorPage, decodeCursor } from '@genx/cursor';
 import type { MeilisearchClient } from './meilisearch.js';
 import type { SearchDoc, SearchDocType, SearchPage, SearchQueryType, SearchRepository, UpsertSearchDoc } from './repository.js';

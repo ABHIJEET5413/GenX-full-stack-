@@ -146,3 +146,50 @@ export const searchIndexDocumentSchema = z.object({
   score: z.number().default(0),
   createdAt: z.coerce.date().optional(),
 }).strict();
+
+// Calls, Live & Watch Party Phase 07
+export const callParamsSchema = z.object({ callId: z.string().uuid() }).strict();
+export const createCallSchema = z.object({
+  participantIds: z.array(z.string().uuid()).min(1).max(16),
+  mode: z.enum(['AUDIO', 'VIDEO', 'GROUP']),
+  conversationId: z.string().uuid().optional(),
+  idempotencyKey: z.string().uuid(),
+}).strict();
+export const respondCallSchema = z.object({
+  action: z.enum(['ACCEPT', 'DECLINE', 'END']),
+  idempotencyKey: z.string().uuid(),
+}).strict();
+export const callSignalSchema = z.object({
+  kind: z.enum(['OFFER', 'ANSWER', 'ICE_CANDIDATE', 'SCREEN_SHARE']),
+  payload: z.record(z.string(), z.unknown()),
+}).strict();
+export const callHistoryQuerySchema = z.object({ ...cursorQueryFields }).strict();
+
+export const liveStreamParamsSchema = z.object({ streamId: z.string().uuid() }).strict();
+export const createLiveStreamSchema = z.object({
+  title: z.string().trim().min(1).max(140),
+  idempotencyKey: z.string().uuid(),
+}).strict();
+export const liveStreamChatSchema = z.object({
+  body: z.string().trim().min(1).max(500),
+  idempotencyKey: z.string().uuid(),
+}).strict();
+
+export const watchPartyParamsSchema = z.object({ partyId: z.string().uuid() }).strict();
+export const createWatchPartySchema = z.object({
+  title: z.string().trim().min(1).max(140),
+  sourceType: z.enum(['YOUTUBE', 'HLS', 'MP4']),
+  sourceUrl: z.string().trim().url().max(2_048),
+  idempotencyKey: z.string().uuid(),
+}).strict();
+export const watchPartyPlaybackSchema = z.object({
+  status: z.enum(['PLAYING', 'PAUSED']),
+  positionMs: z.number().int().min(0).max(86_400_000),
+  playbackRate: z.number().min(0.25).max(3).default(1),
+  expectedVersion: z.number().int().min(1),
+  idempotencyKey: z.string().uuid(),
+}).strict();
+export const watchPartyChatSchema = z.object({
+  body: z.string().trim().min(1).max(500),
+  idempotencyKey: z.string().uuid(),
+}).strict();

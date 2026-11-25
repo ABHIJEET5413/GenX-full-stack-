@@ -34,6 +34,15 @@ import type {
   HighlightSummary,
   TrendingHashtag,
   VerificationRequestRecord,
+  CallMode,
+  CallSessionRecord,
+  IceConfiguration,
+  LiveKitJoinGrant,
+  LiveStreamRecord,
+  LiveChatRecord,
+  WatchPartySourceType,
+  WatchPartyState,
+  WatchPartyChatRecord,
 } from './social-types';
 
 export type * from './social-types';
@@ -475,4 +484,51 @@ export const socialApi = {
     request<{ items: SearchDoc[] }>(`/v1/search/autocomplete${qs({ q, type, limit })}`),
   search: (q: string, type: SearchType = 'ALL', cursor?: string, limit = 20): Promise<Page<SearchDoc>> =>
     request<Page<SearchDoc>>(`/v1/search${qs({ q, type, cursor, limit })}`),
+  // Phase 07: Calls, Live & Watch Parties
+  iceConfig: (): Promise<IceConfiguration> => request<IceConfiguration>('/v1/calls/ice-config'),
+  startCall: (participantIds: string[], mode: CallMode): Promise<CallSessionRecord> =>
+    request<CallSessionRecord>('/v1/calls', {
+      method: 'POST',
+      body: JSON.stringify({ participantIds, mode, idempotencyKey: idempotencyKey() }),
+    }),
+  respondCall: (callId: string, action: 'ACCEPT' | 'DECLINE' | 'END'): Promise<CallSessionRecord> =>
+    request<CallSessionRecord>(`/v1/calls/${encodeURIComponent(callId)}/respond`, {
+      method: 'POST',
+      body: JSON.stringify({ action, idempotencyKey: idempotencyKey() }),
+    }),
+  sendCallSignal: (callId: string, kind: 'OFFER' | 'ANSWER' | 'ICE_CANDIDATE' | 'SCREEN_SHARE', payload: Record<string, unknown>): Promise<void> =>
+    request(`/v1/calls/${encodeURIComponent(callId)}/signal`, {
+      method: 'POST',
+      body: JSON.stringify({ kind, payload }),
+    }),
+  livekitToken: (callId: string): Promise<LiveKitJoinGrant> =>
+    request<LiveKitJoinGrant>(`/v1/calls/${encodeURIComponent(callId)}/livekit-token`, { method: 'POST', body: '{}' }),
+  callHistory: (cursor?: string, limit = 20): Promise<Page<CallSessionRecord>> =>
+    request<Page<CallSessionRecord>>(`/v1/calls${qs({ cursor, limit })}`),
+  startLiveStream: (title: string): Promise<{ stream: LiveStreamRecord; grant: { url: string; roomName: string; token: string } }> =>
+    request('/v1/live/streams', { method: 'POST', body: JSON.stringify({ title, idempotencyKey: idempotencyKey() }) }),
+  listLiveStreams: (cursor?: string, limit = 20): Promise<Page<LiveStreamRecord>> =>
+    request(`/v1/live/streams${qs({ cursor, limit })}`),
+  joinLiveStream: (streamId: string): Promise<{ stream: LiveStreamRecord; grant: { url: string; roomName: string; token: string } }> =>
+    request(`/v1/live/streams/${encodeURIComponent(streamId)}/join`, { method: 'POST', body: '{}' }),
+  endLiveStream: (streamId: string): Promise<LiveStreamRecord> =>
+    request(`/v1/live/streams/${encodeURIComponent(streamId)}/end`, { method: 'POST', body: JSON.stringify({ idempotencyKey: idempotencyKey() }) }),
+  postLiveChat: (streamId: string, body: string): Promise<LiveChatRecord> =>
+    request(`/v1/live/streams/${encodeURIComponent(streamId)}/chat`, { method: 'POST', body: JSON.stringify({ body, idempotencyKey: idempotencyKey() }) }),
+  listLiveChat: (streamId: string, cursor?: string, limit = 30): Promise<Page<LiveChatRecord>> =>
+    request(`/v1/live/streams/${encodeURIComponent(streamId)}/chat${qs({ cursor, limit })}`),
+  createWatchParty: (title: string, sourceType: WatchPartySourceType, sourceUrl: string): Promise<WatchPartyState> =>
+    request('/v1/watch/parties', { method: 'POST', body: JSON.stringify({ title, sourceType, sourceUrl, idempotencyKey: idempotencyKey() }) }),
+  listWatchParties: (cursor?: string, limit = 20): Promise<Page<WatchPartyState>> =>
+    request(`/v1/watch/parties${qs({ cursor, limit })}`),
+  getWatchParty: (partyId: string): Promise<WatchPartyState> =>
+    request(`/v1/watch/parties/${encodeURIComponent(partyId)}`),
+  joinWatchParty: (partyId: string): Promise<WatchPartyState> =>
+    request(`/v1/watch/parties/${encodeURIComponent(partyId)}/join`, { method: 'POST', body: '{}' }),
+  syncWatchParty: (partyId: string, input: { status: 'PLAYING' | 'PAUSED'; positionMs: number; playbackRate: number; expectedVersion: number }): Promise<WatchPartyState> =>
+    request(`/v1/watch/parties/${encodeURIComponent(partyId)}/sync`, { method: 'POST', body: JSON.stringify({ ...input, idempotencyKey: idempotencyKey() }) }),
+  postWatchChat: (partyId: string, body: string): Promise<WatchPartyChatRecord> =>
+    request(`/v1/watch/parties/${encodeURIComponent(partyId)}/chat`, { method: 'POST', body: JSON.stringify({ body, idempotencyKey: idempotencyKey() }) }),
+  listWatchChat: (partyId: string, cursor?: string, limit = 30): Promise<Page<WatchPartyChatRecord>> =>
+    request(`/v1/watch/parties/${encodeURIComponent(partyId)}/chat${qs({ cursor, limit })}`),
 };

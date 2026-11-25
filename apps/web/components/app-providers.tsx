@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { t, type Locale, type TranslationKey } from '@genx/i18n';
 import { ThemeProvider, ToastProvider, themeTokens, useTheme, type ThemeTokens } from '@genx/ui-kit';
+import { CallPipProvider } from './call-pip-provider';
 
 interface LocaleContextValue {
   locale: Locale;
@@ -100,7 +101,9 @@ export function AppProviders({ children }: { children: ReactNode }) {
     <ThemeProvider initial="dark">
       <ThemeVarSync />
       <ToastProvider>
-        <LocaleContext.Provider value={localeValue}>{children}</LocaleContext.Provider>
+        <LocaleContext.Provider value={localeValue}>
+          <CallPipProvider>{children}</CallPipProvider>
+        </LocaleContext.Provider>
       </ToastProvider>
     </ThemeProvider>
   );

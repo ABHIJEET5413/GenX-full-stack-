@@ -229,3 +229,51 @@ export type SearchDoc = {
   score: number;
   createdAt: string;
 };
+
+export type IceServerConfig = { urls: string[]; username?: string; credential?: string };
+export type IceConfiguration = { iceServers: IceServerConfig[]; ttlSeconds: number; expiresAt: string };
+export type CallMode = 'AUDIO' | 'VIDEO' | 'GROUP';
+export type CallSessionRecord = {
+  id: string;
+  initiatorId: string;
+  conversationId: string | null;
+  mode: CallMode | string;
+  status: string;
+  livekitRoomName: string | null;
+  startedAt: string | null;
+  endedAt: string | null;
+  createdAt: string;
+  participants: Array<{ userId: string; state: string; joinedAt: string | null; leftAt: string | null }>;
+};
+export type LiveKitJoinGrant = { url: string; roomName: string; token: string; canScreenShare: boolean; expiresAt: string };
+
+export type LiveStreamRecord = {
+  id: string;
+  hostId: string;
+  title: string;
+  status: string;
+  livekitRoomName: string;
+  replayUrl: string | null;
+  viewerCount: number;
+  startedAt: string;
+  endedAt: string | null;
+};
+export type LiveChatRecord = { id: string; streamId: string; senderId: string; body: string; createdAt: string };
+
+export type WatchPartySourceType = 'YOUTUBE' | 'HLS' | 'MP4';
+export type WatchPartyState = {
+  id: string;
+  hostId: string;
+  title: string;
+  sourceType: WatchPartySourceType | string;
+  sourceUrl: string;
+  status: 'PLAYING' | 'PAUSED' | string;
+  positionMs: number;
+  effectivePositionMs?: number;
+  playbackRate: number;
+  serverTimestampMs: number;
+  version: number;
+  memberCount?: number;
+  createdAt: string;
+};
+export type WatchPartyChatRecord = { id: string; partyId: string; senderId: string; body: string; createdAt: string };
