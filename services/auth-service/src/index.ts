@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from './generated/prisma/index.js';
 import { buildApp } from './app.js';
 import { readConfig } from './config.js';
 import { createVerificationEmailDelivery } from './email-delivery.js';

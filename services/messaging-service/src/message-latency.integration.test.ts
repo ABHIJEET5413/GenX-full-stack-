@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from './generated/prisma/index.js';
 import { afterAll, describe, expect, it } from 'vitest';
 import { PrismaMessagingRepository } from './prisma-repository.js';
 

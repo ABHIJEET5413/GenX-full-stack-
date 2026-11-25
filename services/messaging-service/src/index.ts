@@ -1,5 +1,5 @@
 import { lookup as dnsLookup } from 'node:dns/promises';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from './generated/prisma/index.js';
 import { buildApp } from './app.js';
 import { LinkPreviewFetcher } from './link-preview.js';
 import { PrismaMessagingRepository } from './prisma-repository.js';

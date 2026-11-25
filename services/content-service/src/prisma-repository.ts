@@ -1,4 +1,4 @@
-import { PrismaClient, type Prisma } from '@prisma/client';
+import { PrismaClient, type Prisma } from './generated/prisma/index.js';
 import type { CommentPage, ContentMediaRepository, ContentRepository, CreateComment, CreatedComment, CreatePost, CreatedPost, PostDetail, PostPage } from './repository.js';
 import type { MultipartRepository } from './media.js';
 import { decodeKeysetCursor, encodeKeysetCursor, IdempotencyConflictError, MediaNotReadyError, ParentCommentInvalidError, PostNotFoundError } from './repository.js';

@@ -1,4 +1,4 @@
-import type { PrismaClient } from '@prisma/client';
+import type { PrismaClient } from './generated/prisma/index.js';
 
 export interface ObjectDeleter {
   deleteObject(objectKey: string): Promise<void>;

@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import { PrismaClient, type Prisma } from '@prisma/client';
+import { PrismaClient, type Prisma } from './generated/prisma/index.js';
 import type { createReelSchema, reelViewSchema } from '@genx/shared-types';
 import { IdempotencyConflictError, MediaNotReadyError, type PostPage, type PostSummary } from './repository.js';
 import type { RedisCommandClient } from './redis-feed-cache.js';

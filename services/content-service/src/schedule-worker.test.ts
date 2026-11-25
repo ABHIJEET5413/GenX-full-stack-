@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PrismaClient } from '@prisma/client';
+import type { PrismaClient } from './generated/prisma/index.js';
 import { ScheduledPostPublisher } from './schedule-worker.js';
 
 const AUTHOR_ID = '11111111-1111-4111-8111-111111111111';

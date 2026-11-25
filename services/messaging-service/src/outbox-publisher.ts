@@ -1,5 +1,5 @@
 import { connect, type ConfirmChannel } from 'amqplib';
-import type { PrismaClient } from '@prisma/client';
+import type { PrismaClient } from './generated/prisma/index.js';
 
 export type PublishedEvent = { id: string; topic: string; aggregateId: string; payload: unknown; createdAt: Date };
 export interface EventPublisher { publish(event: PublishedEvent): Promise<void>; close(): Promise<void>; }

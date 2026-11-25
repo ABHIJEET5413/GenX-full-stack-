@@ -1,5 +1,5 @@
 import { buildApp } from './app.js';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from './generated/prisma/index.js';
 import { PrismaUserRepository } from './prisma-repository.js';
 import { UnavailableUserRepository } from './repository.js';
 const prisma = process.env.USER_DATABASE_URL ? new PrismaClient({ datasourceUrl: process.env.USER_DATABASE_URL }) : undefined;

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { PrismaClient, type Prisma } from '@prisma/client';
+import { PrismaClient, type Prisma } from './generated/prisma/index.js';
 import argon2 from 'argon2';
 import type { RegisterRequest } from '@genx/shared-types';
 import {

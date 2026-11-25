@@ -73,8 +73,18 @@ export const buildGateway = ({
     const traceparent = ensureTraceParent(request.headers.traceparent);
     reply.header('x-request-id', request.id);
     reply.header('traceparent', traceparent);
+    const origin = request.headers.origin;
+    if (origin && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)) {
+      reply.header('access-control-allow-origin', origin);
+      reply.header('access-control-allow-credentials', 'true');
+      reply.header('access-control-allow-methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
+      reply.header('access-control-allow-headers', 'content-type,authorization,x-request-id,traceparent');
+    }
     for (const [k, v] of Object.entries(DEFAULT_SECURITY_HEADERS)) {
       reply.header(k, v);
+    }
+    if (request.method === 'OPTIONS') {
+      return reply.code(204).send();
     }
   });
 

@@ -1,4 +1,4 @@
-import type { PrismaClient } from '@prisma/client';
+import type { PrismaClient } from './generated/prisma/index.js';
 
 export const expireDueMessages = async (prisma: PrismaClient, now = new Date(), batchSize = 100): Promise<number> => {
   const candidates = await prisma.message.findMany({ where: { vanishAt: { lte: now }, unsentAt: null }, select: { id: true, conversationId: true, senderId: true }, take: batchSize, orderBy: [{ vanishAt: 'asc' }, { id: 'asc' }] });

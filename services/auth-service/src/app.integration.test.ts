@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from './generated/prisma/index.js';
 import { afterAll, describe, expect, it } from 'vitest';
 import { buildApp } from './app.js';
 import { PrismaAuthRepository } from './prisma-repository.js';

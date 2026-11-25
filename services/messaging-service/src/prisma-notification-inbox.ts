@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from './generated/prisma/index.js';
 import type { MarkNotificationRead, NotificationInbox, NotificationListQuery, NotificationPage } from './notification-inbox.js';
 
 export class PrismaNotificationInbox implements NotificationInbox {

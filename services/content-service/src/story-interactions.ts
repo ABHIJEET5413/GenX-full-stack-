@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import { PrismaClient, type Prisma } from '@prisma/client';
+import { PrismaClient, type Prisma } from './generated/prisma/index.js';
 import type {
   createHighlightSchema,
   storyPollCreateSchema,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PrismaClient } from '@prisma/client';
+import type { PrismaClient } from './generated/prisma/index.js';
 import { PrismaContentRepository } from './prisma-repository.js';
 
 const authorId = '123e4567-e89b-12d3-a456-426614174000';

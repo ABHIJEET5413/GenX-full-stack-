@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from './generated/prisma/index.js';
 
 export type NotificationChannel = 'IN_APP' | 'EMAIL' | 'PUSH';
 type DeliveryInput = { id: string; recipientId: string; notificationId: string; type: string; conversationId: string | null; actorId: string; count: number };

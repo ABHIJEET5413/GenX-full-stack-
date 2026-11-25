@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from './generated/prisma/index.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { HybridFanoutPolicy } from './fanout.js';
 import { consumeFanoutEvents } from './fanout-worker.js';

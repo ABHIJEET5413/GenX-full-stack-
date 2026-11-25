@@ -1,5 +1,5 @@
 import { buildApp } from './app.js';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from './generated/prisma/index.js';
 import { PrismaContentRepository } from './prisma-repository.js';
 import { PrismaCollectionRepository } from './collections.js';
 import { PrismaStoryRepository, RedisHyperLogLogViewCounter } from './stories.js';

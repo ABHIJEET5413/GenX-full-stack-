@@ -1,4 +1,4 @@
-import type { PrismaClient } from '@prisma/client';
+import type { PrismaClient } from './generated/prisma/index.js';
 import { HybridFanoutPolicy } from './fanout.js';
 
 export type FollowerPage = { items: Array<{ userId: string }>; nextCursor?: string };
