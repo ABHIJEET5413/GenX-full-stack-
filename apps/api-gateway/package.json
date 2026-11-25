@@ -4,6 +4,6 @@
   "private": true,
   "type": "module",
   "scripts": { "dev": "tsx watch src/index.ts", "build": "tsc --noEmit", "lint": "tsc --noEmit", "typecheck": "tsc --noEmit", "test": "vitest run" },
-  "dependencies": { "@fastify/type-provider-zod": "^1.0.3", "@genx/config": "workspace:*", "@genx/errors": "workspace:*", "@genx/logger": "workspace:*", "@genx/shared-types": "workspace:*", "fastify": "^5.2.1", "jose": "^5.9.6", "zod": "^4.2.0" },
+  "dependencies": { "@fastify/type-provider-zod": "^1.0.3", "@genx/config": "workspace:*", "@genx/errors": "workspace:*", "@genx/logger": "workspace:*", "@genx/resilience": "workspace:*", "@genx/shared-types": "workspace:*", "fastify": "^5.2.1", "jose": "^5.9.6", "zod": "^4.2.0" },
   "devDependencies": { "@types/node": "^22.10.2", "tsx": "^4.19.2", "typescript": "^5.7.3", "vitest": "^2.1.8" }
 }

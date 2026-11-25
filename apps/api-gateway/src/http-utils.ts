@@ -1,3 +1,5 @@
+import { CircuitBreaker, retryWithJitter } from '@genx/resilience';
+
 export type ServiceResult = { status: number; body: unknown };
 
 export const parseResponseBody = async (response: Response): Promise<unknown> => {
@@ -12,7 +14,14 @@ export const parseResponseBody = async (response: Response): Promise<unknown> =>
 };
 
 export class BaseHttpServiceClient {
-  constructor(protected readonly baseUrl: string) {}
+  private readonly breaker: CircuitBreaker;
+
+  constructor(
+    protected readonly baseUrl: string,
+    private readonly timeoutMs = 5_000,
+  ) {
+    this.breaker = new CircuitBreaker(baseUrl, { failureThreshold: 5, resetTimeoutMs: 15_000 });
+  }
 
   async request(
     path: string,
@@ -21,31 +30,42 @@ export class BaseHttpServiceClient {
     body: unknown,
     isTeen?: boolean
   ): Promise<ServiceResult> {
-    const response = await fetch(`${this.baseUrl}${path}`, {
-      method: 'POST',
-      headers: {
-        ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
-        'x-request-id': requestId,
-        'x-genx-user-id': userId,
-        ...(isTeen ? { 'x-genx-teen': 'true' } : {})
-      },
-      ...(body !== undefined ? { body: JSON.stringify(body) } : {})
+    return this.breaker.execute(async () => {
+      const response = await fetch(`${this.baseUrl}${path}`, {
+        method: 'POST',
+        signal: AbortSignal.timeout(this.timeoutMs),
+        headers: {
+          ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
+          'x-request-id': requestId,
+          'x-genx-user-id': userId,
+          ...(isTeen ? { 'x-genx-teen': 'true' } : {})
+        },
+        ...(body !== undefined ? { body: JSON.stringify(body) } : {})
+      });
+      return { status: response.status, body: await parseResponseBody(response) };
     });
-    return { status: response.status, body: await parseResponseBody(response) };
   }
 
   async get(path: string, userId: string, requestId: string, extraHeaders?: Record<string, string>): Promise<ServiceResult> {
-    const response = await fetch(`${this.baseUrl}${path}`, {
-      headers: { 'x-request-id': requestId, 'x-genx-user-id': userId, ...(extraHeaders ?? {}) }
-    });
-    return { status: response.status, body: await parseResponseBody(response) };
+    return this.breaker.execute(() =>
+      retryWithJitter(async () => {
+        const response = await fetch(`${this.baseUrl}${path}`, {
+          signal: AbortSignal.timeout(this.timeoutMs),
+          headers: { 'x-request-id': requestId, 'x-genx-user-id': userId, ...(extraHeaders ?? {}) }
+        });
+        return { status: response.status, body: await parseResponseBody(response) };
+      }, { maxAttempts: 2, baseDelayMs: 25, maxDelayMs: 100 }),
+    );
   }
 
   async delete(path: string, userId: string, requestId: string): Promise<ServiceResult> {
-    const response = await fetch(`${this.baseUrl}${path}`, {
-      method: 'DELETE',
-      headers: { 'x-request-id': requestId, 'x-genx-user-id': userId }
+    return this.breaker.execute(async () => {
+      const response = await fetch(`${this.baseUrl}${path}`, {
+        method: 'DELETE',
+        signal: AbortSignal.timeout(this.timeoutMs),
+        headers: { 'x-request-id': requestId, 'x-genx-user-id': userId }
+      });
+      return { status: response.status, body: await parseResponseBody(response) };
     });
-    return { status: response.status, body: await parseResponseBody(response) };
   }
 }
