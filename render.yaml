@@ -5,9 +5,11 @@ services:
     region: singapore
     plan: free
     healthCheckPath: /health/live
-    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm -r --filter "./services/*" --if-present exec prisma generate
+    buildCommand: pnpm install --frozen-lockfile && pnpm -r --filter "./services/*" --if-present exec prisma generate
     startCommand: pnpm start:backend
     envVars:
+      - key: NODE_VERSION
+        value: 22.17.1
       - key: NODE_ENV
         value: production
       - key: GENX_SERVICE_PROFILE
