@@ -14,7 +14,8 @@
     "guards": "tsx scripts/check-guards.ts",
     "test:contracts": "pnpm --filter @genx/resilience exec vitest run --root ../.. --config tests/contracts/vitest.config.ts",
     "test:chaos": "pnpm --filter @genx/resilience exec vitest run --root ../.. --config tests/chaos/vitest.config.ts",
-    "start:backend": "tsx scripts/start-backend.ts"
+    "start:backend": "tsx scripts/start-backend.ts",
+    "start:secondary": "tsx scripts/start-secondary.ts"
   },
   "devDependencies": {
     "tsx": "^4.19.2",

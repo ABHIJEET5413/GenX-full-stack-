@@ -1,4 +1,5 @@
 services:
+  # ── Primary: API Gateway + 7 core services ──────────────────────
   - type: web
     name: genx-api-gateway
     runtime: node
@@ -12,20 +13,26 @@ services:
         value: 22.17.1
       - key: NODE_ENV
         value: production
+      - key: NODE_OPTIONS
+        value: --max-old-space-size=256
       - key: GENX_SERVICE_PROFILE
-        value: core
+        value: primary
       - key: CORS_ORIGIN
+        value: https://gen-x-full-stack.vercel.app
+      - key: WEB_ORIGIN
         value: https://gen-x-full-stack.vercel.app
       - key: AUTH_PUBLIC_URL
         value: https://gen-x-full-stack.vercel.app
+      - key: ENABLE_FEED_READ_MODEL
+        value: "true"
+      - key: ENABLE_FEED_RANKING
+        value: "true"
+      - key: ENABLE_MARKETPLACE_LITE
+        value: "true"
       - key: ENABLE_REALTIME
-        value: "false"
+        value: "true"
       - key: ENABLE_REALTIME_REDIS
-        value: "false"
-      - key: ENABLE_REDIS_GAME_STATE
-        value: "false"
-      - key: ENABLE_REDIS_MATCHMAKING
-        value: "false"
+        value: "true"
       - key: ENABLE_OBJECT_STORAGE
         value: "true"
       - key: OBJECT_STORAGE_BUCKET
@@ -33,7 +40,7 @@ services:
       - key: OBJECT_STORAGE_REGION
         value: ap-southeast-1
       - key: ENABLE_LIVEKIT
-        value: "false"
+        value: "true"
       - key: AUTH_EMAIL_MODE
         value: http
       - key: AUTH_EMAIL_ENDPOINT
@@ -42,6 +49,20 @@ services:
         value: "true"
       - key: NOTIFICATION_EMAIL_URL
         value: https://api.resend.com/emails
+      # Secondary service URLs — point to 2nd Render instance
+      - key: LIVE_SERVICE_URL
+        value: https://genx-services-extra.onrender.com
+      - key: WATCH_SERVICE_URL
+        value: https://genx-services-extra.onrender.com
+      - key: GAME_SERVICE_URL
+        value: https://genx-services-extra.onrender.com
+      - key: MATCHMAKING_SERVICE_URL
+        value: https://genx-services-extra.onrender.com
+      - key: RECOMMENDATION_SERVICE_URL
+        value: https://genx-services-extra.onrender.com
+      - key: TRUST_ADMIN_SERVICE_URL
+        value: https://genx-services-extra.onrender.com
+      # Secrets (enter via dashboard)
       - key: AUTH_JWT_SECRET
         sync: false
       - key: TURN_SHARED_SECRET
@@ -60,13 +81,22 @@ services:
         sync: false
       - key: SEARCH_DATABASE_URL
         sync: false
+      - key: CALL_DATABASE_URL
+        sync: false
+      - key: COMMUNITY_DATABASE_URL
+        sync: false
       - key: OBJECT_STORAGE_ENDPOINT
         sync: false
       - key: OBJECT_STORAGE_ACCESS_KEY
         sync: false
       - key: OBJECT_STORAGE_SECRET_KEY
         sync: false
-
+      - key: LIVEKIT_URL
+        sync: false
+      - key: LIVEKIT_API_KEY
+        sync: false
+      - key: LIVEKIT_API_SECRET
+        sync: false
       - key: GOOGLE_OAUTH_CLIENT_ID
         sync: false
       - key: GITHUB_OAUTH_CLIENT_ID
@@ -74,4 +104,68 @@ services:
       - key: AUTH_EMAIL_AUTHORIZATION
         sync: false
       - key: NOTIFICATION_EMAIL_TOKEN
+        sync: false
+
+  # ── Secondary: 6 extra services ─────────────────────────────────
+  - type: web
+    name: genx-services-extra
+    runtime: node
+    region: singapore
+    plan: free
+    healthCheckPath: /health/live
+    buildCommand: pnpm install --frozen-lockfile --prod=false && pnpm -r --filter "./services/*" exec prisma generate
+    startCommand: pnpm start:secondary
+    envVars:
+      - key: NODE_VERSION
+        value: 22.17.1
+      - key: NODE_ENV
+        value: production
+      - key: NODE_OPTIONS
+        value: --max-old-space-size=256
+      - key: ENABLE_REALTIME
+        value: "true"
+      - key: ENABLE_REALTIME_REDIS
+        value: "true"
+      - key: ENABLE_REDIS_GAME_STATE
+        value: "true"
+      - key: ENABLE_REDIS_MATCHMAKING
+        value: "true"
+      - key: ENABLE_CREATOR_MONETIZATION
+        value: "true"
+      - key: ENABLE_EXPERIMENT_RERANK
+        value: "true"
+      - key: ENABLE_LIVEKIT
+        value: "true"
+      - key: ENABLE_OBJECT_STORAGE
+        value: "true"
+      - key: OBJECT_STORAGE_BUCKET
+        value: genx-media
+      - key: OBJECT_STORAGE_REGION
+        value: ap-southeast-1
+      # Secrets (enter via dashboard)
+      - key: REDIS_URL
+        sync: false
+      - key: LIVE_DATABASE_URL
+        sync: false
+      - key: WATCH_DATABASE_URL
+        sync: false
+      - key: GAME_DATABASE_URL
+        sync: false
+      - key: MATCHMAKING_DATABASE_URL
+        sync: false
+      - key: RECOMMENDATION_DATABASE_URL
+        sync: false
+      - key: TRUST_DATABASE_URL
+        sync: false
+      - key: OBJECT_STORAGE_ENDPOINT
+        sync: false
+      - key: OBJECT_STORAGE_ACCESS_KEY
+        sync: false
+      - key: OBJECT_STORAGE_SECRET_KEY
+        sync: false
+      - key: LIVEKIT_URL
+        sync: false
+      - key: LIVEKIT_API_KEY
+        sync: false
+      - key: LIVEKIT_API_SECRET
         sync: false

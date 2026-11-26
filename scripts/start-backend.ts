@@ -1,5 +1,11 @@
-import { spawn, type ChildProcess } from 'node:child_process';
+/**
+ * Primary / unified backend runner.
+ * Runs the enabled microservices and API gateway in-process (one Node.js
+ * process instead of 8–14 separate child processes) so the entire primary
+ * backend stays comfortably under Render Free Tier's 512 MB RAM limit.
+ */
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 type ServiceSpec = { name: string; dir: string; port: string };
 
@@ -19,38 +25,53 @@ const SERVICES: ServiceSpec[] = [
   { name: 'trust-admin-service', dir: 'services/trust-admin-service', port: '3013' },
 ];
 
-const CORE_ONLY = new Set(['auth-service', 'user-service', 'content-service', 'messaging-service', 'search-service']);
+const CORE_ONLY = new Set([
+  'auth-service',
+  'user-service',
+  'content-service',
+  'messaging-service',
+  'search-service',
+]);
+
+const PRIMARY = new Set([
+  'auth-service',
+  'user-service',
+  'content-service',
+  'messaging-service',
+  'search-service',
+  'call-service',
+  'community-service',
+]);
+
 const mode = (process.env.GENX_SERVICE_PROFILE ?? 'all').toLowerCase();
-const enabled = mode === 'core' ? SERVICES.filter((s) => CORE_ONLY.has(s.name)) : SERVICES;
+const enabled =
+  mode === 'core'
+    ? SERVICES.filter((s) => CORE_ONLY.has(s.name))
+    : mode === 'primary'
+      ? SERVICES.filter((s) => PRIMARY.has(s.name))
+      : SERVICES;
+
+// Multiple services register SIGINT/SIGTERM listeners in the shared process.
+process.setMaxListeners(30);
 
 const rootDir = process.cwd();
-const children: ChildProcess[] = [];
-
-const startProcess = (label: string, cwd: string, port: string) => {
-  const child = spawn(process.execPath, ['--max-old-space-size=64', '--import', 'tsx', 'src/index.ts'], {
-    cwd,
-    stdio: 'inherit',
-    env: { ...process.env, PORT: port },
-  });
-  child.on('exit', (code) => {
-    if (code !== 0 && code !== null) {
-      console.error(`[genx-runner] ${label} exited with code ${code}`);
-    }
-  });
-  children.push(child);
-};
-
-for (const svc of enabled) {
-  startProcess(svc.name, path.join(rootDir, svc.dir), svc.port);
-}
-
 const gatewayPort = process.env.PORT ?? '4000';
-startProcess('api-gateway', path.join(rootDir, 'apps/api-gateway'), gatewayPort);
 
-const shutdown = () => {
-  for (const child of children) child.kill('SIGTERM');
-  process.exit(0);
+const boot = async (): Promise<void> => {
+  for (const svc of enabled) {
+    process.env.PORT = svc.port;
+    const entry = pathToFileURL(path.join(rootDir, svc.dir, 'src/index.ts')).href;
+    await import(entry);
+  }
+
+  process.env.PORT = gatewayPort;
+  await import(pathToFileURL(path.join(rootDir, 'apps/api-gateway/src/index.ts')).href);
+
+  const rssMb = Math.round(process.memoryUsage().rss / 1048576);
+  console.log(`[genx-primary] profile=${mode} services=${enabled.length} gatewayPort=${gatewayPort} rss=${rssMb}MB`);
 };
 
-process.on('SIGINT', shutdown);
-process.on('SIGTERM', shutdown);
+boot().catch((err: unknown) => {
+  console.error('[genx-primary] fatal startup error:', err);
+  process.exit(1);
+});

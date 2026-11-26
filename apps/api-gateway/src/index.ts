@@ -30,21 +30,30 @@ const env = loadEnv(
   })
 );
 
+const upstreamTimeoutMs = (url: string): number => {
+  try {
+    const { hostname } = new URL(url);
+    return hostname === 'localhost' || hostname === '127.0.0.1' ? 5_000 : 60_000;
+  } catch {
+    return 5_000;
+  }
+};
+
 const logger = createLogger({ service: 'api-gateway' });
 const app = buildGateway({
   authClient: new HttpAuthServiceClient(env.AUTH_SERVICE_URL),
-  userClient: new HttpUserServiceClient(env.USER_SERVICE_URL),
-  contentClient: new HttpContentServiceClient(env.CONTENT_SERVICE_URL),
-  messagingClient: new HttpMessagingServiceClient(env.MESSAGING_SERVICE_URL),
-  searchClient: new HttpSearchServiceClient(env.SEARCH_SERVICE_URL),
-  callClient: new BaseHttpServiceClient(env.CALL_SERVICE_URL),
-  liveClient: new BaseHttpServiceClient(env.LIVE_SERVICE_URL),
-  watchClient: new BaseHttpServiceClient(env.WATCH_SERVICE_URL),
-  gameClient: new BaseHttpServiceClient(env.GAME_SERVICE_URL),
-  matchmakingClient: new BaseHttpServiceClient(env.MATCHMAKING_SERVICE_URL),
-  communityClient: new BaseHttpServiceClient(env.COMMUNITY_SERVICE_URL),
-  recommendationClient: new BaseHttpServiceClient(env.RECOMMENDATION_SERVICE_URL),
-  trustClient: new BaseHttpServiceClient(env.TRUST_ADMIN_SERVICE_URL),
+  userClient: new HttpUserServiceClient(env.USER_SERVICE_URL, upstreamTimeoutMs(env.USER_SERVICE_URL)),
+  contentClient: new HttpContentServiceClient(env.CONTENT_SERVICE_URL, upstreamTimeoutMs(env.CONTENT_SERVICE_URL)),
+  messagingClient: new HttpMessagingServiceClient(env.MESSAGING_SERVICE_URL, upstreamTimeoutMs(env.MESSAGING_SERVICE_URL)),
+  searchClient: new HttpSearchServiceClient(env.SEARCH_SERVICE_URL, upstreamTimeoutMs(env.SEARCH_SERVICE_URL)),
+  callClient: new BaseHttpServiceClient(env.CALL_SERVICE_URL, upstreamTimeoutMs(env.CALL_SERVICE_URL)),
+  liveClient: new BaseHttpServiceClient(env.LIVE_SERVICE_URL, upstreamTimeoutMs(env.LIVE_SERVICE_URL)),
+  watchClient: new BaseHttpServiceClient(env.WATCH_SERVICE_URL, upstreamTimeoutMs(env.WATCH_SERVICE_URL)),
+  gameClient: new BaseHttpServiceClient(env.GAME_SERVICE_URL, upstreamTimeoutMs(env.GAME_SERVICE_URL)),
+  matchmakingClient: new BaseHttpServiceClient(env.MATCHMAKING_SERVICE_URL, upstreamTimeoutMs(env.MATCHMAKING_SERVICE_URL)),
+  communityClient: new BaseHttpServiceClient(env.COMMUNITY_SERVICE_URL, upstreamTimeoutMs(env.COMMUNITY_SERVICE_URL)),
+  recommendationClient: new BaseHttpServiceClient(env.RECOMMENDATION_SERVICE_URL, upstreamTimeoutMs(env.RECOMMENDATION_SERVICE_URL)),
+  trustClient: new BaseHttpServiceClient(env.TRUST_ADMIN_SERVICE_URL, upstreamTimeoutMs(env.TRUST_ADMIN_SERVICE_URL)),
   ...(env.AUTH_JWT_SECRET ? { accessVerifier: new AccessVerifier(env.AUTH_JWT_SECRET) } : {})
 });
 
