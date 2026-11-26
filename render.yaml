@@ -13,19 +13,19 @@ services:
       - key: NODE_ENV
         value: production
       - key: GENX_SERVICE_PROFILE
-        value: all
+        value: core
       - key: CORS_ORIGIN
         value: https://gen-x-full-stack.vercel.app
       - key: AUTH_PUBLIC_URL
         value: https://gen-x-full-stack.vercel.app
       - key: ENABLE_REALTIME
-        value: "true"
+        value: "false"
       - key: ENABLE_REALTIME_REDIS
-        value: "true"
+        value: "false"
       - key: ENABLE_REDIS_GAME_STATE
-        value: "true"
+        value: "false"
       - key: ENABLE_REDIS_MATCHMAKING
-        value: "true"
+        value: "false"
       - key: ENABLE_OBJECT_STORAGE
         value: "true"
       - key: OBJECT_STORAGE_BUCKET
@@ -33,7 +33,7 @@ services:
       - key: OBJECT_STORAGE_REGION
         value: ap-southeast-1
       - key: ENABLE_LIVEKIT
-        value: "true"
+        value: "false"
       - key: AUTH_EMAIL_MODE
         value: http
       - key: AUTH_EMAIL_ENDPOINT
@@ -60,34 +60,13 @@ services:
         sync: false
       - key: SEARCH_DATABASE_URL
         sync: false
-      - key: CALL_DATABASE_URL
-        sync: false
-      - key: LIVE_DATABASE_URL
-        sync: false
-      - key: WATCH_DATABASE_URL
-        sync: false
-      - key: GAME_DATABASE_URL
-        sync: false
-      - key: MATCHMAKING_DATABASE_URL
-        sync: false
-      - key: COMMUNITY_DATABASE_URL
-        sync: false
-      - key: RECOMMENDATION_DATABASE_URL
-        sync: false
-      - key: TRUST_DATABASE_URL
-        sync: false
       - key: OBJECT_STORAGE_ENDPOINT
         sync: false
       - key: OBJECT_STORAGE_ACCESS_KEY
         sync: false
       - key: OBJECT_STORAGE_SECRET_KEY
         sync: false
-      - key: LIVEKIT_URL
-        sync: false
-      - key: LIVEKIT_API_KEY
-        sync: false
-      - key: LIVEKIT_API_SECRET
-        sync: false
+
       - key: GOOGLE_OAUTH_CLIENT_ID
         sync: false
       - key: GITHUB_OAUTH_CLIENT_ID

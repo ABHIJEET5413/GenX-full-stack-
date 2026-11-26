@@ -27,7 +27,7 @@ const rootDir = process.cwd();
 const children: ChildProcess[] = [];
 
 const startProcess = (label: string, cwd: string, port: string) => {
-  const child = spawn(process.execPath, ['--max-old-space-size=96', '--import', 'tsx', 'src/index.ts'], {
+  const child = spawn(process.execPath, ['--max-old-space-size=64', '--import', 'tsx', 'src/index.ts'], {
     cwd,
     stdio: 'inherit',
     env: { ...process.env, PORT: port },
