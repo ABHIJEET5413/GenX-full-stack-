@@ -164,6 +164,28 @@ describe('auth probes and Phase 02 flows', () => {
     await app.close();
   });
 
+  it('still returns 201 when verification email delivery fails after user creation', async () => {
+    const repository = new InMemoryAuthRepository();
+    const tokens = new TokenService(secret);
+    const app = buildApp({
+      repository,
+      tokens,
+      email: {
+        send: async () => {
+          throw new Error('EMAIL_DELIVERY_FAILED');
+        }
+      }
+    });
+    const res = await app.inject({
+      method: 'POST',
+      url: '/v1/auth/register',
+      payload: { email: 'noemail@example.com', username: 'noemailuser', dateOfBirth: '1998-01-01', password: 'correct-horse-battery', idempotencyKey: randomUUID() }
+    });
+    expect(res.statusCode).toBe(201);
+    expect(res.json()).toMatchObject({ email: 'noemail@example.com', username: 'noemailuser' });
+    await app.close();
+  });
+
   it('handles OAuth start and callback via mock OAuth flow and rejects invalid state', async () => {
     const repository = new InMemoryAuthRepository();
     const tokens = new TokenService(secret);

@@ -19,12 +19,27 @@ const defaultLogSink: EmailLogSink = (entry) => {
 };
 
 export class HttpVerificationEmailDelivery implements VerificationEmailDelivery {
-  constructor(private readonly endpoint: string, private readonly authorization?: string) {}
+  constructor(
+    private readonly endpoint: string,
+    private readonly authorization?: string,
+    private readonly fromEmail = 'GenX <onboarding@resend.dev>'
+  ) {}
   async send(input: { to: string; verificationUrl: string }): Promise<void> {
+    const isResend = new URL(this.endpoint).hostname === 'api.resend.com';
+    const payload = isResend
+      ? {
+          from: this.fromEmail,
+          to: [input.to],
+          subject: 'Verify your GenX email',
+          text: `Verify your GenX email: ${input.verificationUrl}`,
+          html: `<p>Welcome to GenX! Verify your email by opening <a href="${input.verificationUrl}">this link</a>.</p>`
+        }
+      : { type: 'verify-email', ...input };
+
     const response = await fetch(this.endpoint, {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...(this.authorization ? { authorization: this.authorization } : {}) },
-      body: JSON.stringify({ type: 'verify-email', ...input })
+      body: JSON.stringify(payload)
     });
     if (!response.ok) throw new Error('EMAIL_DELIVERY_FAILED');
   }
@@ -88,10 +103,12 @@ export const createVerificationEmailDelivery = (config: AuthConfig): Verificatio
   if (config.AUTH_EMAIL_MODE === 'mailpit') return new MailpitVerificationEmailDelivery(config.MAILPIT_ENDPOINT);
   if (config.AUTH_EMAIL_MODE === 'http') {
     return config.AUTH_EMAIL_ENDPOINT
-      ? new HttpVerificationEmailDelivery(config.AUTH_EMAIL_ENDPOINT, config.AUTH_EMAIL_AUTHORIZATION)
+      ? new HttpVerificationEmailDelivery(config.AUTH_EMAIL_ENDPOINT, config.AUTH_EMAIL_AUTHORIZATION, config.AUTH_EMAIL_FROM)
       : new ConsoleFallbackEmailDelivery();
   }
-  if (config.AUTH_EMAIL_ENDPOINT) return new HttpVerificationEmailDelivery(config.AUTH_EMAIL_ENDPOINT, config.AUTH_EMAIL_AUTHORIZATION);
+  if (config.AUTH_EMAIL_ENDPOINT) {
+    return new HttpVerificationEmailDelivery(config.AUTH_EMAIL_ENDPOINT, config.AUTH_EMAIL_AUTHORIZATION, config.AUTH_EMAIL_FROM);
+  }
   if (config.MAILPIT_ENDPOINT) return new MailpitVerificationEmailDelivery(config.MAILPIT_ENDPOINT);
   if (config.NODE_ENV === 'development') return new ConsoleFallbackEmailDelivery();
   return undefined;

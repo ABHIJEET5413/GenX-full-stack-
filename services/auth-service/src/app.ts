@@ -130,17 +130,22 @@ export const buildApp = ({
   });
 
   app.post('/v1/auth/register', { schema: { body: registerRequestSchema } }, async (request, reply) => {
+    let user;
     try {
-      const user = await repository.register(registerRequestSchema.parse(request.body));
-      if (email && tokens) {
-        const token = await tokens.issueEmailVerificationToken(user.id);
-        await email.send({ to: user.email, verificationUrl: `${publicUrl}/verify-email?token=${encodeURIComponent(token)}` });
-      }
-      return reply.code(201).send(user);
+      user = await repository.register(registerRequestSchema.parse(request.body));
     } catch (error: unknown) {
       if (error instanceof DuplicateAccountError) return reply.code(409).send(failure('ACCOUNT_EXISTS', error.message, request.id));
       return reply.code(503).send(failure('AUTH_PERSISTENCE_UNAVAILABLE', 'Registration is temporarily unavailable', request.id));
     }
+    if (email && tokens) {
+      try {
+        const token = await tokens.issueEmailVerificationToken(user.id);
+        await email.send({ to: user.email, verificationUrl: `${publicUrl}/verify-email?token=${encodeURIComponent(token)}` });
+      } catch (emailError: unknown) {
+        request.log.warn({ err: emailError, userId: user.id }, 'Verification email delivery failed');
+      }
+    }
+    return reply.code(201).send(user);
   });
 
   app.post('/v1/auth/login', { schema: { body: loginRequestSchema } }, async (request, reply) => {

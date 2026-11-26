@@ -9,6 +9,7 @@ const environmentSchema = z.object({
   AUTH_JWT_SECRET: z.string().min(32).optional(),
   AUTH_EMAIL_ENDPOINT: z.string().url().optional(),
   AUTH_EMAIL_AUTHORIZATION: z.string().min(1).optional(),
+  AUTH_EMAIL_FROM: z.string().min(1).optional(),
   AUTH_EMAIL_MODE: z.enum(['http', 'mailpit', 'disabled']).optional(),
   MAILPIT_ENDPOINT: z.string().url().optional(),
   AUTH_PUBLIC_URL: z.string().url().default('http://localhost:3000'),

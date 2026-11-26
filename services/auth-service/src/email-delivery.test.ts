@@ -31,6 +31,29 @@ describe('verification email delivery', () => {
     }
   });
 
+  it('formats Resend email payloads when targeting api.resend.com', async () => {
+    const original = globalThis.fetch;
+    let payload: Record<string, unknown> = {};
+    globalThis.fetch = async (_input, init) => {
+      payload = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      return new Response(JSON.stringify({ id: 'email-1' }), { status: 200 });
+    };
+    try {
+      await new HttpVerificationEmailDelivery('https://api.resend.com/emails', 'Bearer re_test').send({
+        to: 'person@example.com',
+        verificationUrl: 'https://genx.example/verify?token=signed'
+      });
+      expect(payload).toMatchObject({
+        from: 'GenX <onboarding@resend.dev>',
+        to: ['person@example.com'],
+        subject: 'Verify your GenX email'
+      });
+      expect(String(payload.html)).toContain('https://genx.example/verify?token=signed');
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
   it('posts to Mailpit HTTP API when MAILPIT_ENDPOINT is configured', async () => {
     const original = globalThis.fetch;
     let targetUrl = '';

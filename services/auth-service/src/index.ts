@@ -23,7 +23,7 @@ if (config.GOOGLE_OAUTH_CLIENT_ID || config.ENABLE_MOCK_OAUTH) {
   providers.google = {
     clientId: config.GOOGLE_OAUTH_CLIENT_ID ?? 'mock-google-client',
     authorizationEndpoint: 'https://accounts.google.com/o/oauth2/v2/auth',
-    redirectUri: `${config.AUTH_PUBLIC_URL}/v1/auth/oauth/google/callback`,
+    redirectUri: `${config.AUTH_PUBLIC_URL}/oauth/callback?provider=google`,
     ...(config.GOOGLE_OAUTH_CLIENT_SECRET ? { clientSecret: config.GOOGLE_OAUTH_CLIENT_SECRET } : {})
   };
 }
@@ -31,7 +31,7 @@ if (config.GITHUB_OAUTH_CLIENT_ID || config.ENABLE_MOCK_OAUTH) {
   providers.github = {
     clientId: config.GITHUB_OAUTH_CLIENT_ID ?? 'mock-github-client',
     authorizationEndpoint: 'https://github.com/login/oauth/authorize',
-    redirectUri: `${config.AUTH_PUBLIC_URL}/v1/auth/oauth/github/callback`,
+    redirectUri: `${config.AUTH_PUBLIC_URL}/oauth/callback?provider=github`,
     ...(config.GITHUB_OAUTH_CLIENT_SECRET ? { clientSecret: config.GITHUB_OAUTH_CLIENT_SECRET } : {})
   };
 }
