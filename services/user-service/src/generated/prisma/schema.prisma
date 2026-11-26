@@ -1,0 +1,82 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("USER_DATABASE_URL")
+}
+
+model Profile {
+  userId             String   @id @db.Uuid
+  displayName        String
+  bio                String?
+  avatarMediaId      String?  @db.Uuid
+  verifiedBadge      Boolean  @default(false)
+  verificationStatus String   @default("NONE")
+  presenceVisibility String   @default("EVERYONE")
+  isPrivate          Boolean  @default(false)
+  isTeen             Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model Relationship {
+  sourceUserId String   @db.Uuid
+  targetUserId String   @db.Uuid
+  status       String   @default("FOLLOWING")
+  createdAt    DateTime @default(now())
+
+  @@id([sourceUserId, targetUserId])
+  @@index([targetUserId, createdAt])
+}
+
+model Block {
+  sourceUserId String   @db.Uuid
+  targetUserId String   @db.Uuid
+  createdAt    DateTime @default(now())
+
+  @@id([sourceUserId, targetUserId])
+}
+
+model RelationshipPreference {
+  sourceUserId String   @db.Uuid
+  targetUserId String   @db.Uuid
+  preference   String
+  createdAt    DateTime @default(now())
+
+  @@id([sourceUserId, targetUserId, preference])
+  @@index([sourceUserId, preference])
+}
+
+model OutboxEvent {
+  id          String    @id @default(uuid()) @db.Uuid
+  topic       String
+  aggregateId String
+  payload     Json
+  createdAt   DateTime  @default(now())
+  publishedAt DateTime?
+
+  @@index([publishedAt, createdAt])
+}
+
+model FollowRequestOperation {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @db.Uuid
+  idempotencyKey String   @db.Uuid
+  requesterId    String   @db.Uuid
+  action         String
+  createdAt      DateTime @default(now())
+
+  @@unique([userId, idempotencyKey])
+}
+
+model VerificationRequest {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @unique @db.Uuid
+  reason    String
+  status    String   @default("PENDING")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

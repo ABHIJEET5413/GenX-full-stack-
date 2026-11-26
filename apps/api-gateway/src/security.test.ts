@@ -21,5 +21,13 @@ describe('api-gateway security headers, W3C traceparent, and metrics', () => {
     const metrics = await app.inject({ method: 'GET', url: '/metrics' });
     expect(metrics.statusCode).toBe(200);
     expect(metrics.body).toContain('genx_gateway_up 1');
+
+    const cors = await app.inject({
+      method: 'OPTIONS',
+      url: '/v1/auth/login',
+      headers: { origin: 'https://gen-x-full-stack.vercel.app' },
+    });
+    expect(cors.statusCode).toBe(204);
+    expect(cors.headers['access-control-allow-origin']).toBe('https://gen-x-full-stack.vercel.app');
   });
 });

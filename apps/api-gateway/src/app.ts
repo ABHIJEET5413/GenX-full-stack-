@@ -69,19 +69,27 @@ export const buildGateway = ({
     return reply.send(error);
   });
 
+  const allowedOrigins = new Set(
+    (process.env.CORS_ORIGIN ?? 'https://gen-x-full-stack.vercel.app,http://localhost:3000,http://localhost:3001')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
+  );
+
   app.addHook('onRequest', async (request, reply) => {
     const traceparent = ensureTraceParent(request.headers.traceparent);
     reply.header('x-request-id', request.id);
     reply.header('traceparent', traceparent);
-    const origin = request.headers.origin;
-    if (origin && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)) {
-      reply.header('access-control-allow-origin', origin);
-      reply.header('access-control-allow-credentials', 'true');
-      reply.header('access-control-allow-methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
-      reply.header('access-control-allow-headers', 'content-type,authorization,x-request-id,traceparent');
-    }
     for (const [k, v] of Object.entries(DEFAULT_SECURITY_HEADERS)) {
       reply.header(k, v);
+    }
+    const origin = typeof request.headers.origin === 'string' ? request.headers.origin : undefined;
+    if (origin && allowedOrigins.has(origin)) {
+      reply.header('access-control-allow-origin', origin);
+      reply.header('vary', 'Origin');
+      reply.header('access-control-allow-credentials', 'true');
+      reply.header('access-control-allow-methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
+      reply.header('access-control-allow-headers', 'authorization,content-type,idempotency-key,x-request-id,traceparent');
     }
     if (request.method === 'OPTIONS') {
       return reply.code(204).send();
