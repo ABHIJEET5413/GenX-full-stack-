@@ -17,12 +17,12 @@ import {
   highlightItemActionSchema,
   highlightListQuerySchema,
   linkPreviewRequestSchema,
+  authAnonymousSchema,
+  authCompleteAccountSchema,
+  authLoginV2Schema,
+  authSignupSchema,
   markSeenSchema,
   messageStarSchema,
-  oauthCallbackQuerySchema,
-  passkeyLoginFinishSchema,
-  passkeyLoginStartSchema,
-  passkeyRegisterFinishSchema,
   preferenceListQuerySchema,
   presenceQuerySchema,
   presenceUpdateSchema,
@@ -50,32 +50,40 @@ const UUID_2 = '22222222-2222-4222-8222-222222222222';
 const UUID_3 = '33333333-3333-4333-8333-333333333333';
 
 describe('@genx/shared-types Wave 1 & Stories prep schemas', () => {
-  it('validates Auth Wave 1 schemas', () => {
-    expect(oauthCallbackQuerySchema.parse({ code: 'auth-code', state: 'opaque-state' })).toEqual({
-      code: 'auth-code',
-      state: 'opaque-state',
+  it('validates simplified V2 auth schemas', () => {
+    expect(
+      authSignupSchema.parse({
+        name: 'Alice',
+        username: 'Alice_01',
+        dob: '1999-05-10',
+        email: 'Alice@Example.com',
+        password: 'Password123!',
+        confirmPassword: 'Password123!',
+      }),
+    ).toMatchObject({ username: 'alice_01', email: 'alice@example.com' });
+    expect(
+      authSignupSchema.safeParse({
+        name: 'Alice',
+        username: 'alice_01',
+        dob: '1999-05-10',
+        email: 'alice@example.com',
+        password: 'Password123!',
+        confirmPassword: 'Password123!',
+        turnstileToken: 'tok',
+      }).success,
+    ).toBe(false);
+    expect(authAnonymousSchema.parse({ username: 'Guest_01' })).toEqual({ username: 'guest_01' });
+    expect(authLoginV2Schema.parse({ identifier: 'Alice', password: 'secret' })).toMatchObject({
+      identifier: 'Alice',
     });
-    expect(oauthCallbackQuerySchema.safeParse({ code: '', state: 's' }).success).toBe(false);
-
     expect(
-      passkeyRegisterFinishSchema.parse({
-        credentialId: 'cred-1',
-        publicKey: 'pk-1',
-        transports: ['internal'],
-        deviceName: 'MacBook',
+      authCompleteAccountSchema.parse({
+        name: 'Guest Upgraded',
+        dob: '1999-05-10',
+        email: 'upgraded@example.com',
+        password: 'Password123!',
       }),
-    ).toMatchObject({ credentialId: 'cred-1' });
-    expect(passkeyLoginStartSchema.parse({})).toEqual({});
-    expect(passkeyLoginStartSchema.parse({ email: 'USER@Example.com' })).toEqual({ email: 'user@example.com' });
-    expect(
-      passkeyLoginFinishSchema.parse({
-        credentialId: 'cred-1',
-        challenge: 'ch-1',
-        signature: 'sig-1',
-        clientDataJson: 'cdj-1',
-        authenticatorData: 'ad-1',
-      }),
-    ).toMatchObject({ credentialId: 'cred-1' });
+    ).toMatchObject({ email: 'upgraded@example.com' });
   });
 
   it('validates Social Graph Wave 1 schemas', () => {

@@ -7,7 +7,6 @@ import { Card, Spinner, type Theme, useTheme } from '@genx/ui-kit';
 import { socialApi, type SearchDoc } from '../lib/social-api';
 import { useAuth, useLocale } from './app-providers';
 import { AuthGate } from './auth-gate';
-import { GoogleOnboardingForm } from './google-onboarding-form';
 import { GuestBanner } from './guest-banner';
 import { LockedFeatureNotice } from './locked-feature-notice';
 import styles from './app-shell.module.css';
@@ -98,10 +97,6 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   if (!isAuthenticated) {
     return <AuthGate />;
-  }
-
-  if (user.needsOnboarding) {
-    return <GoogleOnboardingForm />;
   }
 
   const routeBlockedForAnon = isAnonymous && !isAnonAllowedPath(pathname);

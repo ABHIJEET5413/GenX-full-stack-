@@ -1,23 +1,14 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { z, type ZodType } from 'zod';
+import type { ZodType } from 'zod';
 import {
   authAnonymousSchema,
   authCompleteAccountSchema,
-  authGoogleOnboardingSchema,
-  authGoogleSchema,
   authLoginV2Schema,
-  authResendOtpSchema,
   authSignupSchema,
-  authVerifyEmailOtpSchema,
   loginRequestSchema,
-  oauthCallbackQuerySchema,
-  passkeyLoginFinishSchema,
-  passkeyLoginStartSchema,
-  passkeyRegisterFinishSchema,
   registerRequestSchema,
   sessionParamsSchema,
   totpVerifySchema,
-  verifyEmailRequestSchema
 } from '@genx/shared-types';
 import type { AccessVerifier } from '../access-verifier.js';
 import type { AuthServiceClient, AuthServiceResult } from '../auth-client.js';
@@ -27,8 +18,6 @@ type AuthRouteDeps = {
   authClient: AuthServiceClient;
   accessVerifier?: AccessVerifier | undefined;
 };
-
-const oauthProviderParamsSchema = z.object({ provider: z.string().trim().min(1).max(32) }).strict();
 
 const applyAuthCookies = (reply: FastifyReply, result: AuthServiceResult): void => {
   if (result.setCookies && result.setCookies.length > 0) {
@@ -94,90 +83,6 @@ export const registerAuthRoutes = (app: FastifyInstance, { authClient, accessVer
     }
   });
 
-  app.get(
-    '/v1/auth/oauth/:provider/start',
-    { schema: { params: oauthProviderParamsSchema } },
-    async (request, reply) => {
-      if (!authClient.getPublic) return reply.code(503).send({ code: 'OAUTH_UNAVAILABLE', requestId: request.id });
-      const { provider } = oauthProviderParamsSchema.parse(request.params);
-      try {
-        const result = await authClient.getPublic(`/v1/auth/oauth/${encodeURIComponent(provider)}/start`, request.id);
-        if (result.location && result.status >= 300 && result.status < 400) {
-          return reply.code(result.status).header('location', result.location).send();
-        }
-        return reply.code(result.status).send(result.body);
-      } catch {
-        return reply.code(503).send({ code: 'AUTH_SERVICE_UNAVAILABLE', requestId: request.id });
-      }
-    }
-  );
-
-  app.get(
-    '/v1/auth/oauth/:provider/callback',
-    { schema: { params: oauthProviderParamsSchema, querystring: oauthCallbackQuerySchema } },
-    async (request, reply) => {
-      if (!authClient.oauthCallback && !authClient.getPublic) {
-        return reply.code(503).send({ code: 'OAUTH_UNAVAILABLE', requestId: request.id });
-      }
-      const { provider } = oauthProviderParamsSchema.parse(request.params);
-      const query = oauthCallbackQuerySchema.parse(request.query);
-      try {
-        const result = authClient.oauthCallback
-          ? await authClient.oauthCallback(provider, query, request.id)
-          : await authClient.getPublic!(
-              `/v1/auth/oauth/${encodeURIComponent(provider)}/callback?${new URLSearchParams({ code: query.code, state: query.state }).toString()}`,
-              request.id
-            );
-        if (result.setCookie) reply.header('set-cookie', result.setCookie);
-        return reply.code(result.status).send(result.body);
-      } catch {
-        return reply.code(503).send({ code: 'AUTH_SERVICE_UNAVAILABLE', requestId: request.id });
-      }
-    }
-  );
-
-  app.post('/v1/auth/verify-email', { schema: { body: verifyEmailRequestSchema } }, async (request, reply) => {
-    if (!authClient.postPublic) {
-      return reply.code(503).send({ code: 'AUTH_VERIFICATION_UNAVAILABLE', requestId: request.id });
-    }
-    try {
-      const result = await authClient.postPublic(
-        '/v1/auth/verify-email',
-        request.id,
-        verifyEmailRequestSchema.parse(request.body)
-      );
-      return reply.code(result.status).send(result.body);
-    } catch {
-      return reply.code(503).send({ code: 'AUTH_SERVICE_UNAVAILABLE', requestId: request.id });
-    }
-  });
-
-  app.post('/v1/auth/passkeys/login/start', { schema: { body: passkeyLoginStartSchema.optional() } }, async (request, reply) => {
-    if (!authClient.postPublic) return reply.code(503).send({ code: 'WEBAUTHN_UNAVAILABLE', requestId: request.id });
-    try {
-      const payload = passkeyLoginStartSchema.parse(request.body ?? {});
-      const result = await authClient.postPublic('/v1/auth/passkeys/login/start', request.id, payload);
-      return reply.code(result.status).send(result.body);
-    } catch {
-      return reply.code(503).send({ code: 'AUTH_SERVICE_UNAVAILABLE', requestId: request.id });
-    }
-  });
-
-  app.post('/v1/auth/passkeys/login/finish', { schema: { body: passkeyLoginFinishSchema } }, async (request, reply) => {
-    if (!authClient.postPublic) return reply.code(503).send({ code: 'WEBAUTHN_UNAVAILABLE', requestId: request.id });
-    try {
-      const result = await authClient.postPublic(
-        '/v1/auth/passkeys/login/finish',
-        request.id,
-        passkeyLoginFinishSchema.parse(request.body)
-      );
-      if (result.setCookie) reply.header('set-cookie', result.setCookie);
-      return reply.code(result.status).send(result.body);
-    } catch {
-      return reply.code(503).send({ code: 'AUTH_SERVICE_UNAVAILABLE', requestId: request.id });
-    }
-  });
-
   app.get('/v1/auth/sessions', async (request, reply) => {
     if (!accessVerifier || !authClient.get) {
       return reply.code(503).send({ code: 'AUTH_SESSIONS_UNAVAILABLE', requestId: request.id });
@@ -228,8 +133,6 @@ export const registerAuthRoutes = (app: FastifyInstance, { authClient, accessVer
   );
   authenticatedAuthPost('/v1/auth/totp/enroll', 'TOTP_UNAVAILABLE');
   authenticatedAuthPost('/v1/auth/totp/verify', 'TOTP_UNAVAILABLE', totpVerifySchema);
-  authenticatedAuthPost('/v1/auth/passkeys/register/start', 'WEBAUTHN_UNAVAILABLE');
-  authenticatedAuthPost('/v1/auth/passkeys/register/finish', 'WEBAUTHN_UNAVAILABLE', passkeyRegisterFinishSchema);
 
   const forwardAuthRoute = (method: 'GET' | 'POST', path: string, bodySchema?: ZodType) => {
     app.route({
@@ -259,17 +162,12 @@ export const registerAuthRoutes = (app: FastifyInstance, { authClient, accessVer
 
   for (const prefix of ['/auth', '/v1/auth']) {
     forwardAuthRoute('POST', `${prefix}/signup`, authSignupSchema);
-    forwardAuthRoute('POST', `${prefix}/resend-otp`, authResendOtpSchema.optional());
     forwardAuthRoute('POST', `${prefix}/anonymous`, authAnonymousSchema);
-    forwardAuthRoute('POST', `${prefix}/google`, authGoogleSchema);
-    forwardAuthRoute('POST', `${prefix}/google/onboarding`, authGoogleOnboardingSchema);
     forwardAuthRoute('POST', `${prefix}/complete-account`, authCompleteAccountSchema);
     forwardAuthRoute('POST', `${prefix}/logout`);
     forwardAuthRoute('GET', `${prefix}/me`);
-    forwardAuthRoute('POST', `${prefix}/cron/cleanup-anonymous`);
   }
-  forwardAuthRoute('POST', '/auth/verify-email', authVerifyEmailOtpSchema);
-  forwardAuthRoute('POST', '/v1/auth/verify-email-otp', authVerifyEmailOtpSchema);
+  forwardAuthRoute('POST', '/auth/cron/cleanup-anonymous');
   forwardAuthRoute('POST', '/auth/login', authLoginV2Schema);
   forwardAuthRoute('POST', '/auth/refresh');
 };

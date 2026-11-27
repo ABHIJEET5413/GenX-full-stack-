@@ -23,15 +23,6 @@ export const en = {
     identifier: 'Username or email',
     dob: 'Date of birth',
     totpPrompt: 'Enter authenticator app code',
-    verifyEmail: 'Verify email',
-    verifyOtpTitle: 'Check your email',
-    verifyOtpSubtitle: 'Enter the 6-digit verification code sent to {email}.',
-    otpCode: '6-digit code',
-    resendOtp: 'Resend code',
-    resendIn: 'Resend in {seconds}s',
-    passkeySignIn: 'Sign in with passkey',
-    continueWithGoogle: 'Continue with Google',
-    linkGoogle: 'Link Google account',
     normalOptionTitle: 'Normal account',
     normalOptionDesc: 'Full access to posting, chat, calls, games, and communities.',
     anonymousOptionTitle: 'Anonymous (Guest mode)',
@@ -42,7 +33,7 @@ export const en = {
   gate: {
     kicker: 'YOUR SPACE, UNFILTERED',
     title: 'Connect cleanly on GenX.',
-    subtitle: 'Join with a verified account or explore public posts in 24-hour guest mode.',
+    subtitle: 'Join with an account or explore public posts in 24-hour guest mode.',
   },
   guest: {
     banner: 'Guest mode: your account is deleted in 24h. Complete your account to keep it.',
@@ -52,12 +43,8 @@ export const en = {
     anonymousAuthor: 'GenX user',
   },
   onboarding: {
-    title: 'Finish setting up your profile',
-    subtitle: 'Pick a unique GenX username and confirm your date of birth.',
-    completeAction: 'Enter GenX',
     upgradeTitle: 'Complete your account',
     upgradeSubtitle: 'Keep your username and unlock chat, posting, calls, games, and more.',
-    linkGoogleDobPrompt: 'Add your date of birth (13+) to link Google and keep your account.',
   },
   feed: {
     heading: 'Feed',

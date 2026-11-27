@@ -1,204 +1,139 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { FormEvent, useEffect, useState } from 'react';
-import { Badge, Button, Card, Input } from '@genx/ui-kit';
+import { Button, Card, Input, type Theme, useTheme } from '@genx/ui-kit';
+import { formatApiError } from '../lib/error-messages';
 import { gateway } from '../lib/gateway';
 import { useAuth, useLocale } from './app-providers';
 import { maxDob13String, validateDobAtLeast13 } from './auth-validation';
-import { GoogleSignInButton } from './google-signin-button';
 import styles from './auth-form.module.css';
 
+const THEME_OPTIONS: readonly Theme[] = ['dark', 'neon', 'cyberpunk', 'light', 'system'];
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export function CompleteAccountForm() {
-  const { tr } = useLocale();
-  const { authStatus, user, setSession } = useAuth();
+  const router = useRouter();
+  const { theme, setTheme } = useTheme();
+  const { locale, toggleLocale, tr } = useLocale();
+  const { user, authStatus, setSession } = useAuth();
+
   const [name, setName] = useState('');
   const [dob, setDob] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [otpStep, setOtpStep] = useState(false);
-  const [otpCode, setOtpCode] = useState('');
-  const [cooldown, setCooldown] = useState(0);
-  const [googleDob, setGoogleDob] = useState('');
-  const [googleName, setGoogleName] = useState('');
-  const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
-  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (cooldown <= 0) return;
-    const timer = setInterval(() => setCooldown((prev) => (prev > 0 ? prev - 1 : 0)), 1000);
-    return () => clearInterval(timer);
-  }, [cooldown]);
+    if (authStatus === 'authenticated' && user?.accountType === 'NORMAL') {
+      router.replace('/');
+    }
+  }, [authStatus, user, router]);
 
-  if (authStatus === 'loading') {
-    return (
-      <main className={styles.page}>
-        <Card variant="glass" padding={28} className={styles.card}><p>Loading account…</p></Card>
-      </main>
-    );
-  }
-
-  if (!user) {
-    return (
-      <main className={styles.page}>
-        <Card variant="glass" padding={28} className={styles.card}>
-          <h1>Sign in required</h1>
-          <Link href="/login"><Button fullWidth>{tr('auth.signIn')}</Button></Link>
-        </Card>
-      </main>
-    );
-  }
-
-  if (user.accountType === 'NORMAL') {
-    return (
-      <main className={styles.page}>
-        <Card variant="glass" padding={28} className={styles.card}>
-          <h1>Account already verified</h1>
-          <p className={styles.description}>Your @{user.username} account already has full GenX access.</p>
-          <Link href="/"><Button fullWidth>Return to feed</Button></Link>
-        </Card>
-      </main>
-    );
-  }
-
-  const sendOtp = async (event: FormEvent) => {
+  const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    const dobErr = validateDobAtLeast13(dob);
-    if (dobErr) { setStatus('error'); setMessage(dobErr); return; }
-    if (password.length < 8) { setStatus('error'); setMessage('Password must be at least 8 characters.'); return; }
-    if (password !== confirmPassword) { setStatus('error'); setMessage('Passwords do not match.'); return; }
+    setError(null);
+    const trimmedName = name.trim();
+    const normalizedEmail = email.trim().toLowerCase();
+    const dobError = validateDobAtLeast13(dob);
+    if (!trimmedName) return setError('Full name is required.');
+    if (dobError) return setError(dobError);
+    if (!EMAIL_REGEX.test(normalizedEmail)) return setError('Please enter a valid email address.');
+    if (password.length < 8) return setError('Password must be at least 8 characters.');
 
-    setStatus('loading');
-    setMessage('');
+    setBusy(true);
     const res = await gateway.completeAccount({
-      name: name.trim(),
+      name: trimmedName,
       dob,
-      email: email.trim().toLowerCase(),
+      email: normalizedEmail,
       password,
-      confirmPassword,
     });
-    if (!res.ok) { setStatus('error'); setMessage(res.message); return; }
-    if ('requiresOtp' in res.data) {
-      setOtpStep(true);
-      setCooldown(60);
-      setStatus('idle');
+    setBusy(false);
+
+    if (!res.ok) {
+      setError(formatApiError(new Error(res.code), res.message));
       return;
     }
     setSession(res.data.user, res.data.accessToken);
     window.location.assign('/');
   };
 
-  const confirmOtpUpgrade = async (event: FormEvent) => {
-    event.preventDefault();
-    setStatus('loading');
-    setMessage('');
-    const res = await gateway.completeAccount({
-      name: name.trim(),
-      dob,
-      email: email.trim().toLowerCase(),
-      password,
-      confirmPassword,
-      otpCode: otpCode.trim(),
-    });
-    if (!res.ok) { setStatus('error'); setMessage(res.message); return; }
-    if ('accessToken' in res.data) {
-      setSession(res.data.user, res.data.accessToken);
-      window.location.assign('/');
-    }
-  };
-
-  const resendOtp = async () => {
-    if (cooldown > 0) return;
-    setStatus('loading');
-    const res = await gateway.resendOtp(email.trim().toLowerCase());
-    if (!res.ok) { setStatus('error'); setMessage(res.message); return; }
-    setCooldown(60);
-    setStatus('success');
-    setMessage('Sent a new 6-digit verification code.');
-  };
-
-  const handleLinkGoogle = async (idToken: string) => {
-    const dobErr = validateDobAtLeast13(googleDob || dob);
-    if (dobErr) { setStatus('error'); setMessage(tr('onboarding.linkGoogleDobPrompt')); return; }
-    setStatus('loading');
-    setMessage('');
-    const res = await gateway.googleAuth({
-      idToken,
-      dob: googleDob || dob,
-      ...(googleName.trim() || name.trim() ? { name: (googleName || name).trim() } : {}),
-    });
-    if (!res.ok) { setStatus('error'); setMessage(res.message); return; }
-    setSession(res.data.user, res.data.accessToken);
-    window.location.assign('/');
-  };
-
   return (
     <main className={styles.page}>
-      <Card variant="glass" padding={32} className={styles.card}>
-        <Badge variant="accent">@{user.username} preserved</Badge>
-        <h1 style={{ marginTop: 12 }}>{tr('onboarding.upgradeTitle')}</h1>
-        <p className={styles.description}>{tr('onboarding.upgradeSubtitle')}</p>
+      <Card variant="glass" padding={28} className={styles.card}>
+        <div className={styles.topbar}>
+          <Link className={styles.brand} href="/"><span>G</span>enX<i>·</i></Link>
+          <div className={styles.topControls}>
+            <select
+              aria-label="Theme selector"
+              className={styles.miniControl}
+              value={theme}
+              onChange={(event) => setTheme(event.target.value as Theme)}
+            >
+              {THEME_OPTIONS.map((opt) => (
+                <option key={opt} value={opt}>{tr(`themes.${opt}`)}</option>
+              ))}
+            </select>
+            <button type="button" className={styles.miniControl} onClick={toggleLocale}>
+              {locale === 'en' ? 'EN / हि' : 'हि / EN'}
+            </button>
+          </div>
+        </div>
 
-        {!otpStep ? (
-          <>
-            <form onSubmit={sendOtp} className={styles.form}>
-              <Input label={tr('auth.fullName')} value={name} onChange={(e) => setName(e.target.value)} required />
-              <label className={styles.dateLabel}>
-                <span>{tr('auth.dob')}</span>
-                <input className={styles.dateInput} type="date" value={dob} onChange={(e) => setDob(e.target.value)} max={maxDob13String()} required />
-              </label>
-              <Input label={tr('auth.email')} inputType="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-              <Input label={tr('auth.password')} inputType="password" value={password} onChange={(e) => setPassword(e.target.value)} minLength={8} required />
-              <Input label={tr('auth.confirmPassword')} inputType="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} minLength={8} required />
-              {status !== 'idle' && (
-                <p className={status === 'error' ? styles.error : styles.notice} role={status === 'error' ? 'alert' : 'status'}>
-                  {status === 'loading' ? 'Sending verification code…' : message}
-                </p>
-              )}
-              <Button fullWidth loading={status === 'loading'} type="submit">Send verification OTP</Button>
-            </form>
+        <p className={styles.kicker}>UPGRADE GUEST</p>
+        <h1>{tr('onboarding.upgradeTitle')}</h1>
+        <p className={styles.description}>
+          {user?.username ? `@${user.username} — ` : ''}{tr('onboarding.upgradeSubtitle')}
+        </p>
 
-            <div className={styles.divider}>or link Google</div>
-            <div className={styles.form}>
-              <Input label={`${tr('auth.fullName')} (optional)`} value={googleName} onChange={(e) => setGoogleName(e.target.value)} />
-              <label className={styles.dateLabel}>
-                <span>{tr('auth.dob')} (required for Google link)</span>
-                <input className={styles.dateInput} type="date" value={googleDob} onChange={(e) => setGoogleDob(e.target.value)} max={maxDob13String()} />
-              </label>
-              <GoogleSignInButton
-                label={tr('auth.linkGoogle')}
-                disabled={!googleDob && !dob}
-                onCredential={handleLinkGoogle}
-              />
-            </div>
-          </>
+        {authStatus === 'unauthenticated' ? (
+          <div className={styles.form}>
+            <p className={styles.error}>Your guest session has ended or you are not signed in.</p>
+            <Link href="/register" style={{ textDecoration: 'none' }}>
+              <Button fullWidth>{tr('auth.createAccount')}</Button>
+            </Link>
+          </div>
         ) : (
-          <form onSubmit={confirmOtpUpgrade} className={styles.form}>
-            <p className={styles.description}>{tr('auth.verifyOtpSubtitle', { email })}</p>
+          <form className={styles.form} onSubmit={handleSubmit} noValidate>
+            <Link href="/" className={styles.backBtn} style={{ textDecoration: 'none' }}>
+              ← Back
+            </Link>
+            <Input label={tr('auth.fullName')} value={name} onChange={(e) => setName(e.target.value)} required />
+            <label className={styles.dateLabel}>
+              <span>{tr('auth.dob')}</span>
+              <input
+                className={styles.dateInput}
+                type="date"
+                value={dob}
+                max={maxDob13String()}
+                onChange={(e) => setDob(e.target.value)}
+                required
+              />
+            </label>
             <Input
-              label={tr('auth.otpCode')}
-              value={otpCode}
-              onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-              pattern="\d{6}"
-              maxLength={6}
+              label={tr('auth.email')}
+              inputType="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               required
+              autoComplete="email"
             />
-            {status !== 'idle' && (
-              <p className={status === 'error' ? styles.error : styles.notice} role={status === 'error' ? 'alert' : 'status'}>
-                {status === 'loading' ? 'Upgrading account…' : message}
-              </p>
-            )}
-            <Button fullWidth loading={status === 'loading'} type="submit" disabled={otpCode.length !== 6}>
-              Verify &amp; keep account
-            </Button>
-            <Button type="button" variant="secondary" fullWidth disabled={cooldown > 0} onClick={() => void resendOtp()}>
-              {cooldown > 0 ? tr('auth.resendIn', { seconds: cooldown }) : tr('auth.resendOtp')}
+            <Input
+              label={tr('auth.password')}
+              inputType="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              autoComplete="new-password"
+            />
+            {error && <p className={styles.error} role="alert">{error}</p>}
+            <Button type="submit" disabled={busy} fullWidth>
+              {busy ? 'Upgrading account…' : tr('guest.completeButton')}
             </Button>
           </form>
         )}
-
-        <p className={styles.switch}><Link href="/">← Back to public feed</Link></p>
       </Card>
     </main>
   );

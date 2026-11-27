@@ -18,7 +18,6 @@ export const registerRequestSchema = z.object({
 export const totpCodeSchema = z.string().regex(/^\d{6}$/);
 export const loginRequestSchema = z.object({ email: emailSchema, password: passwordSchema, totpCode: totpCodeSchema.optional() }).strict();
 export const totpVerifySchema = z.object({ code: totpCodeSchema }).strict();
-export const verifyEmailRequestSchema = z.object({ token: z.string().min(1) }).strict();
 export const sessionParamsSchema = z.object({ sessionId: z.string().uuid() }).strict();
 export const relationshipActionSchema = z.object({ targetUserId: z.string().uuid(), idempotencyKey: z.string().uuid() }).strict();
 export const blockActionSchema = relationshipActionSchema;
@@ -72,12 +71,6 @@ export const markNotificationReadSchema = z.object({ notificationId: z.string().
 export const authErrorSchema = z.object({ code: z.string(), message: z.string(), requestId: z.string() });
 export type RegisterRequest = z.infer<typeof registerRequestSchema>;
 export type AuthError = z.infer<typeof authErrorSchema>;
-
-// Auth Wave 1
-export const oauthCallbackQuerySchema = z.object({ code: z.string().trim().min(1).max(2_048), state: z.string().trim().min(1).max(2_048) }).strict();
-export const passkeyRegisterFinishSchema = z.object({ credentialId: z.string().trim().min(1).max(1_024), publicKey: z.string().trim().min(1).max(4_096), transports: z.array(z.string().trim().min(1).max(32)).max(10).optional(), deviceName: z.string().trim().min(1).max(120).optional() }).strict();
-export const passkeyLoginStartSchema = z.object({ email: emailSchema.optional() }).strict();
-export const passkeyLoginFinishSchema = z.object({ credentialId: z.string().trim().min(1).max(1_024), challenge: z.string().trim().min(1).max(1_024), signature: z.string().trim().min(1).max(4_096), clientDataJson: z.string().trim().min(1).max(8_192), authenticatorData: z.string().trim().min(1).max(4_096) }).strict();
 
 // Social Graph Wave 1
 export const followRequestRespondSchema = z.object({ requesterId: z.string().uuid(), action: z.enum(['ACCEPT', 'DECLINE']), idempotencyKey: z.string().uuid() }).strict();
@@ -397,8 +390,6 @@ export const usernameV2Schema = z
   .regex(/^[a-z0-9_]{3,20}$/, 'Username must be 3-20 characters using letters, numbers, or underscores');
 
 export const authPasswordSchema = z.string().min(8, 'Password must be at least 8 characters').max(128);
-export const otpCodeSchema = z.string().trim().regex(/^\d{6}$/, 'Verification code must be 6 digits');
-
 export const adultOrTeenDobSchema = z.coerce
   .date()
   .refine((value) => !Number.isNaN(value.valueOf()) && value <= new Date(), 'Date of birth cannot be in the future')
@@ -412,7 +403,6 @@ export const authSignupSchema = z
     email: emailSchema,
     password: authPasswordSchema,
     confirmPassword: z.string().min(1),
-    turnstileToken: z.string().trim().min(1).max(2_048).optional(),
   })
   .strict()
   .superRefine((input, context) => {
@@ -421,29 +411,9 @@ export const authSignupSchema = z
     }
   });
 
-export const authVerifyEmailOtpSchema = z
-  .object({
-    email: emailSchema.optional(),
-    userId: z.string().uuid().optional(),
-    code: otpCodeSchema,
-  })
-  .strict()
-  .superRefine((input, context) => {
-    if (!input.email && !input.userId) {
-      context.addIssue({ code: z.ZodIssueCode.custom, message: 'Email or userId is required', path: ['email'] });
-    }
-  });
-
-export const authResendOtpSchema = z
-  .object({
-    email: emailSchema.optional(),
-  })
-  .strict();
-
 export const authAnonymousSchema = z
   .object({
     username: usernameV2Schema,
-    turnstileToken: z.string().trim().min(1).max(2_048).optional(),
   })
   .strict();
 
@@ -455,22 +425,6 @@ export const authLoginV2Schema = z
   })
   .strict();
 
-export const authGoogleSchema = z
-  .object({
-    idToken: z.string().trim().min(1).max(8_192),
-    dob: adultOrTeenDobSchema.optional(),
-    name: z.string().trim().min(1).max(80).optional(),
-  })
-  .strict();
-
-export const authGoogleOnboardingSchema = z
-  .object({
-    username: usernameV2Schema,
-    dob: adultOrTeenDobSchema,
-    name: z.string().trim().min(1).max(80).optional(),
-  })
-  .strict();
-
 export const authCompleteAccountSchema = z
   .object({
     name: z.string().trim().min(1, 'Name is required').max(80),
@@ -478,7 +432,6 @@ export const authCompleteAccountSchema = z
     email: emailSchema,
     password: authPasswordSchema,
     confirmPassword: z.string().min(1).optional(),
-    otpCode: otpCodeSchema.optional(),
   })
   .strict()
   .superRefine((input, context) => {

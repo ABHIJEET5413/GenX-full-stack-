@@ -7,7 +7,6 @@ import {
   collectionUpdatedV1,
   commentCreatedV1,
   conversationCreatedV1,
-  emailVerifiedV1,
   followCreatedV1,
   followRemovedV1,
   followRespondedV1,
@@ -23,7 +22,6 @@ import {
   messageStarredV1,
   messageUnsendV1,
   notificationCreatedV1,
-  passkeyRegisteredV1,
   postLikedV1,
   postPublishedV1,
   postSavedV1,
@@ -68,12 +66,6 @@ const validSamples: ReadonlyArray<{
     payload: { userId: UUID_1, email: 'user@example.com', username: 'genx_user' },
   },
   {
-    name: 'emailVerifiedV1',
-    schema: emailVerifiedV1,
-    topic: 'identity.user.email-verified.v1',
-    payload: { userId: UUID_1 },
-  },
-  {
     name: 'sessionCreatedV1',
     schema: sessionCreatedV1,
     topic: 'identity.session.created.v1',
@@ -84,12 +76,6 @@ const validSamples: ReadonlyArray<{
     schema: loginAlertV1,
     topic: 'identity.login.alert.v1',
     payload: { userId: UUID_1, sessionId: UUID_2, method: 'PASSWORD', userAgent: 'Mozilla/5.0' },
-  },
-  {
-    name: 'passkeyRegisteredV1',
-    schema: passkeyRegisteredV1,
-    topic: 'identity.passkey.registered.v1',
-    payload: { userId: UUID_1, credentialId: 'cred-1', deviceName: 'MacBook Pro' },
   },
   {
     name: 'followCreatedV1',

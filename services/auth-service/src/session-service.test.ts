@@ -11,7 +11,6 @@ class SessionFake implements AuthRepository {
   async authenticate() { return { id: 'u1', email: 'a@b.com', username: 'a', isTeen: false }; }
   async createSession(session: NewSession) { this.sessions.set(session.refreshTokenHash, session); }
   async rotateSession(hash: string, next: Omit<NewSession, 'userId'>) { const old = this.sessions.get(hash); if (!old) throw new RefreshTokenReuseError(); this.sessions.delete(hash); this.sessions.set(next.refreshTokenHash, { ...next, userId: old.userId }); return { id: old.userId, email: 'a@b.com', username: 'a', isTeen: false }; }
-  async verifyEmail() {}
   async listSessions() { return []; }
   async revokeSession() { return false; }
   async saveTotpSecret() {}

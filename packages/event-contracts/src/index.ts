@@ -18,10 +18,8 @@ const eventSchema = <TTopic extends z.ZodType<string>, TPayload extends z.ZodTyp
 
 // Auth domain
 export const userRegisteredV1 = eventSchema(z.literal('identity.user.registered.v1'), z.object({ userId: uuid(), email: z.string().email(), username: z.string().min(1) }));
-export const emailVerifiedV1 = eventSchema(z.literal('identity.user.email-verified.v1'), z.object({ userId: uuid() }));
 export const sessionCreatedV1 = eventSchema(z.literal('identity.session.created.v1'), z.object({ sessionId: uuid(), userId: uuid(), familyId: uuid(), expiresAt: isoDateTime() }));
-export const loginAlertV1 = eventSchema(z.literal('identity.login.alert.v1'), z.object({ userId: uuid(), sessionId: uuid(), method: z.enum(['PASSWORD', 'OAUTH', 'PASSKEY']).optional(), userAgent: z.string().min(1).optional() }));
-export const passkeyRegisteredV1 = eventSchema(z.literal('identity.passkey.registered.v1'), z.object({ userId: uuid(), credentialId: z.string().min(1), deviceName: z.string().min(1).nullable().optional() }));
+export const loginAlertV1 = eventSchema(z.literal('identity.login.alert.v1'), z.object({ userId: uuid(), sessionId: uuid(), method: z.enum(['PASSWORD']).optional(), userAgent: z.string().min(1).optional() }));
 
 // Social domain
 export const followCreatedV1 = eventSchema(z.literal('social.relationship.following.v1'), z.object({ sourceUserId: uuid(), targetUserId: uuid(), idempotencyKey: uuid() }));
@@ -97,10 +95,8 @@ export const accountDeletionRequestedV1 = eventSchema(z.literal('privacy.deletio
 
 export const TOPIC_REGISTRY = {
   'identity.user.registered.v1': userRegisteredV1,
-  'identity.user.email-verified.v1': emailVerifiedV1,
   'identity.session.created.v1': sessionCreatedV1,
   'identity.login.alert.v1': loginAlertV1,
-  'identity.passkey.registered.v1': passkeyRegisteredV1,
   'social.relationship.following.v1': followCreatedV1,
   'social.relationship.removed.v1': followRemovedV1,
   'social.user.blocked.v1': blockCreatedV1,
@@ -160,10 +156,8 @@ export const TOPIC_REGISTRY = {
 
 export type BaseEvent = z.infer<typeof baseEventSchema>;
 export type UserRegisteredV1 = z.infer<typeof userRegisteredV1>;
-export type EmailVerifiedV1 = z.infer<typeof emailVerifiedV1>;
 export type SessionCreatedV1 = z.infer<typeof sessionCreatedV1>;
 export type LoginAlertV1 = z.infer<typeof loginAlertV1>;
-export type PasskeyRegisteredV1 = z.infer<typeof passkeyRegisteredV1>;
 export type FollowCreatedV1 = z.infer<typeof followCreatedV1>;
 export type FollowRemovedV1 = z.infer<typeof followRemovedV1>;
 export type BlockCreatedV1 = z.infer<typeof blockCreatedV1>;

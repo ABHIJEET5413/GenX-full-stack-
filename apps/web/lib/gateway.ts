@@ -10,29 +10,13 @@ export type AuthUserDto = {
   email: string | null;
   emailVerified: boolean;
   dob: string | null;
-  googleLinked: boolean;
-  needsOnboarding: boolean;
   expiresAt: string | null;
   createdAt: string;
   isTeen: boolean;
 };
 
-export type AuthSession = { accessToken: string; user?: AuthUserDto };
-export type SignupResponse = { user: AuthUserDto; requiresEmailVerification: boolean };
-export type GoogleAuthResponse = {
-  accessToken: string;
-  user: AuthUserDto;
-  upgraded: boolean;
-  needsOnboarding: boolean;
-};
-export type CompleteAccountResponse =
-  | { requiresOtp: true; email: string }
-  | { accessToken: string; user: AuthUserDto };
-export type OAuthProvider = 'google' | 'github';
-export type OAuthCallbackResult = {
-  accessToken: string;
-  user: { id: string; email: string; username: string };
-};
+export type AuthSession = { accessToken: string; user: AuthUserDto; expiresAt?: string };
+export type RefreshSession = { accessToken: string };
 export type AuthSessionRecord = {
   id: string;
   createdAt: string;
@@ -40,34 +24,6 @@ export type AuthSessionRecord = {
   revokedAt?: string | null;
 };
 export type TotpEnrollResult = { secret: string; otpauthUrl: string };
-export type PasskeyRegistrationOptions = {
-  challenge: string;
-  rp: { id: string; name: string };
-  user: { id: string; name: string; displayName: string };
-  pubKeyCredParams: Array<{ type: 'public-key'; alg: number }>;
-  timeout: number;
-  attestation: 'none';
-};
-export type PasskeyAuthenticationOptions = {
-  challenge: string;
-  rpId: string;
-  timeout: number;
-  userVerification: 'preferred';
-  allowCredentials: Array<{ type: 'public-key'; id: string }>;
-};
-export type PasskeyRegisterFinishInput = {
-  credentialId: string;
-  publicKey: string;
-  transports?: string[];
-  deviceName?: string;
-};
-export type PasskeyLoginFinishInput = {
-  credentialId: string;
-  challenge: string;
-  signature: string;
-  clientDataJson: string;
-  authenticatorData: string;
-};
 
 const endpoint = (): string =>
   typeof window !== 'undefined' && typeof window.location?.origin === 'string'
@@ -119,7 +75,7 @@ const request = async <T>(
     if (response.ok) return { ok: true, data: data as T };
     const error = (data ?? {}) as { code?: unknown; message?: unknown };
     const code = typeof error.code === 'string' ? error.code : 'REQUEST_FAILED';
-    if (response.status === 401 && (code === 'ANONYMOUS_SESSION_EXPIRED' || code === 'UNAUTHENTICATED')) {
+    if (response.status === 401 && (code === 'ANONYMOUS_SESSION_EXPIRED' || code === 'ANONYMOUS_EXPIRED' || code === 'UNAUTHENTICATED')) {
       sessionStorage.removeItem('genx.accessToken');
       notifyAuthChanged();
     }
@@ -145,40 +101,29 @@ export const gateway = {
     email: string;
     password: string;
     confirmPassword: string;
-    turnstileToken?: string;
-  }): Promise<GatewayResult<SignupResponse>> =>
-    request<SignupResponse>('/auth/signup', { body: input }),
-  verifyEmailOtp: (input: { email?: string; userId?: string; code: string }): Promise<GatewayResult<AuthSession>> =>
-    request<AuthSession>('/auth/verify-email', { body: input }),
-  resendOtp: (email?: string): Promise<GatewayResult<{ ok: boolean; message: string }>> =>
-    request<{ ok: boolean; message: string }>('/auth/resend-otp', { body: email ? { email } : {} }),
-  anonymous: (username: string, turnstileToken?: string): Promise<GatewayResult<AuthSession>> =>
+  }): Promise<GatewayResult<AuthSession>> =>
+    request<AuthSession>('/auth/signup', { body: input }),
+  anonymous: (username: string): Promise<GatewayResult<AuthSession>> =>
     request<AuthSession>('/auth/anonymous', {
-      body: { username, ...(turnstileToken ? { turnstileToken } : {}) },
+      body: { username },
     }),
   loginV2: (identifier: string, password: string, totpCode?: string): Promise<GatewayResult<AuthSession>> =>
     request<AuthSession>('/auth/login', {
       body: { identifier, password, ...(totpCode ? { totpCode } : {}) },
     }),
-  googleAuth: (input: { idToken: string; dob?: string; name?: string }): Promise<GatewayResult<GoogleAuthResponse>> =>
-    request<GoogleAuthResponse>('/auth/google', { body: input }),
-  googleOnboarding: (input: { username: string; dob: string; name?: string }): Promise<GatewayResult<AuthSession>> =>
-    request<AuthSession>('/auth/google/onboarding', { body: input }),
   completeAccount: (input: {
     name: string;
     dob: string;
     email: string;
     password: string;
-    confirmPassword?: string;
-    otpCode?: string;
-  }): Promise<GatewayResult<CompleteAccountResponse>> =>
-    request<CompleteAccountResponse>('/auth/complete-account', { body: input }),
+  }): Promise<GatewayResult<AuthSession & { upgraded: true }>> =>
+    request<AuthSession & { upgraded: true }>('/auth/complete-account', { body: input }),
   logout: (): Promise<GatewayResult<{ ok: boolean }>> =>
     request<{ ok: boolean }>('/auth/logout', { body: {} }),
   me: (): Promise<GatewayResult<{ user: AuthUserDto }>> =>
     request<{ user: AuthUserDto }>('/auth/me', { method: 'GET' }),
-  login: (email: string, password: string, totpCode?: string): Promise<GatewayResult<AuthSession>> =>
-    request<AuthSession>('/v1/auth/login', {
+  login: (email: string, password: string, totpCode?: string): Promise<GatewayResult<RefreshSession>> =>
+    request<RefreshSession>('/v1/auth/login', {
       body: { email, password, ...(totpCode ? { totpCode } : {}) },
     }),
   register: (
@@ -190,23 +135,8 @@ export const gateway = {
     request<{ id: string }>('/v1/auth/register', {
       body: { email, password, username, dateOfBirth, idempotencyKey: crypto.randomUUID() },
     }),
-  refresh: (): Promise<GatewayResult<AuthSession>> =>
-    request<AuthSession>('/v1/auth/refresh'),
-  verifyEmail: (token: string): Promise<GatewayResult<void>> =>
-    request<void>('/v1/auth/verify-email', { body: { token } }),
-  oauthStartUrl: (provider: OAuthProvider): string =>
-    `${endpoint()}/v1/auth/oauth/${encodeURIComponent(provider)}/start`,
-  oauthCallback: (
-    provider: OAuthProvider,
-    code: string,
-    state: string,
-  ): Promise<GatewayResult<OAuthCallbackResult>> => {
-    const query = new URLSearchParams({ code, state }).toString();
-    return request<OAuthCallbackResult>(
-      `/v1/auth/oauth/${encodeURIComponent(provider)}/callback?${query}`,
-      { method: 'GET' },
-    );
-  },
+  refresh: (): Promise<GatewayResult<RefreshSession>> =>
+    request<RefreshSession>('/v1/auth/refresh'),
   totpEnroll: (): Promise<GatewayResult<TotpEnrollResult>> =>
     request<TotpEnrollResult>('/v1/auth/totp/enroll', { auth: true }),
   totpVerify: (code: string): Promise<GatewayResult<void>> =>
@@ -215,19 +145,4 @@ export const gateway = {
     request<{ items: AuthSessionRecord[] }>('/v1/auth/sessions', { method: 'GET', auth: true }),
   revokeSession: (sessionId: string): Promise<GatewayResult<void>> =>
     request<void>(`/v1/auth/sessions/${encodeURIComponent(sessionId)}/revoke`, { auth: true }),
-  passkeyRegisterStart: (): Promise<GatewayResult<PasskeyRegistrationOptions>> =>
-    request<PasskeyRegistrationOptions>('/v1/auth/passkeys/register/start', { auth: true }),
-  passkeyRegisterFinish: (
-    input: PasskeyRegisterFinishInput,
-  ): Promise<GatewayResult<{ id: string; credentialId: string; deviceName?: string }>> =>
-    request<{ id: string; credentialId: string; deviceName?: string }>(
-      '/v1/auth/passkeys/register/finish',
-      { auth: true, body: input },
-    ),
-  passkeyLoginStart: (email?: string): Promise<GatewayResult<PasskeyAuthenticationOptions>> =>
-    request<PasskeyAuthenticationOptions>('/v1/auth/passkeys/login/start', {
-      body: email ? { email } : {},
-    }),
-  passkeyLoginFinish: (input: PasskeyLoginFinishInput): Promise<GatewayResult<AuthSession>> =>
-    request<AuthSession>('/v1/auth/passkeys/login/finish', { body: input }),
 };

@@ -30,43 +30,47 @@ describe('web gateway and socialApi clients', () => {
     vi.restoreAllMocks();
   });
 
-  it('gateway.verifyEmail handles 204 No Content', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
-    vi.stubGlobal('fetch', fetchMock);
-
-    const res = await gateway.verifyEmail('verify-tok-1');
-    expect(res.ok).toBe(true);
-    expect(fetchMock).toHaveBeenCalledWith(
-      'http://localhost:4000/v1/auth/verify-email',
-      expect.objectContaining({
-        method: 'POST',
-        body: JSON.stringify({ token: 'verify-tok-1' }),
-      }),
-    );
-  });
-
-  it('gateway.passkeyLoginStart and oauthCallback target expected routes', async () => {
+  it('gateway.signup and anonymous target expected routes without OTP or Turnstile', async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(
         new Response(
-          JSON.stringify({ challenge: 'ch', rpId: 'localhost', timeout: 300000, userVerification: 'preferred', allowCredentials: [] }),
-          { status: 200 },
+          JSON.stringify({
+            accessToken: 'tok-normal',
+            user: { id: 'u1', username: 'alice', accountType: 'NORMAL' },
+          }),
+          { status: 201 },
         ),
       )
       .mockResolvedValueOnce(
-        new Response(JSON.stringify({ accessToken: 'tok', user: { id: 'u1', email: 'a@b.com', username: 'ab' } }), { status: 200 }),
+        new Response(
+          JSON.stringify({
+            accessToken: 'tok-anon',
+            user: { id: 'u2', username: 'guest_one', accountType: 'ANONYMOUS' },
+          }),
+          { status: 201 },
+        ),
       );
     vi.stubGlobal('fetch', fetchMock);
 
-    const start = await gateway.passkeyLoginStart('a@b.com');
-    expect(start.ok).toBe(true);
-    const oauth = await gateway.oauthCallback('github', 'code123', 'state456');
-    expect(oauth.ok).toBe(true);
+    const signup = await gateway.signup({
+      name: 'Alice',
+      username: 'alice',
+      dob: '1999-05-10',
+      email: 'alice@example.com',
+      password: 'Password123!',
+      confirmPassword: 'Password123!',
+    });
+    expect(signup.ok).toBe(true);
+    const anon = await gateway.anonymous('guest_one');
+    expect(anon.ok).toBe(true);
     expect(fetchMock).toHaveBeenNthCalledWith(
       2,
-      'http://localhost:4000/v1/auth/oauth/github/callback?code=code123&state=state456',
-      expect.objectContaining({ method: 'GET' }),
+      'http://localhost:4000/auth/anonymous',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ username: 'guest_one' }),
+      }),
     );
   });
 
@@ -111,6 +115,7 @@ describe('web gateway and socialApi clients', () => {
 
   it('formatApiError maps known error codes', () => {
     expect(formatApiError(new Error('OFFLINE'))).toContain('unreachable');
-    expect(formatApiError(new Error('WEBAUTHN_UNAVAILABLE'))).toContain('Passkey');
+    expect(formatApiError(new Error('INVALID_CREDENTIALS'))).toBe('Invalid credentials.');
+    expect(formatApiError(new Error('ANONYMOUS_EXPIRED'))).toContain('24h guest');
   });
 });

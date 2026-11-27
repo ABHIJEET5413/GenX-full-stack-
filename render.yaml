@@ -41,10 +41,6 @@ services:
         value: ap-southeast-1
       - key: ENABLE_LIVEKIT
         value: "true"
-      - key: AUTH_EMAIL_MODE
-        value: http
-      - key: AUTH_EMAIL_ENDPOINT
-        value: https://api.resend.com/emails
       - key: ENABLE_NOTIFICATION_EMAIL
         value: "true"
       - key: NOTIFICATION_EMAIL_URL
@@ -96,20 +92,6 @@ services:
       - key: LIVEKIT_API_KEY
         sync: false
       - key: LIVEKIT_API_SECRET
-        sync: false
-      - key: GOOGLE_OAUTH_CLIENT_ID
-        sync: false
-      - key: GOOGLE_OAUTH_CLIENT_SECRET
-        sync: false
-      - key: GITHUB_OAUTH_CLIENT_ID
-        sync: false
-      - key: GITHUB_OAUTH_CLIENT_SECRET
-        sync: false
-      - key: AUTH_EMAIL_AUTHORIZATION
-        sync: false
-      - key: AUTH_EMAIL_FROM
-        sync: false
-      - key: TURNSTILE_SECRET_KEY
         sync: false
       - key: CRON_SECRET
         sync: false

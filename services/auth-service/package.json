@@ -17,7 +17,6 @@
     "@prisma/client": "^6.2.1",
     "argon2": "^0.41.1",
     "fastify": "^5.2.1",
-    "google-auth-library": "^11.3.4",
     "jose": "^5.9.6",
     "zod": "^4.2.0"
   },

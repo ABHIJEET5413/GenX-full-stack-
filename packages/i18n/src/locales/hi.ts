@@ -25,15 +25,6 @@ export const hi: TranslationDictionary = {
     identifier: 'उपयोगकर्ता नाम या ईमेल',
     dob: 'जन्म तिथि',
     totpPrompt: 'प्रमाणक ऐप कोड दर्ज करें',
-    verifyEmail: 'ईमेल सत्यापित करें',
-    verifyOtpTitle: 'अपना ईमेल जाँचें',
-    verifyOtpSubtitle: '{email} पर भेजा गया 6-अंकीय सत्यापन कोड दर्ज करें।',
-    otpCode: '6-अंकीय कोड',
-    resendOtp: 'कोड फिर भेजें',
-    resendIn: '{seconds}s में फिर भेजें',
-    passkeySignIn: 'पासकी से साइन इन करें',
-    continueWithGoogle: 'Google से जारी रखें',
-    linkGoogle: 'Google खाता लिंक करें',
     normalOptionTitle: 'सामान्य खाता',
     normalOptionDesc: 'पोस्ट, चैट, कॉल, गेम्स और कम्युनिटीज़ की पूरी सुविधा।',
     anonymousOptionTitle: 'अनाम (अतिथि मोड)',
@@ -44,7 +35,7 @@ export const hi: TranslationDictionary = {
   gate: {
     kicker: 'आपका स्थान, आपकी आवाज़',
     title: 'GenX पर जुड़ें।',
-    subtitle: 'सत्यापित खाते से जुड़ें या 24-घंटे के अतिथि मोड में सार्वजनिक पोस्ट देखें।',
+    subtitle: 'खाते से जुड़ें या 24-घंटे के अतिथि मोड में सार्वजनिक पोस्ट देखें।',
   },
   guest: {
     banner: 'अतिथि मोड: आपका खाता 24 घंटे में हटा दिया जाएगा। इसे सुरक्षित रखने के लिए खाता पूरा करें।',
@@ -54,12 +45,8 @@ export const hi: TranslationDictionary = {
     anonymousAuthor: 'GenX उपयोगकर्ता',
   },
   onboarding: {
-    title: 'अपनी प्रोफ़ाइल पूरी करें',
-    subtitle: 'एक अद्वितीय GenX उपयोगकर्ता नाम चुनें और अपनी जन्म तिथि पुष्टि करें।',
-    completeAction: 'GenX में प्रवेश करें',
     upgradeTitle: 'अपना खाता पूरा करें',
     upgradeSubtitle: 'अपना उपयोगकर्ता नाम रखें और चैट, पोस्ट, कॉल व गेम्स अनलॉक करें।',
-    linkGoogleDobPrompt: 'Google लिंक करने और खाता बनाए रखने के लिए जन्म तिथि (13+) दर्ज करें।',
   },
   feed: {
     heading: 'फ़ीड',

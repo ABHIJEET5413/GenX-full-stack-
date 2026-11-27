@@ -3,7 +3,6 @@
 import { FormEvent, useState } from 'react';
 import { Badge, Button, Card, Input, useToast } from '@genx/ui-kit';
 import { gateway, type TotpEnrollResult } from '../lib/gateway';
-import { createPasskeyCredential, isWebAuthnSupported } from '../lib/webauthn';
 import styles from './profile-settings.module.css';
 
 export function SecurityCard() {
@@ -11,9 +10,7 @@ export function SecurityCard() {
   const [totpSetup, setTotpSetup] = useState<TotpEnrollResult | null>(null);
   const [totpCode, setTotpCode] = useState('');
   const [totpVerified, setTotpVerified] = useState(false);
-  const [deviceName, setDeviceName] = useState('');
-  const [passkeyResult, setPasskeyResult] = useState('');
-  const [busy, setBusy] = useState<'totp-enroll' | 'totp-verify' | 'passkey' | null>(null);
+  const [busy, setBusy] = useState<'totp-enroll' | 'totp-verify' | null>(null);
   const [message, setMessage] = useState('');
 
   const startTotp = async () => {
@@ -48,46 +45,10 @@ export function SecurityCard() {
     addToast('success', 'Authenticator verified.');
   };
 
-  const registerPasskey = async () => {
-    setBusy('passkey');
-    setMessage('');
-    setPasskeyResult('');
-    const start = await gateway.passkeyRegisterStart();
-    if (!start.ok) {
-      setBusy(null);
-      setMessage(start.message);
-      addToast('warning', start.message);
-      return;
-    }
-    if (!isWebAuthnSupported()) {
-      setBusy(null);
-      setMessage('WebAuthn is not supported in this browser.');
-      return;
-    }
-    try {
-      const payload = await createPasskeyCredential(start.data, deviceName);
-      const finish = await gateway.passkeyRegisterFinish(payload);
-      if (!finish.ok) {
-        setMessage(finish.message);
-        addToast('error', finish.message);
-        return;
-      }
-      setPasskeyResult(`Registered ${finish.data.deviceName || finish.data.credentialId.slice(0, 12)}`);
-      setDeviceName('');
-      addToast('success', 'Passkey registered.');
-    } catch (error) {
-      const detail = error instanceof Error ? error.message : 'Passkey registration failed.';
-      setMessage(detail);
-      addToast('error', detail);
-    } finally {
-      setBusy(null);
-    }
-  };
-
   return (
     <Card variant="glass" padding={20} className={styles.card}>
       <div className={styles.cardHeader}>
-        <h2>Security &amp; passkeys</h2>
+        <h2>Account security</h2>
         {totpVerified && <Badge variant="success">2FA active</Badge>}
       </div>
 
@@ -117,23 +78,6 @@ export function SecurityCard() {
             </form>
           </div>
         )}
-      </div>
-
-      <div className={styles.securityBlock}>
-        <h3>Passkeys (WebAuthn)</h3>
-        <div className={styles.inlineForm}>
-          <Input
-            label="Device label (optional)"
-            value={deviceName}
-            onChange={(event) => setDeviceName(event.target.value)}
-            maxLength={120}
-            placeholder="MacBook Touch ID"
-          />
-          <Button type="button" size="sm" loading={busy === 'passkey'} onClick={() => void registerPasskey()}>
-            Register passkey
-          </Button>
-        </div>
-        {passkeyResult && <p className={styles.notice} role="status">{passkeyResult}</p>}
       </div>
 
       {message && <p className={styles.notice} role="status">{message}</p>}

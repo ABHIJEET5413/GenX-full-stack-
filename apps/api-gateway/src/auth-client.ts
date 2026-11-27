@@ -15,8 +15,6 @@ export interface AuthServiceClient {
   refresh(cookie: string | undefined, requestId: string): Promise<AuthServiceResult>;
   get?(path: string, userId: string, requestId: string): Promise<AuthServiceResult>;
   authenticatedPost?(path: string, userId: string, requestId: string, body?: unknown): Promise<AuthServiceResult>;
-  getPublic?(path: string, requestId: string): Promise<AuthServiceResult>;
-  postPublic?(path: string, requestId: string, body?: unknown): Promise<AuthServiceResult>;
   forward?(input: {
     method: 'GET' | 'POST';
     path: string;
@@ -24,7 +22,6 @@ export interface AuthServiceClient {
     body?: unknown;
     headers?: Record<string, string | undefined>;
   }): Promise<AuthServiceResult>;
-  oauthCallback?(provider: string, query: { code: string; state: string }, requestId: string): Promise<AuthServiceResult>;
   delete?(path: string, userId: string, requestId: string): Promise<AuthServiceResult>;
 }
 
@@ -66,23 +63,6 @@ export class HttpAuthServiceClient implements AuthServiceClient {
     return this.request(path, requestId, body, undefined, userId);
   }
 
-  async getPublic(path: string, requestId: string): Promise<AuthServiceResult> {
-    const response = await fetch(`${this.baseUrl}${path}`, {
-      headers: { 'x-request-id': requestId },
-      redirect: 'manual'
-    });
-    return {
-      status: response.status,
-      body: await parseResponseBody(response),
-      ...extractSetCookies(response.headers),
-      location: response.headers.get('location') ?? undefined
-    };
-  }
-
-  async postPublic(path: string, requestId: string, body?: unknown): Promise<AuthServiceResult> {
-    return this.request(path, requestId, body);
-  }
-
   async forward(input: {
     method: 'GET' | 'POST';
     path: string;
@@ -106,15 +86,6 @@ export class HttpAuthServiceClient implements AuthServiceClient {
       ...extractSetCookies(response.headers),
       location: response.headers.get('location') ?? undefined,
     };
-  }
-
-  async oauthCallback(
-    provider: string,
-    query: { code: string; state: string },
-    requestId: string
-  ): Promise<AuthServiceResult> {
-    const search = new URLSearchParams({ code: query.code, state: query.state }).toString();
-    return this.getPublic(`/v1/auth/oauth/${encodeURIComponent(provider)}/callback?${search}`, requestId);
   }
 
   async delete(path: string, userId: string, requestId: string): Promise<AuthServiceResult> {

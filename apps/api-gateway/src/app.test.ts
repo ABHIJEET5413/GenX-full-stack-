@@ -131,89 +131,36 @@ describe('gateway auth composition', () => {
   });
 });
 
-describe('gateway wave 1 endpoints', () => {
-  it('routes public OAuth, email verification, and passkey login endpoints without requiring a Bearer token', async () => {
-    const publicGets: string[] = [];
+describe('gateway simplified v2 auth endpoints', () => {
+  it('routes public signup/anonymous/login and authenticated me/complete-account endpoints', async () => {
     const publicPosts: Array<{ path: string; body: unknown }> = [];
-    const app = buildGateway({
-      authClient: {
-        ...authClient,
-        getPublic: async (path) => {
-          publicGets.push(path);
-          return { status: 302, body: undefined, location: 'https://accounts.google.com/o/oauth2/v2/auth?state=s1' };
-        },
-        oauthCallback: async (provider, query) => {
-          publicGets.push(`/v1/auth/oauth/${provider}/callback?code=${query.code}&state=${query.state}`);
-          return { status: 200, body: { accessToken: 'tok-1' }, setCookie: '__Host-genx_refresh=r1; Path=/' };
-        },
-        postPublic: async (path, _requestId, body) => {
-          publicPosts.push({ path, body });
-          if (path === '/v1/auth/verify-email') return { status: 204, body: undefined };
-          if (path === '/v1/auth/passkeys/login/finish') return { status: 200, body: { accessToken: 'pk-tok' }, setCookie: '__Host-genx_refresh=r2; Path=/' };
-          return { status: 200, body: { challenge: 'chal-1' } };
-        }
-      },
-      accessVerifier: new AccessVerifier(secret)
-    });
-
-    const start = await app.inject({ method: 'GET', url: '/v1/auth/oauth/google/start' });
-    expect(start.statusCode).toBe(302);
-    expect(start.headers.location).toContain('accounts.google.com');
-
-    const callback = await app.inject({ method: 'GET', url: '/v1/auth/oauth/google/callback?code=c-1&state=s-1' });
-    expect(callback.statusCode).toBe(200);
-    expect(callback.headers['set-cookie']).toContain('__Host-genx_refresh=r1');
-
-    const verify = await app.inject({ method: 'POST', url: '/v1/auth/verify-email', payload: { token: 'verify-tok' } });
-    expect(verify.statusCode).toBe(204);
-
-    const pkStart = await app.inject({ method: 'POST', url: '/v1/auth/passkeys/login/start', payload: { email: 'person@example.com' } });
-    expect(pkStart.statusCode).toBe(200);
-
-    const pkFinish = await app.inject({
-      method: 'POST',
-      url: '/v1/auth/passkeys/login/finish',
-      payload: { credentialId: 'cred-1', challenge: 'chal-1', signature: 'sig-1', clientDataJson: 'cdj', authenticatorData: 'ad' }
-    });
-    expect(pkFinish.statusCode).toBe(200);
-    expect(pkFinish.headers['set-cookie']).toContain('__Host-genx_refresh=r2');
-
-    expect(publicGets).toEqual(['/v1/auth/oauth/google/start', '/v1/auth/oauth/google/callback?code=c-1&state=s-1']);
-    expect(publicPosts.map((p) => p.path)).toEqual([
-      '/v1/auth/verify-email',
-      '/v1/auth/passkeys/login/start',
-      '/v1/auth/passkeys/login/finish'
-    ]);
-    await app.close();
-  });
-
-  it('enforces Bearer auth and routes passkey registration endpoints', async () => {
     const token = await signToken();
-    const calls: Array<{ path: string; userId: string }> = [];
     const app = buildGateway({
       authClient: {
         ...authClient,
-        authenticatedPost: async (path, userId) => {
-          calls.push({ path, userId });
-          return { status: path.endsWith('/finish') ? 201 : 200, body: { ok: true } };
-        }
+        forward: async (input) => {
+          publicPosts.push({ path: input.path, body: input.body });
+          return {
+            status: input.method === 'GET' ? 200 : 201,
+            body: input.method === 'GET' ? { user: { id: subjectId, accountType: 'NORMAL' } } : { accessToken: 'tok-1' },
+            ...(input.method === 'POST' ? { setCookie: '__Host-genx_refresh=r1; Path=/' } : {}),
+          };
+        },
       },
-      accessVerifier: new AccessVerifier(secret)
+      accessVerifier: new AccessVerifier(secret),
     });
 
-    const unauthStart = await app.inject({ method: 'POST', url: '/v1/auth/passkeys/register/start' });
-    const unauthFinish = await app.inject({ method: 'POST', url: '/v1/auth/passkeys/register/finish', payload: { credentialId: 'cred-1', publicKey: 'pk-1' } });
-    expect(unauthStart.statusCode).toBe(401);
-    expect(unauthFinish.statusCode).toBe(401);
+    const anon = await app.inject({ method: 'POST', url: '/auth/anonymous', payload: { username: 'guest_one' } });
+    expect(anon.statusCode).toBe(201);
+    expect(anon.headers['set-cookie']).toContain('__Host-genx_refresh=r1');
 
-    const regStart = await app.inject({ method: 'POST', url: '/v1/auth/passkeys/register/start', headers: { authorization: `Bearer ${token}`, 'x-genx-user-id': 'forged-user' } });
-    const regFinish = await app.inject({ method: 'POST', url: '/v1/auth/passkeys/register/finish', headers: { authorization: `Bearer ${token}`, 'x-genx-user-id': 'forged-user' }, payload: { credentialId: 'cred-1', publicKey: 'pk-1', transports: ['internal'], deviceName: 'Laptop' } });
-    expect(regStart.statusCode).toBe(200);
-    expect(regFinish.statusCode).toBe(201);
-    expect(calls).toEqual([
-      { path: '/v1/auth/passkeys/register/start', userId: subjectId },
-      { path: '/v1/auth/passkeys/register/finish', userId: subjectId }
-    ]);
+    const login = await app.inject({ method: 'POST', url: '/auth/login', payload: { identifier: 'guest_one', password: 'Password123!' } });
+    expect(login.statusCode).toBe(201);
+
+    const me = await app.inject({ method: 'GET', url: '/auth/me', headers: { authorization: `Bearer ${token}` } });
+    expect(me.statusCode).toBe(200);
+
+    expect(publicPosts.map((p) => p.path)).toEqual(['/auth/anonymous', '/auth/login', '/auth/me']);
     await app.close();
   });
 

@@ -67,22 +67,6 @@ export class TokenService {
     }
     return { subject: payload.sub, sessionId: payload.sid, isTeen: payload.teen, accountType, expiresAt };
   }
-  async issueEmailVerificationToken(userId: string): Promise<string> {
-    return new SignJWT({ purpose: 'email-verification' }).setProtectedHeader({ alg: 'HS256' }).setSubject(userId).setIssuedAt().setExpirationTime('24h').sign(this.key);
-  }
-  async verifyEmailVerificationToken(token: string): Promise<string> {
-    const { payload } = await jwtVerify(token, this.key, { algorithms: ['HS256'] });
-    if (!payload.sub || payload.purpose !== 'email-verification') throw new Error('Invalid verification token');
-    return payload.sub;
-  }
-  async issueOAuthStateToken(provider: string): Promise<string> {
-    return new SignJWT({ purpose: 'oauth-state', provider }).setProtectedHeader({ alg: 'HS256' }).setSubject(`oauth:${provider}:${randomUUID()}`).setIssuedAt().setExpirationTime('10m').sign(this.key);
-  }
-  async verifyOAuthStateToken(token: string, expectedProvider: string): Promise<string> {
-    const { payload } = await jwtVerify(token, this.key, { algorithms: ['HS256'] });
-    if (!payload.sub || payload.purpose !== 'oauth-state' || payload.provider !== expectedProvider) throw new Error('Invalid OAuth state token');
-    return payload.sub;
-  }
   createRefreshToken(fixedExpiresAt?: Date): RefreshToken {
     const value = randomBytes(48).toString('base64url');
     return {
