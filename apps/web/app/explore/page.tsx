@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Badge, Button, Card, Spinner, useToast } from '@genx/ui-kit';
+import { useAuth, useLocale } from '../../components/app-providers';
 import { AppShell } from '../../components/app-shell';
 import { formatApiError } from '../../lib/error-messages';
 import { socialApi, type FeedPost, type Profile, type TrendingHashtag } from '../../lib/social-api';
@@ -12,7 +13,10 @@ import styles from './explore.module.css';
 function ExploreContent() {
   const params = useSearchParams();
   const initialTopic = params.get('topic') ?? undefined;
+  const { user, authStatus } = useAuth();
+  const { tr } = useLocale();
   const { addToast } = useToast();
+  const isAnonymous = user?.accountType === 'ANONYMOUS';
   const [topic, setTopic] = useState<string | undefined>(initialTopic);
   const [tags, setTags] = useState<TrendingHashtag[]>([]);
   const [posts, setPosts] = useState<FeedPost[]>([]);
@@ -22,19 +26,20 @@ function ExploreContent() {
   const [error, setError] = useState('');
 
   const load = async (activeTopic?: string, cursor?: string) => {
+    if (authStatus !== 'authenticated') return;
     if (!cursor) setLoading(true);
     setError('');
     try {
       const [explorePage, trendRes, sugRes] = await Promise.all([
         socialApi.explore(activeTopic, cursor, 18),
         cursor ? Promise.resolve({ items: tags }) : socialApi.trendingHashtags().catch(() => ({ items: [] })),
-        cursor ? Promise.resolve({ items: creators }) : socialApi.suggestions().catch(() => ({ items: [] })),
+        cursor || isAnonymous ? Promise.resolve({ items: creators }) : socialApi.suggestions().catch(() => ({ items: [] })),
       ]);
       setPosts((prev) => (cursor ? [...prev, ...explorePage.items] : explorePage.items));
       setNextCursor(explorePage.nextCursor);
       if (!cursor) {
         setTags(trendRes.items);
-        setCreators(sugRes.items);
+        setCreators(isAnonymous ? [] : sugRes.items);
       }
     } catch (err) {
       setError(formatApiError(err));
@@ -45,7 +50,7 @@ function ExploreContent() {
 
   useEffect(() => {
     void load(topic);
-  }, [topic]);
+  }, [topic, authStatus, isAnonymous]);
 
   const markAllSeen = async () => {
     if (posts.length === 0) return;
@@ -65,14 +70,16 @@ function ExploreContent() {
           <Badge variant="accent">Discovery &amp; Bloom Suppression</Badge>
           <h1 style={{ margin: '6px 0 0' }}>Explore</h1>
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <Link href="/search" style={{ alignSelf: 'center', color: 'var(--accent)', fontWeight: 600 }}>
-            Full Search →
-          </Link>
-          <Button type="button" variant="secondary" onClick={() => void markAllSeen()} disabled={posts.length === 0}>
-            Hide seen &amp; refresh
-          </Button>
-        </div>
+        {!isAnonymous && (
+          <div style={{ display: 'flex', gap: 8 }}>
+            <Link href="/search" style={{ alignSelf: 'center', color: 'var(--accent)', fontWeight: 600 }}>
+              Full Search →
+            </Link>
+            <Button type="button" variant="secondary" onClick={() => void markAllSeen()} disabled={posts.length === 0}>
+              Hide seen &amp; refresh
+            </Button>
+          </div>
+        )}
       </div>
 
       <div className={styles.chips} role="tablist" aria-label="Trending hashtags">
@@ -124,6 +131,9 @@ function ExploreContent() {
                 <div className={styles.thumb} style={{ display: 'grid', placeItems: 'center' }}>GENX</div>
               )}
               <p style={{ margin: 0, fontSize: '0.88rem' }}>{post.caption || 'Media post'}</p>
+              <small style={{ color: 'var(--muted)' }}>
+                {isAnonymous || !post.authorId ? (post.author?.name ?? tr('guest.anonymousAuthor')) : `@${post.authorId.slice(0, 8)}`}
+              </small>
               <Link href={`/post/${post.id}`} style={{ fontSize: '0.8rem', color: 'var(--accent)' }}>
                 Open post →
               </Link>

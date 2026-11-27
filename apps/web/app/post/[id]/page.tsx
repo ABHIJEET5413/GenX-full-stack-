@@ -4,8 +4,9 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { FormEvent, useEffect, useState } from 'react';
 import { Avatar, Badge, Button, Card, Spinner, useToast } from '@genx/ui-kit';
-import { useLocale } from '../../../components/app-providers';
+import { useAuth, useLocale } from '../../../components/app-providers';
 import { AppShell } from '../../../components/app-shell';
+import { LockedFeatureNotice } from '../../../components/locked-feature-notice';
 import { MediaCarousel } from '../../../components/media-carousel';
 import { formatApiError, isOfflineError, shortUserId } from '../../../lib/error-messages';
 import { socialApi, type CommentRecord, type PostDetail } from '../../../lib/social-api';
@@ -17,7 +18,9 @@ export default function PostDetailPage() {
   const params = useParams<{ id: string }>();
   const postId = params?.id ?? '';
   const { tr } = useLocale();
+  const { user, authStatus } = useAuth();
   const { addToast } = useToast();
+  const isAnonymous = user?.accountType === 'ANONYMOUS';
 
   const [state, setState] = useState<LoadState>('loading');
   const [post, setPost] = useState<PostDetail | null>(null);
@@ -29,13 +32,13 @@ export default function PostDetailPage() {
   const [archived, setArchived] = useState(false);
 
   const load = async () => {
-    if (!postId) return;
+    if (!postId || authStatus !== 'authenticated') return;
     setState('loading');
     setErrorMsg('');
     try {
       const [detail, commentPage] = await Promise.all([
         socialApi.getPost(postId),
-        socialApi.getComments(postId),
+        isAnonymous ? Promise.resolve({ items: [] as CommentRecord[] }) : socialApi.getComments(postId),
       ]);
       setPost(detail);
       setArchived(detail.status === 'ARCHIVED');
@@ -49,7 +52,7 @@ export default function PostDetailPage() {
 
   useEffect(() => {
     void load();
-  }, [postId]);
+  }, [postId, authStatus, isAnonymous]);
 
   const loadReplies = async (parentId: string) => {
     try {
@@ -115,9 +118,13 @@ export default function PostDetailPage() {
           <>
             <Card variant="flat" padding={22}>
               <header className={styles.postHeader}>
-                <Avatar name={post.authorId.slice(0, 2).toUpperCase()} size="md" />
+                <Avatar name={post.authorId && !isAnonymous ? post.authorId.slice(0, 2).toUpperCase() : 'GU'} size="md" />
                 <div className={styles.meta}>
-                  <Link href={`/u/${post.authorId}`} className={styles.authorLink}>{shortUserId(post.authorId)}</Link>
+                  {post.authorId && !isAnonymous ? (
+                    <Link href={`/u/${post.authorId}`} className={styles.authorLink}>{shortUserId(post.authorId)}</Link>
+                  ) : (
+                    <strong>{post.author?.name ?? tr('guest.anonymousAuthor')}</strong>
+                  )}
                   <small>{new Date(post.createdAt).toLocaleString()}{post.location ? ` · ${post.location}` : ''}</small>
                 </div>
                 <div className={styles.badges}>
@@ -131,23 +138,28 @@ export default function PostDetailPage() {
               <p className={styles.caption}>{post.caption || <em>Media post</em>}</p>
               <p className={styles.counts}>{post.likeCount} likes · {post.commentCount} comments</p>
 
-              <div className={styles.actions}>
-                <Button type="button" size="sm" variant="ghost" onClick={() => void runPostAction(() => socialApi.like(post.id), 'Liked.', () => setPost((p) => (p ? { ...p, likeCount: p.likeCount + 1 } : p)))}>
-                  {tr('feed.like')}
-                </Button>
-                <Button type="button" size="sm" variant="ghost" onClick={() => void runPostAction(() => socialApi.save(post.id), 'Saved.')}>
-                  {tr('feed.save')}
-                </Button>
-                <Button type="button" size="sm" variant="ghost" onClick={() => void runPostAction(() => (post.pinnedAt ? socialApi.unpin(post.id) : socialApi.pin(post.id)), post.pinnedAt ? 'Unpinned.' : 'Pinned.', () => setPost((p) => (p ? { ...p, pinnedAt: p.pinnedAt ? null : new Date().toISOString() } : p)))}>
-                  {post.pinnedAt ? 'Unpin' : tr('feed.pin')}
-                </Button>
-                <Button type="button" size="sm" variant="ghost" onClick={() => void runPostAction(() => (archived ? socialApi.unarchive(post.id) : socialApi.archive(post.id)), archived ? 'Unarchived.' : 'Archived.', () => setArchived((a) => !a))}>
-                  {archived ? 'Unarchive' : tr('feed.archive')}
-                </Button>
-              </div>
+              {!isAnonymous && (
+                <div className={styles.actions}>
+                  <Button type="button" size="sm" variant="ghost" onClick={() => void runPostAction(() => socialApi.like(post.id), 'Liked.', () => setPost((p) => (p ? { ...p, likeCount: p.likeCount + 1 } : p)))}>
+                    {tr('feed.like')}
+                  </Button>
+                  <Button type="button" size="sm" variant="ghost" onClick={() => void runPostAction(() => socialApi.save(post.id), 'Saved.')}>
+                    {tr('feed.save')}
+                  </Button>
+                  <Button type="button" size="sm" variant="ghost" onClick={() => void runPostAction(() => (post.pinnedAt ? socialApi.unpin(post.id) : socialApi.pin(post.id)), post.pinnedAt ? 'Unpinned.' : 'Pinned.', () => setPost((p) => (p ? { ...p, pinnedAt: p.pinnedAt ? null : new Date().toISOString() } : p)))}>
+                    {post.pinnedAt ? 'Unpin' : tr('feed.pin')}
+                  </Button>
+                  <Button type="button" size="sm" variant="ghost" onClick={() => void runPostAction(() => (archived ? socialApi.unarchive(post.id) : socialApi.archive(post.id)), archived ? 'Unarchived.' : 'Archived.', () => setArchived((a) => !a))}>
+                    {archived ? 'Unarchive' : tr('feed.archive')}
+                  </Button>
+                </div>
+              )}
             </Card>
 
-            <Card variant="glass" padding={20}>
+            {isAnonymous ? (
+              <LockedFeatureNotice feature="Likes & comments" />
+            ) : (
+              <Card variant="glass" padding={20}>
               <h2>Threaded comments</h2>
               <form onSubmit={submitComment} className={styles.commentForm}>
                 {replyTarget && (
@@ -194,7 +206,8 @@ export default function PostDetailPage() {
                   ))}
                 </ul>
               )}
-            </Card>
+              </Card>
+            )}
           </>
         )}
       </div>

@@ -6,9 +6,14 @@ export type MediaAttachment = {
   altText: string | null;
 };
 
+export type PublicAuthor = {
+  name: string;
+};
+
 export type FeedPost = {
   id: string;
-  authorId: string;
+  authorId?: string;
+  author?: PublicAuthor;
   caption: string | null;
   location: string | null;
   createdAt: string;

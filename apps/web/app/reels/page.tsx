@@ -3,13 +3,17 @@
 import Link from 'next/link';
 import { ChangeEvent, FormEvent, useEffect, useState } from 'react';
 import { Badge, Button, Card, Modal, Spinner, useToast } from '@genx/ui-kit';
+import { useAuth, useLocale } from '../../components/app-providers';
 import { AppShell } from '../../components/app-shell';
 import { formatApiError } from '../../lib/error-messages';
 import { socialApi, type ReelSummary } from '../../lib/social-api';
 import styles from './reels.module.css';
 
 export default function ReelsPage() {
+  const { user, authStatus } = useAuth();
+  const { tr } = useLocale();
   const { addToast } = useToast();
+  const isAnonymous = user?.accountType === 'ANONYMOUS';
   const [reels, setReels] = useState<ReelSummary[]>([]);
   const [nextCursor, setNextCursor] = useState<string | undefined>();
   const [loading, setLoading] = useState(true);
@@ -21,6 +25,7 @@ export default function ReelsPage() {
   const [uploading, setUploading] = useState(false);
 
   const load = async (cursor?: string) => {
+    if (authStatus !== 'authenticated') return;
     if (!cursor) setLoading(true);
     setError('');
     try {
@@ -36,7 +41,7 @@ export default function ReelsPage() {
 
   useEffect(() => {
     void load();
-  }, []);
+  }, [authStatus]);
 
   const uploadReel = async (e: FormEvent) => {
     e.preventDefault();
@@ -71,7 +76,7 @@ export default function ReelsPage() {
             <Badge variant="accent">Vertical Video</Badge>
             <h1 style={{ margin: '6px 0 0' }}>Reels</h1>
           </div>
-          <Button type="button" onClick={() => setOpen(true)}>+ Post Reel</Button>
+          {!isAnonymous && <Button type="button" onClick={() => setOpen(true)}>+ Post Reel</Button>}
         </div>
 
         {loading && (
@@ -106,28 +111,40 @@ export default function ReelsPage() {
                       controls
                       playsInline
                       loop
-                      onPlay={() => void socialApi.viewReel(reel.id, 3000).catch(() => undefined)}
+                      onPlay={() => {
+                        if (!isAnonymous) void socialApi.viewReel(reel.id, 3000).catch(() => undefined);
+                      }}
                     />
                   ) : (
                     <span>Video ready on object storage</span>
                   )}
                 </div>
                 <div className={styles.sideInfo}>
-                  <Link href={`/u/${reel.authorId}`}>@{reel.authorId.slice(0, 8)}</Link>
+                  {reel.authorId && !isAnonymous ? (
+                    <Link href={`/u/${reel.authorId}`}>@{reel.authorId.slice(0, 8)}</Link>
+                  ) : (
+                    <strong>{reel.author?.name ?? tr('guest.anonymousAuthor')}</strong>
+                  )}
                   <p>{reel.caption || 'GenX Reel'}</p>
                   {reel.audioTrack && <Badge variant="default">♪ {reel.audioTrack}</Badge>}
                   <small>{new Date(reel.createdAt).toLocaleString()}</small>
-                  <div className={styles.actions}>
-                    <Button type="button" size="sm" variant="secondary" onClick={() => void socialApi.like(reel.id).then(() => addToast('success', 'Liked Reel'))}>
-                      ♥ Like
-                    </Button>
-                    <Button type="button" size="sm" variant="secondary" onClick={() => void socialApi.save(reel.id).then(() => addToast('success', 'Saved Reel'))}>
-                      ▱ Save
-                    </Button>
-                    <Link href={`/post/${reel.id}`} style={{ alignSelf: 'center', fontSize: '0.85rem' }}>
-                      Comments →
+                  {isAnonymous ? (
+                    <Link href="/complete-account" style={{ fontSize: '0.82rem', color: 'var(--accent)' }}>
+                      🔒 {tr('guest.lockedPrompt')}
                     </Link>
-                  </div>
+                  ) : (
+                    <div className={styles.actions}>
+                      <Button type="button" size="sm" variant="secondary" onClick={() => void socialApi.like(reel.id).then(() => addToast('success', 'Liked Reel'))}>
+                        ♥ Like
+                      </Button>
+                      <Button type="button" size="sm" variant="secondary" onClick={() => void socialApi.save(reel.id).then(() => addToast('success', 'Saved Reel'))}>
+                        ▱ Save
+                      </Button>
+                      <Link href={`/post/${reel.id}`} style={{ alignSelf: 'center', fontSize: '0.85rem' }}>
+                        Comments →
+                      </Link>
+                    </div>
+                  )}
                 </div>
               </article>
             );

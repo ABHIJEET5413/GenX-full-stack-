@@ -2,7 +2,32 @@ export type GatewayResult<T> =
   | { ok: true; data: T }
   | { ok: false; code: string; message: string };
 
-export type AuthSession = { accessToken: string };
+export type AuthUserDto = {
+  id: string;
+  username: string;
+  accountType: 'ANONYMOUS' | 'NORMAL';
+  name: string | null;
+  email: string | null;
+  emailVerified: boolean;
+  dob: string | null;
+  googleLinked: boolean;
+  needsOnboarding: boolean;
+  expiresAt: string | null;
+  createdAt: string;
+  isTeen: boolean;
+};
+
+export type AuthSession = { accessToken: string; user?: AuthUserDto };
+export type SignupResponse = { user: AuthUserDto; requiresEmailVerification: boolean };
+export type GoogleAuthResponse = {
+  accessToken: string;
+  user: AuthUserDto;
+  upgraded: boolean;
+  needsOnboarding: boolean;
+};
+export type CompleteAccountResponse =
+  | { requiresOtp: true; email: string }
+  | { accessToken: string; user: AuthUserDto };
 export type OAuthProvider = 'google' | 'github';
 export type OAuthCallbackResult = {
   accessToken: string;
@@ -44,9 +69,19 @@ export type PasskeyLoginFinishInput = {
   authenticatorData: string;
 };
 
-const endpoint = (): string => process.env.NEXT_PUBLIC_GATEWAY_URL ?? 'http://localhost:4000';
+const endpoint = (): string =>
+  typeof window !== 'undefined' && typeof window.location?.origin === 'string'
+    ? ''
+    : (process.env.NEXT_PUBLIC_GATEWAY_URL ?? 'http://localhost:4000');
+
 const bearer = (): string | null =>
   typeof window === 'undefined' ? null : sessionStorage.getItem('genx.accessToken');
+
+const notifyAuthChanged = () => {
+  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof Event === 'function') {
+    window.dispatchEvent(new Event('genx:auth-changed'));
+  }
+};
 
 const request = async <T>(
   path: string,
@@ -54,11 +89,8 @@ const request = async <T>(
 ): Promise<GatewayResult<T>> => {
   const headers: Record<string, string> = {};
   if (options.body !== undefined) headers['content-type'] = 'application/json';
-  if (options.auth) {
-    const token = bearer();
-    if (!token) {
-      return { ok: false, code: 'SIGN_IN_REQUIRED', message: 'Sign in to continue.' };
-    }
+  const token = bearer();
+  if (token) {
     headers.authorization = `Bearer ${token}`;
   }
   if (typeof navigator !== 'undefined' && !navigator.onLine) {
@@ -86,9 +118,14 @@ const request = async <T>(
     }
     if (response.ok) return { ok: true, data: data as T };
     const error = (data ?? {}) as { code?: unknown; message?: unknown };
+    const code = typeof error.code === 'string' ? error.code : 'REQUEST_FAILED';
+    if (response.status === 401 && (code === 'ANONYMOUS_SESSION_EXPIRED' || code === 'UNAUTHENTICATED')) {
+      sessionStorage.removeItem('genx.accessToken');
+      notifyAuthChanged();
+    }
     return {
       ok: false,
-      code: typeof error.code === 'string' ? error.code : 'REQUEST_FAILED',
+      code,
       message: typeof error.message === 'string' ? error.message : 'Please try again.',
     };
   } catch {
@@ -101,6 +138,45 @@ const request = async <T>(
 };
 
 export const gateway = {
+  signup: (input: {
+    name: string;
+    username: string;
+    dob: string;
+    email: string;
+    password: string;
+    confirmPassword: string;
+    turnstileToken?: string;
+  }): Promise<GatewayResult<SignupResponse>> =>
+    request<SignupResponse>('/auth/signup', { body: input }),
+  verifyEmailOtp: (input: { email?: string; userId?: string; code: string }): Promise<GatewayResult<AuthSession>> =>
+    request<AuthSession>('/auth/verify-email', { body: input }),
+  resendOtp: (email?: string): Promise<GatewayResult<{ ok: boolean; message: string }>> =>
+    request<{ ok: boolean; message: string }>('/auth/resend-otp', { body: email ? { email } : {} }),
+  anonymous: (username: string, turnstileToken?: string): Promise<GatewayResult<AuthSession>> =>
+    request<AuthSession>('/auth/anonymous', {
+      body: { username, ...(turnstileToken ? { turnstileToken } : {}) },
+    }),
+  loginV2: (identifier: string, password: string, totpCode?: string): Promise<GatewayResult<AuthSession>> =>
+    request<AuthSession>('/auth/login', {
+      body: { identifier, password, ...(totpCode ? { totpCode } : {}) },
+    }),
+  googleAuth: (input: { idToken: string; dob?: string; name?: string }): Promise<GatewayResult<GoogleAuthResponse>> =>
+    request<GoogleAuthResponse>('/auth/google', { body: input }),
+  googleOnboarding: (input: { username: string; dob: string; name?: string }): Promise<GatewayResult<AuthSession>> =>
+    request<AuthSession>('/auth/google/onboarding', { body: input }),
+  completeAccount: (input: {
+    name: string;
+    dob: string;
+    email: string;
+    password: string;
+    confirmPassword?: string;
+    otpCode?: string;
+  }): Promise<GatewayResult<CompleteAccountResponse>> =>
+    request<CompleteAccountResponse>('/auth/complete-account', { body: input }),
+  logout: (): Promise<GatewayResult<{ ok: boolean }>> =>
+    request<{ ok: boolean }>('/auth/logout', { body: {} }),
+  me: (): Promise<GatewayResult<{ user: AuthUserDto }>> =>
+    request<{ user: AuthUserDto }>('/auth/me', { method: 'GET' }),
   login: (email: string, password: string, totpCode?: string): Promise<GatewayResult<AuthSession>> =>
     request<AuthSession>('/v1/auth/login', {
       body: { email, password, ...(totpCode ? { totpCode } : {}) },

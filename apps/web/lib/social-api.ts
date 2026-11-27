@@ -63,14 +63,16 @@ export type * from './social-types';
 
 type Failure = { code?: string; message?: string };
 
-const baseUrl = (): string => process.env.NEXT_PUBLIC_GATEWAY_URL ?? 'http://localhost:4000';
+const baseUrl = (): string =>
+  typeof window !== 'undefined' && typeof window.location?.origin === 'string'
+    ? ''
+    : (process.env.NEXT_PUBLIC_GATEWAY_URL ?? 'http://localhost:4000');
 const token = (): string | null =>
   typeof window === 'undefined' ? null : sessionStorage.getItem('genx.accessToken');
 const idempotencyKey = (): string => crypto.randomUUID();
 
 const request = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
   const accessToken = token();
-  if (!accessToken) throw new Error('SIGN_IN_REQUIRED');
   if (typeof navigator !== 'undefined' && !navigator.onLine) throw new Error('OFFLINE');
 
   let response: Response;
@@ -79,7 +81,7 @@ const request = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
       ...init,
       credentials: 'include',
       headers: {
-        authorization: `Bearer ${accessToken}`,
+        ...(accessToken ? { authorization: `Bearer ${accessToken}` } : {}),
         ...(init.body ? { 'content-type': 'application/json' } : {}),
         ...init.headers,
       },
@@ -100,6 +102,12 @@ const request = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
   }
   if (!response.ok) {
     const error = (body ?? {}) as Failure;
+    if (response.status === 401 && typeof window !== 'undefined') {
+      sessionStorage.removeItem('genx.accessToken');
+      if (typeof window.dispatchEvent === 'function' && typeof Event === 'function') {
+        window.dispatchEvent(new Event('genx:auth-changed'));
+      }
+    }
     throw new Error(error.code ?? error.message ?? 'REQUEST_FAILED');
   }
   return body as T;

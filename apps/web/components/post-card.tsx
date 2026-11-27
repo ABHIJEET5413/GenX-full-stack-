@@ -5,7 +5,7 @@ import { FormEvent, useState } from 'react';
 import { Avatar, Badge, Button, Card, useToast } from '@genx/ui-kit';
 import { shortUserId } from '../lib/error-messages';
 import { socialApi, type CollectionRecord, type FeedPost } from '../lib/social-api';
-import { useLocale } from './app-providers';
+import { useAuth, useLocale } from './app-providers';
 import { MediaCarousel } from './media-carousel';
 import styles from './live-feed.module.css';
 
@@ -18,7 +18,9 @@ interface PostCardProps {
 
 export function PostCard({ post, collections, onCreateCollection, onAction }: PostCardProps) {
   const { tr } = useLocale();
+  const { user } = useAuth();
   const { addToast } = useToast();
+  const isAnonymousView = user?.accountType === 'ANONYMOUS' || !post.authorId;
   const [comment, setComment] = useState('');
   const [sent, setSent] = useState(false);
   const [archived, setArchived] = useState(false);
@@ -79,11 +81,15 @@ export function PostCard({ post, collections, onCreateCollection, onAction }: Po
   return (
     <Card variant="flat" padding={20} className={styles.post} role="article">
       <header className={styles.postHeader}>
-        <Avatar name={post.authorId.slice(0, 2).toUpperCase()} size="sm" />
+        <Avatar name={post.authorId && !isAnonymousView ? post.authorId.slice(0, 2).toUpperCase() : 'GU'} size="sm" />
         <div className={styles.postMeta}>
-          <Link href={`/u/${post.authorId}`} className={styles.authorLink}>
-            <strong>{shortUserId(post.authorId)}</strong>
-          </Link>
+          {post.authorId && !isAnonymousView ? (
+            <Link href={`/u/${post.authorId}`} className={styles.authorLink}>
+              <strong>{shortUserId(post.authorId)}</strong>
+            </Link>
+          ) : (
+            <strong>{post.author?.name ?? tr('guest.anonymousAuthor')}</strong>
+          )}
           <Link href={`/post/${post.id}`} className={styles.timeLink}>
             <small>{new Date(post.createdAt).toLocaleString()}</small>
           </Link>
@@ -98,79 +104,88 @@ export function PostCard({ post, collections, onCreateCollection, onAction }: Po
 
       <p className={styles.caption}>{post.caption || <em>Media post</em>}</p>
 
-      <div className={styles.actions}>
-        <Button type="button" variant="ghost" size="sm" onClick={() => void onAction(() => socialApi.like(post.id), 'Liked post.')}>
-          {tr('feed.like')}
-        </Button>
-        <Button type="button" variant="ghost" size="sm" onClick={() => void onAction(() => socialApi.save(post.id), 'Saved post.')}>
-          {tr('feed.save')}
-        </Button>
-        <Button type="button" variant="ghost" size="sm" onClick={() => void togglePin()}>
-          {pinned ? 'Unpin' : tr('feed.pin')}
-        </Button>
-        <Button type="button" variant="ghost" size="sm" onClick={() => void toggleArchive()}>
-          {archived ? 'Unarchive' : tr('feed.archive')}
-        </Button>
-        <Link href={`/post/${post.id}`} className={styles.detailLink}>
-          Thread →
-        </Link>
-      </div>
-
-      <div className={styles.collectionBar}>
-        <select
-          aria-label={`Collection for post ${post.id}`}
-          className={styles.select}
-          value={selectedCollectionId || collections[0]?.id || ''}
-          onChange={(event) => setSelectedCollectionId(event.target.value)}
-        >
-          {collections.length === 0 && <option value="">No collections yet</option>}
-          {collections.map((collection) => (
-            <option key={collection.id} value={collection.id}>
-              {collection.name}
-            </option>
-          ))}
-        </select>
-        <Button type="button" variant="secondary" size="sm" onClick={() => void saveToCollection()}>
-          Save to collection
-        </Button>
-        <Button type="button" variant="ghost" size="sm" onClick={() => setShowNewCollection((v) => !v)}>
-          + New
-        </Button>
-      </div>
-
-      {showNewCollection && (
-        <div className={styles.newCollectionRow}>
-          <input
-            aria-label="New collection name"
-            className={styles.input}
-            value={newCollectionName}
-            onChange={(event) => setNewCollectionName(event.target.value)}
-            maxLength={80}
-            placeholder="Collection name"
-          />
-          <Button type="button" size="sm" onClick={() => void handleCreateCollection()}>
-            Create
-          </Button>
+      {isAnonymousView ? (
+        <div className={styles.actions}>
+          <Link href={`/post/${post.id}`} className={styles.detailLink}>View post →</Link>
+          <Link href="/complete-account" className={styles.detailLink}>🔒 {tr('guest.lockedPrompt')}</Link>
         </div>
-      )}
+      ) : (
+        <>
+          <div className={styles.actions}>
+            <Button type="button" variant="ghost" size="sm" onClick={() => void onAction(() => socialApi.like(post.id), 'Liked post.')}>
+              {tr('feed.like')}
+            </Button>
+            <Button type="button" variant="ghost" size="sm" onClick={() => void onAction(() => socialApi.save(post.id), 'Saved post.')}>
+              {tr('feed.save')}
+            </Button>
+            <Button type="button" variant="ghost" size="sm" onClick={() => void togglePin()}>
+              {pinned ? 'Unpin' : tr('feed.pin')}
+            </Button>
+            <Button type="button" variant="ghost" size="sm" onClick={() => void toggleArchive()}>
+              {archived ? 'Unarchive' : tr('feed.archive')}
+            </Button>
+            <Link href={`/post/${post.id}`} className={styles.detailLink}>
+              Thread →
+            </Link>
+          </div>
 
-      <form className={styles.comment} onSubmit={submitComment}>
-        <label className={styles.srOnly} htmlFor={`comment-${post.id}`}>
-          Add a comment
-        </label>
-        <input
-          id={`comment-${post.id}`}
-          className={styles.input}
-          value={comment}
-          onChange={(event) => setComment(event.target.value)}
-          maxLength={2000}
-          placeholder="Add a comment…"
-        />
-        <Button type="submit" size="sm">
-          {tr('feed.postComment')}
-        </Button>
-      </form>
-      {sent && <small className={styles.sent}>Comment posted.</small>}
+          <div className={styles.collectionBar}>
+            <select
+              aria-label={`Collection for post ${post.id}`}
+              className={styles.select}
+              value={selectedCollectionId || collections[0]?.id || ''}
+              onChange={(event) => setSelectedCollectionId(event.target.value)}
+            >
+              {collections.length === 0 && <option value="">No collections yet</option>}
+              {collections.map((collection) => (
+                <option key={collection.id} value={collection.id}>
+                  {collection.name}
+                </option>
+              ))}
+            </select>
+            <Button type="button" variant="secondary" size="sm" onClick={() => void saveToCollection()}>
+              Save to collection
+            </Button>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setShowNewCollection((v) => !v)}>
+              + New
+            </Button>
+          </div>
+
+          {showNewCollection && (
+            <div className={styles.newCollectionRow}>
+              <input
+                aria-label="New collection name"
+                className={styles.input}
+                value={newCollectionName}
+                onChange={(event) => setNewCollectionName(event.target.value)}
+                maxLength={80}
+                placeholder="Collection name"
+              />
+              <Button type="button" size="sm" onClick={() => void handleCreateCollection()}>
+                Create
+              </Button>
+            </div>
+          )}
+
+          <form className={styles.comment} onSubmit={submitComment}>
+            <label className={styles.srOnly} htmlFor={`comment-${post.id}`}>
+              Add a comment
+            </label>
+            <input
+              id={`comment-${post.id}`}
+              className={styles.input}
+              value={comment}
+              onChange={(event) => setComment(event.target.value)}
+              maxLength={2000}
+              placeholder="Add a comment…"
+            />
+            <Button type="submit" size="sm">
+              {tr('feed.postComment')}
+            </Button>
+          </form>
+          {sent && <small className={styles.sent}>Comment posted.</small>}
+        </>
+      )}
     </Card>
   );
 }

@@ -5,7 +5,7 @@ import { ChangeEvent, FormEvent, useEffect, useState } from 'react';
 import { Button, Card, Spinner, useToast } from '@genx/ui-kit';
 import { formatApiError, isOfflineError } from '../lib/error-messages';
 import { socialApi, type CollectionRecord, type FeedPost } from '../lib/social-api';
-import { useLocale } from './app-providers';
+import { useAuth, useLocale } from './app-providers';
 import { AppShell } from './app-shell';
 import { PostCard } from './post-card';
 import { StoryTray } from './story-tray';
@@ -22,7 +22,9 @@ type FeedStatus = 'loading' | 'ready' | 'empty' | 'error' | 'offline';
 
 export function LiveFeed() {
   const { tr } = useLocale();
+  const { user, authStatus } = useAuth();
   const { addToast } = useToast();
+  const isAnonymous = user?.accountType === 'ANONYMOUS';
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [collections, setCollections] = useState<CollectionRecord[]>([]);
   const [status, setStatus] = useState<FeedStatus>('loading');
@@ -34,12 +36,13 @@ export function LiveFeed() {
   const [actionError, setActionError] = useState('');
 
   const load = async (): Promise<void> => {
+    if (authStatus !== 'authenticated') return;
     setStatus('loading');
     setMessage('');
     try {
       const [page, colPage] = await Promise.all([
         socialApi.feed(),
-        socialApi.listCollections().catch(() => ({ items: [] as CollectionRecord[] })),
+        isAnonymous ? Promise.resolve({ items: [] as CollectionRecord[] }) : socialApi.listCollections().catch(() => ({ items: [] as CollectionRecord[] })),
       ]);
       setPosts(page.items);
       setCollections(colPage.items);
@@ -52,7 +55,7 @@ export function LiveFeed() {
 
   useEffect(() => {
     void load();
-  }, []);
+  }, [authStatus, isAnonymous]);
 
   useEffect(() => {
     return () => {
@@ -161,77 +164,88 @@ export function LiveFeed() {
         </Button>
       </section>
 
-      <StoryTray />
+      {!isAnonymous ? (
+        <>
+          <StoryTray />
 
-      <Card variant="glass" padding={22} className={styles.compose} aria-labelledby="publish-heading">
-        <h2 id="publish-heading">Share something real</h2>
-        <form onSubmit={publish} className={styles.composeForm}>
-          <label className={styles.fieldGroup}>
-            <span>Media (up to 10 images or MP4 videos)</span>
-            <input
-              className={styles.fileInput}
-              onChange={onFilesChange}
-              accept="image/jpeg,image/png,image/webp,video/mp4"
-              type="file"
-              multiple
-            />
-          </label>
+          <Card variant="glass" padding={22} className={styles.compose} aria-labelledby="publish-heading">
+            <h2 id="publish-heading">Share something real</h2>
+            <form onSubmit={publish} className={styles.composeForm}>
+              <label className={styles.fieldGroup}>
+                <span>Media (up to 10 images or MP4 videos)</span>
+                <input
+                  className={styles.fileInput}
+                  onChange={onFilesChange}
+                  accept="image/jpeg,image/png,image/webp,video/mp4"
+                  type="file"
+                  multiple
+                />
+              </label>
 
-          {draftMedia.length > 0 && (
-            <ul className={styles.draftGrid} aria-label="Selected media">
-              {draftMedia.map((item, idx) => (
-                <li key={item.id} className={styles.draftItem}>
-                  {item.file.type.startsWith('video/') ? (
-                    <video className={styles.draftThumb} src={item.previewUrl} muted />
-                  ) : (
-                    <img className={styles.draftThumb} src={item.previewUrl} alt={`Selected slide ${idx + 1}`} />
-                  )}
-                  <div className={styles.draftControls}>
-                    <small>{item.file.name}</small>
-                    <input
-                      aria-label={`Alt text for ${item.file.name}`}
-                      className={styles.input}
-                      value={item.altText}
-                      onChange={(event) => updateAltText(item.id, event.target.value)}
-                      maxLength={1000}
-                      placeholder="Describe this media (alt text)"
-                    />
-                  </div>
-                  <Button type="button" variant="ghost" size="sm" onClick={() => removeMedia(item.id)}>
-                    Remove
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          )}
+              {draftMedia.length > 0 && (
+                <ul className={styles.draftGrid} aria-label="Selected media">
+                  {draftMedia.map((item, idx) => (
+                    <li key={item.id} className={styles.draftItem}>
+                      {item.file.type.startsWith('video/') ? (
+                        <video className={styles.draftThumb} src={item.previewUrl} muted />
+                      ) : (
+                        <img className={styles.draftThumb} src={item.previewUrl} alt={`Selected slide ${idx + 1}`} />
+                      )}
+                      <div className={styles.draftControls}>
+                        <small>{item.file.name}</small>
+                        <input
+                          aria-label={`Alt text for ${item.file.name}`}
+                          className={styles.input}
+                          value={item.altText}
+                          onChange={(event) => updateAltText(item.id, event.target.value)}
+                          maxLength={1000}
+                          placeholder="Describe this media (alt text)"
+                        />
+                      </div>
+                      <Button type="button" variant="ghost" size="sm" onClick={() => removeMedia(item.id)}>
+                        Remove
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
 
-          <label className={styles.fieldGroup}>
-            <span>Caption</span>
-            <textarea
-              className={styles.textarea}
-              value={caption}
-              onChange={(event) => setCaption(event.target.value)}
-              maxLength={2200}
-              placeholder={tr('feed.captionPlaceholder')}
-            />
-          </label>
+              <label className={styles.fieldGroup}>
+                <span>Caption</span>
+                <textarea
+                  className={styles.textarea}
+                  value={caption}
+                  onChange={(event) => setCaption(event.target.value)}
+                  maxLength={2200}
+                  placeholder={tr('feed.captionPlaceholder')}
+                />
+              </label>
 
-          <label className={styles.fieldGroup}>
-            <span>{tr('feed.schedule')} (optional)</span>
-            <input
-              aria-label="Schedule publish time"
-              className={styles.input}
-              type="datetime-local"
-              value={scheduledAt}
-              onChange={(event) => setScheduledAt(event.target.value)}
-            />
-          </label>
+              <label className={styles.fieldGroup}>
+                <span>{tr('feed.schedule')} (optional)</span>
+                <input
+                  aria-label="Schedule publish time"
+                  className={styles.input}
+                  type="datetime-local"
+                  value={scheduledAt}
+                  onChange={(event) => setScheduledAt(event.target.value)}
+                />
+              </label>
 
-          <Button loading={publishing} type="submit">
-            {scheduledAt ? tr('feed.schedule') : tr('feed.publish')}
-          </Button>
-        </form>
-      </Card>
+              <Button loading={publishing} type="submit">
+                {scheduledAt ? tr('feed.schedule') : tr('feed.publish')}
+              </Button>
+            </form>
+          </Card>
+        </>
+      ) : (
+        <Card variant="flat" padding={16} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <span>🔒 {tr('guest.lockedPrompt')} — posting, stories, likes, and comments require a full account.</span>
+          <Link href="/complete-account" style={{ textDecoration: 'none' }}>
+            <Button size="sm">{tr('guest.completeButton')}</Button>
+          </Link>
+        </Card>
+      )}
 
       {actionError && (
         <p className={styles.error} role="alert">

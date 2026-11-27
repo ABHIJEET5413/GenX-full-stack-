@@ -9,6 +9,31 @@ export function formatApiError(error: unknown, fallback = 'Something went wrong.
     case 'SIGN_IN_REQUIRED':
     case 'UNAUTHENTICATED':
       return 'Sign in to continue on GenX.';
+    case 'ANONYMOUS_SESSION_EXPIRED':
+      return 'Your 24h guest session has expired. Create an account or sign in to continue.';
+    case 'NORMAL_ACCOUNT_REQUIRED':
+      return 'Complete your account to unlock this feature.';
+    case 'INVALID_CREDENTIALS':
+      return 'Invalid credentials.';
+    case 'EMAIL_NOT_VERIFIED':
+      return 'Verify your email with the 6-digit OTP before signing in.';
+    case 'OTP_INVALID':
+      return 'Invalid 6-digit verification code.';
+    case 'OTP_EXPIRED':
+      return 'Verification code expired. Request a new code.';
+    case 'OTP_MAX_ATTEMPTS':
+      return 'Too many wrong attempts. Request a new verification code.';
+    case 'OTP_RESEND_COOLDOWN':
+      return 'Please wait 60 seconds before requesting another verification code.';
+    case 'CAPTCHA_REQUIRED':
+    case 'CAPTCHA_FAILED':
+      return 'Please complete the CAPTCHA verification check.';
+    case 'RATE_LIMITED':
+      return 'Too many attempts. Please wait a bit before trying again.';
+    case 'ACCOUNT_EXISTS':
+      return 'That username or email is already in use.';
+    case 'DOB_REQUIRED':
+      return 'Date of birth (13+) is required to finish setting up your account.';
     case 'OFFLINE':
     case 'UPLOAD_OFFLINE':
       return 'GenX is unreachable. Check your connection and try again.';
