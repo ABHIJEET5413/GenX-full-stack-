@@ -10,7 +10,7 @@ import {
 } from '@genx/shared-types';
 import type { AccessVerifier } from '../access-verifier.js';
 import type { ServiceResult } from '../http-utils.js';
-import { buildCursorQuery, registerProtectedGet, registerProtectedPost, type ServiceForwardClient } from './helpers.js';
+import { buildCursorQuery, registerProtectedGet, registerProtectedPost, requireNormalUser, type ServiceForwardClient } from './helpers.js';
 
 export type TrustAdminClients = {
   trustClient?: ServiceForwardClient | undefined;
@@ -46,11 +46,11 @@ export const registerTrustAdminRoutes = (
     { schema: { params: safetyReportParamsSchema, body: resolveSafetyReportSchema } },
     async (request, reply) => {
       if (!trustClient || !accessVerifier) return reply.code(503).send({ code: DOWN, requestId: request.id });
-      const userId = await accessVerifier.subject(request.headers.authorization);
-      if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED', requestId: request.id });
+      const identity = await requireNormalUser(request, reply, accessVerifier);
+      if (!identity) return reply;
       const params = safetyReportParamsSchema.parse(request.params);
       try {
-        const res: ServiceResult = await trustClient.request(`/v1/admin/reports/${params.reportId}/resolve`, userId, request.id, request.body);
+        const res: ServiceResult = await trustClient.request(`/v1/admin/reports/${params.reportId}/resolve`, identity.userId, request.id, request.body);
         return reply.code(res.status).send(res.body);
       } catch { return reply.code(503).send({ code: DOWN, requestId: request.id }); }
     },

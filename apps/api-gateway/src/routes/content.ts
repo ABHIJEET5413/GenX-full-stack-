@@ -60,7 +60,8 @@ export const registerContentRoutes = (app: FastifyInstance, { contentClient, acc
     accessVerifier,
     UNAVAILABLE,
     (request) => `/v1/posts/${encodeURIComponent(postParamsSchema.parse(request.params).postId)}`,
-    { params: postParamsSchema }
+    { params: postParamsSchema },
+    { allowAnonymous: true }
   );
 
   registerProtectedGet(
@@ -70,7 +71,8 @@ export const registerContentRoutes = (app: FastifyInstance, { contentClient, acc
     accessVerifier,
     UNAVAILABLE,
     (request) => `/v1/feed?${buildCursorQuery(feedListQuerySchema.parse(request.query))}`,
-    { querystring: feedListQuerySchema }
+    { querystring: feedListQuerySchema },
+    { allowAnonymous: true }
   );
 
   registerProtectedGet(

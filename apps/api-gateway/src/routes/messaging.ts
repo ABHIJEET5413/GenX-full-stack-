@@ -27,7 +27,7 @@ import {
 import type { AccessVerifier } from '../access-verifier.js';
 import type { MessagingServiceClient } from '../messaging-client.js';
 import type { UserServiceClient } from '../user-client.js';
-import { buildCursorQuery, registerProtectedGet, registerProtectedPost } from './helpers.js';
+import { buildCursorQuery, registerProtectedGet, registerProtectedPost, requireNormalUser } from './helpers.js';
 
 type MessagingRouteDeps = {
   messagingClient?: MessagingServiceClient | undefined;
@@ -65,8 +65,9 @@ export const registerMessagingRoutes = (
     if (!messagingClient || !userClient || !accessVerifier) {
       return reply.code(503).send({ code: 'MESSAGE_REQUESTS_UNAVAILABLE', requestId: request.id });
     }
-    const userId = await accessVerifier.subject(request.headers.authorization);
-    if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED', requestId: request.id });
+    const identity = await requireNormalUser(request, reply, accessVerifier);
+    if (!identity) return reply;
+    const userId = identity.userId;
     const input = createMessageRequestSchema.parse(request.body);
     try {
       const policy = await userClient.get(`/v1/relationships/can-interact/${input.recipientId}`, userId, request.id);

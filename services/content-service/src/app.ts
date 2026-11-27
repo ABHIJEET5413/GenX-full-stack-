@@ -48,6 +48,21 @@ export type AppDependencies = {
 export const buildApp = ({ repository, media, multipart, completion, feed, mediaUrls, stories, collections, discovery }: AppDependencies): FastifyInstance => {
   const app = Fastify({ logger: true, genReqId: () => crypto.randomUUID() }).withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler); app.setSerializerCompiler(serializerCompiler);
+
+  const anonymousPublicPrefixes = ['/v1/feed', '/v1/explore', '/v1/reels', '/v1/hashtags', '/v1/posts/', '/health/'];
+  app.addHook('onRequest', async (request, reply) => {
+    if (request.headers['x-genx-account-type'] !== 'ANONYMOUS') return;
+    const path = request.url.split('?')[0] ?? '';
+    const blockedPostSubroute = path === '/v1/posts/me' || path.endsWith('/comments');
+    const allowed =
+      request.method === 'GET' &&
+      !blockedPostSubroute &&
+      anonymousPublicPrefixes.some((prefix) => path === prefix || path.startsWith(prefix));
+    if (!allowed) {
+      return reply.code(403).send({ code: 'NORMAL_ACCOUNT_REQUIRED', message: 'Complete your account to unlock this feature.' });
+    }
+  });
+
   app.get('/health/live', async () => ({ status: 'ok' }));
   app.get('/health/ready', async (_request, reply) => (await repository.isReady()) ? { status: 'ok' } : reply.code(503).send({ code: 'NOT_READY' }));
 
@@ -113,8 +128,20 @@ export const buildApp = ({ repository, media, multipart, completion, feed, media
   app.get('/v1/feed', { schema: { querystring: feedListQuerySchema } }, async (request, reply) => {
     const viewerId = userIdFrom(request.headers['x-genx-user-id']);
     if (!viewerId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
-    if (!feed) return reply.code(503).send({ code: 'FEED_READ_MODEL_DISABLED' });
     const query = feedListQuerySchema.parse(request.query);
+    if (request.headers['x-genx-account-type'] === 'ANONYMOUS') {
+      try {
+        if (repository.listPublicFeed) {
+          return presentPage(await repository.listPublicFeed(query.cursor, query.limit), mediaUrls);
+        }
+        if (discovery) {
+          return presentPage(await discovery.listExplore(viewerId, undefined, query.cursor, query.limit), mediaUrls);
+        }
+      } catch {
+        return reply.code(503).send({ code: 'FEED_READ_MODEL_UNAVAILABLE' });
+      }
+    }
+    if (!feed) return reply.code(503).send({ code: 'FEED_READ_MODEL_DISABLED' });
     try { return presentPage(await feed.list(viewerId, query.cursor, query.limit), mediaUrls); }
     catch { return reply.code(503).send({ code: 'FEED_READ_MODEL_UNAVAILABLE' }); }
   });

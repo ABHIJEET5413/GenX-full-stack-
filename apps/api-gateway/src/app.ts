@@ -4,6 +4,7 @@ import { isAppError, toHttpResponse } from '@genx/errors';
 import { correlationId } from '@genx/logger';
 import { DEFAULT_SECURITY_HEADERS, ensureTraceParent } from '@genx/resilience';
 import type { AccessVerifier } from './access-verifier.js';
+import { registerAnonymousPostSerializer } from './anonymous-serializer.js';
 import type { AuthServiceClient } from './auth-client.js';
 import type { ContentServiceClient } from './content-client.js';
 import type { MessagingServiceClient } from './messaging-client.js';
@@ -101,6 +102,8 @@ export const buildGateway = ({
     reply.header('content-type', 'text/plain; version=0.0.4; charset=utf-8');
     return 'genx_gateway_up 1\n';
   });
+
+  registerAnonymousPostSerializer(app);
 
   registerAuthRoutes(app, { authClient, accessVerifier });
   registerUserRoutes(app, { userClient, accessVerifier });

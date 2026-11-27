@@ -32,6 +32,7 @@ export interface ContentRepository {
   getPost?(postId: string): Promise<PostDetail | null>;
   listByAuthor(authorId: string, cursor: string | undefined, limit: number): Promise<PostPage>;
   listHomeFeed(viewerId: string, cursor: string | undefined, limit: number): Promise<PostPage>;
+  listPublicFeed?(cursor: string | undefined, limit: number): Promise<PostPage>;
   like(userId: string, postId: string, idempotencyKey: string): Promise<void>;
   save(userId: string, postId: string, idempotencyKey: string): Promise<void>;
   archive(authorId: string, postId: string, idempotencyKey: string): Promise<void>;

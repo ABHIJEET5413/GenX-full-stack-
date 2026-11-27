@@ -88,18 +88,42 @@ export const broadcastPresence = async (
   );
 };
 
-const subjectFrom = async (token: string, secret: string): Promise<string | undefined> => {
+const authFrom = async (
+  token: string,
+  secret: string
+): Promise<{ userId: string } | { error: 'UNAUTHENTICATED' | 'FORBIDDEN_ANONYMOUS' }> => {
   try {
     const verified = await jwtVerify(token, new TextEncoder().encode(secret));
-    return typeof verified.payload.sub === 'string' && uuid.safeParse(verified.payload.sub).success ? verified.payload.sub : undefined;
-  } catch { return undefined; }
+    const sub = verified.payload.sub;
+    if (typeof sub !== 'string' || !uuid.safeParse(sub).success) return { error: 'UNAUTHENTICATED' };
+    if (verified.payload.acct === 'ANONYMOUS') return { error: 'FORBIDDEN_ANONYMOUS' };
+    if (typeof verified.payload.eat === 'string') {
+      const expiresMs = Date.parse(verified.payload.eat);
+      if (Number.isNaN(expiresMs) || expiresMs <= Date.now()) return { error: 'UNAUTHENTICATED' };
+    }
+    return { userId: sub };
+  } catch {
+    return { error: 'UNAUTHENTICATED' };
+  }
 };
 
 const tokenFrom = (socket: Socket): string | undefined => {
   const token = socket.handshake.auth.token;
-  if (typeof token === 'string') return token.replace(/^Bearer\s+/i, '');
+  if (typeof token === 'string' && token.trim().length > 0) return token.replace(/^Bearer\s+/i, '');
   const authorization = socket.handshake.headers.authorization;
-  return typeof authorization === 'string' ? authorization.replace(/^Bearer\s+/i, '') : undefined;
+  if (typeof authorization === 'string' && authorization.trim().length > 0) return authorization.replace(/^Bearer\s+/i, '');
+  const cookieHeader = socket.handshake.headers.cookie;
+  const sessionCookie = cookieHeader
+    ?.split(';')
+    .map((part) => part.trim())
+    .find((part) => part.startsWith('genx_session='))
+    ?.slice('genx_session='.length);
+  if (!sessionCookie) return undefined;
+  try {
+    return decodeURIComponent(sessionCookie);
+  } catch {
+    return sessionCookie;
+  }
 };
 
 export const attachRealtimeGateway = (
@@ -114,12 +138,13 @@ export const attachRealtimeGateway = (
     : (presenceOrOptions ?? {});
   const { presenceStore, presenceVisibilityCheck } = options;
 
-  const io = new Server<ClientEvents, ServerEvents, {}, SocketData>(server, { cors: { origin: webOrigin ?? false } });
+  const io = new Server<ClientEvents, ServerEvents, {}, SocketData>(server, { cors: { origin: webOrigin ?? false, credentials: true } });
   io.use(async (socket, next) => {
     const token = tokenFrom(socket);
-    const userId = token ? await subjectFrom(token, secret) : undefined;
-    if (!userId) return next(new Error('UNAUTHENTICATED'));
-    socket.data.userId = userId;
+    if (!token) return next(new Error('UNAUTHENTICATED'));
+    const result = await authFrom(token, secret);
+    if ('error' in result) return next(new Error(result.error));
+    socket.data.userId = result.userId;
     next();
   });
 

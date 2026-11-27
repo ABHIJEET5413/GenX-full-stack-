@@ -25,7 +25,7 @@ import type { AccessVerifier } from '../access-verifier.js';
 import type { ContentServiceClient } from '../content-client.js';
 import type { SearchServiceClient } from '../search-client.js';
 import type { UserServiceClient } from '../user-client.js';
-import { buildCursorQuery, registerProtectedGet, registerProtectedPost } from './helpers.js';
+import { buildCursorQuery, registerProtectedGet, registerProtectedPost, requireNormalUser } from './helpers.js';
 
 type DiscoveryRouteDeps = {
   contentClient?: ContentServiceClient | undefined;
@@ -72,35 +72,35 @@ export const registerDiscoveryRoutes = (
 ): void => {
   app.get('/v1/stories/feed', { schema: { querystring: storyFeedQuerySchema } }, async (request, reply) => {
     if (!contentClient || !accessVerifier) return reply.code(503).send({ code: CONTENT_UNAVAILABLE, requestId: request.id });
-    const userId = await accessVerifier.subject(request.headers.authorization);
-    if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED', requestId: request.id });
+    const identity = await requireNormalUser(request, reply, accessVerifier);
+    if (!identity) return reply;
     const query = buildCursorQuery(storyFeedQuerySchema.parse(request.query));
-    const extraHeaders = await storyContextHeaders(userClient, userId, request.id);
+    const extraHeaders = await storyContextHeaders(userClient, identity.userId, request.id);
     try {
-      const result = await contentClient.get(`/v1/stories/feed?${query}`, userId, request.id, extraHeaders);
+      const result = await contentClient.get(`/v1/stories/feed?${query}`, identity.userId, request.id, extraHeaders);
       return reply.code(result.status).send(result.body);
     } catch { return reply.code(503).send({ code: CONTENT_UNAVAILABLE, requestId: request.id }); }
   });
 
   app.get('/v1/stories/:storyId', { schema: { params: storyParamsSchema } }, async (request, reply) => {
     if (!contentClient || !accessVerifier) return reply.code(503).send({ code: CONTENT_UNAVAILABLE, requestId: request.id });
-    const userId = await accessVerifier.subject(request.headers.authorization);
-    if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED', requestId: request.id });
+    const identity = await requireNormalUser(request, reply, accessVerifier);
+    if (!identity) return reply;
     const params = storyParamsSchema.parse(request.params);
-    const extraHeaders = await storyContextHeaders(userClient, userId, request.id);
+    const extraHeaders = await storyContextHeaders(userClient, identity.userId, request.id);
     try {
-      const result = await contentClient.get(`/v1/stories/${encodeURIComponent(params.storyId)}`, userId, request.id, extraHeaders);
+      const result = await contentClient.get(`/v1/stories/${encodeURIComponent(params.storyId)}`, identity.userId, request.id, extraHeaders);
       return reply.code(result.status).send(result.body);
     } catch { return reply.code(503).send({ code: CONTENT_UNAVAILABLE, requestId: request.id }); }
   });
 
   app.post('/v1/stories/:storyId/view', { schema: { params: storyParamsSchema, body: storyViewActionSchema.omit({ storyId: true }) } }, async (request, reply) => {
     if (!contentClient || !accessVerifier) return reply.code(503).send({ code: CONTENT_UNAVAILABLE, requestId: request.id });
-    const userId = await accessVerifier.subject(request.headers.authorization);
-    if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED', requestId: request.id });
+    const identity = await requireNormalUser(request, reply, accessVerifier);
+    if (!identity) return reply;
     const params = storyParamsSchema.parse(request.params);
     try {
-      const result = await contentClient.request(`/v1/stories/${encodeURIComponent(params.storyId)}/view`, userId, request.id, request.body);
+      const result = await contentClient.request(`/v1/stories/${encodeURIComponent(params.storyId)}/view`, identity.userId, request.id, request.body);
       return reply.code(result.status).send(result.body);
     } catch { return reply.code(503).send({ code: CONTENT_UNAVAILABLE, requestId: request.id }); }
   });
@@ -148,7 +148,8 @@ export const registerDiscoveryRoutes = (
     accessVerifier,
     CONTENT_UNAVAILABLE,
     (req) => `/v1/reels?${buildCursorQuery(reelListQuerySchema.parse(req.query))}`,
-    { querystring: reelListQuerySchema }
+    { querystring: reelListQuerySchema },
+    { allowAnonymous: true }
   );
   registerProtectedPost(app, '/v1/reels/view', reelViewSchema, contentClient, accessVerifier, CONTENT_UNAVAILABLE);
 
@@ -165,10 +166,11 @@ export const registerDiscoveryRoutes = (
       if (q.topic) search.set('topic', q.topic);
       return `/v1/explore?${search.toString()}`;
     },
-    { querystring: exploreQuerySchema }
+    { querystring: exploreQuerySchema },
+    { allowAnonymous: true }
   );
   registerProtectedPost(app, '/v1/explore/seen', markSeenSchema, contentClient, accessVerifier, CONTENT_UNAVAILABLE);
-  registerProtectedGet(app, '/v1/hashtags/trending', contentClient, accessVerifier, CONTENT_UNAVAILABLE, () => '/v1/hashtags/trending');
+  registerProtectedGet(app, '/v1/hashtags/trending', contentClient, accessVerifier, CONTENT_UNAVAILABLE, () => '/v1/hashtags/trending', undefined, { allowAnonymous: true });
   registerProtectedGet(
     app,
     '/v1/hashtags/:tag/posts',
@@ -176,7 +178,8 @@ export const registerDiscoveryRoutes = (
     accessVerifier,
     CONTENT_UNAVAILABLE,
     (req) => `/v1/hashtags/${encodeURIComponent(hashtagParamsSchema.parse(req.params).tag)}/posts?${buildCursorQuery(reelListQuerySchema.parse(req.query))}`,
-    { params: hashtagParamsSchema, querystring: reelListQuerySchema }
+    { params: hashtagParamsSchema, querystring: reelListQuerySchema },
+    { allowAnonymous: true }
   );
 
   registerProtectedGet(

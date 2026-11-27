@@ -21,6 +21,7 @@ import {
 } from '@genx/shared-types';
 import type { AccessVerifier } from '../access-verifier.js';
 import type { AuthServiceClient, AuthServiceResult } from '../auth-client.js';
+import { requireNormalUser } from './helpers.js';
 
 type AuthRouteDeps = {
   authClient: AuthServiceClient;
@@ -181,10 +182,10 @@ export const registerAuthRoutes = (app: FastifyInstance, { authClient, accessVer
     if (!accessVerifier || !authClient.get) {
       return reply.code(503).send({ code: 'AUTH_SESSIONS_UNAVAILABLE', requestId: request.id });
     }
-    const userId = await accessVerifier.subject(request.headers.authorization);
-    if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED', requestId: request.id });
+    const identity = await requireNormalUser(request, reply, accessVerifier);
+    if (!identity) return reply;
     try {
-      const result = await authClient.get('/v1/auth/sessions', userId, request.id);
+      const result = await authClient.get('/v1/auth/sessions', identity.userId, request.id);
       return reply.code(result.status).send(result.body);
     } catch {
       return reply.code(503).send({ code: 'AUTH_SERVICE_UNAVAILABLE', requestId: request.id });
@@ -206,11 +207,11 @@ export const registerAuthRoutes = (app: FastifyInstance, { authClient, accessVer
       if (!accessVerifier || !authClient.authenticatedPost) {
         return reply.code(503).send({ code: unavailableCode, requestId: request.id });
       }
-      const userId = await accessVerifier.subject(request.headers.authorization);
-      if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED', requestId: request.id });
+      const identity = await requireNormalUser(request, reply, accessVerifier);
+      if (!identity) return reply;
       const targetPath = resolvePath ? resolvePath(request.params) : path;
       try {
-        const result = await authClient.authenticatedPost(targetPath, userId, request.id, request.body);
+        const result = await authClient.authenticatedPost(targetPath, identity.userId, request.id, request.body);
         return reply.code(result.status).send(result.body);
       } catch {
         return reply.code(503).send({ code: 'AUTH_SERVICE_UNAVAILABLE', requestId: request.id });

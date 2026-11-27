@@ -15,7 +15,7 @@ import {
 } from '@genx/shared-types';
 import type { AccessVerifier } from '../access-verifier.js';
 import type { ServiceResult } from '../http-utils.js';
-import { buildCursorQuery, registerProtectedGet, registerProtectedPost, type ServiceForwardClient } from './helpers.js';
+import { buildCursorQuery, registerProtectedGet, registerProtectedPost, requireNormalUser, type ServiceForwardClient } from './helpers.js';
 
 export type MediaRealtimeClients = {
   callClient?: ServiceForwardClient | undefined;
@@ -35,10 +35,10 @@ const postDynamic = (
 ) => {
   app.post(path, { schema } as Record<string, unknown>, async (request, reply) => {
     if (!client || !accessVerifier) return reply.code(503).send({ code: unavailableCode, requestId: request.id });
-    const userId = await accessVerifier.subject(request.headers.authorization);
-    if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED', requestId: request.id });
+    const identity = await requireNormalUser(request, reply, accessVerifier);
+    if (!identity) return reply;
     try {
-      const result: ServiceResult = await client.request(buildUpstream(request), userId, request.id, request.body);
+      const result: ServiceResult = await client.request(buildUpstream(request), identity.userId, request.id, request.body);
       return reply.code(result.status).send(result.body);
     } catch { return reply.code(503).send({ code: unavailableCode, requestId: request.id }); }
   });

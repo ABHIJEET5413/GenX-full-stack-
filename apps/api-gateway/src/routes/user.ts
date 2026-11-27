@@ -13,7 +13,7 @@ import {
 } from '@genx/shared-types';
 import type { AccessVerifier } from '../access-verifier.js';
 import type { UserServiceClient } from '../user-client.js';
-import { buildCursorQuery, registerProtectedGet, registerProtectedPost } from './helpers.js';
+import { buildCursorQuery, registerProtectedGet, registerProtectedPost, requireNormalUser } from './helpers.js';
 
 type UserRouteDeps = {
   userClient?: UserServiceClient | undefined;
@@ -27,8 +27,8 @@ export const registerUserRoutes = (app: FastifyInstance, { userClient, accessVer
     if (!userClient || !accessVerifier) {
       return reply.code(503).send({ code: UNAVAILABLE, requestId: request.id });
     }
-    const identity = await accessVerifier.identity(request.headers.authorization);
-    if (!identity) return reply.code(401).send({ code: 'UNAUTHENTICATED', requestId: request.id });
+    const identity = await requireNormalUser(request, reply, accessVerifier);
+    if (!identity) return reply;
     try {
       const result = await userClient.request(
         '/v1/profiles/me',

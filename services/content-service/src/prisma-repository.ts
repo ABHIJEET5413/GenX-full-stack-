@@ -113,6 +113,19 @@ export class PrismaContentRepository implements ContentRepository, ContentMediaR
     return { items: entries.map((entry) => ({ ...entry.post, media: entry.post.media.map((media) => ({ ...media.media, altText: media.altText })) })), ...(rows.length > limit && last ? { nextCursor: encodeKeysetCursor(last.publishedAt, last.postId) } : {}) };
   }
 
+  async listPublicFeed(cursor: string | undefined, limit: number): Promise<PostPage> {
+    const key = cursor ? decodeKeysetCursor(cursor) : undefined;
+    const rows = await this.prisma.post.findMany({
+      where: { status: 'PUBLISHED', ...(key ? { OR: [{ createdAt: { lt: key.createdAt } }, { createdAt: key.createdAt, id: { lt: key.id } }] } : {}) },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: limit + 1,
+      select: { id: true, authorId: true, caption: true, location: true, createdAt: true, media: { orderBy: { ordinal: 'asc' }, select: { altText: true, media: { select: { objectKey: true, contentType: true } } } } }
+    });
+    const items = rows.slice(0, limit);
+    const last = items.at(-1);
+    return { items: items.map((row) => ({ ...row, media: row.media.map((entry) => ({ ...entry.media, altText: entry.altText })) })), ...(rows.length > limit && last ? { nextCursor: encodeKeysetCursor(last.createdAt, last.id) } : {}) };
+  }
+
   async like(userId: string, postId: string, idempotencyKey: string): Promise<void> { await this.engage(userId, postId, idempotencyKey, 'LIKE'); }
   async save(userId: string, postId: string, idempotencyKey: string): Promise<void> { await this.engage(userId, postId, idempotencyKey, 'SAVE'); }
 
