@@ -30,12 +30,15 @@ const age = (birthDate: Date, now = new Date()): number => {
   return years;
 };
 
-const toAuthenticatedUser = (user: { id: string; email: string; username: string; birthDate: Date }): AuthenticatedUser => ({
-  id: user.id,
-  email: user.email,
-  username: user.username,
-  isTeen: age(user.birthDate) < 18
-});
+const toAuthenticatedUser = (user: { id: string; email: string | null; username: string; birthDate: Date | null; dob?: Date | null }): AuthenticatedUser => {
+  const effectiveBirthDate = user.dob ?? user.birthDate;
+  return {
+    id: user.id,
+    email: user.email ?? '',
+    username: user.username,
+    isTeen: effectiveBirthDate ? age(effectiveBirthDate) < 18 : false
+  };
+};
 
 const oauthUsername = (email: string): string => {
   const local = email.split('@')[0]?.toLowerCase().replace(/[^a-z0-9._]/g, '').slice(0, 18) ?? '';
