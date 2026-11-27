@@ -123,12 +123,28 @@ exports.Prisma.TransactionIsolationLevel = makeStrictEnum({
 
 exports.Prisma.UserScalarFieldEnum = {
   id: 'id',
-  email: 'email',
   username: 'username',
+  accountType: 'accountType',
+  name: 'name',
+  email: 'email',
+  emailVerified: 'emailVerified',
+  dob: 'dob',
   birthDate: 'birthDate',
+  passwordHash: 'passwordHash',
+  googleId: 'googleId',
+  expiresAt: 'expiresAt',
   status: 'status',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
+};
+
+exports.Prisma.EmailOtpScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  codeHash: 'codeHash',
+  expiresAt: 'expiresAt',
+  attempts: 'attempts',
+  createdAt: 'createdAt'
 };
 
 exports.Prisma.TotpCredentialScalarFieldEnum = {
@@ -216,10 +232,14 @@ exports.Prisma.JsonNullValueFilter = {
   JsonNull: Prisma.JsonNull,
   AnyNull: Prisma.AnyNull
 };
-
+exports.AccountType = exports.$Enums.AccountType = {
+  ANONYMOUS: 'ANONYMOUS',
+  NORMAL: 'NORMAL'
+};
 
 exports.Prisma.ModelName = {
   User: 'User',
+  EmailOtp: 'EmailOtp',
   TotpCredential: 'TotpCredential',
   PasswordCredential: 'PasswordCredential',
   Session: 'Session',

@@ -112,4 +112,22 @@ describe('realtime gateway', () => {
       await app.close();
     }
   });
+
+  it('rejects ANONYMOUS users during the Socket.io handshake', async () => {
+    const app = buildApp({ repository: mockRepository });
+    const realtime = attachRealtimeGateway(app.server, mockRepository, secret);
+    await app.listen({ port: 0, host: '127.0.0.1' });
+    const port = (app.server.address() as AddressInfo).port;
+    const anonToken = await new SignJWT({ sid: 'anon-1', acct: 'ANONYMOUS', eat: new Date(Date.now() + 60_000).toISOString() })
+      .setProtectedHeader({ alg: 'HS256' })
+      .setSubject(firstUserId)
+      .setExpirationTime('1h')
+      .sign(new TextEncoder().encode(secret));
+    try {
+      await expect(connect(`http://127.0.0.1:${port}`, anonToken)).rejects.toThrow('FORBIDDEN_ANONYMOUS');
+    } finally {
+      await realtime.close();
+      await app.close();
+    }
+  });
 });

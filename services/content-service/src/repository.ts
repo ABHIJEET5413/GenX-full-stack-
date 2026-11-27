@@ -60,6 +60,7 @@ export class UnavailableContentRepository implements ContentRepository, ContentM
   async getPost(_postId: string): Promise<PostDetail | null> { throw new Error('CONTENT_PERSISTENCE_UNAVAILABLE'); }
   async listByAuthor(_authorId: string, _cursor: string | undefined, _limit: number): Promise<PostPage> { throw new Error('CONTENT_PERSISTENCE_UNAVAILABLE'); }
   async listHomeFeed(_viewerId: string, _cursor: string | undefined, _limit: number): Promise<PostPage> { throw new Error('CONTENT_PERSISTENCE_UNAVAILABLE'); }
+  async listPublicFeed(_cursor: string | undefined, _limit: number): Promise<PostPage> { throw new Error('CONTENT_PERSISTENCE_UNAVAILABLE'); }
   async like(_userId: string, _postId: string, _idempotencyKey: string): Promise<void> { throw new Error('CONTENT_PERSISTENCE_UNAVAILABLE'); }
   async save(_userId: string, _postId: string, _idempotencyKey: string): Promise<void> { throw new Error('CONTENT_PERSISTENCE_UNAVAILABLE'); }
   async archive(_authorId: string, _postId: string, _idempotencyKey: string): Promise<void> { throw new Error('CONTENT_PERSISTENCE_UNAVAILABLE'); }

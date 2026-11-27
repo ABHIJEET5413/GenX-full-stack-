@@ -8,11 +8,23 @@ datasource db {
   url      = env("AUTH_DATABASE_URL")
 }
 
+enum AccountType {
+  ANONYMOUS
+  NORMAL
+}
+
 model User {
   id                 String              @id @default(uuid()) @db.Uuid
-  email              String              @unique
   username           String              @unique
-  birthDate          DateTime
+  accountType        AccountType         @default(NORMAL)
+  name               String?
+  email              String?             @unique
+  emailVerified      Boolean             @default(false)
+  dob                DateTime?
+  birthDate          DateTime?
+  passwordHash       String?
+  googleId           String?             @unique
+  expiresAt          DateTime?
   status             String              @default("PENDING_VERIFICATION")
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
@@ -22,6 +34,22 @@ model User {
   oauthAccounts      OAuthAccount[]
   passkeyCredentials PasskeyCredential[]
   passkeyChallenges  PasskeyChallenge[]
+  emailOtps          EmailOtp[]
+
+  @@index([expiresAt])
+}
+
+model EmailOtp {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([expiresAt])
 }
 
 model TotpCredential {

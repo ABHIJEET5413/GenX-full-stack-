@@ -1,10 +1,10 @@
 # Current state
 
-- Session update: Split GenX backend across 2 Render free-tier web services (`genx-api-gateway` primary + `genx-services-extra` secondary) with in-process multi-service booting (`~155MB` RSS per instance) to eliminate 512MB OOM while keeping all 13 services active.
+- Session update: Rebuilt GENx authentication and anonymous guest access control end-to-end (Prisma `AccountType` + `EmailOtp` + non-destructive backfill migration applied to Neon, Argon2 + 6-digit OTPs, Google ID token verification & onboarding, Turnstile CAPTCHA + IP/identifier rate limits, `requireNormalUser` + `expiresAt` checks + anonymous public-post author serializer, Socket.io `ANONYMOUS` rejection, 10-minute expired-guest auto-delete scheduler + `CRON_SECRET` endpoint, Next.js proxy rewrites, Gate screen, Guest countdown banner, Complete Account flow, and EN/HI translations).
 
-- Current phase: Production Deployment (`v1.0.0`)
-- NEXT STEP: Sync updated `render.yaml` Blueprint on Render (fill remaining secrets on `genx-api-gateway` & `genx-services-extra`), then update Vercel `NEXT_PUBLIC_GATEWAY_URL` and OAuth callback URLs.
-- Last green commit: `5a33a1e` + pending 2-instance split commit on `main`
+- Current phase: Rebuilt Auth & Access Control Verification (`v1.1.0`)
+- NEXT STEP: Set new environment variables on Render (`TURNSTILE_SECRET_KEY`, `CRON_SECRET`, `AUTH_EMAIL_FROM`, `GOOGLE_CLIENT_ID`/`GOOGLE_OAUTH_CLIENT_ID`) and Vercel (`AUTH_GATEWAY_URL`, `NEXT_PUBLIC_GOOGLE_CLIENT_ID`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `CRON_SECRET`) and redeploy.
+- Last green commit: `main` (auth rebuild commits)
 - In-flight branch: `main`
 - Completed (Deployment Setup):
   - Vercel web frontend deployed at `https://gen-x-full-stack.vercel.app`.

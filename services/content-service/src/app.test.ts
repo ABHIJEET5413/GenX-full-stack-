@@ -150,4 +150,35 @@ describe('content boundary', () => {
     if (valid.success) expect(valid.data.tags).toEqual(['travel', 'sunset']);
     expect(createPostSchema.safeParse({ idempotencyKey: KEY, mediaIds: [POST_ID], mediaAltText: [{ mediaId: '123e4567-e89b-12d3-a456-426614174002', altText: 'Not attached' }] }).success).toBe(false);
   });
+
+  it('allows public feed reads and blocks writes/comments for ANONYMOUS callers', async () => {
+    const repo = new UnavailableContentRepository();
+    repo.listPublicFeed = async () => ({
+      items: [{ id: POST_ID, authorId: USER_ID, caption: 'Public item', location: null, createdAt: new Date(), media: [] }],
+    });
+    const app = buildApp({ repository: repo });
+    const feedRes = await app.inject({
+      method: 'GET',
+      url: '/v1/feed?limit=10',
+      headers: { 'x-genx-user-id': OTHER_USER_ID, 'x-genx-account-type': 'ANONYMOUS' },
+    });
+    expect(feedRes.statusCode).toBe(200);
+    expect(feedRes.json().items).toHaveLength(1);
+
+    const likeRes = await app.inject({
+      method: 'POST',
+      url: '/v1/posts/like',
+      headers: { 'x-genx-user-id': OTHER_USER_ID, 'x-genx-account-type': 'ANONYMOUS' },
+      payload: { postId: POST_ID, idempotencyKey: KEY },
+    });
+    expect(likeRes.statusCode).toBe(403);
+
+    const commentsRes = await app.inject({
+      method: 'GET',
+      url: `/v1/posts/${POST_ID}/comments`,
+      headers: { 'x-genx-user-id': OTHER_USER_ID, 'x-genx-account-type': 'ANONYMOUS' },
+    });
+    expect(commentsRes.statusCode).toBe(403);
+    await app.close();
+  });
 });
