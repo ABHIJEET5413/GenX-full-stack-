@@ -152,61 +152,73 @@ export function AppShell({ children }: { children: ReactNode }) {
           </form>
         )}
 
-        <nav className={styles.navList} aria-label="Primary">
-          {NAV_ITEMS.map((item) => {
-            const locked = isAnonymous && !item.publicAnon;
-            const active = item.match(pathname);
-            if (locked) {
+        <div className={styles.sidebarScroll}>
+          <nav className={styles.navList} aria-label="Primary">
+            {NAV_ITEMS.map((item) => {
+              const locked = isAnonymous && !item.publicAnon;
+              const active = item.match(pathname);
+              if (locked) {
+                return (
+                  <Link
+                    key={item.href}
+                    href="/complete-account"
+                    className={styles.navLink}
+                    aria-disabled="true"
+                    title={tr('guest.lockedPrompt')}
+                    style={{ opacity: 0.55 }}
+                  >
+                    <span className={styles.navIcon} aria-hidden="true">{item.icon}</span>
+                    <span>{tr(item.labelKey)}</span>
+                    <small style={{ marginLeft: 'auto', fontSize: '0.7rem' }}>🔒</small>
+                  </Link>
+                );
+              }
               return (
                 <Link
                   key={item.href}
-                  href="/complete-account"
-                  className={styles.navLink}
-                  aria-disabled="true"
-                  title={tr('guest.lockedPrompt')}
-                  style={{ opacity: 0.55 }}
+                  href={item.href}
+                  className={`${styles.navLink} ${active ? styles.navLinkActive : ''}`}
+                  aria-current={active ? 'page' : undefined}
                 >
                   <span className={styles.navIcon} aria-hidden="true">{item.icon}</span>
                   <span>{tr(item.labelKey)}</span>
-                  <small style={{ marginLeft: 'auto', fontSize: '0.7rem' }}>🔒</small>
                 </Link>
               );
-            }
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`${styles.navLink} ${active ? styles.navLinkActive : ''}`}
-                aria-current={active ? 'page' : undefined}
-              >
-                <span className={styles.navIcon} aria-hidden="true">{item.icon}</span>
-                <span>{tr(item.labelKey)}</span>
-              </Link>
-            );
-          })}
-        </nav>
+            })}
+          </nav>
+
+          <div className={styles.spacesSection}>
+            <div className={styles.spacesGrid} aria-label="Realtime media spaces">
+              {EXTRA_SPACES.map((space) => {
+                const active = pathname === space.href || pathname.startsWith(`${space.href}/`);
+                return isAnonymous ? (
+                  <Link
+                    key={space.href}
+                    href="/complete-account"
+                    className={styles.spacePill}
+                    aria-disabled="true"
+                    title={tr('guest.lockedPrompt')}
+                    style={{ opacity: 0.5 }}
+                  >
+                    🔒 {space.label}
+                  </Link>
+                ) : (
+                  <Link
+                    key={space.href}
+                    href={space.href}
+                    className={`${styles.spacePill} ${active ? styles.spacePillActive : ''}`}
+                    aria-current={active ? 'page' : undefined}
+                    title={space.label}
+                  >
+                    {space.label}
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        </div>
 
         <div className={styles.controls}>
-          <div className={styles.rowActions} aria-label="Realtime media spaces">
-            {EXTRA_SPACES.map((space) =>
-              isAnonymous ? (
-                <Link
-                  key={space.href}
-                  href="/complete-account"
-                  className={styles.authLink}
-                  aria-disabled="true"
-                  title={tr('guest.lockedPrompt')}
-                  style={{ opacity: 0.5 }}
-                >
-                  🔒 {space.label}
-                </Link>
-              ) : (
-                <Link key={space.href} href={space.href} className={styles.authLink}>
-                  {space.label}
-                </Link>
-              )
-            )}
-          </div>
           <label className={styles.controlRow}>
             <span className={styles.controlLabel}>Theme</span>
             <select
@@ -223,17 +235,17 @@ export function AppShell({ children }: { children: ReactNode }) {
             </select>
           </label>
 
-          <div className={styles.rowActions}>
+          <div className={styles.bottomActions}>
             <button
               type="button"
-              className={styles.langToggle}
+              className={styles.bottomBtn}
               onClick={toggleLocale}
               aria-label={locale === 'en' ? 'Switch language to Hindi' : 'Switch language to English'}
             >
               {locale === 'en' ? 'EN / हि' : 'हि / EN'}
             </button>
 
-            <button type="button" className={styles.authLink} onClick={() => void signOut()}>
+            <button type="button" className={styles.bottomBtn} onClick={() => void signOut()}>
               {tr('auth.signOut')}
             </button>
           </div>
