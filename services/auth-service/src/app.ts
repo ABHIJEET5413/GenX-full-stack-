@@ -24,6 +24,10 @@ import { TotpService } from './totp.js';
 import type { VerificationEmailDelivery } from './email-delivery.js';
 import { OAuthError, type OAuthStarts } from './oauth.js';
 import { WebAuthnError, type WebAuthnService } from './webauthn.js';
+import { CloudflareTurnstileVerifier, type TurnstileVerifier } from './turnstile.js';
+import { GoogleOAuth2IdTokenVerifier, type GoogleIdTokenVerifier } from './google-id-token.js';
+import { InMemoryRateLimiter, type RateLimiter } from './rate-limit.js';
+import { registerV2AuthRoutes } from './routes-v2.js';
 
 type Dependencies = {
   repository: AuthRepository;
@@ -33,8 +37,13 @@ type Dependencies = {
   email?: VerificationEmailDelivery;
   oauth?: OAuthStarts;
   webauthn?: WebAuthnService;
+  turnstile?: TurnstileVerifier;
+  googleVerifier?: GoogleIdTokenVerifier;
+  rateLimiter?: RateLimiter;
   publicUrl?: string;
   secureCookies?: boolean;
+  sameSite?: 'lax' | 'strict' | 'none';
+  cronSecret?: string;
 };
 
 const CHALLENGE_TTL_MS = 5 * 60_000;
@@ -69,9 +78,19 @@ export const buildApp = ({
   email,
   oauth,
   webauthn,
+  turnstile,
+  googleVerifier,
+  rateLimiter,
   publicUrl = 'http://localhost:3000',
-  secureCookies = false
+  secureCookies = false,
+  sameSite,
+  cronSecret,
 }: Dependencies): FastifyInstance => {
+  const effectiveSameSite = sameSite ?? (secureCookies ? 'none' : 'lax');
+  const effectiveLimiter = rateLimiter ?? new InMemoryRateLimiter();
+  const effectiveTurnstile = turnstile ?? new CloudflareTurnstileVerifier(process.env.TURNSTILE_SECRET_KEY);
+  const effectiveGoogle = googleVerifier ?? new GoogleOAuth2IdTokenVerifier(process.env.GOOGLE_CLIENT_ID ?? process.env.GOOGLE_OAUTH_CLIENT_ID);
+  const effectiveCronSecret = cronSecret ?? process.env.CRON_SECRET;
   const app = Fastify({ logger: true, genReqId: () => crypto.randomUUID() }).withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
@@ -319,6 +338,20 @@ export const buildApp = ({
         ? reply.code(204).send()
         : reply.code(404).send(failure('SESSION_NOT_FOUND', 'Session was not found', request.id));
     } catch { return reply.code(503).send(failure('AUTH_PERSISTENCE_UNAVAILABLE', 'Sessions are temporarily unavailable', request.id)); }
+  });
+
+  registerV2AuthRoutes(app, {
+    repository,
+    rateLimiter: effectiveLimiter,
+    turnstile: effectiveTurnstile,
+    googleVerifier: effectiveGoogle,
+    secureCookies,
+    sameSite: effectiveSameSite,
+    ...(sessions ? { sessions } : {}),
+    ...(tokens ? { tokens } : {}),
+    ...(totp ? { totp } : {}),
+    ...(email ? { email } : {}),
+    ...(effectiveCronSecret ? { cronSecret: effectiveCronSecret } : {}),
   });
 
   return app;

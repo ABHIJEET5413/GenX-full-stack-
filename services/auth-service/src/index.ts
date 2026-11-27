@@ -8,23 +8,32 @@ import { UnavailableAuthRepository } from './repository.js';
 import { SessionService } from './session-service.js';
 import { TokenService } from './tokens.js';
 import { TotpService } from './totp.js';
+import { CloudflareTurnstileVerifier } from './turnstile.js';
+import { GoogleOAuth2IdTokenVerifier } from './google-id-token.js';
 import { WebAuthnService } from './webauthn.js';
 
 const config = readConfig(process.env);
-const prisma = config.AUTH_DATABASE_URL ? new PrismaClient({ datasourceUrl: config.AUTH_DATABASE_URL }) : undefined;
+const databaseUrl = config.AUTH_DATABASE_URL ?? config.DATABASE_URL;
+const jwtSecret = config.AUTH_JWT_SECRET ?? config.JWT_SECRET;
+const googleClientId = config.GOOGLE_OAUTH_CLIENT_ID ?? config.GOOGLE_CLIENT_ID;
+const googleClientSecret = config.GOOGLE_OAUTH_CLIENT_SECRET ?? config.GOOGLE_CLIENT_SECRET;
+
+const prisma = databaseUrl ? new PrismaClient({ datasourceUrl: databaseUrl }) : undefined;
 const repository = prisma ? new PrismaAuthRepository(prisma) : new UnavailableAuthRepository();
-const tokens = config.AUTH_JWT_SECRET ? new TokenService(config.AUTH_JWT_SECRET) : undefined;
+const tokens = jwtSecret ? new TokenService(jwtSecret) : undefined;
 const sessions = tokens ? new SessionService(repository, tokens) : undefined;
-const totp = config.AUTH_JWT_SECRET ? new TotpService(config.AUTH_JWT_SECRET) : undefined;
+const totp = jwtSecret ? new TotpService(jwtSecret) : undefined;
 const email = createVerificationEmailDelivery(config);
+const turnstile = new CloudflareTurnstileVerifier(config.TURNSTILE_SECRET_KEY);
+const googleVerifier = new GoogleOAuth2IdTokenVerifier(googleClientId);
 
 const providers: Partial<Record<OAuthProvider, ProviderConfig>> = {};
-if (config.GOOGLE_OAUTH_CLIENT_ID || config.ENABLE_MOCK_OAUTH) {
+if (googleClientId || config.ENABLE_MOCK_OAUTH) {
   providers.google = {
-    clientId: config.GOOGLE_OAUTH_CLIENT_ID ?? 'mock-google-client',
+    clientId: googleClientId ?? 'mock-google-client',
     authorizationEndpoint: 'https://accounts.google.com/o/oauth2/v2/auth',
     redirectUri: `${config.AUTH_PUBLIC_URL}/oauth/callback?provider=google`,
-    ...(config.GOOGLE_OAUTH_CLIENT_SECRET ? { clientSecret: config.GOOGLE_OAUTH_CLIENT_SECRET } : {})
+    ...(googleClientSecret ? { clientSecret: googleClientSecret } : {})
   };
 }
 if (config.GITHUB_OAUTH_CLIENT_ID || config.ENABLE_MOCK_OAUTH) {
@@ -45,8 +54,12 @@ const webauthn = config.ENABLE_WEBAUTHN === true
 const app = buildApp({
   repository,
   oauth,
+  turnstile,
+  googleVerifier,
   publicUrl: config.AUTH_PUBLIC_URL,
   secureCookies: config.NODE_ENV === 'production',
+  ...(config.AUTH_COOKIE_SAMESITE ? { sameSite: config.AUTH_COOKIE_SAMESITE } : {}),
+  ...(config.CRON_SECRET ? { cronSecret: config.CRON_SECRET } : {}),
   ...(sessions ? { sessions } : {}),
   ...(tokens ? { tokens } : {}),
   ...(totp ? { totp } : {}),

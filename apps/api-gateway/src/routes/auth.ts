@@ -1,6 +1,14 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z, type ZodType } from 'zod';
 import {
+  authAnonymousSchema,
+  authCompleteAccountSchema,
+  authGoogleOnboardingSchema,
+  authGoogleSchema,
+  authLoginV2Schema,
+  authResendOtpSchema,
+  authSignupSchema,
+  authVerifyEmailOtpSchema,
   loginRequestSchema,
   oauthCallbackQuerySchema,
   passkeyLoginFinishSchema,
@@ -12,7 +20,7 @@ import {
   verifyEmailRequestSchema
 } from '@genx/shared-types';
 import type { AccessVerifier } from '../access-verifier.js';
-import type { AuthServiceClient } from '../auth-client.js';
+import type { AuthServiceClient, AuthServiceResult } from '../auth-client.js';
 
 type AuthRouteDeps = {
   authClient: AuthServiceClient;
@@ -20,6 +28,27 @@ type AuthRouteDeps = {
 };
 
 const oauthProviderParamsSchema = z.object({ provider: z.string().trim().min(1).max(32) }).strict();
+
+const applyAuthCookies = (reply: FastifyReply, result: AuthServiceResult): void => {
+  if (result.setCookies && result.setCookies.length > 0) {
+    reply.header('set-cookie', result.setCookies.length === 1 ? result.setCookies[0] : result.setCookies);
+  } else if (result.setCookie) {
+    reply.header('set-cookie', result.setCookie);
+  }
+};
+
+const forwardedAuthHeaders = (request: FastifyRequest): Record<string, string | undefined> => {
+  const xff = typeof request.headers['x-forwarded-for'] === 'string'
+    ? request.headers['x-forwarded-for']
+    : request.ip;
+  return {
+    cookie: request.headers.cookie,
+    authorization: request.headers.authorization,
+    'user-agent': typeof request.headers['user-agent'] === 'string' ? request.headers['user-agent'] : undefined,
+    'x-forwarded-for': xff,
+    'x-cron-secret': typeof request.headers['x-cron-secret'] === 'string' ? request.headers['x-cron-secret'] : undefined,
+  };
+};
 
 export const registerAuthRoutes = (app: FastifyInstance, { authClient, accessVerifier }: AuthRouteDeps): void => {
   app.post('/v1/auth/register', { schema: { body: registerRequestSchema } }, async (request, reply) => {
@@ -200,4 +229,46 @@ export const registerAuthRoutes = (app: FastifyInstance, { authClient, accessVer
   authenticatedAuthPost('/v1/auth/totp/verify', 'TOTP_UNAVAILABLE', totpVerifySchema);
   authenticatedAuthPost('/v1/auth/passkeys/register/start', 'WEBAUTHN_UNAVAILABLE');
   authenticatedAuthPost('/v1/auth/passkeys/register/finish', 'WEBAUTHN_UNAVAILABLE', passkeyRegisterFinishSchema);
+
+  const forwardAuthRoute = (method: 'GET' | 'POST', path: string, bodySchema?: ZodType) => {
+    app.route({
+      method,
+      url: path,
+      ...(bodySchema ? { schema: { body: bodySchema } } : {}),
+      handler: async (request, reply) => {
+        if (!authClient.forward) {
+          return reply.code(503).send({ code: 'AUTH_SERVICE_UNAVAILABLE', requestId: request.id });
+        }
+        try {
+          const result = await authClient.forward({
+            method,
+            path,
+            requestId: request.id,
+            ...(method === 'POST' && request.body !== undefined ? { body: request.body } : {}),
+            headers: forwardedAuthHeaders(request),
+          });
+          applyAuthCookies(reply, result);
+          return reply.code(result.status).send(result.body);
+        } catch {
+          return reply.code(503).send({ code: 'AUTH_SERVICE_UNAVAILABLE', requestId: request.id });
+        }
+      },
+    });
+  };
+
+  for (const prefix of ['/auth', '/v1/auth']) {
+    forwardAuthRoute('POST', `${prefix}/signup`, authSignupSchema);
+    forwardAuthRoute('POST', `${prefix}/resend-otp`, authResendOtpSchema.optional());
+    forwardAuthRoute('POST', `${prefix}/anonymous`, authAnonymousSchema);
+    forwardAuthRoute('POST', `${prefix}/google`, authGoogleSchema);
+    forwardAuthRoute('POST', `${prefix}/google/onboarding`, authGoogleOnboardingSchema);
+    forwardAuthRoute('POST', `${prefix}/complete-account`, authCompleteAccountSchema);
+    forwardAuthRoute('POST', `${prefix}/logout`);
+    forwardAuthRoute('GET', `${prefix}/me`);
+    forwardAuthRoute('POST', `${prefix}/cron/cleanup-anonymous`);
+  }
+  forwardAuthRoute('POST', '/auth/verify-email', authVerifyEmailOtpSchema);
+  forwardAuthRoute('POST', '/v1/auth/verify-email-otp', authVerifyEmailOtpSchema);
+  forwardAuthRoute('POST', '/auth/login', authLoginV2Schema);
+  forwardAuthRoute('POST', '/auth/refresh');
 };

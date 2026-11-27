@@ -377,3 +377,112 @@ export const dataRightRequestSchema = z.object({
   confirmPhrase: z.string().trim().max(40).optional(),
 }).strict();
 export const trustListQuerySchema = z.object({ ...cursorQueryFields }).strict();
+
+// Rebuilt Authentication & Anonymous Access Control Schemas
+export const isAtLeastAge = (dob: Date, minAge: number, now = new Date()): boolean => {
+  if (Number.isNaN(dob.valueOf()) || dob > now) return false;
+  let years = now.getUTCFullYear() - dob.getUTCFullYear();
+  const monthDiff = now.getUTCMonth() - dob.getUTCMonth();
+  if (monthDiff < 0 || (monthDiff === 0 && now.getUTCDate() < dob.getUTCDate())) years -= 1;
+  return years >= minAge;
+};
+
+export const accountTypeSchema = z.enum(['ANONYMOUS', 'NORMAL']);
+export type AccountType = z.infer<typeof accountTypeSchema>;
+
+export const usernameV2Schema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^[a-z0-9_]{3,20}$/, 'Username must be 3-20 characters using letters, numbers, or underscores');
+
+export const authPasswordSchema = z.string().min(8, 'Password must be at least 8 characters').max(128);
+export const otpCodeSchema = z.string().trim().regex(/^\d{6}$/, 'Verification code must be 6 digits');
+
+export const adultOrTeenDobSchema = z.coerce
+  .date()
+  .refine((value) => !Number.isNaN(value.valueOf()) && value <= new Date(), 'Date of birth cannot be in the future')
+  .refine((value) => isAtLeastAge(value, 13), 'You must be at least 13 years old');
+
+export const authSignupSchema = z
+  .object({
+    name: z.string().trim().min(1, 'Name is required').max(80),
+    username: usernameV2Schema,
+    dob: adultOrTeenDobSchema,
+    email: emailSchema,
+    password: authPasswordSchema,
+    confirmPassword: z.string().min(1),
+    turnstileToken: z.string().trim().min(1).max(2_048).optional(),
+  })
+  .strict()
+  .superRefine((input, context) => {
+    if (input.password !== input.confirmPassword) {
+      context.addIssue({ code: z.ZodIssueCode.custom, message: 'Passwords do not match', path: ['confirmPassword'] });
+    }
+  });
+
+export const authVerifyEmailOtpSchema = z
+  .object({
+    email: emailSchema.optional(),
+    userId: z.string().uuid().optional(),
+    code: otpCodeSchema,
+  })
+  .strict()
+  .superRefine((input, context) => {
+    if (!input.email && !input.userId) {
+      context.addIssue({ code: z.ZodIssueCode.custom, message: 'Email or userId is required', path: ['email'] });
+    }
+  });
+
+export const authResendOtpSchema = z
+  .object({
+    email: emailSchema.optional(),
+  })
+  .strict();
+
+export const authAnonymousSchema = z
+  .object({
+    username: usernameV2Schema,
+    turnstileToken: z.string().trim().min(1).max(2_048).optional(),
+  })
+  .strict();
+
+export const authLoginV2Schema = z
+  .object({
+    identifier: z.string().trim().min(1, 'Username or email is required').max(254),
+    password: z.string().min(1, 'Password is required').max(128),
+    totpCode: totpCodeSchema.optional(),
+  })
+  .strict();
+
+export const authGoogleSchema = z
+  .object({
+    idToken: z.string().trim().min(1).max(8_192),
+    dob: adultOrTeenDobSchema.optional(),
+    name: z.string().trim().min(1).max(80).optional(),
+  })
+  .strict();
+
+export const authGoogleOnboardingSchema = z
+  .object({
+    username: usernameV2Schema,
+    dob: adultOrTeenDobSchema,
+    name: z.string().trim().min(1).max(80).optional(),
+  })
+  .strict();
+
+export const authCompleteAccountSchema = z
+  .object({
+    name: z.string().trim().min(1, 'Name is required').max(80),
+    dob: adultOrTeenDobSchema,
+    email: emailSchema,
+    password: authPasswordSchema,
+    confirmPassword: z.string().min(1).optional(),
+    otpCode: otpCodeSchema.optional(),
+  })
+  .strict()
+  .superRefine((input, context) => {
+    if (input.confirmPassword !== undefined && input.password !== input.confirmPassword) {
+      context.addIssue({ code: z.ZodIssueCode.custom, message: 'Passwords do not match', path: ['confirmPassword'] });
+    }
+  });

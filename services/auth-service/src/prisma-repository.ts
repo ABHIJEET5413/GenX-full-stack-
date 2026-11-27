@@ -2,16 +2,23 @@ import { randomUUID } from 'node:crypto';
 import { PrismaClient, type Prisma } from './generated/prisma/index.js';
 import argon2 from 'argon2';
 import type { RegisterRequest } from '@genx/shared-types';
+import { PrismaAuthV2Store } from './prisma-auth-v2.js';
 import {
   DuplicateAccountError,
   DuplicatePasskeyError,
   InvalidPasskeyChallengeError,
   RefreshTokenReuseError,
   type AuthRepository,
+  type AuthUserDto,
   type AuthenticatedUser,
+  type AuthenticateIdentifierResult,
+  type CompleteAccountUpgradeInput,
   type DeviceSession,
+  type GoogleAuthRepoInput,
+  type GoogleAuthRepoResult,
   type LoginAlertInput,
   type NewSession,
+  type NormalSignupInput,
   type OAuthAccountInput,
   type PasskeyChallengeInput,
   type PasskeyCredentialRecord,
@@ -30,13 +37,24 @@ const age = (birthDate: Date, now = new Date()): number => {
   return years;
 };
 
-const toAuthenticatedUser = (user: { id: string; email: string | null; username: string; birthDate: Date | null; dob?: Date | null }): AuthenticatedUser => {
+const toAuthenticatedUser = (user: {
+  id: string;
+  email: string | null;
+  username: string;
+  birthDate: Date | null;
+  dob?: Date | null;
+  accountType?: 'ANONYMOUS' | 'NORMAL';
+  expiresAt?: Date | null;
+}): AuthenticatedUser => {
   const effectiveBirthDate = user.dob ?? user.birthDate;
+  const accountType = user.accountType ?? 'NORMAL';
   return {
     id: user.id,
     email: user.email ?? '',
     username: user.username,
-    isTeen: effectiveBirthDate ? age(effectiveBirthDate) < 18 : false
+    isTeen: accountType === 'NORMAL' && effectiveBirthDate ? age(effectiveBirthDate) < 18 : false,
+    accountType,
+    expiresAt: accountType === 'ANONYMOUS' ? (user.expiresAt ?? null) : null,
   };
 };
 
@@ -47,7 +65,11 @@ const oauthUsername = (email: string): string => {
 };
 
 export class PrismaAuthRepository implements AuthRepository {
-  constructor(private readonly prisma: PrismaClient) {}
+  private readonly v2: PrismaAuthV2Store;
+
+  constructor(private readonly prisma: PrismaClient) {
+    this.v2 = new PrismaAuthV2Store(prisma);
+  }
 
   async isReady(): Promise<boolean> {
     try { await this.prisma.$queryRaw`SELECT 1`; return true; }
@@ -74,8 +96,9 @@ export class PrismaAuthRepository implements AuthRepository {
   }
 
   async authenticate(email: string, password: string): Promise<AuthenticatedUser | null> {
-    const user = await this.prisma.user.findUnique({ where: { email }, include: { passwordCredential: true } });
-    if (!user?.passwordCredential || !await argon2.verify(user.passwordCredential.passwordHash, password)) return null;
+    const user = await this.prisma.user.findUnique({ where: { email: email.trim().toLowerCase() }, include: { passwordCredential: true } });
+    const hash = user?.passwordHash ?? user?.passwordCredential?.passwordHash;
+    if (!user || user.accountType === 'ANONYMOUS' || !hash || !await argon2.verify(hash, password)) return null;
     return toAuthenticatedUser(user);
   }
 
@@ -250,5 +273,30 @@ export class PrismaAuthRepository implements AuthRepository {
         }
       }
     });
+  }
+
+  signupNormal(input: NormalSignupInput): Promise<AuthUserDto> { return this.v2.signupNormal(input); }
+  verifyEmailOtp(input: { email?: string; userId?: string; code: string }): Promise<AuthUserDto> { return this.v2.verifyEmailOtp(input); }
+  resendEmailOtp(input: { email?: string; userId?: string; otpCodeHash: string; otpExpiresAt: Date }): Promise<{ email: string } | null> {
+    return this.v2.resendEmailOtp(input);
+  }
+  createAnonymousUser(input: { username: string; expiresAt: Date }): Promise<AuthUserDto> { return this.v2.createAnonymousUser(input); }
+  authenticateIdentifier(identifier: string, password: string): Promise<AuthenticateIdentifierResult> {
+    return this.v2.authenticateIdentifier(identifier, password);
+  }
+  verifyAndUpgradeGoogle(input: GoogleAuthRepoInput): Promise<GoogleAuthRepoResult> { return this.v2.verifyAndUpgradeGoogle(input); }
+  completeGoogleOnboarding(input: { userId: string; username: string; dob: Date; name?: string }): Promise<AuthUserDto> {
+    return this.v2.completeGoogleOnboarding(input);
+  }
+  issueCompleteAccountOtp(input: { userId: string; email: string; otpCodeHash: string; otpExpiresAt: Date }): Promise<void> {
+    return this.v2.issueCompleteAccountOtp(input);
+  }
+  completeAnonymousAccount(input: CompleteAccountUpgradeInput): Promise<AuthUserDto> {
+    return this.v2.completeAnonymousAccount(input);
+  }
+  findUserById(userId: string): Promise<AuthUserDto | null> { return this.v2.findUserById(userId); }
+  revokeSessionByRefreshHash(refreshTokenHash: string): Promise<void> { return this.v2.revokeSessionByRefreshHash(refreshTokenHash); }
+  deleteExpiredAnonymousUsers(now?: Date): Promise<{ deletedCount: number; deletedUserIds: string[] }> {
+    return this.v2.deleteExpiredAnonymousUsers(now);
   }
 }

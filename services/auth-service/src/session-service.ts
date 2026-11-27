@@ -1,8 +1,15 @@
 import { randomUUID } from 'node:crypto';
-import type { AuthRepository, AuthenticatedUser, NewSession } from './repository.js';
+import type { AccountType, AuthRepository, AuthenticatedUser, NewSession } from './repository.js';
 import { TokenService, type RefreshToken } from './tokens.js';
 
-export type SessionPair = { accessToken: string; refreshToken: RefreshToken; userId: string; sessionId: string };
+export type SessionPair = {
+  accessToken: string;
+  refreshToken: RefreshToken;
+  userId: string;
+  sessionId: string;
+  accountType: AccountType;
+  expiresAt: Date | null;
+};
 
 export class SessionService {
   constructor(private readonly repository: AuthRepository, private readonly tokens: TokenService) {}
@@ -15,22 +22,46 @@ export class SessionService {
     const refreshToken = this.tokens.createRefreshToken();
     const session = this.newSession(refreshToken);
     const user = await this.repository.rotateSession(this.tokens.digestRefreshToken(rawRefreshToken), session);
+    if (user.accountType === 'ANONYMOUS') {
+      throw new Error('ANONYMOUS_NO_SLIDING_REFRESH');
+    }
     return {
-      accessToken: await this.tokens.issueAccessToken({ subject: user.id, sessionId: session.id, isTeen: user.isTeen }),
+      accessToken: await this.tokens.issueAccessToken({
+        subject: user.id,
+        sessionId: session.id,
+        isTeen: user.isTeen,
+        accountType: 'NORMAL',
+        expiresAt: null,
+      }),
       refreshToken,
       userId: user.id,
-      sessionId: session.id
+      sessionId: session.id,
+      accountType: 'NORMAL',
+      expiresAt: null,
     };
   }
   async issueForUser(user: AuthenticatedUser): Promise<SessionPair> {
-    const refreshToken = this.tokens.createRefreshToken();
+    const accountType: AccountType = user.accountType ?? 'NORMAL';
+    const expiresAt = accountType === 'ANONYMOUS' ? (user.expiresAt ?? new Date(Date.now() + 24 * 60 * 60 * 1000)) : null;
+    if (accountType === 'ANONYMOUS' && expiresAt && expiresAt <= new Date()) {
+      throw new Error('ANONYMOUS_SESSION_EXPIRED');
+    }
+    const refreshToken = this.tokens.createRefreshToken(expiresAt ?? undefined);
     const session = { ...this.newSession(refreshToken), userId: user.id };
     await this.repository.createSession(session);
     return {
-      accessToken: await this.tokens.issueAccessToken({ subject: user.id, sessionId: session.id, isTeen: user.isTeen }),
+      accessToken: await this.tokens.issueAccessToken({
+        subject: user.id,
+        sessionId: session.id,
+        isTeen: accountType === 'ANONYMOUS' ? false : user.isTeen,
+        accountType,
+        expiresAt,
+      }),
       refreshToken,
       userId: user.id,
-      sessionId: session.id
+      sessionId: session.id,
+      accountType,
+      expiresAt,
     };
   }
   private newSession(token: RefreshToken): Omit<NewSession, 'userId'> { return { id: randomUUID(), familyId: token.familyId, refreshTokenHash: token.digest, expiresAt: token.expiresAt }; }
