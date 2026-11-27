@@ -1,5 +1,6 @@
 import { PrismaClient } from './generated/prisma/index.js';
 import { buildApp } from './app.js';
+import { startAnonymousCleanupScheduler } from './cleanup-job.js';
 import { readConfig } from './config.js';
 import { createVerificationEmailDelivery } from './email-delivery.js';
 import { OAuthStarts, type OAuthProvider, type ProviderConfig } from './oauth.js';
@@ -67,7 +68,19 @@ const app = buildApp({
   ...(webauthn ? { webauthn } : {})
 });
 
-const stop = async () => { await app.close(); await prisma?.$disconnect(); process.exit(0); };
+const cleanupScheduler = prisma
+  ? startAnonymousCleanupScheduler({
+      repository,
+      onResult: (deletedCount) => {
+        app.log.info({ deletedCount }, 'Deleted expired anonymous accounts');
+      },
+      onError: (error) => {
+        app.log.warn({ err: error }, 'Anonymous account cleanup failed');
+      },
+    })
+  : undefined;
+
+const stop = async () => { cleanupScheduler?.stop(); await app.close(); await prisma?.$disconnect(); process.exit(0); };
 process.on('SIGINT', stop);
 process.on('SIGTERM', stop);
 await app.listen({ port: config.PORT, host: '0.0.0.0' });

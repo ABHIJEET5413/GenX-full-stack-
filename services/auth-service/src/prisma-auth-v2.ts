@@ -473,9 +473,15 @@ export class PrismaAuthV2Store {
     });
     if (expired.length === 0) return { deletedCount: 0, deletedUserIds: [] };
     const deletedUserIds = expired.map((row) => row.id);
-    const result = await this.prisma.user.deleteMany({
-      where: { id: { in: deletedUserIds }, accountType: 'ANONYMOUS', expiresAt: { lt: now } },
+    const deletedCount = await this.prisma.$transaction(async (db: Prisma.TransactionClient) => {
+      await db.outboxEvent.deleteMany({
+        where: { aggregateId: { in: deletedUserIds } },
+      });
+      const result = await db.user.deleteMany({
+        where: { id: { in: deletedUserIds }, accountType: 'ANONYMOUS', expiresAt: { lt: now } },
+      });
+      return result.count;
     });
-    return { deletedCount: result.count, deletedUserIds };
+    return { deletedCount, deletedUserIds };
   }
 }
