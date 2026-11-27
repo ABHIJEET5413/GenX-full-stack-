@@ -9,6 +9,7 @@ export type ReelViewInput = z.infer<typeof reelViewSchema>;
 export type ReelSummary = PostSummary & { kind: 'REEL'; durationMs: number | null; audioTrack: string | null };
 export type ReelPage = { items: ReelSummary[]; nextCursor?: string };
 export type TrendingHashtag = { tag: string; score: number };
+export class InvalidReelMediaError extends Error { constructor() { super('Reels only support MP4 video files'); } }
 
 const TAG_PATTERN = /(?:^|\s)#([a-zA-Z0-9_]{1,50})\b/g;
 const MENTION_PATTERN = /(?:^|\s)@([a-zA-Z0-9._]{3,30})\b/g;
@@ -74,7 +75,7 @@ export class RedisBloomSeenFilter implements SeenContentFilter {
 }
 
 export interface DiscoveryRepository {
-  createReel(authorId: string, input: CreateReel): Promise<{ id: string; authorId: string; createdAt: Date; durationMs: number | null; audioTrack: string | null }>;
+  createReel(authorId: string, input: CreateReel): Promise<{ id: string; authorId: string; createdAt: Date; durationMs: number | null; audioTrack: string | null; status?: string; scheduledAt?: Date | null }>;
   listReels(cursor: string | undefined, limit: number): Promise<ReelPage>;
   recordReelView(viewerId: string, input: ReelViewInput): Promise<void>;
   listByHashtag(tag: string, cursor: string | undefined, limit: number): Promise<PostPage>;
@@ -100,29 +101,42 @@ export class PrismaDiscoveryRepository implements DiscoveryRepository {
     private readonly seenFilter?: SeenContentFilter,
   ) {}
 
-  async createReel(authorId: string, input: CreateReel): Promise<{ id: string; authorId: string; createdAt: Date; durationMs: number | null; audioTrack: string | null }> {
+  async createReel(authorId: string, input: CreateReel): Promise<{ id: string; authorId: string; createdAt: Date; durationMs: number | null; audioTrack: string | null; status?: string; scheduledAt?: Date | null }> {
     const extracted = extractHashtagsAndMentions(input.caption);
     const allTags = [...new Set([...(input.tags ?? []), ...extracted.tags])].slice(0, 20);
+    const scheduledAt = input.scheduledAt && input.scheduledAt > new Date() ? input.scheduledAt : null;
     const created = await this.prisma.$transaction(async (db: Prisma.TransactionClient) => {
       const prior = await db.postMutation.findUnique({ where: { authorId_idempotencyKey: { authorId, idempotencyKey: input.idempotencyKey } } });
       if (prior) {
         if (prior.action !== 'PUBLISH_REEL') throw new IdempotencyConflictError();
-        return db.post.findUniqueOrThrow({ where: { id: prior.postId }, select: { id: true, authorId: true, createdAt: true, durationMs: true, audioTrack: true } });
+        return db.post.findUniqueOrThrow({ where: { id: prior.postId }, select: { id: true, authorId: true, createdAt: true, durationMs: true, audioTrack: true, status: true, scheduledAt: true } });
       }
-      const asset = await db.mediaAsset.findFirst({ where: { id: input.mediaId, ownerId: authorId, status: 'READY' }, select: { id: true } });
+      const asset = await db.mediaAsset.findFirst({ where: { id: input.mediaId, ownerId: authorId, status: 'READY' }, select: { id: true, contentType: true } });
       if (!asset) throw new MediaNotReadyError();
+      if (asset.contentType !== 'video/mp4') throw new InvalidReelMediaError();
       const post = await db.post.create({
-        data: { authorId, kind: 'REEL', caption: input.caption ?? null, durationMs: input.durationMs, audioTrack: input.audioTrack ?? null },
-        select: { id: true, authorId: true, createdAt: true, durationMs: true, audioTrack: true },
+        data: {
+          authorId,
+          kind: 'REEL',
+          caption: input.caption ?? null,
+          durationMs: input.durationMs,
+          audioTrack: input.audioTrack ?? null,
+          ...(scheduledAt ? { status: 'SCHEDULED', scheduledAt } : {}),
+        },
+        select: { id: true, authorId: true, createdAt: true, durationMs: true, audioTrack: true, status: true, scheduledAt: true },
       });
       await db.postMedia.create({ data: { postId: post.id, mediaId: input.mediaId, ordinal: 0 } });
       if (allTags.length) await db.postTag.createMany({ data: allTags.map((tag) => ({ postId: post.id, tag })) });
       if (extracted.mentions.length) await db.postMention.createMany({ data: extracted.mentions.map((username) => ({ postId: post.id, username })) });
       await db.postMutation.create({ data: { authorId, postId: post.id, action: 'PUBLISH_REEL', idempotencyKey: input.idempotencyKey } });
-      await db.outboxEvent.create({ data: { topic: 'content.reel.published.v1', aggregateId: post.id, payload: { reelId: post.id, authorId, mediaId: input.mediaId, durationMs: input.durationMs, tags: allTags, idempotencyKey: input.idempotencyKey } } });
+      await db.outboxEvent.create({
+        data: scheduledAt
+          ? { topic: 'content.post.scheduled.v1', aggregateId: post.id, payload: { postId: post.id, authorId, scheduledAt: scheduledAt.toISOString(), mediaIds: [input.mediaId], idempotencyKey: input.idempotencyKey } }
+          : { topic: 'content.reel.published.v1', aggregateId: post.id, payload: { reelId: post.id, authorId, mediaId: input.mediaId, durationMs: input.durationMs, tags: allTags, idempotencyKey: input.idempotencyKey } },
+      });
       return post;
     });
-    if (this.redis) {
+    if (this.redis && !scheduledAt) {
       await this.redis.command(['ZINCRBY', 'explore:trending:posts', '1', created.id]).catch(() => undefined);
       for (const tag of allTags) await this.redis.command(['ZINCRBY', 'explore:trending:hashtags', '1', tag]).catch(() => undefined);
     }

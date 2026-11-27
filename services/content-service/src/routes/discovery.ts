@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { createReelSchema, exploreQuerySchema, hashtagParamsSchema, markSeenSchema, reelListQuerySchema, reelViewSchema } from '@genx/shared-types';
-import type { DiscoveryRepository } from '../discovery.js';
+import { InvalidReelMediaError, type DiscoveryRepository } from '../discovery.js';
 import { IdempotencyConflictError, MediaNotReadyError, type PostSummary } from '../repository.js';
 
 type MediaUrlSigner = { createDownload(objectKey: string): string };
@@ -22,6 +22,7 @@ export const registerDiscoveryRoutes = (app: FastifyInstance, discovery?: Discov
     if (!discovery) return unavailable(reply);
     try { return reply.code(201).send(await discovery.createReel(authorId, createReelSchema.parse(request.body))); }
     catch (error: unknown) {
+      if (error instanceof InvalidReelMediaError) return reply.code(400).send({ code: 'INVALID_REEL_MEDIA', message: error.message });
       if (error instanceof MediaNotReadyError) return reply.code(409).send({ code: 'MEDIA_NOT_READY' });
       if (error instanceof IdempotencyConflictError) return reply.code(409).send({ code: 'IDEMPOTENCY_CONFLICT' });
       return reply.code(503).send({ code: 'CONTENT_PERSISTENCE_UNAVAILABLE' });

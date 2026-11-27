@@ -6,6 +6,7 @@ import { Badge, Button, Card, Input, Spinner, Tabs, useToast } from '@genx/ui-ki
 import { formatApiError, isOfflineError, shortUserId } from '../lib/error-messages';
 import {
   socialApi,
+  type FeedPost,
   type PreferenceEdge,
   type PresenceVisibility,
   type Profile,
@@ -14,6 +15,7 @@ import {
 } from '../lib/social-api';
 import { useLocale } from './app-providers';
 import { AppShell } from './app-shell';
+import { CONTENT_PUBLISHED_EVENT } from './post-composer';
 import { SecurityCard } from './security-card';
 import styles from './profile-settings.module.css';
 
@@ -41,6 +43,7 @@ export function ProfileSettings() {
   const [following, setFollowing] = useState(0);
   const [requests, setRequests] = useState<RelationshipEdge[]>([]);
   const [suggestions, setSuggestions] = useState<Profile[]>([]);
+  const [myPosts, setMyPosts] = useState<FeedPost[]>([]);
   const [prefsByType, setPrefsByType] = useState<Record<RelationshipPreference, PreferenceEdge[]>>({
     CLOSE_FRIEND: [],
     MUTE: [],
@@ -52,12 +55,13 @@ export function ProfileSettings() {
     setState('loading');
     setNotice('');
     try {
-      const [profile, followerPage, followingPage, suggestionPage, reqPage, cfPage, mutePage, restrictPage] =
+      const [profile, followerPage, followingPage, suggestionPage, postsPage, reqPage, cfPage, mutePage, restrictPage] =
         await Promise.all([
           socialApi.myProfile(),
           socialApi.followers(),
           socialApi.following(),
           socialApi.suggestions(),
+          socialApi.myPosts(undefined, 12).catch(() => ({ items: [] as FeedPost[] })),
           socialApi.followRequests().catch(() => ({ items: [] as RelationshipEdge[] })),
           socialApi.preferences('CLOSE_FRIEND').catch(() => ({ items: [] as PreferenceEdge[] })),
           socialApi.preferences('MUTE').catch(() => ({ items: [] as PreferenceEdge[] })),
@@ -72,6 +76,7 @@ export function ProfileSettings() {
       setFollowers(followerPage.items.length);
       setFollowing(followingPage.items.length);
       setSuggestions(suggestionPage.items);
+      setMyPosts(postsPage.items.filter((item) => item.kind !== 'REEL'));
       setRequests(reqPage.items);
       setPrefsByType({ CLOSE_FRIEND: cfPage.items, MUTE: mutePage.items, RESTRICT: restrictPage.items });
       setState('ready');
@@ -88,6 +93,19 @@ export function ProfileSettings() {
 
   useEffect(() => {
     void hydrate();
+  }, []);
+
+  useEffect(() => {
+    const onPublished = (event: Event) => {
+      const detail = (event as CustomEvent<{ kind?: string; scheduled?: boolean }>).detail;
+      if (detail?.kind === 'POST' && !detail.scheduled) {
+        void socialApi.myPosts(undefined, 12)
+          .then((page) => setMyPosts(page.items.filter((item) => item.kind !== 'REEL')))
+          .catch(() => undefined);
+      }
+    };
+    window.addEventListener(CONTENT_PUBLISHED_EVENT, onPublished);
+    return () => window.removeEventListener(CONTENT_PUBLISHED_EVENT, onPublished);
   }, []);
 
   const save = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
@@ -274,6 +292,27 @@ export function ProfileSettings() {
           </Card>
 
           <SecurityCard />
+
+          <Card variant="flat" padding={22} className={styles.card}>
+            <h2>Your posts</h2>
+            {myPosts.length === 0 ? (
+              <p className={styles.muted}>No posts published yet.</p>
+            ) : (
+              <ul className={styles.list}>
+                {myPosts.map((post) => (
+                  <li key={post.id} className={styles.listRow}>
+                    <div>
+                      <Link href={`/post/${post.id}`} className={styles.userLink}>
+                        <strong>{post.caption?.slice(0, 60) || 'View post'}</strong>
+                      </Link>
+                      <small className={styles.subText}>{new Date(post.createdAt).toLocaleString()}</small>
+                    </div>
+                    <Badge variant="default">{post.media.length} media</Badge>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
 
           <Card variant="flat" padding={22} className={styles.card}>
             <h2>Discover people</h2>

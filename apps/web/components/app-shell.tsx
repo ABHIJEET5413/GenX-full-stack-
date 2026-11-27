@@ -3,12 +3,13 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Card, Spinner, type Theme, useTheme } from '@genx/ui-kit';
+import { Card, Spinner, type Theme, useTheme, useToast } from '@genx/ui-kit';
 import { socialApi, type SearchDoc } from '../lib/social-api';
 import { useAuth, useLocale } from './app-providers';
 import { AuthGate } from './auth-gate';
 import { GuestBanner } from './guest-banner';
 import { LockedFeatureNotice } from './locked-feature-notice';
+import { UploadModal } from './upload-modal';
 import styles from './app-shell.module.css';
 
 const THEME_OPTIONS: readonly Theme[] = ['dark', 'neon', 'cyberpunk', 'light', 'system'];
@@ -55,13 +56,19 @@ export function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const { theme, setTheme, toggleTheme } = useTheme();
   const { locale, toggleLocale, tr } = useLocale();
+  const { addToast } = useToast();
   const { authStatus, user, signOut } = useAuth();
+  const [uploadOpen, setUploadOpen] = useState(false);
   const [offline, setOffline] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [suggestions, setSuggestions] = useState<SearchDoc[]>([]);
 
   const isAuthenticated = authStatus === 'authenticated' && user !== null;
   const isAnonymous = user?.accountType === 'ANONYMOUS';
+
+  useEffect(() => {
+    if (!isAuthenticated || isAnonymous) setUploadOpen(false);
+  }, [isAuthenticated, isAnonymous]);
 
   useEffect(() => {
     const q = searchQuery.trim();
@@ -185,6 +192,33 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </Link>
               );
             })}
+            {isAnonymous ? (
+              <button
+                type="button"
+                className={styles.navLink}
+                aria-disabled="true"
+                title={tr('guest.lockedPrompt')}
+                style={{ opacity: 0.55 }}
+                onClick={() => {
+                  addToast('info', tr('guest.lockedPrompt'));
+                  router.push('/complete-account');
+                }}
+              >
+                <span className={styles.navIcon} aria-hidden="true">＋</span>
+                <span>{tr('nav.upload')}</span>
+                <small style={{ marginLeft: 'auto', fontSize: '0.7rem' }}>🔒</small>
+              </button>
+            ) : (
+              <button
+                type="button"
+                className={`${styles.navLink} ${uploadOpen ? styles.navLinkActive : ''}`}
+                aria-expanded={uploadOpen}
+                onClick={() => setUploadOpen(true)}
+              >
+                <span className={styles.navIcon} aria-hidden="true">＋</span>
+                <span>{tr('nav.upload')}</span>
+              </button>
+            )}
           </nav>
 
           <div className={styles.spacesSection}>
@@ -311,7 +345,36 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Link>
           );
         })}
+        {isAnonymous ? (
+          <button
+            type="button"
+            className={styles.bottomLink}
+            aria-disabled="true"
+            aria-label={`${tr('nav.upload')} (${tr('guest.lockedPrompt')})`}
+            title={tr('guest.lockedPrompt')}
+            style={{ opacity: 0.5 }}
+            onClick={() => {
+              addToast('info', tr('guest.lockedPrompt'));
+              router.push('/complete-account');
+            }}
+          >
+            <span aria-hidden="true">🔒</span>
+            <span>{tr('nav.upload')}</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            className={`${styles.bottomLink} ${uploadOpen ? styles.bottomLinkActive : ''}`}
+            aria-label={tr('nav.upload')}
+            aria-expanded={uploadOpen}
+            onClick={() => setUploadOpen(true)}
+          >
+            <span aria-hidden="true">＋</span>
+            <span>{tr('nav.upload')}</span>
+          </button>
+        )}
       </nav>
+      {!isAnonymous && <UploadModal open={uploadOpen} onClose={() => setUploadOpen(false)} />}
     </div>
   );
 }

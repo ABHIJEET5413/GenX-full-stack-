@@ -84,4 +84,76 @@ describe('ScheduledPostPublisher', () => {
     await expect(publisher.publishDue()).resolves.toBe(0);
     expect(outbox).toHaveLength(1);
   });
+
+  it('publishes scheduled REEL with content.reel.published.v1 and omits Home feedItem insertion', async () => {
+    const scheduledAt = new Date('2026-11-26T12:00:00.000Z');
+    const posts = [
+      {
+        id: POST_ID,
+        authorId: AUTHOR_ID,
+        kind: 'REEL',
+        durationMs: 22000,
+        status: 'SCHEDULED',
+        scheduledAt,
+        media: [{ mediaId: MEDIA_ID }],
+        tags: [{ tag: 'shorts' }]
+      }
+    ];
+    const outbox: Array<{ topic: string; aggregateId: string; payload: unknown }> = [];
+    const feedItems: Array<{ viewerId: string; postId: string; authorId: string }> = [];
+
+    const prisma = {
+      post: {
+        findMany: async ({ where }: { where: { status: string; scheduledAt: { lte: Date } } }) =>
+          posts.filter((post) => post.status === where.status && post.scheduledAt <= where.scheduledAt.lte)
+      },
+      $transaction: async (fn: (tx: unknown) => Promise<boolean>) =>
+        fn({
+          post: {
+            updateMany: async ({ where, data }: { where: { id: string; status: string; scheduledAt: { lte: Date } }; data: { status: string } }) => {
+              let count = 0;
+              for (const post of posts) {
+                if (post.id === where.id && post.status === where.status && post.scheduledAt <= where.scheduledAt.lte) {
+                  post.status = data.status;
+                  count += 1;
+                }
+              }
+              return { count };
+            }
+          },
+          postMutation: {
+            findFirst: async () => ({ idempotencyKey: KEY })
+          },
+          feedItem: {
+            createMany: async ({ data }: { data: Array<{ viewerId: string; postId: string; authorId: string }> }) => {
+              feedItems.push(...data);
+            }
+          },
+          outboxEvent: {
+            create: async ({ data }: { data: { topic: string; aggregateId: string; payload: unknown } }) => {
+              outbox.push(data);
+            }
+          }
+        })
+    } as unknown as PrismaClient;
+
+    const publisher = new ScheduledPostPublisher(prisma, () => scheduledAt);
+    await expect(publisher.publishDue()).resolves.toBe(1);
+    expect(posts[0]?.status).toBe('PUBLISHED');
+    expect(feedItems).toHaveLength(0);
+    expect(outbox).toEqual([
+      {
+        topic: 'content.reel.published.v1',
+        aggregateId: POST_ID,
+        payload: {
+          reelId: POST_ID,
+          authorId: AUTHOR_ID,
+          mediaId: MEDIA_ID,
+          durationMs: 22000,
+          tags: ['shorts'],
+          idempotencyKey: KEY
+        }
+      }
+    ]);
+  });
 });

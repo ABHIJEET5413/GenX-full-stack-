@@ -10,6 +10,8 @@ import {
   createHighlightSchema,
   createPostSchema,
   createReelSchema,
+  createUploadSchema,
+  REEL_MAX_SIZE_BYTES,
   exploreQuerySchema,
   followRequestRespondSchema,
   forwardMessageSchema,
@@ -241,8 +243,51 @@ describe('@genx/shared-types Wave 1 & Stories prep schemas', () => {
       createReelSchema.safeParse({ idempotencyKey: UUID_1, mediaId: UUID_2, durationMs: 0 }).success,
     ).toBe(false);
     expect(
-      createReelSchema.safeParse({ idempotencyKey: UUID_1, mediaId: UUID_2, durationMs: 180_001 }).success,
+      createReelSchema.safeParse({ idempotencyKey: UUID_1, mediaId: UUID_2, durationMs: 90_001 }).success,
     ).toBe(false);
+    expect(
+      createReelSchema.safeParse({
+        idempotencyKey: UUID_1,
+        mediaId: UUID_2,
+        durationMs: 12_000,
+        scheduledAt: new Date(Date.now() - 60_000).toISOString(),
+      }).success,
+    ).toBe(false);
+    expect(
+      createReelSchema.safeParse({
+        idempotencyKey: UUID_1,
+        mediaId: UUID_2,
+        durationMs: 12_000,
+        scheduledAt: new Date(Date.now() + 600_000).toISOString(),
+      }).success,
+    ).toBe(true);
+    expect(
+      createUploadSchema.safeParse({
+        filename: 'photo.jpg',
+        contentType: 'image/jpeg',
+        contentLength: 1024,
+        kind: 'REEL',
+        idempotencyKey: UUID_1,
+      }).success,
+    ).toBe(false);
+    expect(
+      createUploadSchema.safeParse({
+        filename: 'big.mp4',
+        contentType: 'video/mp4',
+        contentLength: REEL_MAX_SIZE_BYTES + 1,
+        kind: 'REEL',
+        idempotencyKey: UUID_1,
+      }).success,
+    ).toBe(false);
+    expect(
+      createUploadSchema.safeParse({
+        filename: 'reel.mp4',
+        contentType: 'video/mp4',
+        contentLength: REEL_MAX_SIZE_BYTES,
+        kind: 'REEL',
+        idempotencyKey: UUID_1,
+      }).success,
+    ).toBe(true);
 
     expect(reelListQuerySchema.parse({})).toEqual({ limit: 20 });
     expect(

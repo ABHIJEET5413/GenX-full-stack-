@@ -30,6 +30,12 @@ export function formatApiError(error: unknown, fallback = 'Something went wrong.
       return 'Profile not found. Set up your GenX profile to continue.';
     case 'POST_NOT_FOUND':
       return 'This post could not be found or is unavailable.';
+    case 'INVALID_REEL_MEDIA':
+      return 'Reels require a valid MP4 video file.';
+    case 'MEDIA_NOT_READY':
+      return 'Upload your media cleanly before publishing.';
+    case 'UPLOAD_FAILED':
+      return 'Media upload failed. Check your connection and try again.';
     case 'COLLECTION_SERVICE_UNAVAILABLE':
       return 'Collections are temporarily unavailable.';
     case 'NOTIFICATION_SERVICE_UNAVAILABLE':

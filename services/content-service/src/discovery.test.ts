@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildApp } from './app.js';
-import { extractHashtagsAndMentions, RedisBloomSeenFilter, type DiscoveryRepository } from './discovery.js';
+import { extractHashtagsAndMentions, InvalidReelMediaError, RedisBloomSeenFilter, type DiscoveryRepository } from './discovery.js';
 import type { RedisCommandClient } from './redis-feed-cache.js';
 import { UnavailableContentRepository } from './repository.js';
 
@@ -61,6 +61,38 @@ describe('Phase 06 discovery: hashtags, mentions, Bloom seen filter, Reels & Exp
     expect((await app.inject({ method: 'GET', url: '/v1/hashtags/trending', headers: { 'x-genx-user-id': authorId } })).json().items).toEqual([{ tag: 'neon', score: 42 }]);
     expect((await app.inject({ method: 'POST', url: '/v1/explore/seen', headers: { 'x-genx-user-id': authorId }, payload: { postIds: [sampleId] } })).statusCode).toBe(204);
     expect(seen).toEqual([sampleId]);
+    await app.close();
+  });
+
+  it('rejects invalid reel media with 400 INVALID_REEL_MEDIA and enforces 90s cap', async () => {
+    const authorId = '123e4567-e89b-12d3-a456-426614174000';
+    const discovery: DiscoveryRepository = {
+      createReel: async () => { throw new InvalidReelMediaError(); },
+      listReels: async () => ({ items: [] }),
+      recordReelView: async () => undefined,
+      listByHashtag: async () => ({ items: [] }),
+      listTrendingHashtags: async () => [],
+      listExplore: async () => ({ items: [] }),
+      markSeen: async () => undefined,
+    };
+    const app = buildApp({ repository: new UnavailableContentRepository(), discovery });
+
+    const invalidMedia = await app.inject({
+      method: 'POST',
+      url: '/v1/reels',
+      headers: { 'x-genx-user-id': authorId },
+      payload: { idempotencyKey: 'c5edc4a9-d2bd-4d60-8ac5-ddf7866b130c', mediaId: '323e4567-e89b-12d3-a456-426614174020', durationMs: 12000 },
+    });
+    expect(invalidMedia.statusCode).toBe(400);
+    expect(invalidMedia.json().code).toBe('INVALID_REEL_MEDIA');
+
+    const overDuration = await app.inject({
+      method: 'POST',
+      url: '/v1/reels',
+      headers: { 'x-genx-user-id': authorId },
+      payload: { idempotencyKey: 'd5edc4a9-d2bd-4d60-8ac5-ddf7866b130d', mediaId: '323e4567-e89b-12d3-a456-426614174020', durationMs: 90_001 },
+    });
+    expect(overDuration.statusCode).toBe(400);
     await app.close();
   });
 });

@@ -7,6 +7,7 @@ import type {
   ConversationSummary,
   CreatedPost,
   CreatePostInput,
+  CreateReelInput,
   FeedPost,
   LinkPreviewMetadata,
   MessageReceiptRecord,
@@ -365,32 +366,66 @@ export const socialApi = {
       method: 'POST',
       body: JSON.stringify({ notificationId }),
     }),
-  uploadMedia: async (file: File): Promise<{ mediaId: string }> => {
+  uploadMedia: async (
+    file: File,
+    options?: { kind?: 'POST' | 'REEL'; onProgress?: (percent: number) => void },
+  ): Promise<{ mediaId: string }> => {
     const contentType = file.type || 'application/octet-stream';
+    options?.onProgress?.(2);
     const upload = await request<{ mediaId: string; uploadUrl: string }>('/v1/media/uploads', {
       method: 'POST',
       body: JSON.stringify({
         filename: file.name,
         contentType,
         contentLength: file.size,
+        ...(options?.kind ? { kind: options.kind } : {}),
         idempotencyKey: idempotencyKey(),
       }),
     });
-    let uploaded: Response;
-    try {
-      uploaded = await fetch(upload.uploadUrl, {
-        method: 'PUT',
-        headers: { 'content-type': contentType },
-        body: file,
-      });
-    } catch {
-      throw new Error('UPLOAD_OFFLINE');
-    }
-    if (!uploaded.ok) throw new Error('UPLOAD_FAILED');
+
+    const uploadWithProgress = async () => {
+      if (typeof XMLHttpRequest !== 'undefined') {
+        await new Promise<void>((resolve, reject) => {
+          const xhr = new XMLHttpRequest();
+          xhr.open('PUT', upload.uploadUrl);
+          xhr.setRequestHeader('content-type', contentType);
+          xhr.upload.onprogress = (event) => {
+            if (event.lengthComputable && event.total > 0) {
+              const pct = Math.min(95, Math.max(5, Math.round((event.loaded / event.total) * 95)));
+              options?.onProgress?.(pct);
+            }
+          };
+          xhr.onload = () => {
+            if (xhr.status >= 200 && xhr.status < 300) resolve();
+            else reject(new Error('UPLOAD_FAILED'));
+          };
+          xhr.onerror = () => reject(new Error('UPLOAD_OFFLINE'));
+          xhr.onabort = () => reject(new Error('UPLOAD_FAILED'));
+          xhr.send(file);
+        });
+        return;
+      }
+
+      let uploaded: Response;
+      try {
+        uploaded = await fetch(upload.uploadUrl, {
+          method: 'PUT',
+          headers: { 'content-type': contentType },
+          body: file,
+        });
+      } catch {
+        throw new Error('UPLOAD_OFFLINE');
+      }
+      if (!uploaded.ok) throw new Error('UPLOAD_FAILED');
+      options?.onProgress?.(95);
+    };
+
+    await uploadWithProgress();
     await request('/v1/media/uploads/complete', {
       method: 'POST',
       body: JSON.stringify({ mediaId: upload.mediaId, idempotencyKey: idempotencyKey() }),
     });
+    options?.onProgress?.(100);
     return { mediaId: upload.mediaId };
   },
   createPost: (input: CreatePostInput): Promise<CreatedPost> =>
@@ -401,12 +436,34 @@ export const socialApi = {
   uploadAndPublish: async (
     items: File | UploadItem[],
     caption: string,
-    options?: { scheduledAt?: string; location?: string; tags?: string[] },
+    options?: {
+      scheduledAt?: string;
+      location?: string;
+      tags?: string[];
+      onProgress?: (percent: number) => void;
+    },
   ): Promise<CreatedPost> => {
     const list: UploadItem[] = Array.isArray(items) ? items : [{ file: items }];
+    const totalBytes = Math.max(1, list.reduce((sum, item) => sum + Math.max(1, item.file.size), 0));
+    const perFilePct = new Array<number>(list.length).fill(0);
+    const emitTotal = () => {
+      if (!options?.onProgress) return;
+      const weighted = list.reduce((sum, item, idx) => {
+        const weight = Math.max(1, item.file.size) / totalBytes;
+        return sum + weight * (perFilePct[idx] ?? 0);
+      }, 0);
+      options.onProgress(Math.min(95, Math.round(weighted)));
+    };
+
     const uploaded = await Promise.all(
-      list.map(async (item) => {
-        const { mediaId } = await socialApi.uploadMedia(item.file);
+      list.map(async (item, idx) => {
+        const { mediaId } = await socialApi.uploadMedia(item.file, {
+          kind: 'POST',
+          onProgress: (pct) => {
+            perFilePct[idx] = pct;
+            emitTotal();
+          },
+        });
         return { mediaId, altText: item.altText?.trim() };
       }),
     );
@@ -414,7 +471,7 @@ export const socialApi = {
       .filter((entry): entry is { mediaId: string; altText: string } => Boolean(entry.altText))
       .map((entry) => ({ mediaId: entry.mediaId, altText: entry.altText }));
 
-    return socialApi.createPost({
+    const result = await socialApi.createPost({
       mediaIds: uploaded.map((entry) => entry.mediaId),
       ...(caption.trim() ? { caption: caption.trim() } : {}),
       ...(mediaAltText.length > 0 ? { mediaAltText } : {}),
@@ -422,6 +479,8 @@ export const socialApi = {
       ...(options?.location ? { location: options.location } : {}),
       ...(options?.tags?.length ? { tags: options.tags } : {}),
     });
+    options?.onProgress?.(100);
+    return result;
   },
   // Phase 06: Stories, Reels, Explore & Search
   storyFeed: (cursor?: string, limit = 20): Promise<Page<StoryDetail>> =>
@@ -484,11 +543,35 @@ export const socialApi = {
     request(`/v1/stories/highlights${qs({ userId, cursor, limit })}`),
   listReels: (cursor?: string, limit = 10): Promise<Page<ReelSummary>> =>
     request<Page<ReelSummary>>(`/v1/reels${qs({ cursor, limit })}`),
-  createReel: (input: { mediaId: string; caption?: string; durationMs: number; audioTrack?: string }): Promise<ReelSummary> =>
+  createReel: (input: CreateReelInput): Promise<ReelSummary> =>
     request<ReelSummary>('/v1/reels', {
       method: 'POST',
       body: JSON.stringify({ ...input, idempotencyKey: idempotencyKey() }),
     }),
+  uploadAndPublishReel: async (
+    file: File,
+    options: {
+      caption?: string;
+      durationMs: number;
+      audioTrack?: string;
+      scheduledAt?: string;
+      onProgress?: (percent: number) => void;
+    },
+  ): Promise<ReelSummary> => {
+    const { mediaId } = await socialApi.uploadMedia(file, {
+      kind: 'REEL',
+      onProgress: (pct) => options.onProgress?.(Math.min(95, pct)),
+    });
+    const reel = await socialApi.createReel({
+      mediaId,
+      durationMs: options.durationMs,
+      ...(options.caption?.trim() ? { caption: options.caption.trim() } : {}),
+      ...(options.audioTrack?.trim() ? { audioTrack: options.audioTrack.trim() } : {}),
+      ...(options.scheduledAt ? { scheduledAt: options.scheduledAt } : {}),
+    });
+    options.onProgress?.(100);
+    return reel;
+  },
   viewReel: (reelId: string, watchDurationMs: number): Promise<void> =>
     request('/v1/reels/view', {
       method: 'POST',

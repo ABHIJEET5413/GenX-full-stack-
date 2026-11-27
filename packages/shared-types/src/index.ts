@@ -33,8 +33,41 @@ export const createPostSchema = z.object({ idempotencyKey: z.string().uuid(), ca
   if (new Set(input.tags ?? []).size !== (input.tags ?? []).length) context.addIssue({ code: z.ZodIssueCode.custom, message: 'Tags must be unique', path: ['tags'] });
   if (input.scheduledAt && !isWithinFutureWindow(input.scheduledAt, THIRTY_DAYS_MS)) context.addIssue({ code: z.ZodIssueCode.custom, message: 'scheduledAt must be within the next 30 days', path: ['scheduledAt'] });
 });
-export const createUploadSchema = z.object({ filename: z.string().trim().min(1).max(255), contentType: z.enum(['image/jpeg', 'image/png', 'image/webp', 'video/mp4']), contentLength: z.number().int().positive().max(500_000_000), idempotencyKey: z.string().uuid() }).strict();
-export const createMultipartUploadSchema = createUploadSchema.extend({ partSize: z.number().int().min(5_000_000).max(100_000_000).default(10_000_000) }).strict().superRefine((input, context) => { if (Math.ceil(input.contentLength / input.partSize) > 10000) context.addIssue({ code: z.ZodIssueCode.custom, message: 'Upload has too many parts', path: ['partSize'] }); });
+export const REEL_MAX_SIZE_BYTES = 100 * 1024 * 1024;
+export const REEL_MAX_DURATION_MS = 90_000;
+
+const uploadBaseSchema = z.object({
+  filename: z.string().trim().min(1).max(255),
+  contentType: z.enum(['image/jpeg', 'image/png', 'image/webp', 'video/mp4']),
+  contentLength: z.number().int().positive().max(500_000_000),
+  kind: z.enum(['POST', 'REEL']).optional(),
+  idempotencyKey: z.string().uuid(),
+}).strict();
+
+const refineReelUpload = (
+  input: { kind?: 'POST' | 'REEL' | undefined; contentType: string; contentLength: number },
+  context: z.RefinementCtx,
+) => {
+  if (input.kind === 'REEL') {
+    if (input.contentType !== 'video/mp4') {
+      context.addIssue({ code: z.ZodIssueCode.custom, message: 'Reels only support MP4 video files', path: ['contentType'] });
+    }
+    if (input.contentLength > REEL_MAX_SIZE_BYTES) {
+      context.addIssue({ code: z.ZodIssueCode.custom, message: 'Reel video must be 100MB or smaller', path: ['contentLength'] });
+    }
+  }
+};
+
+export const createUploadSchema = uploadBaseSchema.superRefine(refineReelUpload);
+export const createMultipartUploadSchema = uploadBaseSchema
+  .extend({ partSize: z.number().int().min(5_000_000).max(100_000_000).default(10_000_000) })
+  .strict()
+  .superRefine((input, context) => {
+    refineReelUpload(input, context);
+    if (Math.ceil(input.contentLength / input.partSize) > 10000) {
+      context.addIssue({ code: z.ZodIssueCode.custom, message: 'Upload has too many parts', path: ['partSize'] });
+    }
+  });
 export const completeMultipartUploadSchema = z.object({ mediaId: z.string().uuid(), idempotencyKey: z.string().uuid(), parts: z.array(z.object({ partNumber: z.number().int().min(1).max(10_000), eTag: z.string().trim().min(1).max(512) }).strict()).min(1).max(10_000) }).strict().superRefine((input, context) => { if (new Set(input.parts.map((part) => part.partNumber)).size !== input.parts.length) context.addIssue({ code: z.ZodIssueCode.custom, message: 'Part numbers must be unique', path: ['parts'] }); });
 export const completeUploadSchema = z.object({ mediaId: z.string().uuid(), idempotencyKey: z.string().uuid() }).strict();
 export const contentListQuerySchema = z.object({ cursor: z.string().min(1).max(256).optional(), limit: z.coerce.number().int().min(1).max(50).default(20) }).strict();
@@ -116,10 +149,15 @@ export const createReelSchema = z.object({
   idempotencyKey: z.string().uuid(),
   mediaId: z.string().uuid(),
   caption: z.string().trim().max(2_200).optional(),
-  durationMs: z.number().int().positive().max(180_000),
+  durationMs: z.number().int().positive().max(REEL_MAX_DURATION_MS),
   audioTrack: z.string().trim().max(120).optional(),
   tags: z.array(hashtagSchema).max(20).optional(),
-}).strict();
+  scheduledAt: z.coerce.date().optional(),
+}).strict().superRefine((input, context) => {
+  if (input.scheduledAt && !isWithinFutureWindow(input.scheduledAt, THIRTY_DAYS_MS)) {
+    context.addIssue({ code: z.ZodIssueCode.custom, message: 'scheduledAt must be within the next 30 days', path: ['scheduledAt'] });
+  }
+});
 export const reelListQuerySchema = z.object({ ...cursorQueryFields }).strict();
 export const reelViewSchema = z.object({ reelId: z.string().uuid(), watchDurationMs: z.number().int().min(0).max(600_000), idempotencyKey: z.string().uuid() }).strict();
 export const exploreQuerySchema = z.object({ topic: z.string().trim().max(50).optional(), ...cursorQueryFields }).strict();

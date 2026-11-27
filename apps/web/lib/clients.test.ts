@@ -117,5 +117,61 @@ describe('web gateway and socialApi clients', () => {
     expect(formatApiError(new Error('OFFLINE'))).toContain('unreachable');
     expect(formatApiError(new Error('INVALID_CREDENTIALS'))).toBe('Invalid credentials.');
     expect(formatApiError(new Error('ANONYMOUS_EXPIRED'))).toContain('24h guest');
+    expect(formatApiError(new Error('INVALID_REEL_MEDIA'))).toContain('MP4');
+    expect(formatApiError(new Error('UPLOAD_FAILED'))).toContain('upload failed');
+  });
+
+  it('socialApi.uploadAndPublishReel requests kind=REEL upload and publishes reel with progress', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ mediaId: 'm-reel-1', uploadUrl: 'https://storage.test/reel' }), { status: 201 }),
+      )
+      .mockResolvedValueOnce(new Response(null, { status: 200 }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            id: 'reel-1',
+            authorId: 'u1',
+            kind: 'REEL',
+            caption: 'Night ride',
+            durationMs: 14000,
+            audioTrack: null,
+            createdAt: '2026-11-28T00:00:00.000Z',
+            media: [],
+          }),
+          { status: 201 },
+        ),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const progressValues: number[] = [];
+    const file = new File(['mp4-bytes'], 'clip.mp4', { type: 'video/mp4' });
+    const reel = await socialApi.uploadAndPublishReel(file, {
+      caption: 'Night ride',
+      durationMs: 14000,
+      scheduledAt: '2026-12-01T10:00:00.000Z',
+      onProgress: (pct) => progressValues.push(pct),
+    });
+
+    expect(reel.id).toBe('reel-1');
+    expect(progressValues.at(-1)).toBe(100);
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      'http://localhost:4000/v1/media/uploads',
+      expect.objectContaining({
+        method: 'POST',
+        body: expect.stringContaining('"kind":"REEL"'),
+      }),
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      4,
+      'http://localhost:4000/v1/reels',
+      expect.objectContaining({
+        method: 'POST',
+        body: expect.stringContaining('"scheduledAt":"2026-12-01T10:00:00.000Z"'),
+      }),
+    );
   });
 });

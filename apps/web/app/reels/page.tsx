@@ -1,10 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { ChangeEvent, FormEvent, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Badge, Button, Card, Modal, Spinner, useToast } from '@genx/ui-kit';
 import { useAuth, useLocale } from '../../components/app-providers';
 import { AppShell } from '../../components/app-shell';
+import { CONTENT_PUBLISHED_EVENT, PostComposer } from '../../components/post-composer';
 import { formatApiError } from '../../lib/error-messages';
 import { socialApi, type ReelSummary } from '../../lib/social-api';
 import styles from './reels.module.css';
@@ -19,10 +20,6 @@ export default function ReelsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [open, setOpen] = useState(false);
-  const [file, setFile] = useState<File | null>(null);
-  const [caption, setCaption] = useState('');
-  const [audioTrack, setAudioTrack] = useState('');
-  const [uploading, setUploading] = useState(false);
 
   const load = async (cursor?: string) => {
     if (authStatus !== 'authenticated') return;
@@ -43,30 +40,16 @@ export default function ReelsPage() {
     void load();
   }, [authStatus]);
 
-  const uploadReel = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!file) { addToast('error', 'Choose an MP4 video for your Reel.'); return; }
-    setUploading(true);
-    try {
-      const { mediaId } = await socialApi.uploadMedia(file);
-      await socialApi.createReel({
-        mediaId,
-        durationMs: 15_000,
-        ...(caption.trim() ? { caption: caption.trim() } : {}),
-        ...(audioTrack.trim() ? { audioTrack: audioTrack.trim() } : {}),
-      });
-      addToast('success', 'Reel published.');
-      setOpen(false);
-      setFile(null);
-      setCaption('');
-      setAudioTrack('');
-      await load();
-    } catch (err) {
-      addToast('error', formatApiError(err));
-    } finally {
-      setUploading(false);
-    }
-  };
+  useEffect(() => {
+    const onPublished = (event: Event) => {
+      const detail = (event as CustomEvent<{ kind?: string; scheduled?: boolean }>).detail;
+      if (detail?.kind === 'REEL' && !detail.scheduled) {
+        void load();
+      }
+    };
+    window.addEventListener(CONTENT_PUBLISHED_EVENT, onPublished);
+    return () => window.removeEventListener(CONTENT_PUBLISHED_EVENT, onPublished);
+  }, [authStatus]);
 
   return (
     <AppShell>
@@ -157,16 +140,14 @@ export default function ReelsPage() {
           </Button>
         )}
 
-        <Modal open={open} onClose={() => setOpen(false)} title="Upload a Reel">
-          <form className={styles.form} onSubmit={uploadReel}>
-            <label>
-              <span>Video (MP4)</span>
-              <input type="file" accept="video/mp4" onChange={(e: ChangeEvent<HTMLInputElement>) => setFile(e.target.files?.[0] ?? null)} />
-            </label>
-            <input className={styles.input} value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={2200} placeholder="Caption with #hashtags…" />
-            <input className={styles.input} value={audioTrack} onChange={(e) => setAudioTrack(e.target.value)} maxLength={120} placeholder="Audio track (optional)" />
-            <Button type="submit" loading={uploading}>Publish Reel</Button>
-          </form>
+        <Modal open={open} onClose={() => setOpen(false)} title={tr('upload.reelTitle')} variant="sheet">
+          <PostComposer
+            mode="REEL"
+            onPublished={({ scheduled }) => {
+              addToast('success', scheduled ? tr('upload.scheduledSuccess') : tr('upload.reelSuccess'));
+              setOpen(false);
+            }}
+          />
         </Modal>
       </div>
     </AppShell>

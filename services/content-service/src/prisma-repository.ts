@@ -48,6 +48,12 @@ export class PrismaContentRepository implements ContentRepository, ContentMediaR
       if (mergedTags.length) await database.postTag.createMany({ data: mergedTags.map((tag) => ({ postId: post.id, tag })) });
       if (extracted.mentions.length) await database.postMention.createMany({ data: extracted.mentions.map((username) => ({ postId: post.id, username })) });
       await database.postMutation.create({ data: { authorId, postId: post.id, action: 'PUBLISH', idempotencyKey: input.idempotencyKey } });
+      if (!scheduledAt && 'feedItem' in database && database.feedItem) {
+        await database.feedItem.createMany({
+          data: [{ viewerId: authorId, postId: post.id, authorId }],
+          skipDuplicates: true
+        });
+      }
       await database.outboxEvent.create({
         data: scheduledAt
           ? { topic: 'content.post.scheduled.v1', aggregateId: post.id, payload: { postId: post.id, authorId, scheduledAt: scheduledAt.toISOString(), mediaIds: input.mediaIds, idempotencyKey: input.idempotencyKey } }
@@ -92,7 +98,7 @@ export class PrismaContentRepository implements ContentRepository, ContentMediaR
   async listByAuthor(authorId: string, cursor: string | undefined, limit: number): Promise<PostPage> {
     const key = cursor ? decodeKeysetCursor(cursor) : undefined;
     const rows = await this.prisma.post.findMany({
-      where: { authorId, status: 'PUBLISHED', ...(key ? { OR: [{ createdAt: { lt: key.createdAt } }, { createdAt: key.createdAt, id: { lt: key.id } }] } : {}) },
+      where: { authorId, kind: 'POST', status: 'PUBLISHED', ...(key ? { OR: [{ createdAt: { lt: key.createdAt } }, { createdAt: key.createdAt, id: { lt: key.id } }] } : {}) },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: limit + 1,
       select: { id: true, authorId: true, caption: true, location: true, createdAt: true, media: { orderBy: { ordinal: 'asc' }, select: { altText: true, media: { select: { objectKey: true, contentType: true } } } } }
@@ -104,7 +110,7 @@ export class PrismaContentRepository implements ContentRepository, ContentMediaR
   async listHomeFeed(viewerId: string, cursor: string | undefined, limit: number): Promise<PostPage> {
     const key = cursor ? decodeKeysetCursor(cursor) : undefined;
     const rows = await this.prisma.feedItem.findMany({
-      where: { viewerId, post: { status: 'PUBLISHED' }, ...(key ? { OR: [{ publishedAt: { lt: key.createdAt } }, { publishedAt: key.createdAt, postId: { lt: key.id } }] } : {}) },
+      where: { viewerId, post: { kind: 'POST', status: 'PUBLISHED' }, ...(key ? { OR: [{ publishedAt: { lt: key.createdAt } }, { publishedAt: key.createdAt, postId: { lt: key.id } }] } : {}) },
       orderBy: [{ publishedAt: 'desc' }, { postId: 'desc' }],
       take: limit + 1,
       select: { postId: true, publishedAt: true, post: { select: { id: true, authorId: true, caption: true, location: true, createdAt: true, media: { orderBy: { ordinal: 'asc' }, select: { altText: true, media: { select: { objectKey: true, contentType: true } } } } } } }
@@ -116,7 +122,7 @@ export class PrismaContentRepository implements ContentRepository, ContentMediaR
   async listPublicFeed(cursor: string | undefined, limit: number): Promise<PostPage> {
     const key = cursor ? decodeKeysetCursor(cursor) : undefined;
     const rows = await this.prisma.post.findMany({
-      where: { status: 'PUBLISHED', ...(key ? { OR: [{ createdAt: { lt: key.createdAt } }, { createdAt: key.createdAt, id: { lt: key.id } }] } : {}) },
+      where: { kind: 'POST', status: 'PUBLISHED', ...(key ? { OR: [{ createdAt: { lt: key.createdAt } }, { createdAt: key.createdAt, id: { lt: key.id } }] } : {}) },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: limit + 1,
       select: { id: true, authorId: true, caption: true, location: true, createdAt: true, media: { orderBy: { ordinal: 'asc' }, select: { altText: true, media: { select: { objectKey: true, contentType: true } } } } }

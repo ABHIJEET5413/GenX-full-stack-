@@ -179,6 +179,32 @@ describe('content boundary', () => {
       headers: { 'x-genx-user-id': OTHER_USER_ID, 'x-genx-account-type': 'ANONYMOUS' },
     });
     expect(commentsRes.statusCode).toBe(403);
+
+    const anonUpload = await app.inject({
+      method: 'POST',
+      url: '/v1/media/uploads',
+      headers: { 'x-genx-user-id': OTHER_USER_ID, 'x-genx-account-type': 'ANONYMOUS' },
+      payload: { filename: 'a.jpg', contentType: 'image/jpeg', contentLength: 1000, idempotencyKey: KEY },
+    });
+    expect(anonUpload.statusCode).toBe(403);
+    expect(anonUpload.json().code).toBe('NORMAL_ACCOUNT_REQUIRED');
+
+    const anonReel = await app.inject({
+      method: 'POST',
+      url: '/v1/reels',
+      headers: { 'x-genx-user-id': OTHER_USER_ID, 'x-genx-account-type': 'ANONYMOUS' },
+      payload: { idempotencyKey: KEY, mediaId: POST_ID, durationMs: 10000 },
+    });
+    expect(anonReel.statusCode).toBe(403);
+    expect(anonReel.json().code).toBe('NORMAL_ACCOUNT_REQUIRED');
+
+    const invalidReelUpload = await app.inject({
+      method: 'POST',
+      url: '/v1/media/uploads',
+      headers: { 'x-genx-user-id': USER_ID },
+      payload: { filename: 'photo.jpg', contentType: 'image/jpeg', contentLength: 1000, kind: 'REEL', idempotencyKey: KEY },
+    });
+    expect(invalidReelUpload.statusCode).toBe(400);
     await app.close();
   });
 });

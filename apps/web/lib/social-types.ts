@@ -14,6 +14,7 @@ export type FeedPost = {
   id: string;
   authorId?: string;
   author?: PublicAuthor;
+  kind?: string;
   caption: string | null;
   location: string | null;
   createdAt: string;
@@ -187,6 +188,14 @@ export type CreatePostInput = {
   location?: string;
   tags?: string[];
   mediaAltText?: Array<{ mediaId: string; altText: string }>;
+  scheduledAt?: string;
+};
+
+export type CreateReelInput = {
+  mediaId: string;
+  caption?: string;
+  durationMs: number;
+  audioTrack?: string;
   scheduledAt?: string;
 };
 
