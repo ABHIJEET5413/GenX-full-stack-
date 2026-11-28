@@ -243,6 +243,52 @@ export type SearchDoc = {
   score: number;
   createdAt: string;
 };
+export type SearchUserResult = {
+  id: string;
+  username: string;
+  name: string | null;
+  avatarUrl: string | null;
+  isFollowing: boolean;
+  isPrivate: boolean;
+  verifiedBadge: boolean;
+  fuzzyMatch?: boolean;
+};
+export type SearchHashtagResult = {
+  tag: string;
+  postCount: number;
+  fuzzyMatch?: boolean;
+};
+export type SearchPostResult = {
+  id: string;
+  kind: 'POST' | 'REEL';
+  caption: string | null;
+  createdAt: string;
+  tags: string[];
+  thumbnailUrl: string | null;
+  thumbnailType: string | null;
+  author: {
+    id?: string;
+    username?: string;
+    name: string;
+  };
+  fuzzyMatch?: boolean;
+};
+export type SearchResponse = {
+  query: string;
+  type: SearchType;
+  users: SearchUserResult[];
+  hashtags: SearchHashtagResult[];
+  posts: SearchPostResult[];
+  items: SearchDoc[];
+  nextCursor: string | null;
+  message?: string;
+};
+export type SearchAutocompleteResponse = {
+  query: string;
+  users: SearchUserResult[];
+  hashtags: SearchHashtagResult[];
+  items: SearchDoc[];
+};
 
 export type IceServerConfig = { urls: string[]; username?: string; credential?: string };
 export type IceConfiguration = { iceServers: IceServerConfig[]; ttlSeconds: number; expiresAt: string };

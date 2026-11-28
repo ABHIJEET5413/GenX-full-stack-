@@ -10,11 +10,13 @@
 
 .input {
   flex: 1;
+  min-width: 0;
   padding: 11px 14px;
   border-radius: 10px;
   border: 1px solid var(--line);
   background: var(--bg);
   color: var(--ink);
+  font: inherit;
 }
 
 .tabs {
@@ -29,11 +31,39 @@
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--ink);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 500;
+  cursor: pointer;
 }
 
 .tabActive {
   border-color: var(--accent);
   color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  font-weight: 700;
+}
+
+.sections {
+  display: grid;
+  gap: 22px;
+}
+
+.section {
+  display: grid;
+  gap: 10px;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sectionHeader h2 {
+  margin: 0;
+  font-size: 1rem;
 }
 
 .list {
@@ -41,9 +71,157 @@
   gap: 10px;
 }
 
-.row {
+.userRow {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
+}
+
+.userMain {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+  text-decoration: none;
+  color: inherit;
+}
+
+.metaCol {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.subText {
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+
+.tagCardBtn {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.tagCardBtn:hover,
+.tagCardBtn:focus-visible {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  outline: none;
+}
+
+.openArrow {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.postCardLink {
+  text-decoration: none;
+  color: inherit;
+}
+
+.postCard {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+}
+
+.thumb,
+.thumbPlaceholder {
+  width: 72px;
+  height: 72px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: color-mix(in srgb, var(--bg) 80%, var(--line));
+  border: 1px solid var(--line);
+}
+
+.thumbPlaceholder {
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  font-size: 1.35rem;
+}
+
+.authorTag {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.captionSnippet {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--ink);
+  word-break: break-word;
+}
+
+.tagRow {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.miniTag {
+  color: var(--accent);
+  font-size: 0.78rem;
+}
+
+.highlight {
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
+  color: var(--ink);
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+.stateCard {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+
+.skeletonCard {
+  height: 70px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 70%, var(--line));
+  opacity: 0.55;
+}
+
+.guestLink {
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+@media (max-width: 540px) {
+  .postCard {
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+  .thumb,
+  .thumbPlaceholder {
+    width: 56px;
+    height: 56px;
+  }
 }

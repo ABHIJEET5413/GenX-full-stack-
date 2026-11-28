@@ -307,17 +307,19 @@ describe('@genx/shared-types Wave 1 & Stories prep schemas', () => {
 
   it('validates Phase 06 Search schemas', () => {
     expect(searchTypeSchema.parse('HASHTAGS')).toBe('HASHTAGS');
-    expect(autocompleteQuerySchema.parse({ q: '  cyber ' })).toEqual({ q: 'cyber', type: 'ALL', limit: 10 });
+    expect(searchTypeSchema.parse('hashtags')).toBe('HASHTAGS');
+    expect(autocompleteQuerySchema.parse({ q: '  cyber ' })).toEqual({ q: 'cyber', type: 'ALL', limit: 8 });
+    expect(autocompleteQuerySchema.parse({ q: '   ' })).toEqual({ q: '', type: 'ALL', limit: 8 });
     expect(autocompleteQuerySchema.safeParse({ q: 'cyber', limit: 21 }).success).toBe(false);
 
-    expect(searchQuerySchema.parse({ q: 'neon', type: 'USERS', cursor: 'c1', limit: '25' })).toEqual({
+    expect(searchQuerySchema.parse({ q: 'neon', type: 'users', cursor: 'c1', limit: '25' })).toEqual({
       q: 'neon',
       type: 'USERS',
       cursor: 'c1',
       limit: 25,
     });
     expect(searchQuerySchema.parse({ q: 'neon' })).toEqual({ q: 'neon', type: 'ALL', limit: 20 });
-    expect(searchQuerySchema.safeParse({ q: '   ' }).success).toBe(false);
+    expect(searchQuerySchema.parse({ q: '   ' })).toEqual({ q: '', type: 'ALL', limit: 20 });
 
     const indexed = searchIndexDocumentSchema.parse({
       id: 'reel-1',

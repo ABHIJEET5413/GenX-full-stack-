@@ -121,6 +121,42 @@ describe('web gateway and socialApi clients', () => {
     expect(formatApiError(new Error('UPLOAD_FAILED'))).toContain('upload failed');
   });
 
+  it('socialApi.search sends lowercase type, query, cursor and rethrows AbortError without converting to OFFLINE', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            query: 'devil',
+            type: 'USERS',
+            users: [],
+            hashtags: [],
+            posts: [],
+            items: [],
+            nextCursor: null,
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockRejectedValueOnce(Object.assign(new Error('Aborted'), { name: 'AbortError' }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const controller = new AbortController();
+    const res = await socialApi.search('devil', 'USERS', 'cur-1', 20, { signal: controller.signal });
+    expect(res.users).toEqual([]);
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      'http://localhost:4000/v1/search?q=devil&type=users&cursor=cur-1&limit=20',
+      expect.objectContaining({ signal: controller.signal }),
+    );
+
+    const abortController = new AbortController();
+    abortController.abort();
+    await expect(socialApi.search('dev', 'ALL', undefined, 20, { signal: abortController.signal })).rejects.toMatchObject({
+      name: 'AbortError',
+    });
+  });
+
   it('socialApi.uploadAndPublishReel requests kind=REEL upload and publishes reel with progress', async () => {
     const fetchMock = vi
       .fn()

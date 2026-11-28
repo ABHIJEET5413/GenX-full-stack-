@@ -36,6 +36,20 @@ const stripAuthorFields = (post: Record<string, unknown>): Record<string, unknow
 export const serializeForAnonymousViewer = (payload: unknown): unknown => {
   if (!isRecord(payload)) return payload;
 
+  if (Array.isArray(payload.posts) || Array.isArray(payload.users)) {
+    const out: Record<string, unknown> = { ...payload };
+    if (Array.isArray(payload.users)) out.users = [];
+    if (Array.isArray(payload.posts)) {
+      out.posts = payload.posts.map((post) => (isRecord(post) ? stripAuthorFields(post) : post));
+    }
+    if (Array.isArray(payload.items)) {
+      out.items = payload.items
+        .filter((item) => !(isRecord(item) && item.type === 'USER'))
+        .map((item) => (isRecord(item) && isPostLike(item) ? stripAuthorFields(item) : item));
+    }
+    return out;
+  }
+
   if (Array.isArray(payload.items)) {
     return {
       ...payload,

@@ -165,9 +165,21 @@ export const markSeenSchema = z.object({ postIds: z.array(z.string().uuid()).min
 export const hashtagParamsSchema = z.object({ tag: hashtagSchema }).strict();
 
 // Search Phase 06
-export const searchTypeSchema = z.enum(['ALL', 'USERS', 'HASHTAGS', 'POSTS']);
-export const autocompleteQuerySchema = z.object({ q: z.string().trim().min(1).max(100), type: searchTypeSchema.default('ALL'), limit: z.coerce.number().int().min(1).max(20).default(10) }).strict();
-export const searchQuerySchema = z.object({ q: z.string().trim().min(1).max(100), type: searchTypeSchema.default('ALL'), ...cursorQueryFields }).strict();
+export const searchTypeSchema = z
+  .string()
+  .trim()
+  .transform((value) => value.toUpperCase())
+  .pipe(z.enum(['ALL', 'USERS', 'HASHTAGS', 'POSTS']));
+export const autocompleteQuerySchema = z.object({
+  q: z.string().trim().max(100).default(''),
+  type: searchTypeSchema.default('ALL'),
+  limit: z.coerce.number().int().min(1).max(20).default(8),
+}).strict();
+export const searchQuerySchema = z.object({
+  q: z.string().trim().max(100).default(''),
+  type: searchTypeSchema.default('ALL'),
+  ...cursorQueryFields,
+}).strict();
 export const searchIndexDocumentSchema = z.object({
   id: z.string().min(1),
   type: z.enum(['USER', 'POST', 'REEL', 'HASHTAG']),

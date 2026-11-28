@@ -25,7 +25,9 @@ import type {
   ReelSummary,
   RelationshipEdge,
   RelationshipPreference,
+  SearchAutocompleteResponse,
   SearchDoc,
+  SearchResponse,
   SearchType,
   SendMessageInput,
   StarredMessageRecord,
@@ -87,7 +89,10 @@ const request = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
         ...init.headers,
       },
     });
-  } catch {
+  } catch (err) {
+    if ((err instanceof Error && err.name === 'AbortError') || init.signal?.aborted) {
+      throw err;
+    }
     throw new Error('OFFLINE');
   }
 
@@ -585,10 +590,27 @@ export const socialApi = {
     request<{ items: TrendingHashtag[] }>('/v1/hashtags/trending'),
   postsByHashtag: (tag: string, cursor?: string, limit = 20): Promise<Page<FeedPost>> =>
     request<Page<FeedPost>>(`/v1/hashtags/${encodeURIComponent(tag)}/posts${qs({ cursor, limit })}`),
-  autocomplete: (q: string, type: SearchType = 'ALL', limit = 8): Promise<{ items: SearchDoc[] }> =>
-    request<{ items: SearchDoc[] }>(`/v1/search/autocomplete${qs({ q, type, limit })}`),
-  search: (q: string, type: SearchType = 'ALL', cursor?: string, limit = 20): Promise<Page<SearchDoc>> =>
-    request<Page<SearchDoc>>(`/v1/search${qs({ q, type, cursor, limit })}`),
+  autocomplete: (
+    q: string,
+    type: SearchType = 'ALL',
+    limit = 8,
+    options?: { signal?: AbortSignal },
+  ): Promise<SearchAutocompleteResponse> =>
+    request<SearchAutocompleteResponse>(
+      `/v1/search/autocomplete${qs({ q, type: type.toLowerCase(), limit })}`,
+      options?.signal ? { signal: options.signal } : {},
+    ),
+  search: (
+    q: string,
+    type: SearchType = 'ALL',
+    cursor?: string,
+    limit = 20,
+    options?: { signal?: AbortSignal },
+  ): Promise<SearchResponse> =>
+    request<SearchResponse>(
+      `/v1/search${qs({ q, type: type.toLowerCase(), cursor, limit })}`,
+      options?.signal ? { signal: options.signal } : {},
+    ),
   // Phase 07: Calls, Live & Watch Parties
   iceConfig: (): Promise<IceConfiguration> => request<IceConfiguration>('/v1/calls/ice-config'),
   startCall: (participantIds: string[], mode: CallMode): Promise<CallSessionRecord> =>

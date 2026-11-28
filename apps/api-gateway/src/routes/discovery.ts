@@ -23,9 +23,16 @@ import {
 } from '@genx/shared-types';
 import type { AccessVerifier } from '../access-verifier.js';
 import type { ContentServiceClient } from '../content-client.js';
+import { InMemoryRateLimiter } from '../rate-limit.js';
 import type { SearchServiceClient } from '../search-client.js';
 import type { UserServiceClient } from '../user-client.js';
-import { buildCursorQuery, registerProtectedGet, registerProtectedPost, requireNormalUser } from './helpers.js';
+import {
+  buildCursorQuery,
+  registerProtectedGet,
+  registerProtectedPost,
+  requireNormalUser,
+  requirePublicPostViewer,
+} from './helpers.js';
 
 type DiscoveryRouteDeps = {
   contentClient?: ContentServiceClient | undefined;
@@ -36,6 +43,8 @@ type DiscoveryRouteDeps = {
 
 const CONTENT_UNAVAILABLE = 'CONTENT_SERVICE_UNAVAILABLE';
 const SEARCH_UNAVAILABLE = 'SEARCH_SERVICE_UNAVAILABLE';
+const SEARCH_RATE_MAX = 30;
+const SEARCH_RATE_WINDOW_MS = 60_000;
 
 const extractUserIds = (body: unknown): string[] => {
   if (!body || typeof body !== 'object' || !Array.isArray((body as { items?: unknown }).items)) return [];
@@ -182,30 +191,61 @@ export const registerDiscoveryRoutes = (
     { allowAnonymous: true }
   );
 
-  registerProtectedGet(
-    app,
-    '/v1/search/autocomplete',
-    searchClient,
-    accessVerifier,
-    SEARCH_UNAVAILABLE,
-    (req) => {
-      const q = autocompleteQuerySchema.parse(req.query);
-      return `/v1/search/autocomplete?${new URLSearchParams({ q: q.q, type: q.type, limit: String(q.limit) }).toString()}`;
-    },
-    { querystring: autocompleteQuerySchema }
-  );
-  registerProtectedGet(
-    app,
-    '/v1/search',
-    searchClient,
-    accessVerifier,
-    SEARCH_UNAVAILABLE,
-    (req) => {
-      const q = searchQuerySchema.parse(req.query);
-      const search = new URLSearchParams({ q: q.q, type: q.type, limit: String(q.limit) });
-      if (q.cursor) search.set('cursor', q.cursor);
-      return `/v1/search?${search.toString()}`;
-    },
-    { querystring: searchQuerySchema }
-  );
+  const searchLimiter = new InMemoryRateLimiter();
+
+  const registerPublicSearchGet = (
+    routePath: string,
+    querystring: typeof autocompleteQuerySchema | typeof searchQuerySchema,
+    buildUpstreamPath: (request: { query: unknown }) => string,
+  ): void => {
+    app.get(routePath, { schema: { querystring } }, async (request, reply) => {
+      if (!searchClient || !accessVerifier) {
+        return reply.code(503).send({ code: SEARCH_UNAVAILABLE, requestId: request.id });
+      }
+      const identity = await requirePublicPostViewer(request, reply, accessVerifier);
+      if (!identity) return reply;
+
+      const limitResult = searchLimiter.consume(
+        `${identity.userId}:${request.ip}`,
+        SEARCH_RATE_MAX,
+        SEARCH_RATE_WINDOW_MS,
+      );
+      if (!limitResult.allowed) {
+        return reply
+          .code(429)
+          .header('retry-after', String(limitResult.retryAfterSeconds))
+          .send({
+            code: 'RATE_LIMITED',
+            message: 'Too many search requests. Please slow down.',
+            retryAfterSeconds: limitResult.retryAfterSeconds,
+            requestId: request.id,
+          });
+      }
+
+      const upstreamPath = buildUpstreamPath(request);
+      try {
+        const result = identity.accountType === 'ANONYMOUS'
+          ? await searchClient.get(upstreamPath, identity.userId, request.id, { 'x-genx-account-type': 'ANONYMOUS' })
+          : await searchClient.get(upstreamPath, identity.userId, request.id);
+        return reply.code(result.status).send(result.body);
+      } catch {
+        return reply.code(503).send({ code: SEARCH_UNAVAILABLE, requestId: request.id });
+      }
+    });
+  };
+
+  registerPublicSearchGet('/v1/search/autocomplete', autocompleteQuerySchema, (req) => {
+    const q = autocompleteQuerySchema.parse(req.query);
+    return `/v1/search/autocomplete?${new URLSearchParams({ q: q.q, type: q.type, limit: String(q.limit) }).toString()}`;
+  });
+
+  const buildSearchPath = (req: { query: unknown }): string => {
+    const q = searchQuerySchema.parse(req.query);
+    const search = new URLSearchParams({ q: q.q, type: q.type, limit: String(q.limit) });
+    if (q.cursor) search.set('cursor', q.cursor);
+    return `/v1/search?${search.toString()}`;
+  };
+
+  registerPublicSearchGet('/v1/search', searchQuerySchema, buildSearchPath);
+  registerPublicSearchGet('/search', searchQuerySchema, buildSearchPath);
 };

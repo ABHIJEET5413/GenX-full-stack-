@@ -8,6 +8,12 @@ const searchEnvSchema = z.object({
   ENABLE_MEILISEARCH: booleanFlag(),
   MEILISEARCH_URL: z.string().url().default('http://localhost:7700'),
   MEILISEARCH_API_KEY: optionalString(),
+  ENABLE_OBJECT_STORAGE: booleanFlag(),
+  OBJECT_STORAGE_ENDPOINT: optionalString(),
+  OBJECT_STORAGE_BUCKET: optionalString(),
+  OBJECT_STORAGE_ACCESS_KEY: optionalString(),
+  OBJECT_STORAGE_SECRET_KEY: optionalString(),
+  OBJECT_STORAGE_REGION: optionalString(),
 });
 
 export type SearchConfig = z.infer<typeof searchEnvSchema>;

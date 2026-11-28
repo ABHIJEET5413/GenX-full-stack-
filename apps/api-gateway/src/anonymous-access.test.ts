@@ -130,7 +130,6 @@ describe('anonymous access control and public post serializer', () => {
       { method: 'GET', url: '/v1/events' },
       { method: 'GET', url: '/v1/marketplace/listings' },
       { method: 'GET', url: '/v1/stories/feed' },
-      { method: 'GET', url: '/v1/search?q=test' },
       { method: 'POST', url: '/v1/trust/reports', payload: { targetType: 'POST', targetId: postId, category: 'SPAM', details: 'spam post', idempotencyKey } },
       { method: 'GET', url: '/v1/auth/sessions' },
     ];
@@ -145,6 +144,50 @@ describe('anonymous access control and public post serializer', () => {
       expect(res.statusCode).toBe(403);
       expect((res.json() as { code: string }).code).toBe('NORMAL_ACCOUNT_REQUIRED');
     }
+    await app.close();
+  });
+
+  it('allows ANONYMOUS users to search public posts/hashtags while stripping users and author identity', async () => {
+    const token = await signAnonToken(new Date(Date.now() + 3600_000));
+    const app = buildGateway({
+      authClient,
+      accessVerifier: new AccessVerifier(secret),
+      searchClient: {
+        request: async () => ({ status: 202, body: { indexed: true } }),
+        get: async () => ({
+          status: 200,
+          body: {
+            query: 'genx',
+            type: 'ALL',
+            users: [{ id: targetId, username: 'devil', name: 'Devil', avatarUrl: null, isFollowing: false, isPrivate: false, verifiedBadge: false }],
+            hashtags: [{ tag: 'genx', postCount: 2 }],
+            posts: [{
+              id: postId,
+              kind: 'POST',
+              caption: 'Hello #genx',
+              createdAt: '2026-11-28T00:00:00.000Z',
+              tags: ['genx'],
+              thumbnailUrl: null,
+              thumbnailType: null,
+              author: { id: targetId, username: 'devil', name: 'Devil' },
+            }],
+            items: [],
+            nextCursor: null,
+          },
+        }),
+      },
+    });
+
+    const res = await app.inject({
+      method: 'GET',
+      url: '/v1/search?q=genx&type=all',
+      headers: { authorization: `Bearer ${token}` },
+    });
+    expect(res.statusCode).toBe(200);
+    const json = res.json() as { users: unknown[]; hashtags: unknown[]; posts: Array<Record<string, unknown>> };
+    expect(json.users).toEqual([]);
+    expect(json.hashtags).toHaveLength(1);
+    expect(json.posts[0]?.author).toEqual({ name: 'GenX user' });
     await app.close();
   });
 

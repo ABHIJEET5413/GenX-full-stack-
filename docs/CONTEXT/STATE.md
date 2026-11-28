@@ -1,10 +1,10 @@
 # Current state
 
-- Session update: Moved content publishing out of the Home feed into a global sidebar & mobile bottom-bar "Upload" modal/sheet flow (`UploadModal` + reusable `PostComposer` with step 1 Post/Reel chooser, step 2 forms with real XHR progress bar, inline errors preserving drafts, client + server 100 MB / 90s / MP4-only Reel validation, and Esc/backdrop/Tab focus trap). Kept `Post.kind` (`POST` | `REEL`) without risky DB migrations, scoped `Home` & `Profile` (`/v1/feed`, `/v1/posts/me`, `LiveFeed`, `ProfileSettings`) strictly to `kind='POST'`, scoped Reels (`/v1/reels`) strictly to `kind='REEL'` with future `scheduledAt` + `ScheduledPostPublisher` support, enforced `NORMAL` account upload locks (`403 NORMAL_ACCOUNT_REQUIRED`), and polished `.sidebarScroll` thin theme-colored scrollbar.
+- Session update: Rebuilt end-to-end Search across `search-service`, `api-gateway`, `@genx/shared-types`, `@genx/i18n`, and `@genx/web` (`/search` + sidebar `<SidebarSearch />`). Replaced empty `SearchDocument`-only queries with multi-schema PostgreSQL queries (`auth."User"`, `users."Profile"/"Relationship"/"Block"`, `content."Post"/"PostTag"/"PostMedia"/"MediaAsset"`, and `public.pg_trgm`) supporting prefix-first ranking, case-insensitive `@` / `#` prefix stripping, `all|users|hashtags|posts` tabs, cursor pagination, `pg_trgm` `similarity()` / `word_similarity()` typo fallback (`0.35`), strict private-field filtering, guest restrictions (`Complete your account to search people`, author-stripped public posts/hashtags), 30 req/min rate limiting, URL-synced `?q=`/`?type=`, 300ms debounce + `AbortController`, keyboard-navigable sidebar autocomplete (top 5 users + 3 hashtags), loading/empty/error+Retry states, and EN/HI translations. Applied `services/search-service/prisma/migrations/20261128120000_search_trgm_indexes/migration.sql` (`pg_trgm` v1.6 + GIN/B-Tree indexes) directly to Neon Postgres.
 
-- Current phase: Upload Flow & Feed Separation (`v1.1.2`)
-- NEXT STEP: Push to GitHub and verify live Vercel/Render deployment (`genx-api-gateway` & `gen-x-full-stack`) once deployed.
-- Last green commit: `main` (prior to commit of Upload Flow changes)
+- Current phase: Live Multi-Schema & Trigram Search (`v1.1.3`)
+- NEXT STEP: Commit, push to GitHub, and verify live Render (`genx-api-gateway`) & Vercel (`gen-x-full-stack`) deployment; run `migration.sql` on any fresh Postgres environment before starting services.
+- Last green commit: `main` (`24436c5`)
 - In-flight branch: `main`
 - Completed (Deployment Setup):
   - Vercel web frontend deployed at `https://gen-x-full-stack.vercel.app`.

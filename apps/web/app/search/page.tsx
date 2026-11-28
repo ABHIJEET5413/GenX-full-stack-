@@ -1,135 +1,362 @@
 'use client';
 
 import Link from 'next/link';
-import { FormEvent, Suspense, useEffect, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
-import { Badge, Button, Card, Spinner } from '@genx/ui-kit';
+import { FormEvent, Suspense, useEffect, useRef, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Badge, Button, Card, Spinner, useToast } from '@genx/ui-kit';
+import { useAuth, useLocale } from '../../components/app-providers';
 import { AppShell } from '../../components/app-shell';
+import { HashtagResultCard, PostResultCard, UserResultCard } from '../../components/search-results';
 import { formatApiError } from '../../lib/error-messages';
-import { socialApi, type SearchDoc, type SearchType } from '../../lib/social-api';
+import {
+  socialApi,
+  type SearchHashtagResult,
+  type SearchPostResult,
+  type SearchType,
+  type SearchUserResult,
+} from '../../lib/social-api';
 import styles from './search.module.css';
 
-const TYPES: readonly SearchType[] = ['ALL', 'USERS', 'HASHTAGS', 'POSTS'];
+const TAB_DEFS: ReadonlyArray<{ type: SearchType; labelKey: 'search.tabAll' | 'search.tabUsers' | 'search.tabHashtags' | 'search.tabPosts' }> = [
+  { type: 'ALL', labelKey: 'search.tabAll' },
+  { type: 'USERS', labelKey: 'search.tabUsers' },
+  { type: 'HASHTAGS', labelKey: 'search.tabHashtags' },
+  { type: 'POSTS', labelKey: 'search.tabPosts' },
+];
+
+function parseSearchTypeParam(raw: string | null): SearchType {
+  const upper = raw?.trim().toUpperCase();
+  if (upper === 'USERS' || upper === 'HASHTAGS' || upper === 'POSTS') return upper;
+  return 'ALL';
+}
+
+function effectiveLength(raw: string): number {
+  const trimmed = raw.trim();
+  const stripped = trimmed.startsWith('@') || trimmed.startsWith('#') ? trimmed.slice(1).trim() : trimmed;
+  return stripped.length;
+}
+
+function buildSearchUrl(q: string, t: SearchType): string {
+  const p = new URLSearchParams();
+  if (q.trim()) p.set('q', q.trim());
+  if (t !== 'ALL') p.set('type', t.toLowerCase());
+  const qs = p.toString();
+  return qs ? `/search?${qs}` : '/search';
+}
 
 function SearchContent() {
+  const router = useRouter();
   const params = useSearchParams();
-  const [query, setQuery] = useState(params.get('q') ?? '');
-  const [type, setType] = useState<SearchType>('ALL');
-  const [autoItems, setAutoItems] = useState<SearchDoc[]>([]);
-  const [results, setResults] = useState<SearchDoc[]>([]);
-  const [nextCursor, setNextCursor] = useState<string | undefined>();
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const { user, authStatus } = useAuth();
+  const { tr } = useLocale();
+  const { addToast } = useToast();
 
-  const runSearch = async (q: string, activeType: SearchType, cursor?: string) => {
-    if (!q.trim()) { setResults([]); return; }
-    if (!cursor) setLoading(true);
-    setError('');
-    try {
-      const page = await socialApi.search(q.trim(), activeType, cursor, 20);
-      setResults((prev) => (cursor ? [...prev, ...page.items] : page.items));
-      setNextCursor(page.nextCursor);
-    } catch (err) {
-      setError(formatApiError(err));
-    } finally {
+  const urlQ = params.get('q') ?? '';
+  const urlType = parseSearchTypeParam(params.get('type'));
+  const isAnonymous = user?.accountType === 'ANONYMOUS';
+
+  const [inputQuery, setInputQuery] = useState(urlQ);
+  const [users, setUsers] = useState<SearchUserResult[]>([]);
+  const [hashtags, setHashtags] = useState<SearchHashtagResult[]>([]);
+  const [posts, setPosts] = useState<SearchPostResult[]>([]);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [guestMessage, setGuestMessage] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [error, setError] = useState('');
+  const [hasFetched, setHasFetched] = useState(false);
+  const [followBusyId, setFollowBusyId] = useState<string | null>(null);
+
+  const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    setInputQuery(urlQ);
+  }, [urlQ]);
+
+  const executeSearch = async (q: string, activeType: SearchType, cursor?: string) => {
+    const trimmed = q.trim();
+    if (!trimmed || effectiveLength(trimmed) < 2) {
+      abortRef.current?.abort();
+      setUsers([]);
+      setHashtags([]);
+      setPosts([]);
+      setNextCursor(null);
+      setGuestMessage('');
+      setError('');
       setLoading(false);
+      setHasFetched(false);
+      return;
+    }
+
+    if (!cursor) {
+      abortRef.current?.abort();
+    }
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    if (cursor) setLoadingMore(true);
+    else setLoading(true);
+    setError('');
+
+    try {
+      const res = await socialApi.search(trimmed, activeType, cursor, 20, { signal: controller.signal });
+      if (controller.signal.aborted) return;
+
+      if (cursor) {
+        setUsers((prev) => [...prev, ...(res.users ?? [])]);
+        setHashtags((prev) => [...prev, ...(res.hashtags ?? [])]);
+        setPosts((prev) => [...prev, ...(res.posts ?? [])]);
+      } else {
+        setUsers(res.users ?? []);
+        setHashtags(res.hashtags ?? []);
+        setPosts(res.posts ?? []);
+      }
+      setNextCursor(res.nextCursor ?? null);
+      setGuestMessage(res.message ?? '');
+      setHasFetched(true);
+    } catch (err) {
+      if ((err instanceof Error && err.name === 'AbortError') || controller.signal.aborted) return;
+      setError(formatApiError(err));
+      setHasFetched(true);
+    } finally {
+      if (!controller.signal.aborted) {
+        setLoading(false);
+        setLoadingMore(false);
+      }
     }
   };
 
   useEffect(() => {
-    const initial = params.get('q');
-    if (initial) {
-      setQuery(initial);
-      void runSearch(initial, type);
-    }
-  }, [params, type]);
+    if (authStatus !== 'authenticated') return;
+    void executeSearch(urlQ, urlType);
+    return () => { abortRef.current?.abort(); };
+  }, [urlQ, urlType, authStatus]);
 
   useEffect(() => {
-    const q = query.trim();
-    if (!q) { setAutoItems([]); return; }
+    const trimmed = inputQuery.trim();
+    if (trimmed === urlQ.trim()) return;
     const timer = setTimeout(() => {
-      void socialApi.autocomplete(q, type, 6).then((r) => setAutoItems(r.items)).catch(() => setAutoItems([]));
-    }, 200);
+      router.replace(buildSearchUrl(trimmed, urlType), { scroll: false });
+    }, 300);
     return () => clearTimeout(timer);
-  }, [query, type]);
+  }, [inputQuery, urlQ, urlType, router]);
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
-    void runSearch(query, type);
+    const targetUrl = buildSearchUrl(inputQuery, urlType);
+    const currentUrl = buildSearchUrl(urlQ, urlType);
+    if (targetUrl !== currentUrl) {
+      router.replace(targetUrl, { scroll: false });
+    } else {
+      void executeSearch(inputQuery, urlType);
+    }
   };
 
-  const linkFor = (doc: SearchDoc): string => {
-    if (doc.type === 'USER') return `/u/${doc.entityId}`;
-    if (doc.type === 'HASHTAG') return `/explore?topic=${encodeURIComponent(doc.entityId)}`;
-    return `/post/${doc.entityId}`;
+  const switchTab = (nextType: SearchType) => {
+    if (nextType === urlType) return;
+    router.replace(buildSearchUrl(inputQuery, nextType), { scroll: false });
   };
+
+  const selectHashtag = (tag: string) => {
+    const hashQuery = `#${tag}`;
+    setInputQuery(hashQuery);
+    router.push(buildSearchUrl(hashQuery, 'POSTS'));
+  };
+
+  const toggleFollow = async (target: SearchUserResult) => {
+    setFollowBusyId(target.id);
+    try {
+      if (target.isFollowing) {
+        await socialApi.unfollow(target.id);
+        setUsers((prev) => prev.map((u) => (u.id === target.id ? { ...u, isFollowing: false } : u)));
+      } else {
+        const res = await socialApi.follow(target.id);
+        setUsers((prev) =>
+          prev.map((u) => (u.id === target.id ? { ...u, isFollowing: res.status === 'FOLLOWING' } : u)),
+        );
+        addToast('success', res.status === 'PENDING' ? 'Follow request sent.' : 'Following.');
+      }
+    } catch (err) {
+      addToast('error', formatApiError(err));
+    } finally {
+      setFollowBusyId(null);
+    }
+  };
+
+  const activeTrimmed = urlQ.trim();
+  const shortQuery = inputQuery.trim().length > 0 && effectiveLength(inputQuery) < 2;
+  const totalCount = users.length + hashtags.length + posts.length;
+  const showGuestUsersLock = isAnonymous && urlType === 'USERS';
 
   return (
     <div className={styles.wrap}>
       <div>
-        <Badge variant="accent">Autocomplete &amp; Full-Text Search</Badge>
-        <h1 style={{ margin: '6px 0 0' }}>Search GenX</h1>
+        <Badge variant="accent">{tr('search.subtitle')}</Badge>
+        <h1 style={{ margin: '6px 0 0' }}>{tr('search.title')}</h1>
       </div>
 
       <form className={styles.bar} onSubmit={onSubmit}>
         <input
-          aria-label="Search query"
+          aria-label={tr('search.placeholder')}
           className={styles.input}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search people, #hashtags, posts, reels…"
+          value={inputQuery}
+          onChange={(e) => setInputQuery(e.target.value)}
+          placeholder={tr('search.placeholder')}
         />
-        <Button type="submit" loading={loading}>Search</Button>
+        <Button type="submit" loading={loading}>{tr('search.button')}</Button>
       </form>
 
       <div className={styles.tabs} role="tablist" aria-label="Search categories">
-        {TYPES.map((t) => (
+        {TAB_DEFS.map((tab) => (
           <button
-            key={t}
+            key={tab.type}
             type="button"
-            className={`${styles.tab} ${type === t ? styles.tabActive : ''}`}
-            onClick={() => { setType(t); if (query.trim()) void runSearch(query, t); }}
+            role="tab"
+            aria-selected={urlType === tab.type}
+            className={`${styles.tab} ${urlType === tab.type ? styles.tabActive : ''}`}
+            onClick={() => switchTab(tab.type)}
           >
-            {t}
+            {tr(tab.labelKey)}
           </button>
         ))}
       </div>
 
-      {autoItems.length > 0 && (
-        <Card variant="glass" padding={14}>
-          <small style={{ color: 'var(--muted)' }}>Instant suggestions</small>
-          <div className={styles.list} style={{ marginTop: 8 }}>
-            {autoItems.map((doc) => (
-              <Link key={doc.id} href={linkFor(doc)} className={styles.row} style={{ color: 'var(--ink)', textDecoration: 'none' }}>
-                <span>{doc.title}</span>
-                <Badge variant="default">{doc.type}</Badge>
-              </Link>
-            ))}
-          </div>
+      {showGuestUsersLock && (
+        <Card variant="flat" padding={20} className={styles.stateCard}>
+          <p style={{ margin: 0 }}>🔒 {guestMessage || tr('search.guestUsersBlocked')}</p>
+          <Link href="/complete-account" className={styles.guestLink}>
+            {tr('guest.completeButton')} →
+          </Link>
         </Card>
       )}
 
-      {error && (
+      {!showGuestUsersLock && shortQuery && (
+        <Card variant="flat" padding={18}>
+          <p className={styles.subText} style={{ margin: 0 }}>{tr('search.minCharsHint')}</p>
+        </Card>
+      )}
+
+      {!showGuestUsersLock && !shortQuery && !activeTrimmed && (
         <Card variant="flat" padding={20}>
-          <p role="alert">{error}</p>
+          <p className={styles.subText} style={{ margin: 0 }}>{tr('search.emptyPrompt')}</p>
         </Card>
       )}
 
-      <div className={styles.list}>
-        {results.map((doc) => (
-          <Card key={doc.id} variant="flat" padding={16} className={styles.row}>
-            <div>
-              <strong>{doc.title}</strong>
-              {doc.subtitle && <p style={{ margin: '4px 0 0', fontSize: '0.84rem', color: 'var(--muted)' }}>{doc.subtitle}</p>}
-            </div>
-            <Link href={linkFor(doc)} style={{ color: 'var(--accent)', fontWeight: 600 }}>Open →</Link>
-          </Card>
-        ))}
-      </div>
+      {loading && (
+        <div className={styles.list} aria-busy="true" aria-label="Loading search results">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <Spinner size="sm" />
+            <span className={styles.subText}>Searching…</span>
+          </div>
+          <div className={styles.skeletonCard} />
+          <div className={styles.skeletonCard} />
+        </div>
+      )}
 
-      {nextCursor && (
-        <Button type="button" variant="secondary" onClick={() => void runSearch(query, type, nextCursor)}>
-          Load more results
+      {!loading && error && (
+        <Card variant="flat" padding={20} className={styles.stateCard}>
+          <p role="alert" style={{ margin: 0, color: 'var(--error)' }}>{error}</p>
+          <Button type="button" size="sm" onClick={() => void executeSearch(activeTrimmed, urlType)}>
+            {tr('search.retry')}
+          </Button>
+        </Card>
+      )}
+
+      {!loading && !error && !showGuestUsersLock && !shortQuery && activeTrimmed && hasFetched && totalCount === 0 && (
+        <Card variant="flat" padding={22} className={styles.stateCard}>
+          <p style={{ margin: 0 }}>{tr('search.noResults').replace('{query}', activeTrimmed)}</p>
+        </Card>
+      )}
+
+      {!loading && totalCount > 0 && (
+        <div className={styles.sections}>
+          {users.length > 0 && !isAnonymous && (urlType === 'ALL' || urlType === 'USERS') && (
+            <section className={styles.section} aria-label={tr('search.usersSection')}>
+              <div className={styles.sectionHeader}>
+                <h2>{tr('search.usersSection')}</h2>
+                {urlType === 'ALL' && (
+                  <Button type="button" size="sm" variant="ghost" onClick={() => switchTab('USERS')}>
+                    View all →
+                  </Button>
+                )}
+              </div>
+              <div className={styles.list}>
+                {users.map((u) => (
+                  <UserResultCard
+                    key={u.id}
+                    user={u}
+                    query={activeTrimmed}
+                    canFollow={!isAnonymous && u.id !== user?.id}
+                    followBusy={followBusyId === u.id}
+                    followLabel={tr('search.follow')}
+                    followingLabel={tr('search.following')}
+                    similarLabel={tr('search.similarMatch')}
+                    onToggleFollow={(target) => void toggleFollow(target)}
+                  />
+                ))}
+              </div>
+            </section>
+          )}
+
+          {hashtags.length > 0 && (urlType === 'ALL' || urlType === 'HASHTAGS') && (
+            <section className={styles.section} aria-label={tr('search.hashtagsSection')}>
+              <div className={styles.sectionHeader}>
+                <h2>{tr('search.hashtagsSection')}</h2>
+                {urlType === 'ALL' && (
+                  <Button type="button" size="sm" variant="ghost" onClick={() => switchTab('HASHTAGS')}>
+                    View all →
+                  </Button>
+                )}
+              </div>
+              <div className={styles.list}>
+                {hashtags.map((h) => {
+                  const countText = (
+                    h.postCount === 1 ? tr('search.postsCountSingle') : tr('search.postsCountPlural')
+                  ).replace('{count}', String(h.postCount));
+                  return (
+                    <HashtagResultCard
+                      key={h.tag}
+                      hashtag={h}
+                      query={activeTrimmed}
+                      countText={countText}
+                      similarLabel={tr('search.similarMatch')}
+                      onSelect={selectHashtag}
+                    />
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {posts.length > 0 && (urlType === 'ALL' || urlType === 'POSTS') && (
+            <section className={styles.section} aria-label={tr('search.postsSection')}>
+              <div className={styles.sectionHeader}>
+                <h2>{tr('search.postsSection')}</h2>
+                {urlType === 'ALL' && (
+                  <Button type="button" size="sm" variant="ghost" onClick={() => switchTab('POSTS')}>
+                    View all →
+                  </Button>
+                )}
+              </div>
+              <div className={styles.list}>
+                {posts.map((p) => (
+                  <PostResultCard
+                    key={p.id}
+                    post={p}
+                    query={activeTrimmed}
+                    similarLabel={tr('search.similarMatch')}
+                    noCaptionLabel={tr('search.noCaption')}
+                  />
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+      )}
+
+      {!loading && nextCursor && (
+        <Button type="button" variant="secondary" loading={loadingMore} onClick={() => void executeSearch(activeTrimmed, urlType, nextCursor)}>
+          {tr('search.loadMore')}
         </Button>
       )}
     </div>

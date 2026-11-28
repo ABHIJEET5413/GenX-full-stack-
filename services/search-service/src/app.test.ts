@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildApp } from './app.js';
+import { escapeLikePattern, parseSearchTerm } from './postgres-search.js';
 import { UnavailableSearchRepository, type SearchDoc, type SearchRepository } from './repository.js';
 
 describe('search-service HTTP & health boundaries', () => {
@@ -13,7 +14,16 @@ describe('search-service HTTP & health boundaries', () => {
     await app.close();
   });
 
-  it('serves autocomplete, cursor search, and indexing with observed lag', async () => {
+  it('parses queries cleanly, strips @/# prefixes, and flags <2 char queries', () => {
+    expect(parseSearchTerm('  @Devill ').stripped).toBe('Devill');
+    expect(parseSearchTerm('  @Devill ').lowerTerm).toBe('devill');
+    expect(parseSearchTerm('  #GenX_26  ').prefixKind).toBe('HASHTAG');
+    expect(parseSearchTerm('  a  ').tooShort).toBe(true);
+    expect(parseSearchTerm(' @a ').tooShort).toBe(true);
+    expect(escapeLikePattern('100%_real\\x')).toBe('100\\%\\_real\\\\x');
+  });
+
+  it('serves autocomplete, cursor search, lowercase type, and indexing with observed lag', async () => {
     const doc: SearchDoc = {
       id: '123e4567-e89b-12d3-a456-426614174000',
       entityId: 'user-1',
@@ -25,9 +35,19 @@ describe('search-service HTTP & health boundaries', () => {
       createdAt: new Date(),
     };
     let lag = 42;
+    const capturedViewers: Array<{ isAnonymous?: boolean | undefined; type?: string }> = [];
     const repo: SearchRepository = {
       autocomplete: async (q) => (q.startsWith('zar') ? [doc] : []),
-      search: async () => ({ items: [doc], nextCursor: 'next-1' }),
+      search: async (_q, type, _c, _l, viewer) => {
+        capturedViewers.push({ isAnonymous: viewer?.isAnonymous, type });
+        return {
+          items: [doc],
+          users: [],
+          hashtags: [{ tag: 'tokyo', postCount: 3 }],
+          posts: [],
+          nextCursor: 'next-1',
+        };
+      },
       upsert: async () => { lag = 120; return { lagMs: 120 }; },
       recordEventLag: async () => true,
       latestLagMs: () => lag,
@@ -39,9 +59,15 @@ describe('search-service HTTP & health boundaries', () => {
     expect(auto.statusCode).toBe(200);
     expect(auto.json().items).toHaveLength(1);
 
-    const search = await app.inject('/v1/search?q=tokyo&type=ALL&limit=10');
+    const search = await app.inject({
+      method: 'GET',
+      url: '/search?q=tokyo&type=all&limit=10',
+      headers: { 'x-genx-user-id': 'u-anon', 'x-genx-account-type': 'ANONYMOUS' },
+    });
     expect(search.statusCode).toBe(200);
     expect(search.json().nextCursor).toBe('next-1');
+    expect(search.json().hashtags).toEqual([{ tag: 'tokyo', postCount: 3 }]);
+    expect(capturedViewers[0]).toEqual({ isAnonymous: true, type: 'ALL' });
 
     const indexed = await app.inject({ method: 'POST', url: '/v1/search/index', payload: { id: 'post-1', type: 'POST', title: '#tokyo', tags: ['tokyo'], score: 5 } });
     expect(indexed.statusCode).toBe(202);

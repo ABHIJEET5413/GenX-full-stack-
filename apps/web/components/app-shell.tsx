@@ -4,11 +4,11 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Card, Spinner, type Theme, useTheme, useToast } from '@genx/ui-kit';
-import { socialApi, type SearchDoc } from '../lib/social-api';
 import { useAuth, useLocale } from './app-providers';
 import { AuthGate } from './auth-gate';
 import { GuestBanner } from './guest-banner';
 import { LockedFeatureNotice } from './locked-feature-notice';
+import { SidebarSearch } from './sidebar-search';
 import { UploadModal } from './upload-modal';
 import styles from './app-shell.module.css';
 
@@ -48,6 +48,7 @@ const isAnonAllowedPath = (pathname: string): boolean =>
   pathname === '/' ||
   pathname === '/explore' ||
   pathname === '/reels' ||
+  pathname === '/search' ||
   pathname.startsWith('/post/') ||
   pathname === '/complete-account';
 
@@ -60,8 +61,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { authStatus, user, signOut } = useAuth();
   const [uploadOpen, setUploadOpen] = useState(false);
   const [offline, setOffline] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [suggestions, setSuggestions] = useState<SearchDoc[]>([]);
 
   const isAuthenticated = authStatus === 'authenticated' && user !== null;
   const isAnonymous = user?.accountType === 'ANONYMOUS';
@@ -69,15 +68,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!isAuthenticated || isAnonymous) setUploadOpen(false);
   }, [isAuthenticated, isAnonymous]);
-
-  useEffect(() => {
-    const q = searchQuery.trim();
-    if (!q || !isAuthenticated || isAnonymous) { setSuggestions([]); return; }
-    const timer = setTimeout(() => {
-      void socialApi.autocomplete(q, 'ALL', 5).then((res) => setSuggestions(res.items)).catch(() => setSuggestions([]));
-    }, 220);
-    return () => clearTimeout(timer);
-  }, [searchQuery, isAuthenticated, isAnonymous]);
 
   useEffect(() => {
     setOffline(!navigator.onLine);
@@ -115,49 +105,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <span>G</span>enX<i>·</i>
         </Link>
 
-        {isAnonymous ? (
-          <Link
-            href="/complete-account"
-            className={styles.authLink}
-            title={tr('guest.lockedPrompt')}
-            style={{ textAlign: 'left' }}
-          >
-            🔒 Search · {tr('guest.lockedPrompt')}
-          </Link>
-        ) : (
-          <form
-            className={styles.searchForm}
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!searchQuery.trim()) return;
-              setSuggestions([]);
-              router.push(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
-            }}
-          >
-            <input
-              aria-label="Quick search GenX"
-              className={styles.searchInput}
-              placeholder="Search @users, #tags…"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-            {suggestions.length > 0 && (
-              <ul className={styles.searchDropdown} role="listbox" aria-label="Search suggestions">
-                {suggestions.map((item) => (
-                  <li key={item.id}>
-                    <Link
-                      href={item.type === 'USER' ? `/u/${item.entityId}` : item.type === 'HASHTAG' ? `/explore?topic=${encodeURIComponent(item.entityId)}` : `/post/${item.entityId}`}
-                      onClick={() => setSuggestions([])}
-                    >
-                      <strong>{item.title}</strong>
-                      <small>{item.type}</small>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </form>
-        )}
+        <SidebarSearch />
 
         <div className={styles.sidebarScroll}>
           <nav className={styles.navList} aria-label="Primary">

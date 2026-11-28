@@ -58,9 +58,36 @@ describe('gateway Phase 06 discovery routes', () => {
     expect((await app.inject({ method: 'GET', url: '/v1/hashtags/trending', headers: { authorization: `Bearer ${token}` } })).statusCode).toBe(200);
     expect((await app.inject({ method: 'GET', url: '/v1/search/autocomplete?q=zara&type=USERS&limit=5', headers: { authorization: `Bearer ${token}` } })).statusCode).toBe(200);
     expect((await app.inject({ method: 'GET', url: '/v1/search?q=tokyo&type=ALL&limit=10', headers: { authorization: `Bearer ${token}` } })).statusCode).toBe(200);
+    expect((await app.inject({ method: 'GET', url: '/search?q=tokyo&type=hashtags&limit=10', headers: { authorization: `Bearer ${token}` } })).statusCode).toBe(200);
 
     expect(contentPosts).toEqual([`/v1/stories/${targetId}/view`, '/v1/reels']);
-    expect(searchGets).toEqual(['/v1/search/autocomplete?q=zara&type=USERS&limit=5', '/v1/search?q=tokyo&type=ALL&limit=10']);
+    expect(searchGets).toEqual([
+      '/v1/search/autocomplete?q=zara&type=USERS&limit=5',
+      '/v1/search?q=tokyo&type=ALL&limit=10',
+      '/v1/search?q=tokyo&type=HASHTAGS&limit=10',
+    ]);
+    await app.close();
+  });
+
+  it('rate limits excessive search queries to 30 requests per minute', async () => {
+    const token = await signToken();
+    const app = buildGateway({
+      authClient,
+      accessVerifier: new AccessVerifier(secret),
+      searchClient: {
+        request: async () => ({ status: 202, body: { indexed: true } }),
+        get: async () => ({ status: 200, body: { items: [], users: [], hashtags: [], posts: [], nextCursor: null } }),
+      },
+    });
+
+    for (let i = 0; i < 30; i += 1) {
+      const ok = await app.inject({ method: 'GET', url: `/v1/search?q=user${i}`, headers: { authorization: `Bearer ${token}` } });
+      expect(ok.statusCode).toBe(200);
+    }
+    const throttled = await app.inject({ method: 'GET', url: '/v1/search?q=excess', headers: { authorization: `Bearer ${token}` } });
+    expect(throttled.statusCode).toBe(429);
+    expect(throttled.json().code).toBe('RATE_LIMITED');
+    expect(throttled.headers['retry-after']).toBeDefined();
     await app.close();
   });
 });
