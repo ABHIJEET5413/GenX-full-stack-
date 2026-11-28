@@ -14,11 +14,19 @@ import {
 } from './notification-v2-queries.js';
 
 export type NotificationRealtimeHooks = {
-  onNew?: (recipientId: string, payload: { notification: RawNotificationItem; unreadCount: number }) => void;
+  onNew?: (recipientId: string, payload: { notification: RawNotificationItem; unreadCount: number; pendingFollowRequestsCount?: number }) => void;
   onUpdated?: (
     recipientId: string,
-    payload: { notification?: RawNotificationItem; deletedId?: string; readIds?: string[]; readAll?: boolean; unreadCount: number },
+    payload: {
+      notification?: RawNotificationItem;
+      deletedId?: string;
+      readIds?: string[];
+      readAll?: boolean;
+      unreadCount: number;
+      pendingFollowRequestsCount?: number;
+    },
   ) => void;
+  onFollowAccepted?: (requesterId: string, payload: { targetUserId: string; targetUsername?: string }) => void;
 };
 
 const RETENTION_DAYS = 90;
@@ -92,14 +100,29 @@ export class NotificationService {
     ]);
     const item = page.items[0];
     if (!item) return;
-    if (isNew) this.hooks.onNew?.(recipientId, { notification: item, unreadCount: summary.unreadCount });
-    else this.hooks.onUpdated?.(recipientId, { notification: item, unreadCount: summary.unreadCount });
+    if (isNew) {
+      this.hooks.onNew?.(recipientId, {
+        notification: item,
+        unreadCount: summary.unreadCount,
+        pendingFollowRequestsCount: summary.pendingFollowRequestsCount,
+      });
+    } else {
+      this.hooks.onUpdated?.(recipientId, {
+        notification: item,
+        unreadCount: summary.unreadCount,
+        pendingFollowRequestsCount: summary.pendingFollowRequestsCount,
+      });
+    }
   }
 
   private async emitUpdatedSummary(t: NotifTables, recipientId: string, extra: { deletedId?: string; readIds?: string[]; readAll?: boolean }): Promise<void> {
     if (!this.hooks?.onUpdated) return;
     const summary = await fetchUnreadSummary(this.prisma, t, recipientId);
-    this.hooks.onUpdated(recipientId, { ...extra, unreadCount: summary.unreadCount });
+    this.hooks.onUpdated(recipientId, {
+      ...extra,
+      unreadCount: summary.unreadCount,
+      pendingFollowRequestsCount: summary.pendingFollowRequestsCount,
+    });
   }
 
   async notifyCreatedId(recipientId: string, notificationId: string): Promise<void> {
@@ -117,6 +140,9 @@ export class NotificationService {
         isCategoryEnabled: this.isCategoryEnabled.bind(this),
         emitById: this.emitById.bind(this),
         emitUpdatedSummary: this.emitUpdatedSummary.bind(this),
+        emitFollowAccepted: (requesterId, payload) => {
+          this.hooks?.onFollowAccepted?.(requesterId, payload);
+        },
       },
       t,
       event,

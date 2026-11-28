@@ -51,8 +51,64 @@ export async function searchDomainUsers(
     isPrivate: boolean;
     verifiedBadge: boolean;
     isFollowing: boolean;
+    hasPendingReq: boolean;
+    followsMe: boolean;
     matchRank: number;
   };
+
+  const mapSearchUser = (row: Omit<UserRow, 'matchRank'>, fuzzyMatch?: boolean): SearchUserResult => {
+    const followStatus: 'NONE' | 'PENDING' | 'FOLLOWING' = row.isFollowing
+      ? 'FOLLOWING'
+      : row.hasPendingReq
+        ? 'PENDING'
+        : 'NONE';
+    const followsMe = Boolean(row.followsMe);
+    const targetIsPrivate = Boolean(row.isPrivate);
+    const relationshipState =
+      followStatus === 'FOLLOWING'
+        ? followsMe
+          ? 'MUTUAL'
+          : 'FOLLOWING'
+        : followStatus === 'PENDING'
+          ? 'REQUESTED'
+          : followsMe
+            ? 'FOLLOWS_YOU'
+            : 'NONE';
+    return {
+      id: row.id,
+      username: row.username,
+      name: row.name,
+      avatarUrl: signMediaIfPresent(signer, row.avatarObjectKey),
+      isFollowing: followStatus === 'FOLLOWING',
+      followStatus,
+      followsMe,
+      targetIsPrivate,
+      relationshipState,
+      isPrivate: targetIsPrivate,
+      verifiedBadge: Boolean(row.verifiedBadge),
+      ...(fuzzyMatch ? { fuzzyMatch: true } : {}),
+    };
+  };
+
+  const pendingSqlExpr = (viewerParam: string) =>
+    refs.followReqTbl
+      ? `OR EXISTS (SELECT 1 FROM ${refs.followReqTbl} fr WHERE fr."requesterId" = ${viewerParam}::uuid AND fr."targetId" = u."id" AND fr.status = 'PENDING')`
+      : '';
+  const pendingCase = (viewerParam: string) => `
+        CASE
+          WHEN ${viewerParam}::uuid IS NULL THEN false
+          ELSE EXISTS (
+            SELECT 1 FROM ${refs.relTbl} r
+            WHERE r."sourceUserId" = ${viewerParam}::uuid AND r."targetUserId" = u."id" AND r."status" = 'PENDING'
+          ) ${pendingSqlExpr(viewerParam)}
+        END AS "hasPendingReq",
+        CASE
+          WHEN ${viewerParam}::uuid IS NULL THEN false
+          ELSE EXISTS (
+            SELECT 1 FROM ${refs.relTbl} r
+            WHERE r."sourceUserId" = u."id" AND r."targetUserId" = ${viewerParam}::uuid AND r."status" = 'FOLLOWING'
+          )
+        END AS "followsMe"`;
 
   const baseSelect = `
     WITH candidate_users AS (
@@ -70,6 +126,7 @@ export async function searchDomainUsers(
             WHERE r."sourceUserId" = $4::uuid AND r."targetUserId" = u."id" AND r."status" = 'FOLLOWING'
           )
         END AS "isFollowing",
+        ${pendingCase('$4')},
         CASE
           WHEN lower(u."username") = $1
             OR lower(coalesce(NULLIF(BTRIM(u."name"), ''), pr."displayName", '')) = $1 THEN 0
@@ -82,6 +139,7 @@ export async function searchDomainUsers(
       LEFT JOIN ${refs.profileTbl} pr ON pr."userId" = u."id"
       LEFT JOIN ${refs.mediaTbl} av ON av."id" = pr."avatarMediaId"
       WHERE u."accountType"::text = 'NORMAL'
+        AND u."status"::text = 'ACTIVE'
         AND (
           lower(u."username") LIKE $3 ESCAPE '\\'
           OR lower(coalesce(u."name", '')) LIKE $3 ESCAPE '\\'
@@ -144,11 +202,13 @@ export async function searchDomainUsers(
              SELECT 1 FROM ${refs.relTbl} r
              WHERE r."sourceUserId" = $2::uuid AND r."targetUserId" = u."id" AND r."status" = 'FOLLOWING'
            )
-         END AS "isFollowing"
+         END AS "isFollowing",
+         ${pendingCase('$2')}
        FROM ${refs.userTbl} u
        LEFT JOIN ${refs.profileTbl} pr ON pr."userId" = u."id"
        LEFT JOIN ${refs.mediaTbl} av ON av."id" = pr."avatarMediaId"
        WHERE u."accountType"::text = 'NORMAL'
+         AND u."status"::text = 'ACTIVE'
          AND GREATEST(
            ${trgm}.similarity(lower(u."username"), $1),
            ${trgm}.similarity(lower(coalesce(u."name", '')), $1),
@@ -173,16 +233,7 @@ export async function searchDomainUsers(
       limit,
     );
     return {
-      items: fuzzyRows.map((row) => ({
-        id: row.id,
-        username: row.username,
-        name: row.name,
-        avatarUrl: signMediaIfPresent(signer, row.avatarObjectKey),
-        isFollowing: Boolean(row.isFollowing),
-        isPrivate: Boolean(row.isPrivate),
-        verifiedBadge: Boolean(row.verifiedBadge),
-        fuzzyMatch: true,
-      })),
+      items: fuzzyRows.map((row) => mapSearchUser(row, true)),
       nextCursor: null,
     };
   }
@@ -190,15 +241,7 @@ export async function searchDomainUsers(
   const sliced = rows.slice(0, limit);
   const last = sliced.at(-1);
   return {
-    items: sliced.map((row) => ({
-      id: row.id,
-      username: row.username,
-      name: row.name,
-      avatarUrl: signMediaIfPresent(signer, row.avatarObjectKey),
-      isFollowing: Boolean(row.isFollowing),
-      isPrivate: Boolean(row.isPrivate),
-      verifiedBadge: Boolean(row.verifiedBadge),
-    })),
+    items: sliced.map((row) => mapSearchUser(row)),
     nextCursor: rows.length > limit && last
       ? encodeSectionCursor<UserCursor>({ rank: Number(last.matchRank), sortKey: last.username.toLowerCase(), id: last.id })
       : null,

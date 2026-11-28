@@ -98,3 +98,14 @@ model FollowRequest {
   @@unique([requesterId, targetId])
   @@index([targetId, status, createdAt])
 }
+
+model FollowRequestAttempt {
+  id          String   @id @default(uuid()) @db.Uuid
+  requesterId String   @db.Uuid
+  targetId    String   @db.Uuid
+  action      String   @db.VarChar(16)
+  createdAt   DateTime @default(now())
+
+  @@index([requesterId, createdAt])
+  @@index([requesterId, targetId, action, createdAt])
+}

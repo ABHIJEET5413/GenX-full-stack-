@@ -37,6 +37,7 @@ export type SendDirectInput = {
 
 export type SentDmEventPayload = {
   message: DmMessageView;
+  messageByRecipient?: Record<string, DmMessageView>;
   conversationStatus: DmConversationStatus;
   memberIds: string[];
   recipientIds: string[];
@@ -200,11 +201,25 @@ export class DmMutationService {
     }
 
     if (input.sharedPostId && tables.postTbl) {
-      const postRows = await this.prisma.$queryRawUnsafe<Array<{ ok: number }>>(
-        `SELECT 1 AS ok FROM ${tables.postTbl} WHERE id::text = $1 AND status = 'PUBLISHED' LIMIT 1`,
+      const profJoin = tables.profileTbl ? `LEFT JOIN ${tables.profileTbl} prof ON prof."userId" = p."authorId"` : '';
+      const followsExpr = tables.relTbl
+        ? `EXISTS (SELECT 1 FROM ${tables.relTbl} rel WHERE rel."sourceUserId"::text = $2 AND rel."targetUserId" = p."authorId" AND rel.status = 'FOLLOWING')`
+        : 'false';
+      const postRows = await this.prisma.$queryRawUnsafe<Array<{ authorId: string; isPrivate: boolean; follows: boolean }>>(
+        `SELECT p."authorId"::text AS "authorId",
+                ${tables.profileTbl ? 'COALESCE(prof."isPrivate", false)' : 'false'} AS "isPrivate",
+                ${followsExpr} AS follows
+         FROM ${tables.postTbl} p
+         ${profJoin}
+         WHERE p.id::text = $1 AND p.status = 'PUBLISHED'
+         LIMIT 1`,
         input.sharedPostId,
+        senderId,
       );
-      if (postRows.length === 0) throw new SharedPostNotFoundError();
+      const found = postRows[0];
+      if (!found || (found.isPrivate && found.authorId !== senderId && !found.follows)) {
+        throw new SharedPostNotFoundError();
+      }
     }
 
     if (input.replyToMessageId) {
@@ -303,9 +318,15 @@ export class DmMutationService {
     });
 
     let created: DmMessageView;
+    let messageByRecipient: Record<string, DmMessageView> | undefined;
     if (input.sharedPostId) {
       const latest = await this.reader.listMessages(senderId, conversationId, undefined, 5);
       created = latest.items.find((m) => m.id === msgId) ?? latest.items[0]!;
+      const peerLatest = await this.reader.listMessages(detail.peer.id, conversationId, undefined, 5).catch(() => null);
+      const peerMsg = peerLatest?.items.find((m) => m.id === msgId);
+      if (peerMsg) {
+        messageByRecipient = { [senderId]: created, [detail.peer.id]: peerMsg };
+      }
     } else {
       created = {
         id: msgId,
@@ -350,6 +371,7 @@ export class DmMutationService {
 
     return {
       message: created,
+      ...(messageByRecipient ? { messageByRecipient } : {}),
       conversationStatus: detail.status,
       memberIds: [senderId, detail.peer.id],
       recipientIds: [detail.peer.id],

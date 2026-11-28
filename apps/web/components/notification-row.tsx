@@ -7,15 +7,17 @@ import { Avatar, Button } from '@genx/ui-kit';
 import { formatNotificationActionText, formatRelativeNotifTime, notificationHref } from '../lib/notif-format';
 import type { NotificationViewDto } from '../lib/social-types';
 import { useLocale } from './app-providers';
+import { FollowButton, type FollowUiState } from './follow-button';
 import s from '../app/notifications/notifications.module.css';
 
 interface NotificationRowProps {
   item: NotificationViewDto;
-  busyFollowId: string | null;
+  busyFollowId?: string | null;
   busyReqId: string | null;
   onMarkRead: (id: string) => void;
   onDelete: (id: string) => void;
-  onToggleFollow: (item: NotificationViewDto) => void;
+  onToggleFollow?: (item: NotificationViewDto) => void;
+  onFollowStateChange?: (actorId: string, next: FollowUiState) => void;
   onConfirmRequest: (item: NotificationViewDto) => void;
   onDeclineRequest: (item: NotificationViewDto) => void;
   onCallBack: (item: NotificationViewDto) => void;
@@ -23,11 +25,10 @@ interface NotificationRowProps {
 
 export function NotificationRow({
   item,
-  busyFollowId,
   busyReqId,
   onMarkRead,
   onDelete,
-  onToggleFollow,
+  onFollowStateChange,
   onConfirmRequest,
   onDeclineRequest,
   onCallBack,
@@ -87,25 +88,19 @@ export function NotificationRow({
     }
 
     if (item.type === 'FOLLOW' || item.type === 'FOLLOW_REQUEST_ACCEPTED') {
-      const state = item.followState ?? 'NONE';
-      const label =
-        state === 'FOLLOWING'
-          ? tr('notifications.following')
-          : state === 'PENDING'
-            ? tr('notifications.requested')
-            : item.type === 'FOLLOW'
-              ? tr('notifications.followBack')
-              : tr('notifications.follow');
+      const state: FollowUiState = item.followState ?? 'NONE';
       return (
-        <Button
-          type="button"
+        <FollowButton
+          targetUserId={item.actor.id}
+          targetUsername={item.actor.username}
+          initialState={state}
+          followsMe={item.followsMe ?? item.type === 'FOLLOW'}
+          targetIsPrivate={Boolean(item.targetIsPrivate)}
           size="sm"
-          variant={state === 'NONE' ? 'primary' : 'secondary'}
-          disabled={busyFollowId === item.actor.id}
-          onClick={() => onToggleFollow(item)}
-        >
-          {label}
-        </Button>
+          onStateChange={(next) => {
+            onFollowStateChange?.(item.actor.id, next.followStatus);
+          }}
+        />
       );
     }
 
@@ -155,7 +150,7 @@ export function NotificationRow({
       }}
     >
       <Link
-        href={`/u/${item.actor.id}`}
+        href={`/u/${item.actor.username && item.actor.username !== 'user' ? item.actor.username : item.actor.id}`}
         className={s.avatarLink}
         onClick={() => {
           if (!item.isRead) onMarkRead(item.id);
@@ -177,7 +172,7 @@ export function NotificationRow({
       >
         {item.type !== 'SYSTEM' && item.type !== 'MISSED_CALL' && item.type !== 'CALL' && (
           <Link
-            href={`/u/${item.actor.id}`}
+            href={`/u/${item.actor.username && item.actor.username !== 'user' ? item.actor.username : item.actor.id}`}
             className={s.username}
             onClick={(e) => {
               e.stopPropagation();

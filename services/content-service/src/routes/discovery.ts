@@ -42,7 +42,7 @@ export const registerDiscoveryRoutes = (app: FastifyInstance, discovery?: Discov
     if (!discovery) return unavailable(reply);
     const query = reelListQuerySchema.parse(request.query);
     try {
-      const page = await discovery.listReels(query.cursor, query.limit);
+      const page = await discovery.listReels(query.cursor, query.limit, viewerId);
       return { ...page, items: page.items.map((r) => present(r, mediaUrls)) };
     } catch (error: unknown) {
       if (error instanceof Error && error.message === 'INVALID_CURSOR') return reply.code(400).send({ code: 'INVALID_CURSOR' });
@@ -111,7 +111,7 @@ export const registerDiscoveryRoutes = (app: FastifyInstance, discovery?: Discov
     const params = hashtagParamsSchema.parse(request.params);
     const query = reelListQuerySchema.parse(request.query);
     try {
-      const page = await discovery.listByHashtag(params.tag, query.cursor, query.limit);
+      const page = await discovery.listByHashtag(params.tag, query.cursor, query.limit, viewerId);
       return { ...page, items: page.items.map((p) => present(p, mediaUrls)) };
     } catch (error: unknown) {
       if (error instanceof Error && error.message === 'INVALID_CURSOR') return reply.code(400).send({ code: 'INVALID_CURSOR' });

@@ -27,6 +27,11 @@ export type NearbyUserItem = {
   distanceLabel: 'Within 5 km' | 'Within 25 km';
   verifiedBadge: boolean;
   isFollowing: boolean;
+  followStatus?: 'NONE' | 'PENDING' | 'FOLLOWING';
+  followsMe?: boolean;
+  isPrivate?: boolean;
+  targetIsPrivate?: boolean;
+  relationshipState?: 'NONE' | 'FOLLOWING' | 'REQUESTED' | 'FOLLOWS_YOU' | 'MUTUAL';
 };
 
 export type NearbySuggestionsResponse = {

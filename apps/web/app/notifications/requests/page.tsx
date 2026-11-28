@@ -7,6 +7,8 @@ import { useAuth, useLocale } from '../../../components/app-providers';
 import { AppShell } from '../../../components/app-shell';
 import { useCallPip } from '../../../components/call-pip-provider';
 import { formatApiError } from '../../../lib/error-messages';
+import { subscribeSharedSocket } from '../../../lib/dm-socket-bus';
+import { formatRelativeNotifTime } from '../../../lib/notif-format';
 import { socialApi } from '../../../lib/social-api';
 import type { FollowRequestItemDto } from '../../../lib/social-types';
 import s from '../notifications.module.css';
@@ -24,7 +26,7 @@ export default function FollowRequestsPage() {
 
   const [state, setState] = useState<LoadState>('loading');
   const [items, setItems] = useState<FollowRequestItemDto[]>([]);
-  const [acceptedIds, setAcceptedIds] = useState<Record<string, boolean>>({});
+  const [removingIds, setRemovingIds] = useState<Record<string, boolean>>({});
   const [nextCursor, setNextCursor] = useState<string | undefined>(undefined);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -52,18 +54,51 @@ export default function FollowRequestsPage() {
     if (isNormal) void load();
   }, [isNormal, load]);
 
-  const handleConfirm = async (req: FollowRequestItemDto) => {
-    setBusyId(req.id);
-    setAcceptedIds((prev) => ({ ...prev, [req.id]: true }));
-    try {
-      await socialApi.acceptFollowRequest(req.id);
-      void refreshUnreadNotifications();
-    } catch (error) {
-      setAcceptedIds((prev) => {
+  useEffect(() => {
+    if (!isNormal) return;
+    return subscribeSharedSocket((sock) => {
+      if (!sock) return;
+      const reloadTop = () => {
+        void socialApi.followRequestsList(undefined, 20).then((page) => {
+          setItems(page.items);
+          setNextCursor(page.nextCursor);
+        }).catch(() => undefined);
+      };
+      const onNew = (payload?: { notification?: { type?: string } }) => {
+        if (payload?.notification?.type === 'FOLLOW_REQUEST') reloadTop();
+      };
+      const onUpdated = (payload?: { pendingFollowRequestsCount?: number }) => {
+        if (typeof payload?.pendingFollowRequestsCount === 'number') reloadTop();
+      };
+      sock.on('notification:new', onNew);
+      sock.on('notification:updated', onUpdated);
+      return () => {
+        sock.off('notification:new', onNew);
+        sock.off('notification:updated', onUpdated);
+      };
+    });
+  }, [isNormal]);
+
+  const animateRemove = (reqId: string) => {
+    setRemovingIds((prev) => ({ ...prev, [reqId]: true }));
+    setTimeout(() => {
+      setItems((prev) => prev.filter((item) => item.id !== reqId));
+      setRemovingIds((prev) => {
         const next = { ...prev };
-        delete next[req.id];
+        delete next[reqId];
         return next;
       });
+    }, 220);
+  };
+
+  const handleConfirm = async (req: FollowRequestItemDto) => {
+    setBusyId(req.id);
+    try {
+      await socialApi.acceptFollowRequest(req.id);
+      addToast('success', tr('notifications.requestConfirmed'));
+      animateRemove(req.id);
+      void refreshUnreadNotifications();
+    } catch (error) {
       addToast('error', formatApiError(error));
     } finally {
       setBusyId(null);
@@ -71,14 +106,13 @@ export default function FollowRequestsPage() {
   };
 
   const handleDelete = async (req: FollowRequestItemDto) => {
-    const previous = items;
     setBusyId(req.id);
-    setItems((prev) => prev.filter((item) => item.id !== req.id));
     try {
       await socialApi.declineFollowRequest(req.id);
+      addToast('success', tr('notifications.requestDeleted'));
+      animateRemove(req.id);
       void refreshUnreadNotifications();
     } catch (error) {
-      setItems(previous);
       addToast('error', formatApiError(error));
     } finally {
       setBusyId(null);
@@ -140,16 +174,22 @@ export default function FollowRequestsPage() {
             {state === 'ready' && items.length > 0 && (
               <ul className={s.list}>
                 {items.map((req) => {
-                  const isAccepted = acceptedIds[req.id] === true;
+                  const isRemoving = removingIds[req.id] === true;
+                  const profileSlug = req.username && req.username !== 'user' ? req.username : req.requesterId;
                   const mutualText =
                     req.mutualFollowersCount === 1
                       ? tr('notifications.mutualSingle', { count: 1 })
                       : req.mutualFollowersCount > 1
                         ? tr('notifications.mutualPlural', { count: req.mutualFollowersCount })
                         : req.name;
+                  const relTime = formatRelativeNotifTime(req.createdAt);
                   return (
-                    <li key={req.id} className={s.rowWrap} data-testid={`follow-req-${req.id}`}>
-                      <Link href={`/u/${req.requesterId}`} className={s.avatarLink}>
+                    <li
+                      key={req.id}
+                      className={`${s.rowWrap} ${isRemoving ? s.rowRemoving : ''}`}
+                      data-testid={`follow-req-${req.id}`}
+                    >
+                      <Link href={`/u/${profileSlug}`} className={s.avatarLink}>
                         <Avatar
                           size="md"
                           name={req.name || req.username}
@@ -157,37 +197,30 @@ export default function FollowRequestsPage() {
                         />
                       </Link>
                       <div className={s.body}>
-                        <Link href={`/u/${req.requesterId}`} className={s.username}>
+                        <Link href={`/u/${profileSlug}`} className={s.username}>
                           {req.username}
                         </Link>
+                        {relTime && <span className={s.timeMuted}>{relTime}</span>}
                         <div className={s.reqSub}>{mutualText}</div>
                       </div>
                       <div className={s.rightSlot}>
-                        {isAccepted ? (
-                          <Button type="button" size="sm" variant="secondary" disabled>
-                            {tr('notifications.following')}
-                          </Button>
-                        ) : (
-                          <>
-                            <Button
-                              type="button"
-                              size="sm"
-                              disabled={busyId === req.id}
-                              onClick={() => void handleConfirm(req)}
-                            >
-                              {tr('notifications.confirm')}
-                            </Button>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="secondary"
-                              disabled={busyId === req.id}
-                              onClick={() => void handleDelete(req)}
-                            >
-                              {tr('notifications.delete')}
-                            </Button>
-                          </>
-                        )}
+                        <Button
+                          type="button"
+                          size="sm"
+                          disabled={busyId === req.id || isRemoving}
+                          onClick={() => void handleConfirm(req)}
+                        >
+                          {tr('notifications.confirm')}
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="secondary"
+                          disabled={busyId === req.id || isRemoving}
+                          onClick={() => void handleDelete(req)}
+                        >
+                          {tr('notifications.delete')}
+                        </Button>
                       </div>
                     </li>
                   );

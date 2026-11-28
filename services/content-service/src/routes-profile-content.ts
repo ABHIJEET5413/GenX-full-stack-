@@ -62,9 +62,11 @@ export const registerProfileContentRoutes = (
     const { postId } = postParamsSchema.parse(request.params);
     const idempotencyKey = typeof request.headers['idempotency-key'] === 'string' ? request.headers['idempotency-key'] : randomUUID();
     try {
+      await repository.checkPostAccess?.(userId, postId);
       await repository.save(userId, postId, idempotencyKey);
       return reply.code(204).send();
     } catch (error: unknown) {
+      if (error instanceof PrivateGridForbiddenError) return reply.code(403).send({ code: 'PRIVATE_ACCOUNT', message: error.message });
       if (error instanceof PostNotFoundError) return reply.code(404).send({ code: 'POST_NOT_FOUND' });
       if (error instanceof IdempotencyConflictError) return reply.code(409).send({ code: 'IDEMPOTENCY_CONFLICT' });
       return reply.code(503).send({ code: 'CONTENT_PERSISTENCE_UNAVAILABLE' });

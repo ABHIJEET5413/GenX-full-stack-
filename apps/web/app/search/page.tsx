@@ -65,7 +65,6 @@ function SearchContent() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState('');
   const [hasFetched, setHasFetched] = useState(false);
-  const [followBusyId, setFollowBusyId] = useState<string | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
 
@@ -161,26 +160,6 @@ function SearchContent() {
     const hashQuery = `#${tag}`;
     setInputQuery(hashQuery);
     router.push(buildSearchUrl(hashQuery, 'POSTS'));
-  };
-
-  const toggleFollow = async (target: SearchUserResult) => {
-    setFollowBusyId(target.id);
-    try {
-      if (target.isFollowing) {
-        await socialApi.unfollow(target.id);
-        setUsers((prev) => prev.map((u) => (u.id === target.id ? { ...u, isFollowing: false } : u)));
-      } else {
-        const res = await socialApi.follow(target.id);
-        setUsers((prev) =>
-          prev.map((u) => (u.id === target.id ? { ...u, isFollowing: res.status === 'FOLLOWING' } : u)),
-        );
-        addToast('success', res.status === 'PENDING' ? 'Follow request sent.' : 'Following.');
-      }
-    } catch (err) {
-      addToast('error', formatApiError(err));
-    } finally {
-      setFollowBusyId(null);
-    }
   };
 
   const activeTrimmed = urlQ.trim();
@@ -287,11 +266,16 @@ function SearchContent() {
                     user={u}
                     query={activeTrimmed}
                     canFollow={!isAnonymous && u.id !== user?.id}
-                    followBusy={followBusyId === u.id}
-                    followLabel={tr('search.follow')}
-                    followingLabel={tr('search.following')}
                     similarLabel={tr('search.similarMatch')}
-                    onToggleFollow={(target) => void toggleFollow(target)}
+                    onFollowStateChange={(userId, nextStatus) =>
+                      setUsers((prev) =>
+                        prev.map((row) =>
+                          row.id === userId
+                            ? { ...row, isFollowing: nextStatus === 'FOLLOWING', followStatus: nextStatus }
+                            : row,
+                        ),
+                      )
+                    }
                   />
                 ))}
               </div>

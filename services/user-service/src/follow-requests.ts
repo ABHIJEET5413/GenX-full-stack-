@@ -1,6 +1,10 @@
 import { Prisma, type PrismaClient } from './generated/prisma/index.js';
 import {
-  FollowRequestCooldownError,
+  followUser,
+  resolveAuthDisplayName,
+  type FollowUserResult,
+} from './follow-user.js';
+import {
   FollowRequestForbiddenError,
   FollowRequestNotFoundError,
   RelationshipBlockedError,
@@ -192,15 +196,14 @@ export async function respondFollowRequestByIdTx(
       });
       await database.relationship.upsert({
         where: { sourceUserId_targetUserId: { sourceUserId: reqRow.requesterId, targetUserId: userId } },
-        create: { sourceUserId: reqRow.requesterId, targetId: undefined, targetUserId: userId, status: 'FOLLOWING' } as never,
+        create: { sourceUserId: reqRow.requesterId, targetUserId: userId, status: 'FOLLOWING' },
         update: { status: 'FOLLOWING' },
       });
       return { status: 'FOLLOWING' as const, requesterId: reqRow.requesterId, requestId: reqRow.id };
     }
 
-    await database.followRequest.update({
+    await database.followRequest.delete({
       where: { id: reqRow.id },
-      data: { status: 'DECLINED', declinedAt: new Date() },
     });
     await database.relationship.deleteMany({
       where: { sourceUserId: reqRow.requesterId, targetUserId: userId, status: 'PENDING' },
@@ -209,22 +212,8 @@ export async function respondFollowRequestByIdTx(
   });
 }
 
-export async function assertCooldownClear(
-  database: Prisma.TransactionClient,
-  requesterId: string,
-  targetId: string,
-): Promise<void> {
-  const existingReq = await database.followRequest.findUnique({
-    where: { requesterId_targetId: { requesterId, targetId } },
-    select: { status: true, declinedAt: true },
-  });
-  if (
-    existingReq?.status === 'DECLINED' &&
-    existingReq.declinedAt &&
-    Date.now() - existingReq.declinedAt.getTime() < FOLLOW_REQUEST_COOLDOWN_MS
-  ) {
-    throw new FollowRequestCooldownError();
-  }
+export async function assertCooldownClear(): Promise<void> {
+  return;
 }
 
 export async function followWithMetaTx(
@@ -233,45 +222,8 @@ export async function followWithMetaTx(
   targetUserId: string,
   idempotencyKey: string,
   isBlockedFn: (db: PrismaClient | Prisma.TransactionClient, a: string, b: string) => Promise<boolean>,
-): Promise<{ status: 'FOLLOWING' | 'PENDING'; followRequestId?: string }> {
-  if (sourceUserId === targetUserId) throw new RelationshipBlockedError();
-  return prisma.$transaction(async (database: Prisma.TransactionClient): Promise<{ status: 'FOLLOWING' | 'PENDING'; followRequestId?: string }> => {
-    if (await isBlockedFn(database, sourceUserId, targetUserId)) throw new RelationshipBlockedError();
-    const existingRel = await database.relationship.findUnique({
-      where: { sourceUserId_targetUserId: { sourceUserId, targetUserId } },
-      select: { status: true },
-    });
-    if (existingRel?.status === 'FOLLOWING') {
-      return { status: 'FOLLOWING' as const };
-    }
-    const target = await database.profile.findUnique({ where: { userId: targetUserId }, select: { isPrivate: true } });
-    const status: 'FOLLOWING' | 'PENDING' = target?.isPrivate ? 'PENDING' : 'FOLLOWING';
-    let followRequestId: string | undefined;
-    if (status === 'PENDING') {
-      await assertCooldownClear(database, sourceUserId, targetUserId);
-      const req = await database.followRequest.upsert({
-        where: { requesterId_targetId: { requesterId: sourceUserId, targetId: targetUserId } },
-        create: { requesterId: sourceUserId, targetId: targetUserId, status: 'PENDING', declinedAt: null },
-        update: { status: 'PENDING', declinedAt: null },
-        select: { id: true },
-      });
-      followRequestId = req.id;
-    }
-    const edge = await database.relationship.upsert({
-      where: { sourceUserId_targetUserId: { sourceUserId, targetUserId } },
-      create: { sourceUserId, targetUserId, status },
-      update: {},
-    });
-    const resolvedStatus: 'FOLLOWING' | 'PENDING' = edge.status === 'PENDING' ? 'PENDING' : 'FOLLOWING';
-    await database.outboxEvent.create({
-      data: {
-        topic: `social.relationship.${resolvedStatus.toLowerCase()}.v1`,
-        aggregateId: sourceUserId,
-        payload: { sourceUserId, targetUserId, idempotencyKey },
-      },
-    });
-    return { status: resolvedStatus, ...(followRequestId ? { followRequestId } : {}) };
-  });
+): Promise<FollowUserResult> {
+  return followUser(prisma, sourceUserId, targetUserId, idempotencyKey, isBlockedFn);
 }
 
 export async function updatePrivacyFlagTx(
@@ -280,7 +232,18 @@ export async function updatePrivacyFlagTx(
   isPrivate: boolean,
 ): Promise<{ autoAccepted: Array<{ followRequestId: string; requesterId: string }> }> {
   return prisma.$transaction(async (database: Prisma.TransactionClient) => {
-    await database.profile.updateMany({ where: { userId }, data: { isPrivate } });
+    const existingProfile = await database.profile.findUnique({
+      where: { userId },
+      select: { userId: true },
+    });
+    if (existingProfile) {
+      await database.profile.update({ where: { userId }, data: { isPrivate } });
+    } else {
+      const displayName = await resolveAuthDisplayName(database, userId);
+      await database.profile.create({
+        data: { userId, displayName, isPrivate },
+      });
+    }
     if (isPrivate) return { autoAccepted: [] };
     const pendingReqs = await database.followRequest.findMany({
       where: { targetId: userId, status: 'PENDING' },

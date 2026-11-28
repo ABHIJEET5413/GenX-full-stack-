@@ -1,4 +1,5 @@
-import type { FastifyInstance } from 'fastify';
+import { randomUUID } from 'node:crypto';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import {
   blockActionSchema,
   followRequestRespondSchema,
@@ -47,6 +48,104 @@ export const registerUserRoutes = (app: FastifyInstance, { userClient, messaging
 
   registerProtectedPost(app, '/v1/profiles/presence-visibility', presenceVisibilitySchema, userClient, accessVerifier, UNAVAILABLE);
 
+  const emitFollowResultNotification = async (
+    viewerId: string,
+    targetUserId: string,
+    requestId: string,
+    body: unknown,
+  ) => {
+    if (typeof body !== 'object' || body === null) return;
+    const b = body as { status?: string; state?: string; followRequestId?: string };
+    if (b.status === 'FOLLOWING' || b.state === 'FOLLOWING') {
+      await emitNotificationEvent(messagingClient, viewerId, requestId, {
+        kind: 'FOLLOW',
+        recipientId: targetUserId,
+        actorId: viewerId,
+      });
+    } else if (b.status === 'PENDING' || b.state === 'REQUESTED') {
+      await emitNotificationEvent(messagingClient, viewerId, requestId, {
+        kind: 'FOLLOW_REQUEST',
+        recipientId: targetUserId,
+        actorId: viewerId,
+        ...(typeof b.followRequestId === 'string' ? { followRequestId: b.followRequestId } : {}),
+      });
+    }
+  };
+
+  const followUserByParam = async (request: FastifyRequest, reply: FastifyReply) => {
+    if (!userClient || !accessVerifier) return reply.code(503).send({ code: UNAVAILABLE, requestId: request.id });
+    const identity = await requireNormalUser(request, reply, accessVerifier);
+    if (!identity) return reply;
+    const { userId: targetUserId } = profileParamsSchema.parse(request.params);
+    const bodyObj = request.body && typeof request.body === 'object' ? (request.body as { idempotencyKey?: unknown }) : {};
+    const idempotencyKey = typeof bodyObj.idempotencyKey === 'string' ? bodyObj.idempotencyKey : randomUUID();
+    try {
+      const result = await userClient.request(`/v1/users/${encodeURIComponent(targetUserId)}/follow`, identity.userId, request.id, {
+        idempotencyKey,
+      });
+      if (result.status >= 200 && result.status < 300) {
+        await emitFollowResultNotification(identity.userId, targetUserId, request.id, result.body);
+      }
+      return reply.code(result.status).send(result.body);
+    } catch {
+      return reply.code(503).send({ code: UNAVAILABLE, requestId: request.id });
+    }
+  };
+
+  app.post('/users/:userId/follow', { schema: { params: profileParamsSchema } }, followUserByParam);
+  app.post('/v1/users/:userId/follow', { schema: { params: profileParamsSchema } }, followUserByParam);
+
+  const unfollowUserByParam = async (request: FastifyRequest, reply: FastifyReply) => {
+    if (!userClient || !accessVerifier) return reply.code(503).send({ code: UNAVAILABLE, requestId: request.id });
+    const identity = await requireNormalUser(request, reply, accessVerifier);
+    if (!identity) return reply;
+    const { userId: targetUserId } = profileParamsSchema.parse(request.params);
+    try {
+      const result = userClient.delete
+        ? await userClient.delete(`/v1/users/${encodeURIComponent(targetUserId)}/follow`, identity.userId, request.id)
+        : await userClient.request('/v1/relationships/unfollow', identity.userId, request.id, {
+            targetUserId,
+            idempotencyKey: randomUUID(),
+          });
+      if (result.status >= 200 && result.status < 300) {
+        const body = (result.body && typeof result.body === 'object' ? result.body : {}) as {
+          canceledRequest?: boolean;
+          canceledFollowRequestId?: string;
+        };
+        if (body.canceledRequest) {
+          await emitNotificationEvent(messagingClient, identity.userId, request.id, {
+            kind: 'FOLLOW_REQUEST_CANCEL',
+            recipientId: targetUserId,
+            actorId: identity.userId,
+            ...(typeof body.canceledFollowRequestId === 'string' ? { followRequestId: body.canceledFollowRequestId } : {}),
+          });
+        } else {
+          await emitNotificationEvent(messagingClient, identity.userId, request.id, {
+            kind: 'UNFOLLOW',
+            recipientId: targetUserId,
+            actorId: identity.userId,
+          });
+        }
+      }
+      return reply.code(result.status === 204 ? 200 : result.status).send(
+        result.body ?? {
+          state: 'NONE',
+          status: 'NONE',
+          targetIsPrivate: false,
+          followsMe: false,
+          viewerRelationship: 'NONE',
+          unfollowed: true,
+          canceledRequest: false,
+        },
+      );
+    } catch {
+      return reply.code(503).send({ code: UNAVAILABLE, requestId: request.id });
+    }
+  };
+
+  app.delete('/users/:userId/follow', { schema: { params: profileParamsSchema } }, unfollowUserByParam);
+  app.delete('/v1/users/:userId/follow', { schema: { params: profileParamsSchema } }, unfollowUserByParam);
+
   app.post('/v1/relationships/follow', { schema: { body: relationshipActionSchema } }, async (request, reply) => {
     if (!userClient || !accessVerifier) return reply.code(503).send({ code: UNAVAILABLE, requestId: request.id });
     const identity = await requireNormalUser(request, reply, accessVerifier);
@@ -54,22 +153,8 @@ export const registerUserRoutes = (app: FastifyInstance, { userClient, messaging
     const input = relationshipActionSchema.parse(request.body);
     try {
       const result = await userClient.request('/v1/relationships/follow', identity.userId, request.id, input);
-      if (result.status >= 200 && result.status < 300 && typeof result.body === 'object' && result.body !== null) {
-        const body = result.body as { status?: string; followRequestId?: string };
-        if (body.status === 'FOLLOWING') {
-          await emitNotificationEvent(messagingClient, identity.userId, request.id, {
-            kind: 'FOLLOW',
-            recipientId: input.targetUserId,
-            actorId: identity.userId,
-          });
-        } else if (body.status === 'PENDING') {
-          await emitNotificationEvent(messagingClient, identity.userId, request.id, {
-            kind: 'FOLLOW_REQUEST',
-            recipientId: input.targetUserId,
-            actorId: identity.userId,
-            ...(body.followRequestId ? { followRequestId: body.followRequestId } : {}),
-          });
-        }
+      if (result.status >= 200 && result.status < 300) {
+        await emitFollowResultNotification(identity.userId, input.targetUserId, request.id, result.body);
       }
       return reply.code(result.status).send(result.body);
     } catch {
@@ -83,13 +168,29 @@ export const registerUserRoutes = (app: FastifyInstance, { userClient, messaging
     if (!identity) return reply;
     const input = relationshipActionSchema.parse(request.body);
     try {
-      const result = await userClient.request('/v1/relationships/unfollow', identity.userId, request.id, input);
+      const result = userClient.delete
+        ? await userClient.delete(`/v1/users/${encodeURIComponent(input.targetUserId)}/follow`, identity.userId, request.id)
+        : await userClient.request('/v1/relationships/unfollow', identity.userId, request.id, input);
       if (result.status >= 200 && result.status < 300) {
-        await emitNotificationEvent(messagingClient, identity.userId, request.id, {
-          kind: 'UNFOLLOW',
-          recipientId: input.targetUserId,
-          actorId: identity.userId,
-        });
+        const body = (result.body && typeof result.body === 'object' ? result.body : {}) as {
+          canceledRequest?: boolean;
+          canceledFollowRequestId?: string;
+        };
+        if (body.canceledRequest) {
+          await emitNotificationEvent(messagingClient, identity.userId, request.id, {
+            kind: 'FOLLOW_REQUEST_CANCEL',
+            recipientId: input.targetUserId,
+            actorId: identity.userId,
+            ...(typeof body.canceledFollowRequestId === 'string' ? { followRequestId: body.canceledFollowRequestId } : {}),
+          });
+        } else {
+          await emitNotificationEvent(messagingClient, identity.userId, request.id, {
+            kind: 'UNFOLLOW',
+            recipientId: input.targetUserId,
+            actorId: identity.userId,
+          });
+        }
+        return reply.code(204).send();
       }
       return reply.code(result.status).send(result.body);
     } catch {

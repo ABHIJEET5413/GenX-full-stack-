@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, Modal } from '@genx/ui-kit';
 import { formatApiError } from '../lib/error-messages';
+import { subscribeSharedSocket } from '../lib/dm-socket-bus';
 import { socialApi, type ProfileGridPostItem, type ProfileV2View } from '../lib/social-api';
 import { useAuth, useLocale } from './app-providers';
 import { AppShell } from './app-shell';
@@ -79,6 +80,30 @@ export function ProfileView({
   useEffect(() => {
     void loadProfile();
   }, [loadProfile]);
+
+  useEffect(() => {
+    if (authStatus !== 'authenticated' || user?.accountType !== 'NORMAL' || !profile?.userId) return;
+    const targetId = profile.userId;
+    return subscribeSharedSocket((sock) => {
+      if (!sock) return;
+      const onFollowAccepted = (payload?: { targetUserId?: string }) => {
+        if (payload?.targetUserId === targetId) {
+          void loadProfile();
+        }
+      };
+      const onNotifNew = (payload?: { notification?: { type?: string; actor?: { id?: string } } }) => {
+        if (payload?.notification?.type === 'FOLLOW_REQUEST_ACCEPTED' && payload.notification.actor?.id === targetId) {
+          void loadProfile();
+        }
+      };
+      sock.on('follow:accepted', onFollowAccepted);
+      sock.on('notification:new', onNotifNew);
+      return () => {
+        sock.off('follow:accepted', onFollowAccepted);
+        sock.off('notification:new', onNotifNew);
+      };
+    });
+  }, [authStatus, user?.accountType, profile?.userId, loadProfile]);
 
   const loadGrid = useCallback(
     async (cursor?: string) => {

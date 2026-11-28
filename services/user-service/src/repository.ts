@@ -5,9 +5,27 @@ import type { AvatarRecordUpdateResult, MyProfileEditMetaRecord, ProfileV2Record
 
 export type ProfileUpdate = z.infer<typeof profileUpdateSchema>;
 export type RelationshipStatus = 'FOLLOWING' | 'PENDING';
+export type ViewerRelationshipState = 'NONE' | 'FOLLOWING' | 'REQUESTED' | 'FOLLOWS_YOU' | 'MUTUAL';
 export type FollowRequestAction = 'ACCEPT' | 'DECLINE';
 export type FollowRequestResult = { status: 'FOLLOWING' | 'DECLINED' };
-export type FollowDetailedResult = { status: RelationshipStatus; followRequestId?: string };
+export type FollowDetailedResult = {
+  status: RelationshipStatus;
+  followRequestId?: string;
+  state?: 'FOLLOWING' | 'REQUESTED';
+  targetIsPrivate?: boolean;
+  followsMe?: boolean;
+  viewerRelationship?: 'FOLLOWING' | 'REQUESTED' | 'MUTUAL';
+};
+export type UnfollowDetailedResult = {
+  state: 'NONE' | 'FOLLOWS_YOU';
+  status: 'NONE';
+  targetIsPrivate: boolean;
+  followsMe: boolean;
+  viewerRelationship: 'NONE' | 'FOLLOWS_YOU';
+  unfollowed: boolean;
+  canceledRequest: boolean;
+  canceledFollowRequestId?: string;
+};
 export type FollowRequestByIdResult = { status: 'FOLLOWING' | 'DECLINED'; requesterId: string; requestId: string };
 export type FollowRequestRichItem = {
   id: string;
@@ -68,6 +86,8 @@ export interface UserRepository {
   listFollowRequests?(userId: string, cursor: string | undefined, limit: number): Promise<RelationshipPage>;
   listFollowRequestsRich?(userId: string, cursor: string | undefined, limit: number): Promise<FollowRequestsRichPage>;
   followDetailed?(sourceUserId: string, targetUserId: string, idempotencyKey: string): Promise<FollowDetailedResult>;
+  unfollowOrCancel?(sourceUserId: string, targetUserId: string, idempotencyKey: string): Promise<UnfollowDetailedResult>;
+  getFollowRequestsCount?(userId: string): Promise<{ count: number; isPrivate: boolean }>;
   respondFollowRequest?(userId: string, requesterId: string, action: FollowRequestAction, idempotencyKey: string): Promise<FollowRequestResult>;
   respondFollowRequestById?(userId: string, requestId: string, action: FollowRequestAction): Promise<FollowRequestByIdResult>;
   updatePrivacyFlag?(userId: string, isPrivate: boolean): Promise<{ autoAccepted: Array<{ followRequestId: string; requesterId: string }> }>;
@@ -100,6 +120,10 @@ export interface UserRepository {
 }
 
 export class RelationshipBlockedError extends Error { constructor() { super('Blocked users cannot interact'); } }
+export class SelfFollowError extends Error { constructor() { super('You cannot follow yourself'); } }
+export class AnonymousFollowForbiddenError extends Error { constructor() { super('Complete your account to follow users'); } }
+export class FollowRateLimitError extends Error { constructor() { super('Follow rate limit exceeded. Please try again later.'); } }
+export class FollowRequestLimitError extends Error { constructor() { super('Maximum follow requests to this account reached.'); } }
 export class FollowRequestNotFoundError extends Error { constructor() { super('Follow request not found'); } }
 export class FollowRequestConflictError extends Error { constructor() { super('Follow request idempotency conflict'); } }
 export class FollowRequestCooldownError extends Error { constructor() { super('Please wait before requesting to follow again'); } }

@@ -18,6 +18,14 @@ export function formatApiError(error: unknown, fallback = 'Something went wrong.
       return 'Invalid credentials.';
     case 'RATE_LIMITED':
       return 'Too many attempts. Please wait a bit before trying again.';
+    case 'FOLLOW_RATE_LIMITED':
+      return 'You\u2019re following too fast. Please wait a bit before trying again.';
+    case 'FOLLOW_REQUEST_LIMIT':
+      return 'You\u2019ve reached the limit for follow requests to this account.';
+    case 'SELF_FOLLOW_NOT_ALLOWED':
+      return 'You cannot follow yourself.';
+    case 'PRIVACY_SYNC_FAILED':
+      return 'Could not update account privacy right now. Please try again.';
     case 'ACCOUNT_EXISTS':
     case 'USERNAME_TAKEN':
       return 'That username or email is already in use.';

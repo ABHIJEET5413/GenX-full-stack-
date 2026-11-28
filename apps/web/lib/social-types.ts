@@ -233,8 +233,24 @@ export type NotificationViewDto = {
   actor: NotificationActorDto;
   target: NotificationTargetDto | null;
   followState: 'NONE' | 'PENDING' | 'FOLLOWING' | null;
+  followsMe?: boolean;
+  targetIsPrivate?: boolean;
   followRequestId: string | null;
   metadata?: Record<string, unknown> | null;
+};
+
+export type FollowActionResponse = {
+  state: 'NONE' | 'FOLLOWING' | 'REQUESTED' | 'FOLLOWS_YOU';
+  status: 'NONE' | 'FOLLOWING' | 'PENDING';
+  targetIsPrivate: boolean;
+  followsMe: boolean;
+  followRequestId?: string | null;
+  viewerRelationship: 'NONE' | 'FOLLOWING' | 'REQUESTED' | 'FOLLOWS_YOU' | 'MUTUAL';
+};
+
+export type FollowRequestsCountDto = {
+  count: number;
+  isPrivate: boolean;
 };
 
 export type NotificationPageDto = {
@@ -326,6 +342,10 @@ export type SearchUserResult = {
   name: string | null;
   avatarUrl: string | null;
   isFollowing: boolean;
+  followStatus?: 'NONE' | 'PENDING' | 'FOLLOWING';
+  followsMe?: boolean;
+  targetIsPrivate?: boolean;
+  relationshipState?: 'NONE' | 'FOLLOWING' | 'REQUESTED' | 'FOLLOWS_YOU' | 'MUTUAL';
   isPrivate: boolean;
   verifiedBadge: boolean;
   fuzzyMatch?: boolean;
@@ -643,6 +663,8 @@ export type ProfileUserListItem = {
   avatarSmallUrl: string | null;
   followStatus: 'NONE' | 'FOLLOWING' | 'PENDING';
   followsMe: boolean;
+  isPrivate?: boolean;
+  targetIsPrivate?: boolean;
   isOwnUser: boolean;
 };
 

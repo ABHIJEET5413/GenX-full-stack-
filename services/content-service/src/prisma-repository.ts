@@ -3,7 +3,16 @@ import type { CommentPage, ContentMediaRepository, ContentRepository, CreateComm
 import type { MultipartRepository } from './media.js';
 import { CommentNotFoundError, decodeKeysetCursor, encodeKeysetCursor, IdempotencyConflictError, MediaNotReadyError, ParentCommentInvalidError, PostNotFoundError } from './repository.js';
 import { extractHashtagsAndMentions } from './discovery.js';
-import { deleteOwnPostTx, listMyArchivedGrid, listMySavedGrid, listUserGridContent, unsavePostTx, type MediaUrlSigner } from './profile-content.js';
+import {
+  assertViewerCanAccessCommentPost,
+  assertViewerCanAccessPost,
+  deleteOwnPostTx,
+  listMyArchivedGrid,
+  listMySavedGrid,
+  listUserGridContent,
+  unsavePostTx,
+  type MediaUrlSigner,
+} from './profile-content.js';
 
 type PostMutationAction = 'ARCHIVE' | 'UNARCHIVE' | 'PIN' | 'UNPIN';
 
@@ -129,10 +138,36 @@ export class PrismaContentRepository implements ContentRepository, ContentMediaR
     return { items: entries.map((entry) => ({ ...entry.post, media: entry.post.media.map((media) => ({ ...media.media, altText: media.altText })) })), ...(rows.length > limit && last ? { nextCursor: encodeKeysetCursor(last.publishedAt, last.postId) } : {}) };
   }
 
+  async checkPostAccess(viewerId: string, postId: string): Promise<void> {
+    await assertViewerCanAccessPost(this.prisma, viewerId, postId);
+  }
+
+  async checkCommentPostAccess(viewerId: string, commentId: string): Promise<void> {
+    await assertViewerCanAccessCommentPost(this.prisma, viewerId, commentId);
+  }
+
   async listPublicFeed(cursor: string | undefined, limit: number): Promise<PostPage> {
     const key = cursor ? decodeKeysetCursor(cursor) : undefined;
+    const refs = await this.prisma.$queryRawUnsafe<Array<{ profileTbl: string | null }>>(
+      `SELECT COALESCE(CASE WHEN to_regclass('users."Profile"') IS NOT NULL THEN 'users."Profile"' END,
+                       CASE WHEN to_regclass('public."Profile"') IS NOT NULL THEN 'public."Profile"' END) AS "profileTbl"`,
+    ).catch(() => []);
+    const profileTbl = refs[0]?.profileTbl ?? null;
+    let publicAuthorCondition: Prisma.PostWhereInput = {};
+    if (profileTbl) {
+      const privateAuthorRows = await this.prisma.$queryRawUnsafe<Array<{ userId: string }>>(
+        `SELECT "userId"::text AS "userId" FROM ${profileTbl} WHERE "isPrivate" = true`,
+      ).catch(() => []);
+      const privateIds = privateAuthorRows.map((r) => r.userId);
+      if (privateIds.length > 0) publicAuthorCondition = { authorId: { notIn: privateIds } };
+    }
     const rows = await this.prisma.post.findMany({
-      where: { kind: 'POST', status: 'PUBLISHED', ...(key ? { OR: [{ createdAt: { lt: key.createdAt } }, { createdAt: key.createdAt, id: { lt: key.id } }] } : {}) },
+      where: {
+        kind: 'POST',
+        status: 'PUBLISHED',
+        ...publicAuthorCondition,
+        ...(key ? { OR: [{ createdAt: { lt: key.createdAt } }, { createdAt: key.createdAt, id: { lt: key.id } }] } : {}),
+      },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: limit + 1,
       select: { id: true, authorId: true, caption: true, location: true, createdAt: true, media: { orderBy: { ordinal: 'asc' }, select: { altText: true, media: { select: { objectKey: true, contentType: true } } } } }

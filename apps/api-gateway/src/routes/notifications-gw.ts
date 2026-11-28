@@ -1,4 +1,4 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import {
   followRequestIdParamsSchema,
   notificationIdParamsSchema,
@@ -114,7 +114,19 @@ export const registerNotificationGatewayRoutes = (
     } catch { return reply.code(503).send({ code: NOTIF_DOWN, requestId: request.id }); }
   });
 
-  app.get('/v1/follow-requests', { schema: { querystring: relationshipListQuerySchema } }, async (request, reply) => {
+  const getFollowRequestsCount = async (request: FastifyRequest, reply: FastifyReply) => {
+    if (!userClient?.get || !accessVerifier) return reply.code(503).send({ code: USER_DOWN, requestId: request.id });
+    const identity = await requireNormalUser(request, reply, accessVerifier);
+    if (!identity) return reply;
+    try {
+      const res = await userClient.get('/v1/follow-requests/count', identity.userId, request.id);
+      return reply.code(res.status).send(res.body);
+    } catch { return reply.code(503).send({ code: USER_DOWN, requestId: request.id }); }
+  };
+  app.get('/follow-requests/count', getFollowRequestsCount);
+  app.get('/v1/follow-requests/count', getFollowRequestsCount);
+
+  const getFollowRequests = async (request: FastifyRequest, reply: FastifyReply) => {
     if (!userClient?.get || !accessVerifier) return reply.code(503).send({ code: USER_DOWN, requestId: request.id });
     const identity = await requireNormalUser(request, reply, accessVerifier);
     if (!identity) return reply;
@@ -124,10 +136,12 @@ export const registerNotificationGatewayRoutes = (
       const body = res.status >= 200 && res.status < 300 ? signFollowRequestsPage(res.body, mediaUrlSigner) : res.body;
       return reply.code(res.status).send(body);
     } catch { return reply.code(503).send({ code: USER_DOWN, requestId: request.id }); }
-  });
+  };
+  app.get('/follow-requests', { schema: { querystring: relationshipListQuerySchema } }, getFollowRequests);
+  app.get('/v1/follow-requests', { schema: { querystring: relationshipListQuerySchema } }, getFollowRequests);
 
-  const handleFollowRequestAction = (action: 'accept' | 'decline') =>
-    app.post(`/v1/follow-requests/:id/${action}`, { schema: { params: followRequestIdParamsSchema } }, async (request, reply) => {
+  const handleFollowRequestAction = (action: 'accept' | 'decline') => {
+    const handler = async (request: FastifyRequest, reply: FastifyReply) => {
       if (!userClient || !accessVerifier) return reply.code(503).send({ code: USER_DOWN, requestId: request.id });
       const identity = await requireNormalUser(request, reply, accessVerifier);
       if (!identity) return reply;
@@ -144,7 +158,10 @@ export const registerNotificationGatewayRoutes = (
         }
         return reply.code(res.status).send(res.body);
       } catch { return reply.code(503).send({ code: USER_DOWN, requestId: request.id }); }
-    });
+    };
+    app.post(`/follow-requests/:id/${action}`, { schema: { params: followRequestIdParamsSchema } }, handler);
+    app.post(`/v1/follow-requests/:id/${action}`, { schema: { params: followRequestIdParamsSchema } }, handler);
+  };
   handleFollowRequestAction('accept');
   handleFollowRequestAction('decline');
 };

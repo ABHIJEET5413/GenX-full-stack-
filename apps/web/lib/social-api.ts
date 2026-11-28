@@ -24,7 +24,9 @@ import type {
   CreatePostInput,
   CreateReelInput,
   FeedPost,
+  FollowActionResponse,
   FollowRequestItemDto,
+  FollowRequestsCountDto,
   LinkPreviewMetadata,
   MessageReceiptRecord,
   MessageRecord,
@@ -337,6 +339,15 @@ export const socialApi = {
     request<Page<ProfileGridPostItem>>(`/me/saved${qs({ cursor, limit })}`),
   archivedPosts: (cursor?: string, limit = 18): Promise<Page<ProfileGridPostItem>> =>
     request<Page<ProfileGridPostItem>>(`/me/archive${qs({ cursor, limit })}`),
+  followUser: (targetUserId: string): Promise<FollowActionResponse> =>
+    request<FollowActionResponse>(`/users/${encodeURIComponent(targetUserId)}/follow`, {
+      method: 'POST',
+      body: JSON.stringify({ idempotencyKey: idempotencyKey() }),
+    }),
+  unfollowUser: (targetUserId: string): Promise<FollowActionResponse> =>
+    request<FollowActionResponse>(`/users/${encodeURIComponent(targetUserId)}/follow`, {
+      method: 'DELETE',
+    }),
   follow: (targetUserId: string): Promise<{ status: 'FOLLOWING' | 'PENDING' }> =>
     request('/v1/relationships/follow', {
       method: 'POST',
@@ -347,6 +358,8 @@ export const socialApi = {
       method: 'POST',
       body: JSON.stringify({ targetUserId, idempotencyKey: idempotencyKey() }),
     }),
+  followRequestsCount: (): Promise<FollowRequestsCountDto> =>
+    request<FollowRequestsCountDto>('/follow-requests/count'),
   block: (targetUserId: string): Promise<void> =>
     request('/v1/relationships/block', {
       method: 'POST',

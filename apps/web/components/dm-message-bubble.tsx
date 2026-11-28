@@ -114,18 +114,31 @@ export function DmMessageBubble({
           ) : (
             <>
               {msg.type === 'POST_SHARE' && msg.sharedPost && (
-                <Link href={`/post/${msg.sharedPost.id}`} className={s.sharedCard}>
-                  <div className={s.sharedTop}>@{msg.sharedPost.authorUsername}</div>
-                  {msg.sharedPost.thumbnailUrl && (
-                    <div className={s.sharedMediaWrap}>
-                      <img src={msg.sharedPost.thumbnailUrl} alt="Shared post" className={s.sharedThumb} loading="lazy" />
-                      {(msg.sharedPost.kind === 'REEL' || msg.sharedPost.mediaType === 'VIDEO') && (
-                        <span className={s.playBadge}>▶</span>
-                      )}
+                msg.sharedPost.isPrivateRestricted ? (
+                  <Link href={`/u/${msg.sharedPost.authorUsername}`} className={`${s.sharedCard} ${s.sharedPrivateCard}`}>
+                    <div className={s.sharedTop}>@{msg.sharedPost.authorUsername}</div>
+                    <div className={s.sharedPrivateBody}>
+                      <span className={s.sharedPrivateIcon} aria-hidden="true">🔒</span>
+                      <strong className={s.sharedPrivateTitle}>{tr('messages.privatePostTitle')}</strong>
+                      <span className={s.sharedPrivateDesc}>
+                        {tr('messages.privatePostDesc').replace('{username}', msg.sharedPost.authorUsername)}
+                      </span>
                     </div>
-                  )}
-                  {msg.sharedPost.caption && <div className={s.sharedCaption}>{msg.sharedPost.caption}</div>}
-                </Link>
+                  </Link>
+                ) : (
+                  <Link href={`/post/${msg.sharedPost.id}`} className={s.sharedCard}>
+                    <div className={s.sharedTop}>@{msg.sharedPost.authorUsername}</div>
+                    {msg.sharedPost.thumbnailUrl && (
+                      <div className={s.sharedMediaWrap}>
+                        <img src={msg.sharedPost.thumbnailUrl} alt="Shared post" className={s.sharedThumb} loading="lazy" />
+                        {(msg.sharedPost.kind === 'REEL' || msg.sharedPost.mediaType === 'VIDEO') && (
+                          <span className={s.playBadge}>▶</span>
+                        )}
+                      </div>
+                    )}
+                    {msg.sharedPost.caption && <div className={s.sharedCaption}>{msg.sharedPost.caption}</div>}
+                  </Link>
+                )
               )}
 
               {msg.mediaUrls.length > 0 && msg.type === 'AUDIO' && (

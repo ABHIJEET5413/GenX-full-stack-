@@ -78,6 +78,22 @@ export const patchMyProfileSchema = z
 
 export type PatchMyProfileInput = z.infer<typeof patchMyProfileSchema>;
 
+export type ViewerRelationshipState =
+  | 'NONE'
+  | 'FOLLOWING'
+  | 'REQUESTED'
+  | 'FOLLOWS_YOU'
+  | 'MUTUAL';
+
+export interface FollowActionResult {
+  state: 'NONE' | 'FOLLOWING' | 'REQUESTED' | 'FOLLOWS_YOU';
+  status: 'NONE' | 'FOLLOWING' | 'PENDING';
+  targetIsPrivate: boolean;
+  followsMe: boolean;
+  followRequestId?: string | null;
+  viewerRelationship: ViewerRelationshipState;
+}
+
 export interface ProfileV2View {
   userId: string;
   username: string;
@@ -88,11 +104,13 @@ export interface ProfileV2View {
   avatarSmallUrl: string | null;
   avatarVersion: number;
   isPrivate: boolean;
+  targetIsPrivate?: boolean;
   isOwnProfile: boolean;
   postsCount: number;
   followersCount: number;
   followingCount: number;
   followStatus: 'NONE' | 'FOLLOWING' | 'PENDING';
+  relationshipState?: ViewerRelationshipState;
   followsMe: boolean;
   isCloseFriend: boolean;
   isMuted: boolean;
@@ -127,6 +145,9 @@ export interface ProfileUserListItem {
   avatarSmallUrl: string | null;
   followStatus: 'NONE' | 'FOLLOWING' | 'PENDING';
   followsMe: boolean;
+  isPrivate?: boolean;
+  targetIsPrivate?: boolean;
+  relationshipState?: ViewerRelationshipState;
   isOwnUser: boolean;
 }
 

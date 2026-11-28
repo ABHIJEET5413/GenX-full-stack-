@@ -41,9 +41,22 @@ export const registerTrustAdminRoutes = (
       if (res.status >= 200 && res.status < 300 && typeof res.body === 'object' && res.body !== null) {
         const updated = res.body as { privateAccount?: boolean };
         if (typeof updated.privateAccount === 'boolean' && userClient) {
-          const sync = await userClient.request('/v1/profiles/privacy', identity.userId, request.id, { isPrivate: updated.privateAccount }).catch(() => null);
-          if (sync && sync.status >= 200 && sync.status < 300 && typeof sync.body === 'object' && sync.body !== null) {
+          const sync = await userClient.request('/v1/profiles/privacy', identity.userId, request.id, { isPrivate: updated.privateAccount });
+          if (sync.status < 200 || sync.status >= 300) {
+            return reply.code(503).send({
+              code: 'PRIVACY_SYNC_FAILED',
+              message: 'Failed to update account privacy status.',
+              requestId: request.id,
+            });
+          }
+          if (typeof sync.body === 'object' && sync.body !== null) {
             const auto = (sync.body as { autoAccepted?: Array<{ followRequestId: string; requesterId: string }> }).autoAccepted ?? [];
+            if (!updated.privateAccount) {
+              await emitNotificationEvent(messagingClient, identity.userId, request.id, {
+                kind: 'AUTO_ACCEPT_FOLLOW_REQUESTS',
+                recipientId: identity.userId,
+              });
+            }
             for (const reqItem of auto) {
               await emitNotificationEvent(messagingClient, identity.userId, request.id, {
                 kind: 'FOLLOW_REQUEST_ACCEPTED',

@@ -32,9 +32,9 @@ export const extractHashtagsAndMentions = (caption?: string | null): { tags: str
 
 export interface DiscoveryRepository {
   createReel(authorId: string, input: CreateReel): Promise<{ id: string; authorId: string; createdAt: Date; durationMs: number | null; audioTrack: string | null; status?: string; scheduledAt?: Date | null }>;
-  listReels(cursor: string | undefined, limit: number): Promise<ReelPage>;
+  listReels(cursor: string | undefined, limit: number, viewerId?: string): Promise<ReelPage>;
   recordReelView(viewerId: string, input: ReelViewInput): Promise<void>;
-  listByHashtag(tag: string, cursor: string | undefined, limit: number): Promise<PostPage>;
+  listByHashtag(tag: string, cursor: string | undefined, limit: number, viewerId?: string): Promise<PostPage>;
   listTrendingHashtags(limit: number): Promise<TrendingHashtag[]>;
   listExplore(viewerId: string, topic: string | undefined, cursor: string | undefined, limit: number): Promise<PostPage>;
   listExploreTrending?(viewerId: string, query: ExploreTrendingQuery, signer?: MediaUrlSigner): Promise<ExploreTrendingPage>;
@@ -49,6 +49,24 @@ const decodeCursor = (cursor: string): { createdAt: Date; id: string } => {
     if (Number.isNaN(createdAt.valueOf())) throw new Error();
     return { createdAt, id };
   } catch { throw new Error('INVALID_CURSOR'); }
+};
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const resolveDiscoveryRefs = async (
+  prisma: PrismaClient,
+): Promise<{ profileTbl: string | null; relTbl: string | null; blockTbl: string | null }> => {
+  const rows = await prisma.$queryRawUnsafe<Array<Record<string, string | null>>>(
+    `SELECT
+       COALESCE(CASE WHEN to_regclass('users."Profile"') IS NOT NULL THEN 'users."Profile"' END,
+                CASE WHEN to_regclass('public."Profile"') IS NOT NULL THEN 'public."Profile"' END) AS profile_tbl,
+       COALESCE(CASE WHEN to_regclass('users."Relationship"') IS NOT NULL THEN 'users."Relationship"' END,
+                CASE WHEN to_regclass('public."Relationship"') IS NOT NULL THEN 'public."Relationship"' END) AS rel_tbl,
+       COALESCE(CASE WHEN to_regclass('users."Block"') IS NOT NULL THEN 'users."Block"' END,
+                CASE WHEN to_regclass('public."Block"') IS NOT NULL THEN 'public."Block"' END) AS block_tbl`,
+  );
+  const r = rows[0] ?? {};
+  return { profileTbl: r.profile_tbl ?? null, relTbl: r.rel_tbl ?? null, blockTbl: r.block_tbl ?? null };
 };
 
 export class PrismaDiscoveryRepository implements DiscoveryRepository {
@@ -97,23 +115,70 @@ export class PrismaDiscoveryRepository implements DiscoveryRepository {
       return post;
     });
     if (this.redis && !scheduledAt) {
-      await this.redis.command(['ZINCRBY', 'explore:trending:posts', '1', created.id]).catch(() => undefined);
-      for (const tag of allTags) await this.redis.command(['ZINCRBY', 'explore:trending:hashtags', '1', tag]).catch(() => undefined);
+      const refs = await resolveDiscoveryRefs(this.prisma).catch(() => ({ profileTbl: null, relTbl: null, blockTbl: null }));
+      let isPrivateAuthor = false;
+      if (refs.profileTbl) {
+        const prof = await this.prisma.$queryRawUnsafe<Array<{ isPrivate: boolean }>>(
+          `SELECT "isPrivate" FROM ${refs.profileTbl} WHERE "userId" = $1::uuid LIMIT 1`,
+          authorId,
+        ).catch(() => []);
+        isPrivateAuthor = Boolean(prof[0]?.isPrivate);
+      }
+      if (!isPrivateAuthor) {
+        await this.redis.command(['ZINCRBY', 'explore:trending:posts', '1', created.id]).catch(() => undefined);
+        for (const tag of allTags) await this.redis.command(['ZINCRBY', 'explore:trending:hashtags', '1', tag]).catch(() => undefined);
+      }
     }
     return created;
   }
 
-  async listReels(cursor: string | undefined, limit: number): Promise<ReelPage> {
+  private async visibilityWhereSql(viewerId: string | undefined, requirePublicOnly: boolean): Promise<{ joins: string; cond: string; params: unknown[] }> {
+    const refs = await resolveDiscoveryRefs(this.prisma);
+    const validViewer = viewerId && UUID_RE.test(viewerId) ? viewerId : null;
+    const joins = refs.profileTbl ? `LEFT JOIN ${refs.profileTbl} prof ON prof."userId" = p."authorId"` : '';
+    const blockCond = refs.blockTbl && validViewer
+      ? `AND NOT EXISTS (SELECT 1 FROM ${refs.blockTbl} b WHERE (b."sourceUserId" = $1::uuid AND b."targetUserId" = p."authorId") OR (b."sourceUserId" = p."authorId" AND b."targetUserId" = $1::uuid))`
+      : '';
+    const privCond = !refs.profileTbl
+      ? ''
+      : requirePublicOnly
+        ? `AND COALESCE(prof."isPrivate", false) = false`
+        : `AND (
+             COALESCE(prof."isPrivate", false) = false
+             OR ($1::uuid IS NOT NULL AND p."authorId" = $1::uuid)
+             ${refs.relTbl ? `OR ($1::uuid IS NOT NULL AND EXISTS (SELECT 1 FROM ${refs.relTbl} rel WHERE rel."sourceUserId" = $1::uuid AND rel."targetUserId" = p."authorId" AND rel.status = 'FOLLOWING'))` : ''}
+           )`;
+    return { joins, cond: `${blockCond} ${privCond}`, params: [validViewer] };
+  }
+
+  async listReels(cursor: string | undefined, limit: number, viewerId?: string): Promise<ReelPage> {
     const key = cursor ? decodeCursor(cursor) : undefined;
+    const vis = await this.visibilityWhereSql(viewerId, false);
+    const params: unknown[] = [...vis.params, limit + 1];
+    const cursorSql = key ? `AND (p."createdAt" < $3 OR (p."createdAt" = $3 AND p.id::text < $4))` : '';
+    if (key) params.push(key.createdAt, key.id);
+    const matchedIds = await this.prisma.$queryRawUnsafe<Array<{ id: string }>>(
+      `SELECT p.id::text AS id
+       FROM content."Post" p
+       ${vis.joins}
+       WHERE p.kind = 'REEL' AND p.status = 'PUBLISHED'
+         ${vis.cond}
+         ${cursorSql}
+       ORDER BY p."createdAt" DESC, p.id DESC
+       LIMIT $2`,
+      ...params,
+    );
+    const sliceIds = matchedIds.slice(0, limit).map((r) => r.id);
+    if (sliceIds.length === 0) return { items: [] };
     const rows = await this.prisma.post.findMany({
-      where: { kind: 'REEL', status: 'PUBLISHED', ...(key ? { OR: [{ createdAt: { lt: key.createdAt } }, { createdAt: key.createdAt, id: { lt: key.id } }] } : {}) },
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: limit + 1,
+      where: { id: { in: sliceIds } },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       select: { id: true, authorId: true, caption: true, location: true, durationMs: true, audioTrack: true, createdAt: true, media: { orderBy: { ordinal: 'asc' }, select: { altText: true, media: { select: { objectKey: true, contentType: true } } } } },
     });
-    const page = rows.slice(0, limit); const last = page.at(-1);
+    const last = rows.at(-1);
     return {
-      items: page.map((r) => ({ id: r.id, authorId: r.authorId, kind: 'REEL', caption: r.caption, location: r.location, durationMs: r.durationMs, audioTrack: r.audioTrack, createdAt: r.createdAt, media: r.media.map((m) => ({ ...m.media, altText: m.altText })) })),
-      ...(rows.length > limit && last ? { nextCursor: Buffer.from(JSON.stringify([last.createdAt.toISOString(), last.id])).toString('base64url') } : {}),
+      items: rows.map((r) => ({ id: r.id, authorId: r.authorId, kind: 'REEL', caption: r.caption, location: r.location, durationMs: r.durationMs, audioTrack: r.audioTrack, createdAt: r.createdAt, media: r.media.map((m) => ({ ...m.media, altText: m.altText })) })),
+      ...(matchedIds.length > limit && last ? { nextCursor: Buffer.from(JSON.stringify([last.createdAt.toISOString(), last.id])).toString('base64url') } : {}),
     };
   }
 
@@ -126,21 +191,54 @@ export class PrismaDiscoveryRepository implements DiscoveryRepository {
     if (this.redis) await this.redis.command(['ZINCRBY', 'explore:trending:posts', '1', input.reelId]).catch(() => undefined);
   }
 
-  async listByHashtag(tag: string, cursor: string | undefined, limit: number): Promise<PostPage> {
+  async listByHashtag(tag: string, cursor: string | undefined, limit: number, viewerId?: string): Promise<PostPage> {
     const key = cursor ? decodeCursor(cursor) : undefined;
+    const vis = await this.visibilityWhereSql(viewerId, false);
+    const params: unknown[] = [...vis.params, tag.toLowerCase(), limit + 1];
+    const cursorSql = key ? `AND (p."createdAt" < $4 OR (p."createdAt" = $4 AND p.id::text < $5))` : '';
+    if (key) params.push(key.createdAt, key.id);
+    const matchedIds = await this.prisma.$queryRawUnsafe<Array<{ id: string }>>(
+      `SELECT p.id::text AS id
+       FROM content."Post" p
+       ${vis.joins}
+       WHERE p.status = 'PUBLISHED'
+         AND EXISTS (SELECT 1 FROM content."PostTag" pt WHERE pt."postId" = p.id AND lower(pt.tag) = $2)
+         ${vis.cond}
+         ${cursorSql}
+       ORDER BY p."createdAt" DESC, p.id DESC
+       LIMIT $3`,
+      ...params,
+    );
+    const sliceIds = matchedIds.slice(0, limit).map((r) => r.id);
+    if (sliceIds.length === 0) return { items: [] };
     const rows = await this.prisma.post.findMany({
-      where: { status: 'PUBLISHED', tags: { some: { tag: tag.toLowerCase() } }, ...(key ? { OR: [{ createdAt: { lt: key.createdAt } }, { createdAt: key.createdAt, id: { lt: key.id } }] } : {}) },
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: limit + 1,
+      where: { id: { in: sliceIds } },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       select: { id: true, authorId: true, caption: true, location: true, createdAt: true, media: { orderBy: { ordinal: 'asc' }, select: { altText: true, media: { select: { objectKey: true, contentType: true } } } } },
     });
-    const page = rows.slice(0, limit); const last = page.at(-1);
+    const last = rows.at(-1);
     return {
-      items: page.map((r) => ({ ...r, media: r.media.map((m) => ({ ...m.media, altText: m.altText })) })),
-      ...(rows.length > limit && last ? { nextCursor: Buffer.from(JSON.stringify([last.createdAt.toISOString(), last.id])).toString('base64url') } : {}),
+      items: rows.map((r) => ({ ...r, media: r.media.map((m) => ({ ...m.media, altText: m.altText })) })),
+      ...(matchedIds.length > limit && last ? { nextCursor: Buffer.from(JSON.stringify([last.createdAt.toISOString(), last.id])).toString('base64url') } : {}),
     };
   }
 
   async listTrendingHashtags(limit: number): Promise<TrendingHashtag[]> {
+    const refs = await resolveDiscoveryRefs(this.prisma);
+    if (refs.profileTbl) {
+      const rows = await this.prisma.$queryRawUnsafe<Array<{ tag: string; score: number }>>(
+        `SELECT lower(pt.tag) AS tag, COUNT(*)::int AS score
+         FROM content."PostTag" pt
+         INNER JOIN content."Post" p ON p.id = pt."postId" AND p.status = 'PUBLISHED'
+         LEFT JOIN ${refs.profileTbl} prof ON prof."userId" = p."authorId"
+         WHERE COALESCE(prof."isPrivate", false) = false
+         GROUP BY lower(pt.tag)
+         ORDER BY score DESC, tag ASC
+         LIMIT $1`,
+        limit,
+      );
+      return rows.map((r) => ({ tag: r.tag, score: Number(r.score ?? 0) }));
+    }
     if (this.redis?.commandList) {
       const raw = await this.redis.commandList(['ZREVRANGE', 'explore:trending:hashtags', '0', String(limit - 1), 'WITHSCORES']).catch(() => []);
       if (raw.length >= 2) {
@@ -158,23 +256,38 @@ export class PrismaDiscoveryRepository implements DiscoveryRepository {
   }
 
   async listExplore(viewerId: string, topic: string | undefined, cursor: string | undefined, limit: number): Promise<PostPage> {
-    if (topic) return this.listByHashtag(topic, cursor, limit);
+    if (topic) return this.listByHashtag(topic, cursor, limit, viewerId);
     const key = cursor ? decodeCursor(cursor) : undefined;
+    const vis = await this.visibilityWhereSql(viewerId, true);
+    const params: unknown[] = [...vis.params, Math.min(limit + 1, 100)];
+    const cursorSql = key ? `AND (p."createdAt" < $3 OR (p."createdAt" = $3 AND p.id::text < $4))` : '';
+    if (key) params.push(key.createdAt, key.id);
+    const matchedIds = await this.prisma.$queryRawUnsafe<Array<{ id: string }>>(
+      `SELECT p.id::text AS id
+       FROM content."Post" p
+       ${vis.joins}
+       WHERE p.kind = 'POST'
+         AND p.status = 'PUBLISHED'
+         AND ($1::uuid IS NULL OR p."authorId" <> $1::uuid)
+         AND (p."scheduledAt" IS NULL OR p."scheduledAt" <= NOW())
+         ${vis.cond}
+         ${cursorSql}
+       ORDER BY p."createdAt" DESC, p.id DESC
+       LIMIT $2`,
+      ...params,
+    );
+    const sliceIds = matchedIds.slice(0, limit).map((r) => r.id);
+    if (sliceIds.length === 0) return { items: [] };
     const rows = await this.prisma.post.findMany({
-      where: {
-        kind: 'POST',
-        status: 'PUBLISHED',
-        authorId: { not: viewerId },
-        OR: [{ scheduledAt: null }, { scheduledAt: { lte: new Date() } }],
-        ...(key ? { AND: [{ OR: [{ createdAt: { lt: key.createdAt } }, { createdAt: key.createdAt, id: { lt: key.id } }] }] } : {}),
-      },
+      where: { id: { in: sliceIds } },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      take: Math.min(limit + 1, 100),
       select: { id: true, authorId: true, caption: true, location: true, createdAt: true, media: { orderBy: { ordinal: 'asc' }, select: { altText: true, media: { select: { objectKey: true, contentType: true } } } } },
     });
-    const mapped = rows.map((r) => ({ ...r, media: r.media.map((m) => ({ ...m.media, altText: m.altText })) }));
-    const page = mapped.slice(0, limit); const last = page.at(-1);
-    return { items: page, ...(mapped.length > limit && last ? { nextCursor: Buffer.from(JSON.stringify([last.createdAt.toISOString(), last.id])).toString('base64url') } : {}) };
+    const last = rows.at(-1);
+    return {
+      items: rows.map((r) => ({ ...r, media: r.media.map((m) => ({ ...m.media, altText: m.altText })) })),
+      ...(matchedIds.length > limit && last ? { nextCursor: Buffer.from(JSON.stringify([last.createdAt.toISOString(), last.id])).toString('base64url') } : {}),
+    };
   }
 
   async listExploreTrending(viewerId: string, query: ExploreTrendingQuery, signer?: MediaUrlSigner): Promise<ExploreTrendingPage> {

@@ -50,6 +50,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 type SocialRefs = {
   userTbl: string | null;
   profileTbl: string | null;
+  privacyTbl: string | null;
   relTbl: string | null;
   blockTbl: string | null;
 };
@@ -61,6 +62,8 @@ async function resolveSocialRefs(prisma: PrismaClient): Promise<SocialRefs> {
                 CASE WHEN to_regclass('public."User"') IS NOT NULL THEN 'public."User"' END) AS user_tbl,
        COALESCE(CASE WHEN to_regclass('users."Profile"') IS NOT NULL THEN 'users."Profile"' END,
                 CASE WHEN to_regclass('public."Profile"') IS NOT NULL THEN 'public."Profile"' END) AS profile_tbl,
+       COALESCE(CASE WHEN to_regclass('trust."PrivacySettings"') IS NOT NULL THEN 'trust."PrivacySettings"' END,
+                CASE WHEN to_regclass('public."PrivacySettings"') IS NOT NULL THEN 'public."PrivacySettings"' END) AS privacy_tbl,
        COALESCE(CASE WHEN to_regclass('users."Relationship"') IS NOT NULL THEN 'users."Relationship"' END,
                 CASE WHEN to_regclass('public."Relationship"') IS NOT NULL THEN 'public."Relationship"' END) AS rel_tbl,
        COALESCE(CASE WHEN to_regclass('users."Block"') IS NOT NULL THEN 'users."Block"' END,
@@ -70,6 +73,7 @@ async function resolveSocialRefs(prisma: PrismaClient): Promise<SocialRefs> {
   return {
     userTbl: r.user_tbl ?? null,
     profileTbl: r.profile_tbl ?? null,
+    privacyTbl: r.privacy_tbl ?? null,
     relTbl: r.rel_tbl ?? null,
     blockTbl: r.block_tbl ?? null,
   };
@@ -380,4 +384,85 @@ export async function deleteOwnPostTx(
     }
     return { orphanKeys };
   });
+}
+
+async function assertViewerCanAccessAuthor(
+  prisma: PrismaClient,
+  viewerId: string,
+  authorId: string,
+): Promise<void> {
+  if (authorId === viewerId) return;
+  const refs = await resolveSocialRefs(prisma);
+  if (refs.blockTbl && UUID_RE.test(viewerId)) {
+    const blocked = await prisma.$queryRawUnsafe<Array<{ hit: number }>>(
+      `SELECT 1 AS hit FROM ${refs.blockTbl}
+       WHERE ("sourceUserId" = $1::uuid AND "targetUserId" = $2::uuid)
+          OR ("sourceUserId" = $2::uuid AND "targetUserId" = $1::uuid)
+       LIMIT 1`,
+      viewerId,
+      authorId,
+    );
+    if (blocked.length > 0) throw new PostNotFoundError();
+  }
+  let authorPrivate = false;
+  if (refs.profileTbl) {
+    const prof = await prisma.$queryRawUnsafe<Array<{ isPrivate: boolean }>>(
+      `SELECT "isPrivate" FROM ${refs.profileTbl} WHERE "userId" = $1::uuid LIMIT 1`,
+      authorId,
+    );
+    if (prof[0]) authorPrivate = Boolean(prof[0].isPrivate);
+    else if (refs.privacyTbl) {
+      const ps = await prisma.$queryRawUnsafe<Array<{ privateAccount: boolean }>>(
+        `SELECT "privateAccount" FROM ${refs.privacyTbl} WHERE "userId" = $1::uuid LIMIT 1`,
+        authorId,
+      );
+      authorPrivate = Boolean(ps[0]?.privateAccount);
+    }
+  } else if (refs.privacyTbl) {
+    const ps = await prisma.$queryRawUnsafe<Array<{ privateAccount: boolean }>>(
+      `SELECT "privateAccount" FROM ${refs.privacyTbl} WHERE "userId" = $1::uuid LIMIT 1`,
+      authorId,
+    );
+    authorPrivate = Boolean(ps[0]?.privateAccount);
+  }
+  if (!authorPrivate) return;
+  if (!UUID_RE.test(viewerId) || !refs.relTbl) throw new PrivateGridForbiddenError();
+  const follows = await prisma.$queryRawUnsafe<Array<{ hit: number }>>(
+    `SELECT 1 AS hit FROM ${refs.relTbl}
+     WHERE "sourceUserId" = $1::uuid AND "targetUserId" = $2::uuid AND status = 'FOLLOWING'
+     LIMIT 1`,
+    viewerId,
+    authorId,
+  );
+  if (follows.length === 0) throw new PrivateGridForbiddenError();
+}
+
+export async function assertViewerCanAccessPost(
+  prisma: PrismaClient,
+  viewerId: string,
+  postId: string,
+): Promise<void> {
+  const post = await prisma.post.findUnique({
+    where: { id: postId },
+    select: { id: true, authorId: true, status: true },
+  });
+  if (!post || (post.status !== 'PUBLISHED' && post.authorId !== viewerId)) {
+    throw new PostNotFoundError();
+  }
+  await assertViewerCanAccessAuthor(prisma, viewerId, post.authorId);
+}
+
+export async function assertViewerCanAccessCommentPost(
+  prisma: PrismaClient,
+  viewerId: string,
+  commentId: string,
+): Promise<void> {
+  const comment = await prisma.comment.findUnique({
+    where: { id: commentId },
+    select: { post: { select: { authorId: true, status: true } } },
+  });
+  if (!comment?.post || (comment.post.status !== 'PUBLISHED' && comment.post.authorId !== viewerId)) {
+    throw new PostNotFoundError();
+  }
+  await assertViewerCanAccessAuthor(prisma, viewerId, comment.post.authorId);
 }

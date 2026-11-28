@@ -4,6 +4,8 @@ export type ResolvedTables = {
   userTbl: string;
   profileTbl: string;
   relTbl: string;
+  followReqTbl: string | null;
+  privacyTbl: string | null;
   blockTbl: string;
   prefTbl: string;
   mediaTbl: string | null;
@@ -35,6 +37,9 @@ export type DirectoryUserItemRecord = {
   avatarVersion: number;
   followStatus: 'NONE' | 'FOLLOWING' | 'PENDING';
   followsMe: boolean;
+  isPrivate?: boolean;
+  targetIsPrivate?: boolean;
+  relationshipState?: 'NONE' | 'FOLLOWING' | 'REQUESTED' | 'FOLLOWS_YOU' | 'MUTUAL';
   isOwnUser: boolean;
   createdAt: Date;
 };
@@ -61,6 +66,10 @@ export async function resolveProfileTables(prisma: PrismaClient): Promise<Resolv
                 CASE WHEN to_regclass('public."Profile"') IS NOT NULL THEN 'public."Profile"' END) AS profile_tbl,
        COALESCE(CASE WHEN to_regclass('users."Relationship"') IS NOT NULL THEN 'users."Relationship"' END,
                 CASE WHEN to_regclass('public."Relationship"') IS NOT NULL THEN 'public."Relationship"' END) AS rel_tbl,
+       COALESCE(CASE WHEN to_regclass('users."FollowRequest"') IS NOT NULL THEN 'users."FollowRequest"' END,
+                CASE WHEN to_regclass('public."FollowRequest"') IS NOT NULL THEN 'public."FollowRequest"' END) AS fr_tbl,
+       COALESCE(CASE WHEN to_regclass('trust."PrivacySettings"') IS NOT NULL THEN 'trust."PrivacySettings"' END,
+                CASE WHEN to_regclass('public."PrivacySettings"') IS NOT NULL THEN 'public."PrivacySettings"' END) AS priv_tbl,
        COALESCE(CASE WHEN to_regclass('users."Block"') IS NOT NULL THEN 'users."Block"' END,
                 CASE WHEN to_regclass('public."Block"') IS NOT NULL THEN 'public."Block"' END) AS block_tbl,
        COALESCE(CASE WHEN to_regclass('users."RelationshipPreference"') IS NOT NULL THEN 'users."RelationshipPreference"' END,
@@ -82,6 +91,8 @@ export async function resolveProfileTables(prisma: PrismaClient): Promise<Resolv
     userTbl: t.user_tbl,
     profileTbl: t.profile_tbl,
     relTbl: t.rel_tbl,
+    followReqTbl: t.fr_tbl ?? null,
+    privacyTbl: t.priv_tbl ?? null,
     blockTbl: t.block_tbl,
     prefTbl: t.pref_tbl,
     mediaTbl: t.media_tbl ?? null,
@@ -102,6 +113,7 @@ export async function findTargetUser(
   const mediaJoin = t.mediaTbl
     ? `LEFT JOIN ${t.mediaTbl} ma ON ma.id = p."avatarMediaId" AND ma.status = 'READY'`
     : '';
+  const privJoin = t.privacyTbl ? `LEFT JOIN ${t.privacyTbl} ps ON ps."userId" = u.id` : '';
   const rows = await prisma.$queryRawUnsafe<Array<{
     userId: string;
     username: string;
@@ -123,9 +135,10 @@ export async function findTargetUser(
             ${t.mediaTbl ? 'ma."objectKey"' : 'NULL::text'} AS "avatarObjectKey",
             p."avatarSmallObjectKey",
             COALESCE(p."avatarVersion", 0)::int AS "avatarVersion",
-            COALESCE(p."isPrivate", false) AS "isPrivate"
+            ${t.privacyTbl ? 'COALESCE(p."isPrivate", ps."privateAccount", false)' : 'COALESCE(p."isPrivate", false)'} AS "isPrivate"
      FROM ${t.userTbl} u
      LEFT JOIN ${t.profileTbl} p ON p."userId" = u.id
+     ${privJoin}
      ${mediaJoin}
      WHERE ${whereClause}
      LIMIT 1`,
@@ -197,6 +210,13 @@ export async function listDirectoryUsers(
   }
 
   const mediaJoin = t.mediaTbl ? `LEFT JOIN ${t.mediaTbl} ma ON ma.id = p."avatarMediaId" AND ma.status = 'READY'` : '';
+  const frJoin = t.followReqTbl
+    ? `LEFT JOIN ${t.followReqTbl} out_req ON out_req."requesterId" = $2::uuid AND out_req."targetId" = u.id AND out_req.status = 'PENDING'`
+    : '';
+  const privJoin = t.privacyTbl ? `LEFT JOIN ${t.privacyTbl} ps ON ps."userId" = u.id` : '';
+  const followStatusSql = t.followReqTbl
+    ? `COALESCE(CASE WHEN out_r.status = 'FOLLOWING' THEN 'FOLLOWING' END, CASE WHEN out_req.id IS NOT NULL THEN 'PENDING' ELSE out_r.status END)`
+    : `out_r.status`;
   const rows = await prisma.$queryRawUnsafe<Array<{
     userId: string;
     username: string;
@@ -204,6 +224,7 @@ export async function listDirectoryUsers(
     avatarObjectKey: string | null;
     avatarSmallObjectKey: string | null;
     avatarVersion: number;
+    isPrivate: boolean;
     followStatus: string | null;
     followsMeStatus: string | null;
     createdAt: Date;
@@ -214,14 +235,17 @@ export async function listDirectoryUsers(
             ${t.mediaTbl ? 'ma."objectKey"' : 'NULL::text'} AS "avatarObjectKey",
             p."avatarSmallObjectKey",
             COALESCE(p."avatarVersion", 0)::int AS "avatarVersion",
-            out_r.status AS "followStatus",
+            ${t.privacyTbl ? 'COALESCE(p."isPrivate", ps."privateAccount", false)' : 'COALESCE(p."isPrivate", false)'} AS "isPrivate",
+            ${followStatusSql} AS "followStatus",
             in_r.status AS "followsMeStatus",
             r."createdAt" AS "createdAt"
      FROM ${t.relTbl} r
      INNER JOIN ${t.userTbl} u ON u.id = ${peerCol} AND u."accountType" != 'ANONYMOUS'
      LEFT JOIN ${t.profileTbl} p ON p."userId" = u.id
+     ${privJoin}
      ${mediaJoin}
      LEFT JOIN ${t.relTbl} out_r ON out_r."sourceUserId" = $2::uuid AND out_r."targetUserId" = u.id
+     ${frJoin}
      LEFT JOIN ${t.relTbl} in_r ON in_r."sourceUserId" = u.id AND in_r."targetUserId" = $2::uuid
      WHERE ${anchorCol} = $1::uuid
        AND r.status = 'FOLLOWING'
@@ -235,18 +259,36 @@ export async function listDirectoryUsers(
   );
 
   const page = rows.slice(0, limit);
-  const items: DirectoryUserItemRecord[] = page.map((row) => ({
-    userId: row.userId,
-    username: row.username,
-    name: row.name,
-    avatarObjectKey: row.avatarObjectKey ?? null,
-    avatarSmallObjectKey: row.avatarSmallObjectKey ?? null,
-    avatarVersion: Number(row.avatarVersion ?? 0),
-    followStatus: row.followStatus === 'FOLLOWING' || row.followStatus === 'PENDING' ? row.followStatus : 'NONE',
-    followsMe: row.followsMeStatus === 'FOLLOWING',
-    isOwnUser: row.userId === viewerId,
-    createdAt: new Date(row.createdAt),
-  }));
+  const items: DirectoryUserItemRecord[] = page.map((row) => {
+    const followStatus = row.followStatus === 'FOLLOWING' || row.followStatus === 'PENDING' ? row.followStatus : 'NONE';
+    const followsMe = row.followsMeStatus === 'FOLLOWING';
+    const targetIsPrivate = Boolean(row.isPrivate);
+    const relationshipState =
+      followStatus === 'FOLLOWING'
+        ? followsMe
+          ? 'MUTUAL'
+          : 'FOLLOWING'
+        : followStatus === 'PENDING'
+          ? 'REQUESTED'
+          : followsMe
+            ? 'FOLLOWS_YOU'
+            : 'NONE';
+    return {
+      userId: row.userId,
+      username: row.username,
+      name: row.name,
+      avatarObjectKey: row.avatarObjectKey ?? null,
+      avatarSmallObjectKey: row.avatarSmallObjectKey ?? null,
+      avatarVersion: Number(row.avatarVersion ?? 0),
+      followStatus,
+      followsMe,
+      isPrivate: targetIsPrivate,
+      targetIsPrivate,
+      relationshipState,
+      isOwnUser: row.userId === viewerId,
+      createdAt: new Date(row.createdAt),
+    };
+  });
   const last = items.at(-1);
   return {
     items,

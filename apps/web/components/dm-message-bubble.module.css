@@ -234,6 +234,33 @@
   overflow: hidden;
 }
 
+.sharedPrivateCard {
+  background: var(--bg);
+}
+
+.sharedPrivateBody {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  padding: 16px 14px;
+}
+
+.sharedPrivateIcon {
+  font-size: 1.25rem;
+}
+
+.sharedPrivateTitle {
+  font-size: 0.86rem;
+  color: var(--ink);
+}
+
+.sharedPrivateDesc {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
 .reactionsRow {
   display: flex;
   flex-wrap: wrap;

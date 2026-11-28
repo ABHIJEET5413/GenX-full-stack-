@@ -26,6 +26,7 @@ import { CollectionNotFoundError, type CollectionRepository } from './collection
 import type { DiscoveryRepository } from './discovery.js';
 import { registerStoryRoutes } from './routes/stories.js';
 import { registerDiscoveryRoutes } from './routes/discovery.js';
+import { PrivateGridForbiddenError } from './profile-content.js';
 import { registerProfileContentRoutes } from './routes-profile-content.js';
 
 const userIdFrom = (value: string | string[] | undefined): string | undefined => typeof value === 'string' && /^[0-9a-f-]{36}$/i.test(value) ? value : undefined;
@@ -145,10 +146,15 @@ export const buildApp = ({ repository, media, multipart, completion, feed, media
     if (!repository.getPost) return reply.code(503).send({ code: 'CONTENT_PERSISTENCE_UNAVAILABLE' });
     const params = postParamsSchema.parse(request.params);
     try {
+      await repository.checkPostAccess?.(viewerId, params.postId);
       const post = await repository.getPost(params.postId, viewerId);
       if (!post || (post.status !== 'PUBLISHED' && post.authorId !== viewerId)) return reply.code(404).send({ code: 'POST_NOT_FOUND' });
       return presentPost(post, mediaUrls);
-    } catch { return reply.code(503).send({ code: 'CONTENT_PERSISTENCE_UNAVAILABLE' }); }
+    } catch (error: unknown) {
+      if (error instanceof PrivateGridForbiddenError) return reply.code(403).send({ code: 'PRIVATE_ACCOUNT', message: error.message });
+      if (error instanceof PostNotFoundError) return reply.code(404).send({ code: 'POST_NOT_FOUND' });
+      return reply.code(503).send({ code: 'CONTENT_PERSISTENCE_UNAVAILABLE' });
+    }
   });
   app.get('/v1/feed', { schema: { querystring: feedListQuerySchema } }, async (request, reply) => {
     const viewerId = userIdFrom(request.headers['x-genx-user-id']);
@@ -173,12 +179,15 @@ export const buildApp = ({ repository, media, multipart, completion, feed, media
   app.post('/v1/comments', { schema: { body: createCommentSchema } }, async (request, reply) => {
     const authorId = userIdFrom(request.headers['x-genx-user-id']);
     if (!authorId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
+    const input = createCommentSchema.parse(request.body);
     try {
-      const created = await repository.createComment(authorId, createCommentSchema.parse(request.body));
+      await repository.checkPostAccess?.(authorId, input.postId);
+      const created = await repository.createComment(authorId, input);
       discovery?.invalidateTrendingCache?.();
       return reply.code(201).send(created);
     }
     catch (error: unknown) {
+      if (error instanceof PrivateGridForbiddenError) return reply.code(403).send({ code: 'PRIVATE_ACCOUNT', message: error.message });
       if (error instanceof PostNotFoundError) return reply.code(404).send({ code: 'POST_NOT_FOUND' });
       if (error instanceof ParentCommentInvalidError) return reply.code(422).send({ code: 'INVALID_PARENT_COMMENT' });
       return reply.code(503).send({ code: 'CONTENT_PERSISTENCE_UNAVAILABLE' });
@@ -188,8 +197,14 @@ export const buildApp = ({ repository, media, multipart, completion, feed, media
     const viewerId = userIdFrom(request.headers['x-genx-user-id']);
     if (!viewerId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
     const params = postParamsSchema.parse(request.params); const query = commentListQuerySchema.parse(request.query);
-    try { return await repository.listComments(params.postId, query.parentCommentId, query.cursor, query.limit, viewerId); }
-    catch { return reply.code(503).send({ code: 'CONTENT_PERSISTENCE_UNAVAILABLE' }); }
+    try {
+      await repository.checkPostAccess?.(viewerId, params.postId);
+      return await repository.listComments(params.postId, query.parentCommentId, query.cursor, query.limit, viewerId);
+    } catch (error: unknown) {
+      if (error instanceof PrivateGridForbiddenError) return reply.code(403).send({ code: 'PRIVATE_ACCOUNT', message: error.message });
+      if (error instanceof PostNotFoundError) return reply.code(404).send({ code: 'POST_NOT_FOUND' });
+      return reply.code(503).send({ code: 'CONTENT_PERSISTENCE_UNAVAILABLE' });
+    }
   });
 
   const postActionRoute = (path: string, action?: (userId: string, postId: string, idempotencyKey: string) => Promise<void>) =>
@@ -199,11 +214,15 @@ export const buildApp = ({ repository, media, multipart, completion, feed, media
       if (!action) return reply.code(503).send({ code: 'CONTENT_PERSISTENCE_UNAVAILABLE' });
       const input = postActionSchema.parse(request.body);
       try {
+        if (path === '/v1/posts/like' || path === '/v1/posts/unlike' || path === '/v1/posts/save') {
+          await repository.checkPostAccess?.(userId, input.postId);
+        }
         await action(userId, input.postId, input.idempotencyKey);
         if (path === '/v1/posts/like' || path === '/v1/posts/unlike' || path === '/v1/posts/save') discovery?.invalidateTrendingCache?.();
         return reply.code(204).send();
       }
       catch (error: unknown) {
+        if (error instanceof PrivateGridForbiddenError) return reply.code(403).send({ code: 'PRIVATE_ACCOUNT', message: error.message });
         if (error instanceof PostNotFoundError) return reply.code(404).send({ code: 'POST_NOT_FOUND' });
         if (error instanceof IdempotencyConflictError) return reply.code(409).send({ code: 'IDEMPOTENCY_CONFLICT' });
         return reply.code(503).send({ code: 'CONTENT_PERSISTENCE_UNAVAILABLE' });
@@ -224,10 +243,12 @@ export const buildApp = ({ repository, media, multipart, completion, feed, media
       if (!action) return reply.code(503).send({ code: 'CONTENT_PERSISTENCE_UNAVAILABLE' });
       const input = commentLikeSchema.parse(request.body);
       try {
+        await repository.checkCommentPostAccess?.(userId, input.commentId);
         await action(userId, input.commentId, input.idempotencyKey);
         return reply.code(204).send();
       } catch (error: unknown) {
-        if (error instanceof CommentNotFoundError) return reply.code(404).send({ code: 'COMMENT_NOT_FOUND' });
+        if (error instanceof PrivateGridForbiddenError) return reply.code(403).send({ code: 'PRIVATE_ACCOUNT', message: error.message });
+        if (error instanceof PostNotFoundError || error instanceof CommentNotFoundError) return reply.code(404).send({ code: 'COMMENT_NOT_FOUND' });
         return reply.code(503).send({ code: 'CONTENT_PERSISTENCE_UNAVAILABLE' });
       }
     });

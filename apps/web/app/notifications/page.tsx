@@ -7,6 +7,7 @@ import { useAuth, useLocale } from '../../components/app-providers';
 import { AppShell } from '../../components/app-shell';
 import { useCallPip } from '../../components/call-pip-provider';
 import { NotificationRow } from '../../components/notification-row';
+import type { FollowUiState } from '../../components/follow-button';
 import { subscribeSharedSocket } from '../../lib/dm-socket-bus';
 import { formatApiError } from '../../lib/error-messages';
 import { groupNotificationsBySection } from '../../lib/notif-format';
@@ -30,24 +31,33 @@ export default function NotificationsPage() {
   const [nextCursor, setNextCursor] = useState<string | undefined>(undefined);
   const [loadingMore, setLoadingMore] = useState(false);
   const [pendingCount, setPendingCount] = useState(0);
+  const [isPrivateAccount, setIsPrivateAccount] = useState(false);
   const [requestPreview, setRequestPreview] = useState<FollowRequestItemDto[]>([]);
   const [errorMsg, setErrorMsg] = useState('');
-  const [busyFollowId, setBusyFollowId] = useState<string | null>(null);
   const [busyReqId, setBusyReqId] = useState<string | null>(null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
+
+  const reloadRequestPreview = useCallback(() => {
+    void socialApi
+      .followRequestsList(undefined, 3)
+      .then((reqs) => setRequestPreview(reqs.items.slice(0, 3)))
+      .catch(() => undefined);
+  }, []);
 
   const loadInitial = useCallback(async () => {
     if (!isNormal) return;
     setState('loading');
     setErrorMsg('');
     try {
-      const [page, reqs] = await Promise.all([
+      const [page, reqs, reqSummary] = await Promise.all([
         socialApi.notifications(undefined, 20),
         socialApi.followRequestsList(undefined, 3).catch(() => ({ items: [] as FollowRequestItemDto[] })),
+        socialApi.followRequestsCount().catch(() => null),
       ]);
       setItems(page.items);
       setNextCursor(page.nextCursor);
-      setPendingCount(page.pendingFollowRequestsCount ?? reqs.items.length);
+      setPendingCount(reqSummary?.count ?? page.pendingFollowRequestsCount ?? reqs.items.length);
+      if (reqSummary) setIsPrivateAccount(reqSummary.isPrivate);
       setRequestPreview(reqs.items.slice(0, 3));
       setState('ready');
       void refreshUnreadNotifications();
@@ -65,12 +75,16 @@ export default function NotificationsPage() {
     if (!isNormal) return;
     return subscribeSharedSocket((sock) => {
       if (!sock) return;
-      const onNew = (payload: { notification?: NotificationViewDto }) => {
+      const onNew = (payload: { notification?: NotificationViewDto; pendingFollowRequestsCount?: number }) => {
         if (!payload?.notification) return;
         const incoming = payload.notification;
         setItems((prev) => [incoming, ...prev.filter((i) => i.id !== incoming.id)]);
-        if (incoming.type === 'FOLLOW_REQUEST') {
+        if (typeof payload.pendingFollowRequestsCount === 'number') {
+          setPendingCount(payload.pendingFollowRequestsCount);
+          if (incoming.type === 'FOLLOW_REQUEST') reloadRequestPreview();
+        } else if (incoming.type === 'FOLLOW_REQUEST') {
           setPendingCount((c) => c + 1);
+          reloadRequestPreview();
         }
       };
       const onUpdated = (payload: {
@@ -78,7 +92,12 @@ export default function NotificationsPage() {
         deletedId?: string;
         readIds?: string[];
         readAll?: boolean;
+        pendingFollowRequestsCount?: number;
       }) => {
+        if (typeof payload?.pendingFollowRequestsCount === 'number') {
+          setPendingCount(payload.pendingFollowRequestsCount);
+          reloadRequestPreview();
+        }
         if (payload?.readAll) {
           const nowIso = new Date().toISOString();
           setItems((prev) => prev.map((i) => ({ ...i, isRead: true, readAt: i.readAt ?? nowIso })));
@@ -107,7 +126,7 @@ export default function NotificationsPage() {
         sock.off('notification:updated', onUpdated);
       };
     });
-  }, [isNormal]);
+  }, [isNormal, reloadRequestPreview]);
 
   const loadMore = useCallback(async () => {
     if (!nextCursor || loadingMore) return;
@@ -185,26 +204,9 @@ export default function NotificationsPage() {
       });
   }, [addToast, decrementUnreadNotifications, loadInitial, refreshUnreadNotifications]);
 
-  const toggleFollow = useCallback(async (item: NotificationViewDto) => {
-    const cur = item.followState ?? 'NONE';
-    const next = cur === 'NONE' ? 'FOLLOWING' : 'NONE';
-    setBusyFollowId(item.actor.id);
-    setItems((prev) => prev.map((r) => (r.actor.id === item.actor.id ? { ...r, followState: next } : r)));
-    try {
-      if (cur === 'NONE') {
-        const res = await socialApi.follow(item.actor.id);
-        setItems((prev) => prev.map((r) => (r.actor.id === item.actor.id ? { ...r, followState: res.status } : r)));
-      } else {
-        await socialApi.unfollow(item.actor.id);
-        setItems((prev) => prev.map((r) => (r.actor.id === item.actor.id ? { ...r, followState: 'NONE' } : r)));
-      }
-    } catch (error) {
-      setItems((prev) => prev.map((r) => (r.actor.id === item.actor.id ? { ...r, followState: cur } : r)));
-      addToast('error', formatApiError(error));
-    } finally {
-      setBusyFollowId(null);
-    }
-  }, [addToast]);
+  const handleFollowStateChange = useCallback((actorId: string, nextState: FollowUiState) => {
+    setItems((prev) => prev.map((r) => (r.actor.id === actorId ? { ...r, followState: nextState } : r)));
+  }, []);
 
   const confirmRequest = useCallback(async (item: NotificationViewDto) => {
     const key = item.followRequestId ?? item.id;
@@ -214,18 +216,19 @@ export default function NotificationsPage() {
       else await socialApi.respondFollowRequest(item.actor.id, 'ACCEPT');
       setItems((prev) =>
         prev.map((r) =>
-          r.id === item.id ? { ...r, type: 'FOLLOW', isRead: true, readAt: new Date().toISOString() } : r,
+          r.id === item.id ? { ...r, type: 'FOLLOW', followsMe: true, isRead: true, readAt: new Date().toISOString() } : r,
         ),
       );
       setPendingCount((c) => Math.max(0, c - 1));
       setRequestPreview((prev) => prev.filter((r) => r.requesterId !== item.actor.id));
+      addToast('success', tr('notifications.requestConfirmed'));
       void refreshUnreadNotifications();
     } catch (error) {
       addToast('error', formatApiError(error));
     } finally {
       setBusyReqId(null);
     }
-  }, [addToast, refreshUnreadNotifications]);
+  }, [addToast, refreshUnreadNotifications, tr]);
 
   const declineRequest = useCallback(async (item: NotificationViewDto) => {
     const key = item.followRequestId ?? item.id;
@@ -236,13 +239,14 @@ export default function NotificationsPage() {
       setItems((prev) => prev.filter((r) => r.id !== item.id));
       setPendingCount((c) => Math.max(0, c - 1));
       setRequestPreview((prev) => prev.filter((r) => r.requesterId !== item.actor.id));
+      addToast('info', tr('notifications.requestDeleted'));
       void refreshUnreadNotifications();
     } catch (error) {
       addToast('error', formatApiError(error));
     } finally {
       setBusyReqId(null);
     }
-  }, [addToast, refreshUnreadNotifications]);
+  }, [addToast, refreshUnreadNotifications, tr]);
 
   const callBack = useCallback(async (item: NotificationViewDto) => {
     try {
@@ -298,28 +302,34 @@ export default function NotificationsPage() {
               </button>
             </header>
 
-            {pendingCount > 0 && (
+            {(isPrivateAccount || pendingCount > 0) && (
               <Link href="/notifications/requests" className={s.requestsBanner}>
-                <div className={s.avatarStack} aria-hidden="true">
-                  {requestPreview.length > 0
-                    ? requestPreview.slice(0, 3).map((req) => (
+                <div className={s.requestsIconCircle} aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                    <circle cx="9" cy="7" r="4" />
+                    <line x1="19" y1="8" x2="19" y2="14" />
+                    <line x1="22" y1="11" x2="16" y2="11" />
+                  </svg>
+                </div>
+                <div className={s.requestsInfo}>
+                  <span className={s.requestsTitle}>{tr('notifications.followRequestsRow')}</span>
+                  <span className={s.requestsSub}>{tr('notifications.followRequestsSubtitle')}</span>
+                </div>
+                <div className={s.requestsRight}>
+                  {requestPreview.length > 0 && (
+                    <div className={s.avatarStack} aria-hidden="true">
+                      {requestPreview.slice(0, 3).map((req) => (
                         <Avatar
                           key={req.id}
                           size="sm"
                           name={req.name || req.username}
                           {...(req.avatarUrl ? { src: req.avatarUrl } : {})}
                         />
-                      ))
-                    : <Avatar size="sm" name="FR" />}
-                </div>
-                <div className={s.requestsInfo}>
-                  <span className={s.requestsTitle}>{tr('notifications.followRequestsRow')}</span>
-                  {requestPreview[0] && (
-                    <span className={s.requestsSub}>{requestPreview[0].username}</span>
+                      ))}
+                    </div>
                   )}
-                </div>
-                <div className={s.requestsRight}>
-                  <span className={s.countPill}>{pendingCount}</span>
+                  {pendingCount > 0 && <span className={s.countPill}>{pendingCount}</span>}
                   <span className={s.chevron} aria-hidden="true">›</span>
                 </div>
               </Link>
@@ -360,11 +370,10 @@ export default function NotificationsPage() {
                       <NotificationRow
                         key={item.id}
                         item={item}
-                        busyFollowId={busyFollowId}
                         busyReqId={busyReqId}
                         onMarkRead={markRead}
                         onDelete={deleteRow}
-                        onToggleFollow={(row) => void toggleFollow(row)}
+                        onFollowStateChange={handleFollowStateChange}
                         onConfirmRequest={(row) => void confirmRequest(row)}
                         onDeclineRequest={(row) => void declineRequest(row)}
                         onCallBack={(row) => void callBack(row)}

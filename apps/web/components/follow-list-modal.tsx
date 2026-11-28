@@ -7,6 +7,7 @@ import { formatApiError } from '../lib/error-messages';
 import { socialApi, type ProfileUserListItem } from '../lib/social-api';
 import { useLocale } from './app-providers';
 import { ProfileAvatarCircle } from './avatar-photo-sheet';
+import { FollowButton } from './follow-button';
 import styles from './follow-list-modal.module.css';
 
 export function FollowListModal({
@@ -83,26 +84,6 @@ export function FollowListModal({
     return () => obs.disconnect();
   }, [open, nextCursor, loading, loadingMore, loadPage]);
 
-  const toggleFollow = async (target: ProfileUserListItem) => {
-    const prevStatus = target.followStatus;
-    const isUnfollow = prevStatus === 'FOLLOWING' || prevStatus === 'PENDING';
-    const nextOptimistic = isUnfollow ? 'NONE' : 'FOLLOWING';
-    setItems((prev) => prev.map((it) => (it.userId === target.userId ? { ...it, followStatus: nextOptimistic } : it)));
-    try {
-      if (isUnfollow) {
-        await socialApi.unfollow(target.userId);
-        if (isOwnProfile && prevStatus === 'FOLLOWING') onCountDelta?.('following', -1);
-      } else {
-        const res = await socialApi.follow(target.userId);
-        setItems((prev) => prev.map((it) => (it.userId === target.userId ? { ...it, followStatus: res.status } : it)));
-        if (isOwnProfile && res.status === 'FOLLOWING') onCountDelta?.('following', 1);
-      }
-    } catch (err) {
-      setItems((prev) => prev.map((it) => (it.userId === target.userId ? { ...it, followStatus: prevStatus } : it)));
-      addToast('error', formatApiError(err));
-    }
-  };
-
   const handleRemoveFollower = async (target: ProfileUserListItem) => {
     setItems((prev) => prev.filter((it) => it.userId !== target.userId));
     onCountDelta?.('followers', -1);
@@ -159,55 +140,62 @@ export function FollowListModal({
 
       {!loading && !error && items.length > 0 && (
         <div className={styles.list}>
-          {items.map((item) => {
-            const label =
-              item.followStatus === 'FOLLOWING'
-                ? tr('profileV2.following')
-                : item.followStatus === 'PENDING'
-                  ? tr('profileV2.requested')
-                  : item.followsMe
-                    ? tr('profileV2.followBack')
-                    : tr('profileV2.follow');
-            return (
-              <div key={item.userId} className={styles.row}>
-                <Link href={`/u/${item.username}`} className={styles.userLink} onClick={onClose}>
-                  <ProfileAvatarCircle
-                    avatarUrl={item.avatarSmallUrl ?? item.avatarUrl}
-                    name={item.name}
-                    username={item.username}
-                    size={40}
+          {items.map((item) => (
+            <div key={item.userId} className={styles.row}>
+              <Link href={`/u/${item.username}`} className={styles.userLink} onClick={onClose}>
+                <ProfileAvatarCircle
+                  avatarUrl={item.avatarSmallUrl ?? item.avatarUrl}
+                  name={item.name}
+                  username={item.username}
+                  size={40}
+                />
+                <span className={styles.userMeta}>
+                  <span className={styles.username}>{item.username}</span>
+                  <span className={styles.name}>{item.name}</span>
+                </span>
+              </Link>
+              {!item.isOwnUser && (
+                <div className={styles.actions}>
+                  <FollowButton
+                    targetUserId={item.userId}
+                    targetUsername={item.username}
+                    initialState={item.followStatus}
+                    followsMe={item.followsMe}
+                    targetIsPrivate={Boolean(item.targetIsPrivate ?? item.isPrivate)}
+                    size="sm"
+                    onStateChange={(next) => {
+                      setItems((prev) =>
+                        prev.map((it) =>
+                          it.userId === item.userId
+                            ? {
+                                ...it,
+                                followStatus: next.followStatus,
+                                targetIsPrivate: next.targetIsPrivate,
+                                followsMe: next.followsMe,
+                              }
+                            : it,
+                        ),
+                      );
+                      if (isOwnProfile && next.followersDelta !== 0) {
+                        onCountDelta?.('following', next.followersDelta);
+                      }
+                    }}
                   />
-                  <span className={styles.userMeta}>
-                    <span className={styles.username}>{item.username}</span>
-                    <span className={styles.name}>{item.name}</span>
-                  </span>
-                </Link>
-                {!item.isOwnUser && (
-                  <div className={styles.actions}>
+                  {isOwnProfile && mode === 'followers' && (
                     <Button
                       type="button"
                       size="sm"
-                      variant={item.followStatus === 'NONE' ? 'primary' : 'secondary'}
-                      onClick={() => void toggleFollow(item)}
+                      variant="ghost"
+                      aria-label={`${tr('profileV2.removeFollower')} ${item.username}`}
+                      onClick={() => void handleRemoveFollower(item)}
                     >
-                      {label}
+                      {tr('profileV2.removeFollower')}
                     </Button>
-                    {isOwnProfile && mode === 'followers' && (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        aria-label={`${tr('profileV2.removeFollower')} ${item.username}`}
-                        onClick={() => void handleRemoveFollower(item)}
-                      >
-                        {tr('profileV2.removeFollower')}
-                      </Button>
-                    )}
-                  </div>
-                )}
-              </div>
-            );
-          })}
+                  )}
+                </div>
+              )}
+            </div>
+          ))}
           {loadingMore && (
             <div className={styles.centerState}>
               <Spinner size="sm" />

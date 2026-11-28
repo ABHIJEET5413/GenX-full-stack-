@@ -12,11 +12,13 @@ export type ProfileV2Record = {
   avatarSmallObjectKey: string | null;
   avatarVersion: number;
   isPrivate: boolean;
+  targetIsPrivate?: boolean;
   isOwnProfile: boolean;
   postsCount: number;
   followersCount: number;
   followingCount: number;
   followStatus: 'NONE' | 'FOLLOWING' | 'PENDING';
+  relationshipState?: 'NONE' | 'FOLLOWING' | 'REQUESTED' | 'FOLLOWS_YOU' | 'MUTUAL';
   followsMe: boolean;
   isCloseFriend: boolean;
   isMuted: boolean;
@@ -70,10 +72,13 @@ export async function getProfileByUsernameOrId(
   }
 
   const isOwnProfile = viewerId === target.userId;
-  const [relOut, relIn, prefs, countsRows, storyRows] = await Promise.all([
+  const [relOut, reqOut, relIn, prefs, countsRows, storyRows] = await Promise.all([
     isOwnProfile
       ? Promise.resolve(null)
       : prisma.relationship.findUnique({ where: { sourceUserId_targetUserId: { sourceUserId: viewerId, targetUserId: target.userId } }, select: { status: true } }),
+    isOwnProfile
+      ? Promise.resolve(null)
+      : prisma.followRequest.findUnique({ where: { requesterId_targetId: { requesterId: viewerId, targetId: target.userId } }, select: { status: true } }),
     isOwnProfile
       ? Promise.resolve(null)
       : prisma.relationship.findUnique({ where: { sourceUserId_targetUserId: { sourceUserId: target.userId, targetUserId: viewerId } }, select: { status: true } }),
@@ -103,8 +108,7 @@ export async function getProfileByUsernameOrId(
            WHERE s."authorId" = $1::uuid AND s."deletedAt" IS NULL AND s."expiresAt" > NOW()
              AND (
                $1::uuid = $2::uuid
-               OR s.audience = 'PUBLIC'
-               OR (s.audience = 'FOLLOWERS' AND EXISTS (SELECT 1 FROM ${t.relTbl} r WHERE r."sourceUserId" = $2::uuid AND r."targetUserId" = $1::uuid AND r.status = 'FOLLOWING'))
+               OR ((s.audience = 'PUBLIC' AND NOT $3::boolean) OR ((s.audience IN ('PUBLIC', 'FOLLOWERS')) AND EXISTS (SELECT 1 FROM ${t.relTbl} r WHERE r."sourceUserId" = $2::uuid AND r."targetUserId" = $1::uuid AND r.status = 'FOLLOWING')))
                OR (s.audience = 'CLOSE_FRIENDS' AND EXISTS (SELECT 1 FROM ${t.prefTbl} pr WHERE pr."sourceUserId" = $1::uuid AND pr."targetUserId" = $2::uuid AND pr.preference = 'CLOSE_FRIEND'))
                ${t.storyAudienceTbl ? `OR (s.audience = 'CUSTOM' AND EXISTS (SELECT 1 FROM ${t.storyAudienceTbl} sa WHERE sa."storyId" = s.id AND sa."userId" = $2::uuid))` : ''}
              )
@@ -112,11 +116,28 @@ export async function getProfileByUsernameOrId(
            LIMIT 1`,
           target.userId,
           viewerId,
+          target.isPrivate,
         )
       : Promise.resolve([]),
   ]);
 
-  const followStatus = (relOut?.status === 'FOLLOWING' || relOut?.status === 'PENDING' ? relOut.status : 'NONE') as 'NONE' | 'FOLLOWING' | 'PENDING';
+  const followStatus: 'NONE' | 'FOLLOWING' | 'PENDING' =
+    relOut?.status === 'FOLLOWING'
+      ? 'FOLLOWING'
+      : reqOut?.status === 'PENDING' || relOut?.status === 'PENDING'
+        ? 'PENDING'
+        : 'NONE';
+  const followsMe = relIn?.status === 'FOLLOWING';
+  const relationshipState =
+    followStatus === 'FOLLOWING'
+      ? followsMe
+        ? 'MUTUAL'
+        : 'FOLLOWING'
+      : followStatus === 'PENDING'
+        ? 'REQUESTED'
+        : followsMe
+          ? 'FOLLOWS_YOU'
+          : 'NONE';
   const canViewPosts = isOwnProfile || !target.isPrivate || followStatus === 'FOLLOWING';
   const prefSet = new Set(prefs.map((p) => p.preference));
   const counts = countsRows[0] ?? { followers: 0, following: 0, posts: 0 };
@@ -131,12 +152,14 @@ export async function getProfileByUsernameOrId(
     avatarSmallObjectKey: target.avatarSmallObjectKey,
     avatarVersion: target.avatarVersion,
     isPrivate: target.isPrivate,
+    targetIsPrivate: target.isPrivate,
     isOwnProfile,
     postsCount: Number(counts.posts ?? 0),
     followersCount: Number(counts.followers ?? 0),
     followingCount: Number(counts.following ?? 0),
     followStatus,
-    followsMe: relIn?.status === 'FOLLOWING',
+    relationshipState,
+    followsMe,
     isCloseFriend: prefSet.has('CLOSE_FRIEND'),
     isMuted: prefSet.has('MUTE'),
     isRestricted: prefSet.has('RESTRICT'),
@@ -150,6 +173,7 @@ export async function getMyProfileEditMetaTx(prisma: PrismaClient, ownerId: stri
   const t = await resolveProfileTables(prisma);
   if (!t) return null;
   const mediaJoin = t.mediaTbl ? `LEFT JOIN ${t.mediaTbl} ma ON ma.id = p."avatarMediaId" AND ma.status = 'READY'` : '';
+  const privJoin = t.privacyTbl ? `LEFT JOIN ${t.privacyTbl} ps ON ps."userId" = u.id` : '';
   const rows = await prisma.$queryRawUnsafe<Array<{
     userId: string;
     username: string;
@@ -178,10 +202,11 @@ export async function getMyProfileEditMetaTx(prisma: PrismaClient, ownerId: stri
             u.email,
             u.dob,
             u."birthDate",
-            COALESCE(p."isPrivate", false) AS "isPrivate",
+            ${t.privacyTbl ? 'COALESCE(p."isPrivate", ps."privateAccount", false)' : 'COALESCE(p."isPrivate", false)'} AS "isPrivate",
             p."presenceVisibility"
      FROM ${t.userTbl} u
      LEFT JOIN ${t.profileTbl} p ON p."userId" = u.id
+     ${privJoin}
      ${mediaJoin}
      WHERE u.id = $1::uuid
      LIMIT 1`,

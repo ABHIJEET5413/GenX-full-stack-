@@ -32,7 +32,12 @@ export type NearbyUserSuggestion = {
   mutualCount: number;
   distanceLabel: DistanceLabel;
   verifiedBadge: boolean;
-  isFollowing: false;
+  isFollowing: boolean;
+  followStatus: 'NONE' | 'PENDING' | 'FOLLOWING';
+  followsMe: boolean;
+  isPrivate: boolean;
+  targetIsPrivate: boolean;
+  relationshipState: 'NONE' | 'FOLLOWING' | 'REQUESTED' | 'FOLLOWS_YOU' | 'MUTUAL';
 };
 
 export type NearbySuggestionsResult = {
@@ -108,6 +113,7 @@ type LocationTables = {
   userTbl: string;
   profileTbl: string | null;
   relTbl: string | null;
+  followReqTbl: string | null;
   blockTbl: string | null;
   mediaTbl: string | null;
 };
@@ -122,6 +128,8 @@ async function resolveLocationTables(prisma: PrismaClient): Promise<LocationTabl
                 CASE WHEN to_regclass('public."Profile"') IS NOT NULL THEN 'public."Profile"' END) AS profile_tbl,
        COALESCE(CASE WHEN to_regclass('users."Relationship"') IS NOT NULL THEN 'users."Relationship"' END,
                 CASE WHEN to_regclass('public."Relationship"') IS NOT NULL THEN 'public."Relationship"' END) AS rel_tbl,
+       COALESCE(CASE WHEN to_regclass('users."FollowRequest"') IS NOT NULL THEN 'users."FollowRequest"' END,
+                CASE WHEN to_regclass('public."FollowRequest"') IS NOT NULL THEN 'public."FollowRequest"' END) AS fr_tbl,
        COALESCE(CASE WHEN to_regclass('users."Block"') IS NOT NULL THEN 'users."Block"' END,
                 CASE WHEN to_regclass('public."Block"') IS NOT NULL THEN 'public."Block"' END) AS block_tbl,
        COALESCE(CASE WHEN to_regclass('content."MediaAsset"') IS NOT NULL THEN 'content."MediaAsset"' END,
@@ -133,6 +141,7 @@ async function resolveLocationTables(prisma: PrismaClient): Promise<LocationTabl
     userTbl: r.user_tbl,
     profileTbl: r.profile_tbl ?? null,
     relTbl: r.rel_tbl ?? null,
+    followReqTbl: r.fr_tbl ?? null,
     blockTbl: r.block_tbl ?? null,
     mediaTbl: r.media_tbl ?? null,
   };
@@ -287,8 +296,14 @@ export class LocationNearbyService {
       ? `LEFT JOIN ${tables.mediaTbl} ma ON ma.id = prof."avatarMediaId" AND ma.status = 'READY'`
       : '';
     const relExclude = tables.relTbl
-      ? `AND NOT EXISTS (SELECT 1 FROM ${tables.relTbl} r WHERE r."sourceUserId"::text = $1 AND r."targetUserId" = u.id AND r.status IN ('FOLLOWING','PENDING'))`
+      ? `AND NOT EXISTS (SELECT 1 FROM ${tables.relTbl} r WHERE r."sourceUserId"::text = $1 AND r."targetUserId" = u.id AND r.status = 'FOLLOWING')`
       : '';
+    const pendingExpr = tables.followReqTbl
+      ? `EXISTS (SELECT 1 FROM ${tables.followReqTbl} fr WHERE fr."requesterId"::text = $1 AND fr."targetId" = u.id AND fr.status = 'PENDING')`
+      : 'false';
+    const followsMeExpr = tables.relTbl
+      ? `EXISTS (SELECT 1 FROM ${tables.relTbl} rin WHERE rin."sourceUserId" = u.id AND rin."targetUserId"::text = $1 AND rin.status = 'FOLLOWING')`
+      : 'false';
     const blockExclude = tables.blockTbl
       ? `AND NOT EXISTS (SELECT 1 FROM ${tables.blockTbl} b WHERE (b."sourceUserId"::text = $1 AND b."targetUserId" = u.id) OR (b."sourceUserId" = u.id AND b."targetUserId"::text = $1))`
       : '';
@@ -305,6 +320,9 @@ export class LocationNearbyService {
       name: string | null;
       avatarObjectKey: string | null;
       verifiedBadge: boolean | null;
+      isPrivate: boolean | null;
+      hasPendingReq: boolean | null;
+      followsMe: boolean | null;
       mutualCount: number;
       distanceKm: number;
     };
@@ -317,6 +335,9 @@ export class LocationNearbyService {
           COALESCE(${tables.profileTbl ? 'NULLIF(TRIM(prof."displayName"), \'\'),' : ''} NULLIF(TRIM(u.name), ''), u.username) AS name,
           ${tables.profileTbl && tables.mediaTbl ? 'ma."objectKey"' : 'NULL::text'} AS "avatarObjectKey",
           ${tables.profileTbl ? 'COALESCE(prof."verifiedBadge", false)' : 'false'} AS "verifiedBadge",
+          ${tables.profileTbl ? 'COALESCE(prof."isPrivate", false)' : 'false'} AS "isPrivate",
+          ${pendingExpr} AS "hasPendingReq",
+          ${followsMeExpr} AS "followsMe",
           ${mutualExpr} AS "mutualCount",
           (
             6371.0 * 2.0 * ASIN(SQRT(LEAST(1.0, GREATEST(0.0,
@@ -344,7 +365,7 @@ export class LocationNearbyService {
           ${relExclude}
           ${blockExclude}
       )
-      SELECT id, username, name, "avatarObjectKey", "verifiedBadge", "mutualCount", "distanceKm"
+      SELECT id, username, name, "avatarObjectKey", "verifiedBadge", "isPrivate", "hasPendingReq", "followsMe", "mutualCount", "distanceKm"
       FROM candidates
       WHERE "distanceKm" <= $10::double precision
       ORDER BY "distanceKm" ASC, "mutualCount" DESC, "locationUpdatedAt" DESC
@@ -370,17 +391,27 @@ export class LocationNearbyService {
       under18: false,
       hasLocation: true,
       showNearby: true,
-      items: rows.map((row) => ({
-        id: row.id,
-        username: row.username,
-        name: row.name ?? row.username,
-        avatarUrl: row.avatarObjectKey && this.mediaUrls ? this.mediaUrls.createDownload(row.avatarObjectKey) : null,
-        ...(row.avatarObjectKey && !this.mediaUrls ? { avatarObjectKey: row.avatarObjectKey } : {}),
-        mutualCount: Number(row.mutualCount),
-        distanceLabel: toDistanceLabel(Number(row.distanceKm)),
-        verifiedBadge: Boolean(row.verifiedBadge),
-        isFollowing: false,
-      })),
+      items: rows.map((row) => {
+        const followStatus: 'NONE' | 'PENDING' | 'FOLLOWING' = row.hasPendingReq ? 'PENDING' : 'NONE';
+        const followsMe = Boolean(row.followsMe);
+        const isPrivate = Boolean(row.isPrivate);
+        return {
+          id: row.id,
+          username: row.username,
+          name: row.name ?? row.username,
+          avatarUrl: row.avatarObjectKey && this.mediaUrls ? this.mediaUrls.createDownload(row.avatarObjectKey) : null,
+          ...(row.avatarObjectKey && !this.mediaUrls ? { avatarObjectKey: row.avatarObjectKey } : {}),
+          mutualCount: Number(row.mutualCount),
+          distanceLabel: toDistanceLabel(Number(row.distanceKm)),
+          verifiedBadge: Boolean(row.verifiedBadge),
+          isFollowing: false,
+          followStatus,
+          followsMe,
+          isPrivate,
+          targetIsPrivate: isPrivate,
+          relationshipState: followStatus === 'PENDING' ? 'REQUESTED' : followsMe ? 'FOLLOWS_YOU' : 'NONE',
+        };
+      }),
     };
   }
 }

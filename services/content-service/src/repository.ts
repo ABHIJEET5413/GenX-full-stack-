@@ -38,6 +38,8 @@ export const decodeKeysetCursor = (cursor: string): { createdAt: Date; id: strin
 
 export interface ContentRepository {
   publish(authorId: string, input: CreatePost): Promise<CreatedPost>;
+  checkPostAccess?(viewerId: string, postId: string): Promise<void>;
+  checkCommentPostAccess?(viewerId: string, commentId: string): Promise<void>;
   getPost?(postId: string, viewerId?: string): Promise<PostDetail | null>;
   listByAuthor(authorId: string, cursor: string | undefined, limit: number): Promise<PostPage>;
   listHomeFeed(viewerId: string, cursor: string | undefined, limit: number): Promise<PostPage>;

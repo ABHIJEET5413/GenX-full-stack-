@@ -18,6 +18,7 @@ import {
   broadcastDmRead,
   broadcastDmSent,
   broadcastDmUnsent,
+  broadcastFollowAccepted,
   broadcastMessage,
   broadcastNotificationNew,
   broadcastNotificationUpdated,
@@ -58,6 +59,9 @@ const notifications = prisma
       },
       onUpdated: (recipientId, payload) => {
         if (ioRef) broadcastNotificationUpdated(ioRef, recipientId, payload);
+      },
+      onFollowAccepted: (requesterId, payload) => {
+        if (ioRef) broadcastFollowAccepted(ioRef, requesterId, payload);
       },
     })
   : undefined;

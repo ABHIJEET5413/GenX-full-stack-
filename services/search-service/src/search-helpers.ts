@@ -6,6 +6,7 @@ export interface DomainTableRefs {
   userTbl: string;
   profileTbl: string;
   relTbl: string;
+  followReqTbl?: string | null;
   blockTbl: string;
   postTbl: string;
   postTagTbl: string;
@@ -34,6 +35,7 @@ export async function resolveDomainTables(prisma: PrismaClient): Promise<DomainT
     user_tbl: string | null;
     profile_tbl: string | null;
     rel_tbl: string | null;
+    fr_tbl: string | null;
     block_tbl: string | null;
     post_tbl: string | null;
     post_tag_tbl: string | null;
@@ -50,6 +52,8 @@ export async function resolveDomainTables(prisma: PrismaClient): Promise<DomainT
                   CASE WHEN to_regclass('public."Profile"') IS NOT NULL THEN 'public."Profile"' END) AS profile_tbl,
          COALESCE(CASE WHEN to_regclass('users."Relationship"') IS NOT NULL THEN 'users."Relationship"' END,
                   CASE WHEN to_regclass('public."Relationship"') IS NOT NULL THEN 'public."Relationship"' END) AS rel_tbl,
+         COALESCE(CASE WHEN to_regclass('users."FollowRequest"') IS NOT NULL THEN 'users."FollowRequest"' END,
+                  CASE WHEN to_regclass('public."FollowRequest"') IS NOT NULL THEN 'public."FollowRequest"' END) AS fr_tbl,
          COALESCE(CASE WHEN to_regclass('users."Block"') IS NOT NULL THEN 'users."Block"' END,
                   CASE WHEN to_regclass('public."Block"') IS NOT NULL THEN 'public."Block"' END) AS block_tbl,
          COALESCE(CASE WHEN to_regclass('content."Post"') IS NOT NULL THEN 'content."Post"' END,
@@ -71,6 +75,7 @@ export async function resolveDomainTables(prisma: PrismaClient): Promise<DomainT
       userTbl: row.user_tbl,
       profileTbl: row.profile_tbl,
       relTbl: row.rel_tbl,
+      followReqTbl: row.fr_tbl ?? null,
       blockTbl: row.block_tbl,
       postTbl: row.post_tbl,
       postTagTbl: row.post_tag_tbl,

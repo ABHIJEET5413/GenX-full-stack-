@@ -7,6 +7,7 @@ import { formatApiError } from '../lib/error-messages';
 import type { DmReportReason } from '../lib/dm-types';
 import { socialApi, type ProfileV2View } from '../lib/social-api';
 import { useLocale } from './app-providers';
+import { FollowButton } from './follow-button';
 import styles from './profile-view.module.css';
 
 export function ProfileHeaderActions({
@@ -20,7 +21,6 @@ export function ProfileHeaderActions({
 }) {
   const { tr } = useLocale();
   const { addToast } = useToast();
-  const [followMenuOpen, setFollowMenuOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [reportReason, setReportReason] = useState<DmReportReason>('SPAM');
@@ -31,7 +31,6 @@ export function ProfileHeaderActions({
   useEffect(() => {
     const onOutside = (ev: MouseEvent) => {
       if (wrapRef.current && !wrapRef.current.contains(ev.target as Node)) {
-        setFollowMenuOpen(false);
         setMoreMenuOpen(false);
       }
     };
@@ -52,62 +51,7 @@ export function ProfileHeaderActions({
     );
   }
 
-  const handleFollowAction = async () => {
-    if (profile.followStatus === 'FOLLOWING') {
-      setFollowMenuOpen((v) => !v);
-      setMoreMenuOpen(false);
-      return;
-    }
-    if (profile.followStatus === 'PENDING') {
-      const prevStatus = profile.followStatus;
-      onProfileChange((p) => ({ ...p, followStatus: 'NONE' }));
-      try {
-        await socialApi.unfollow(profile.userId);
-      } catch (err) {
-        onProfileChange((p) => ({ ...p, followStatus: prevStatus }));
-        addToast('error', formatApiError(err));
-      }
-      return;
-    }
-    onProfileChange((p) => ({ ...p, followStatus: p.isPrivate ? 'PENDING' : 'FOLLOWING' }));
-    try {
-      const res = await socialApi.follow(profile.userId);
-      onProfileChange((p) => ({
-        ...p,
-        followStatus: res.status,
-        followersCount: res.status === 'FOLLOWING' ? p.followersCount + 1 : p.followersCount,
-        canViewPosts: res.status === 'FOLLOWING' ? true : p.canViewPosts,
-      }));
-    } catch (err) {
-      onProfileChange((p) => ({ ...p, followStatus: 'NONE' }));
-      addToast('error', formatApiError(err));
-    }
-  };
-
-  const handleUnfollow = async () => {
-    setFollowMenuOpen(false);
-    const wasFollowing = profile.followStatus === 'FOLLOWING';
-    onProfileChange((p) => ({
-      ...p,
-      followStatus: 'NONE',
-      followersCount: wasFollowing ? Math.max(0, p.followersCount - 1) : p.followersCount,
-      canViewPosts: !p.isPrivate,
-    }));
-    try {
-      await socialApi.unfollow(profile.userId);
-    } catch (err) {
-      onProfileChange((p) => ({
-        ...p,
-        followStatus: wasFollowing ? 'FOLLOWING' : 'NONE',
-        followersCount: wasFollowing ? p.followersCount + 1 : p.followersCount,
-        canViewPosts: true,
-      }));
-      addToast('error', formatApiError(err));
-    }
-  };
-
   const togglePreference = async (pref: 'CLOSE_FRIEND' | 'MUTE' | 'RESTRICT') => {
-    setFollowMenuOpen(false);
     setMoreMenuOpen(false);
     const active =
       pref === 'CLOSE_FRIEND'
@@ -171,54 +115,32 @@ export function ProfileHeaderActions({
     }
   };
 
-  const followLabel =
-    profile.followStatus === 'FOLLOWING'
-      ? `${tr('profileV2.following')} ▾`
-      : profile.followStatus === 'PENDING'
-        ? tr('profileV2.requested')
-        : profile.followsMe
-          ? tr('profileV2.followBack')
-          : tr('profileV2.follow');
-
   const messageHref = `/messages/new?to=${encodeURIComponent(profile.userId)}&username=${encodeURIComponent(profile.username)}&name=${encodeURIComponent(profile.name)}`;
 
   return (
     <div ref={wrapRef} className={styles.actionsRow}>
-      <div className={styles.menuWrap}>
-        <button
-          type="button"
-          className={`${styles.actionFill} ${profile.followStatus === 'NONE' ? styles.actionPrimary : ''}`}
-          aria-expanded={profile.followStatus === 'FOLLOWING' ? followMenuOpen : undefined}
-          onClick={() => void handleFollowAction()}
-        >
-          {followLabel}
-        </button>
-        {followMenuOpen && profile.followStatus === 'FOLLOWING' && (
-          <div className={styles.dropdown} role="menu">
-            <button
-              type="button"
-              className={styles.dropItem}
-              onClick={() => void togglePreference('CLOSE_FRIEND')}
-            >
-              {profile.isCloseFriend ? tr('profileV2.removeCloseFriend') : tr('profileV2.addCloseFriend')}
-            </button>
-            <button
-              type="button"
-              className={styles.dropItem}
-              onClick={() => void togglePreference('MUTE')}
-            >
-              {profile.isMuted ? tr('profileV2.unmuteUser') : tr('profileV2.muteUser')}
-            </button>
-            <button
-              type="button"
-              className={`${styles.dropItem} ${styles.dropDanger}`}
-              onClick={() => void handleUnfollow()}
-            >
-              {tr('profileV2.unfollow')}
-            </button>
-          </div>
-        )}
-      </div>
+      <FollowButton
+        targetUserId={profile.userId}
+        targetUsername={profile.username}
+        initialState={profile.followStatus}
+        followsMe={profile.followsMe}
+        targetIsPrivate={profile.isPrivate}
+        size="fill"
+        variant="profile"
+        isCloseFriend={profile.isCloseFriend}
+        isMuted={profile.isMuted}
+        onTogglePreference={(pref) => togglePreference(pref)}
+        onStateChange={(next) =>
+          onProfileChange((p) => ({
+            ...p,
+            followStatus: next.followStatus,
+            isPrivate: next.targetIsPrivate,
+            followsMe: next.followsMe,
+            followersCount: Math.max(0, p.followersCount + next.followersDelta),
+            canViewPosts: p.isOwnProfile ? true : next.followStatus === 'FOLLOWING' ? true : !next.targetIsPrivate,
+          }))
+        }
+      />
 
       <Link href={messageHref} className={styles.actionFill}>
         {tr('profileV2.message')}
@@ -230,10 +152,7 @@ export function ProfileHeaderActions({
           className={styles.iconBtn}
           aria-label="More options"
           aria-expanded={moreMenuOpen}
-          onClick={() => {
-            setMoreMenuOpen((v) => !v);
-            setFollowMenuOpen(false);
-          }}
+          onClick={() => setMoreMenuOpen((v) => !v)}
         >
           ⋯
         </button>

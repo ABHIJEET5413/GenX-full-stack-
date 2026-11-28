@@ -23,6 +23,7 @@ export interface NotifEventContext {
   isCategoryEnabled: (userId: string, kind: string) => Promise<boolean>;
   emitById: (t: NotifTables, recipientId: string, notifId: string, isNew: boolean) => Promise<void>;
   emitUpdatedSummary: (t: NotifTables, recipientId: string, extra: { deletedId?: string }) => Promise<void>;
+  emitFollowAccepted?: (requesterId: string, payload: { targetUserId: string; targetUsername?: string }) => void;
 }
 
 async function upsert24hLikeGroup(
@@ -329,10 +330,24 @@ export async function processNotificationEvent(
     if (oldReq) {
       await ctx.prisma.notification.update({
         where: { id: oldReq.id },
-        data: { type: 'FOLLOW', groupKey: `follow:${event.recipientId}:${event.actorId}`, readAt: now },
+        data: { type: 'FOLLOW', groupKey: `follow:${event.recipientId}:${event.actorId}`, followRequestId: null, readAt: now },
       });
       await ctx.emitById(t, event.actorId, oldReq.id, false);
+    } else {
+      await ctx.emitUpdatedSummary(t, event.actorId, {});
     }
+    let targetUsername: string | undefined;
+    if (t.userTbl) {
+      const uRows = await ctx.prisma.$queryRawUnsafe<Array<{ username: string }>>(
+        `SELECT username FROM ${t.userTbl} WHERE id = $1::uuid LIMIT 1`,
+        event.actorId,
+      ).catch(() => []);
+      targetUsername = uRows[0]?.username;
+    }
+    ctx.emitFollowAccepted?.(event.recipientId, {
+      targetUserId: event.actorId,
+      ...(targetUsername ? { targetUsername } : {}),
+    });
     if (!(await ctx.canNotifyActor(t, event.recipientId, event.actorId))) return;
     if (!(await ctx.isCategoryEnabled(event.recipientId, 'FOLLOW_REQUEST_ACCEPTED'))) return;
     const accKey = `follow_req_acc:${event.actorId}:${event.recipientId}`;
@@ -344,6 +359,30 @@ export async function processNotificationEvent(
       update: { latestEventAt: now, readAt: null },
     });
     await ctx.emitById(t, event.recipientId, id, !existingAcc);
+    return;
+  }
+
+  if (event.kind === 'AUTO_ACCEPT_FOLLOW_REQUESTS') {
+    const reqRows = await ctx.prisma.notification.findMany({
+      where: { recipientId: event.recipientId, type: 'FOLLOW_REQUEST' },
+      select: { id: true, actorId: true },
+    });
+    for (const row of reqRows) {
+      const followGroupKey = `follow:${row.actorId}:${event.recipientId}`;
+      const dupFollow = await ctx.prisma.notification.findUnique({
+        where: { recipientId_groupKey: { recipientId: event.recipientId, groupKey: followGroupKey } },
+        select: { id: true },
+      });
+      if (dupFollow) {
+        await ctx.prisma.notification.delete({ where: { id: row.id } }).catch(() => undefined);
+      } else {
+        await ctx.prisma.notification.update({
+          where: { id: row.id },
+          data: { type: 'FOLLOW', groupKey: followGroupKey, followRequestId: null },
+        }).catch(() => undefined);
+      }
+    }
+    await ctx.emitUpdatedSummary(t, event.recipientId, {});
     return;
   }
 

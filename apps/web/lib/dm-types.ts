@@ -24,6 +24,7 @@ export type DmSharedPostPreview = {
   authorName: string;
   thumbnailUrl: string | null;
   mediaType: 'IMAGE' | 'VIDEO' | 'TEXT';
+  isPrivateRestricted?: boolean;
 };
 
 export type DmPeerSummary = {

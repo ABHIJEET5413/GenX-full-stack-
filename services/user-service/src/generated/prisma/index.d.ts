@@ -53,6 +53,11 @@ export type VerificationRequest = $Result.DefaultSelection<Prisma.$VerificationR
  * 
  */
 export type FollowRequest = $Result.DefaultSelection<Prisma.$FollowRequestPayload>
+/**
+ * Model FollowRequestAttempt
+ * 
+ */
+export type FollowRequestAttempt = $Result.DefaultSelection<Prisma.$FollowRequestAttemptPayload>
 
 /**
  * ##  Prisma Client ʲˢ
@@ -251,6 +256,16 @@ export class PrismaClient<
     * ```
     */
   get followRequest(): Prisma.FollowRequestDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.followRequestAttempt`: Exposes CRUD operations for the **FollowRequestAttempt** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more FollowRequestAttempts
+    * const followRequestAttempts = await prisma.followRequestAttempt.findMany()
+    * ```
+    */
+  get followRequestAttempt(): Prisma.FollowRequestAttemptDelegate<ExtArgs, ClientOptions>;
 }
 
 export namespace Prisma {
@@ -699,7 +714,8 @@ export namespace Prisma {
     OutboxEvent: 'OutboxEvent',
     FollowRequestOperation: 'FollowRequestOperation',
     VerificationRequest: 'VerificationRequest',
-    FollowRequest: 'FollowRequest'
+    FollowRequest: 'FollowRequest',
+    FollowRequestAttempt: 'FollowRequestAttempt'
   };
 
   export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -718,7 +734,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "profile" | "relationship" | "block" | "relationshipPreference" | "outboxEvent" | "followRequestOperation" | "verificationRequest" | "followRequest"
+      modelProps: "profile" | "relationship" | "block" | "relationshipPreference" | "outboxEvent" | "followRequestOperation" | "verificationRequest" | "followRequest" | "followRequestAttempt"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -1314,6 +1330,80 @@ export namespace Prisma {
           }
         }
       }
+      FollowRequestAttempt: {
+        payload: Prisma.$FollowRequestAttemptPayload<ExtArgs>
+        fields: Prisma.FollowRequestAttemptFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.FollowRequestAttemptFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$FollowRequestAttemptPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.FollowRequestAttemptFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$FollowRequestAttemptPayload>
+          }
+          findFirst: {
+            args: Prisma.FollowRequestAttemptFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$FollowRequestAttemptPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.FollowRequestAttemptFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$FollowRequestAttemptPayload>
+          }
+          findMany: {
+            args: Prisma.FollowRequestAttemptFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$FollowRequestAttemptPayload>[]
+          }
+          create: {
+            args: Prisma.FollowRequestAttemptCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$FollowRequestAttemptPayload>
+          }
+          createMany: {
+            args: Prisma.FollowRequestAttemptCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.FollowRequestAttemptCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$FollowRequestAttemptPayload>[]
+          }
+          delete: {
+            args: Prisma.FollowRequestAttemptDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$FollowRequestAttemptPayload>
+          }
+          update: {
+            args: Prisma.FollowRequestAttemptUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$FollowRequestAttemptPayload>
+          }
+          deleteMany: {
+            args: Prisma.FollowRequestAttemptDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.FollowRequestAttemptUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.FollowRequestAttemptUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$FollowRequestAttemptPayload>[]
+          }
+          upsert: {
+            args: Prisma.FollowRequestAttemptUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$FollowRequestAttemptPayload>
+          }
+          aggregate: {
+            args: Prisma.FollowRequestAttemptAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateFollowRequestAttempt>
+          }
+          groupBy: {
+            args: Prisma.FollowRequestAttemptGroupByArgs<ExtArgs>
+            result: $Utils.Optional<FollowRequestAttemptGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.FollowRequestAttemptCountArgs<ExtArgs>
+            result: $Utils.Optional<FollowRequestAttemptCountAggregateOutputType> | number
+          }
+        }
+      }
     }
   } & {
     other: {
@@ -1418,6 +1508,7 @@ export namespace Prisma {
     followRequestOperation?: FollowRequestOperationOmit
     verificationRequest?: VerificationRequestOmit
     followRequest?: FollowRequestOmit
+    followRequestAttempt?: FollowRequestAttemptOmit
   }
 
   /* Types for Logging */
@@ -9619,6 +9710,1001 @@ export namespace Prisma {
 
 
   /**
+   * Model FollowRequestAttempt
+   */
+
+  export type AggregateFollowRequestAttempt = {
+    _count: FollowRequestAttemptCountAggregateOutputType | null
+    _min: FollowRequestAttemptMinAggregateOutputType | null
+    _max: FollowRequestAttemptMaxAggregateOutputType | null
+  }
+
+  export type FollowRequestAttemptMinAggregateOutputType = {
+    id: string | null
+    requesterId: string | null
+    targetId: string | null
+    action: string | null
+    createdAt: Date | null
+  }
+
+  export type FollowRequestAttemptMaxAggregateOutputType = {
+    id: string | null
+    requesterId: string | null
+    targetId: string | null
+    action: string | null
+    createdAt: Date | null
+  }
+
+  export type FollowRequestAttemptCountAggregateOutputType = {
+    id: number
+    requesterId: number
+    targetId: number
+    action: number
+    createdAt: number
+    _all: number
+  }
+
+
+  export type FollowRequestAttemptMinAggregateInputType = {
+    id?: true
+    requesterId?: true
+    targetId?: true
+    action?: true
+    createdAt?: true
+  }
+
+  export type FollowRequestAttemptMaxAggregateInputType = {
+    id?: true
+    requesterId?: true
+    targetId?: true
+    action?: true
+    createdAt?: true
+  }
+
+  export type FollowRequestAttemptCountAggregateInputType = {
+    id?: true
+    requesterId?: true
+    targetId?: true
+    action?: true
+    createdAt?: true
+    _all?: true
+  }
+
+  export type FollowRequestAttemptAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which FollowRequestAttempt to aggregate.
+     */
+    where?: FollowRequestAttemptWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of FollowRequestAttempts to fetch.
+     */
+    orderBy?: FollowRequestAttemptOrderByWithRelationInput | FollowRequestAttemptOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: FollowRequestAttemptWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` FollowRequestAttempts from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` FollowRequestAttempts.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned FollowRequestAttempts
+    **/
+    _count?: true | FollowRequestAttemptCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: FollowRequestAttemptMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: FollowRequestAttemptMaxAggregateInputType
+  }
+
+  export type GetFollowRequestAttemptAggregateType<T extends FollowRequestAttemptAggregateArgs> = {
+        [P in keyof T & keyof AggregateFollowRequestAttempt]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateFollowRequestAttempt[P]>
+      : GetScalarType<T[P], AggregateFollowRequestAttempt[P]>
+  }
+
+
+
+
+  export type FollowRequestAttemptGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: FollowRequestAttemptWhereInput
+    orderBy?: FollowRequestAttemptOrderByWithAggregationInput | FollowRequestAttemptOrderByWithAggregationInput[]
+    by: FollowRequestAttemptScalarFieldEnum[] | FollowRequestAttemptScalarFieldEnum
+    having?: FollowRequestAttemptScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: FollowRequestAttemptCountAggregateInputType | true
+    _min?: FollowRequestAttemptMinAggregateInputType
+    _max?: FollowRequestAttemptMaxAggregateInputType
+  }
+
+  export type FollowRequestAttemptGroupByOutputType = {
+    id: string
+    requesterId: string
+    targetId: string
+    action: string
+    createdAt: Date
+    _count: FollowRequestAttemptCountAggregateOutputType | null
+    _min: FollowRequestAttemptMinAggregateOutputType | null
+    _max: FollowRequestAttemptMaxAggregateOutputType | null
+  }
+
+  type GetFollowRequestAttemptGroupByPayload<T extends FollowRequestAttemptGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<FollowRequestAttemptGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof FollowRequestAttemptGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], FollowRequestAttemptGroupByOutputType[P]>
+            : GetScalarType<T[P], FollowRequestAttemptGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type FollowRequestAttemptSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    requesterId?: boolean
+    targetId?: boolean
+    action?: boolean
+    createdAt?: boolean
+  }, ExtArgs["result"]["followRequestAttempt"]>
+
+  export type FollowRequestAttemptSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    requesterId?: boolean
+    targetId?: boolean
+    action?: boolean
+    createdAt?: boolean
+  }, ExtArgs["result"]["followRequestAttempt"]>
+
+  export type FollowRequestAttemptSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    requesterId?: boolean
+    targetId?: boolean
+    action?: boolean
+    createdAt?: boolean
+  }, ExtArgs["result"]["followRequestAttempt"]>
+
+  export type FollowRequestAttemptSelectScalar = {
+    id?: boolean
+    requesterId?: boolean
+    targetId?: boolean
+    action?: boolean
+    createdAt?: boolean
+  }
+
+  export type FollowRequestAttemptOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "requesterId" | "targetId" | "action" | "createdAt", ExtArgs["result"]["followRequestAttempt"]>
+
+  export type $FollowRequestAttemptPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "FollowRequestAttempt"
+    objects: {}
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      requesterId: string
+      targetId: string
+      action: string
+      createdAt: Date
+    }, ExtArgs["result"]["followRequestAttempt"]>
+    composites: {}
+  }
+
+  type FollowRequestAttemptGetPayload<S extends boolean | null | undefined | FollowRequestAttemptDefaultArgs> = $Result.GetResult<Prisma.$FollowRequestAttemptPayload, S>
+
+  type FollowRequestAttemptCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<FollowRequestAttemptFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: FollowRequestAttemptCountAggregateInputType | true
+    }
+
+  export interface FollowRequestAttemptDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['FollowRequestAttempt'], meta: { name: 'FollowRequestAttempt' } }
+    /**
+     * Find zero or one FollowRequestAttempt that matches the filter.
+     * @param {FollowRequestAttemptFindUniqueArgs} args - Arguments to find a FollowRequestAttempt
+     * @example
+     * // Get one FollowRequestAttempt
+     * const followRequestAttempt = await prisma.followRequestAttempt.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends FollowRequestAttemptFindUniqueArgs>(args: SelectSubset<T, FollowRequestAttemptFindUniqueArgs<ExtArgs>>): Prisma__FollowRequestAttemptClient<$Result.GetResult<Prisma.$FollowRequestAttemptPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one FollowRequestAttempt that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {FollowRequestAttemptFindUniqueOrThrowArgs} args - Arguments to find a FollowRequestAttempt
+     * @example
+     * // Get one FollowRequestAttempt
+     * const followRequestAttempt = await prisma.followRequestAttempt.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends FollowRequestAttemptFindUniqueOrThrowArgs>(args: SelectSubset<T, FollowRequestAttemptFindUniqueOrThrowArgs<ExtArgs>>): Prisma__FollowRequestAttemptClient<$Result.GetResult<Prisma.$FollowRequestAttemptPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first FollowRequestAttempt that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {FollowRequestAttemptFindFirstArgs} args - Arguments to find a FollowRequestAttempt
+     * @example
+     * // Get one FollowRequestAttempt
+     * const followRequestAttempt = await prisma.followRequestAttempt.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends FollowRequestAttemptFindFirstArgs>(args?: SelectSubset<T, FollowRequestAttemptFindFirstArgs<ExtArgs>>): Prisma__FollowRequestAttemptClient<$Result.GetResult<Prisma.$FollowRequestAttemptPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first FollowRequestAttempt that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {FollowRequestAttemptFindFirstOrThrowArgs} args - Arguments to find a FollowRequestAttempt
+     * @example
+     * // Get one FollowRequestAttempt
+     * const followRequestAttempt = await prisma.followRequestAttempt.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends FollowRequestAttemptFindFirstOrThrowArgs>(args?: SelectSubset<T, FollowRequestAttemptFindFirstOrThrowArgs<ExtArgs>>): Prisma__FollowRequestAttemptClient<$Result.GetResult<Prisma.$FollowRequestAttemptPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more FollowRequestAttempts that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {FollowRequestAttemptFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all FollowRequestAttempts
+     * const followRequestAttempts = await prisma.followRequestAttempt.findMany()
+     * 
+     * // Get first 10 FollowRequestAttempts
+     * const followRequestAttempts = await prisma.followRequestAttempt.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const followRequestAttemptWithIdOnly = await prisma.followRequestAttempt.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends FollowRequestAttemptFindManyArgs>(args?: SelectSubset<T, FollowRequestAttemptFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$FollowRequestAttemptPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a FollowRequestAttempt.
+     * @param {FollowRequestAttemptCreateArgs} args - Arguments to create a FollowRequestAttempt.
+     * @example
+     * // Create one FollowRequestAttempt
+     * const FollowRequestAttempt = await prisma.followRequestAttempt.create({
+     *   data: {
+     *     // ... data to create a FollowRequestAttempt
+     *   }
+     * })
+     * 
+     */
+    create<T extends FollowRequestAttemptCreateArgs>(args: SelectSubset<T, FollowRequestAttemptCreateArgs<ExtArgs>>): Prisma__FollowRequestAttemptClient<$Result.GetResult<Prisma.$FollowRequestAttemptPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many FollowRequestAttempts.
+     * @param {FollowRequestAttemptCreateManyArgs} args - Arguments to create many FollowRequestAttempts.
+     * @example
+     * // Create many FollowRequestAttempts
+     * const followRequestAttempt = await prisma.followRequestAttempt.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends FollowRequestAttemptCreateManyArgs>(args?: SelectSubset<T, FollowRequestAttemptCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many FollowRequestAttempts and returns the data saved in the database.
+     * @param {FollowRequestAttemptCreateManyAndReturnArgs} args - Arguments to create many FollowRequestAttempts.
+     * @example
+     * // Create many FollowRequestAttempts
+     * const followRequestAttempt = await prisma.followRequestAttempt.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many FollowRequestAttempts and only return the `id`
+     * const followRequestAttemptWithIdOnly = await prisma.followRequestAttempt.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends FollowRequestAttemptCreateManyAndReturnArgs>(args?: SelectSubset<T, FollowRequestAttemptCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$FollowRequestAttemptPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a FollowRequestAttempt.
+     * @param {FollowRequestAttemptDeleteArgs} args - Arguments to delete one FollowRequestAttempt.
+     * @example
+     * // Delete one FollowRequestAttempt
+     * const FollowRequestAttempt = await prisma.followRequestAttempt.delete({
+     *   where: {
+     *     // ... filter to delete one FollowRequestAttempt
+     *   }
+     * })
+     * 
+     */
+    delete<T extends FollowRequestAttemptDeleteArgs>(args: SelectSubset<T, FollowRequestAttemptDeleteArgs<ExtArgs>>): Prisma__FollowRequestAttemptClient<$Result.GetResult<Prisma.$FollowRequestAttemptPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one FollowRequestAttempt.
+     * @param {FollowRequestAttemptUpdateArgs} args - Arguments to update one FollowRequestAttempt.
+     * @example
+     * // Update one FollowRequestAttempt
+     * const followRequestAttempt = await prisma.followRequestAttempt.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends FollowRequestAttemptUpdateArgs>(args: SelectSubset<T, FollowRequestAttemptUpdateArgs<ExtArgs>>): Prisma__FollowRequestAttemptClient<$Result.GetResult<Prisma.$FollowRequestAttemptPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more FollowRequestAttempts.
+     * @param {FollowRequestAttemptDeleteManyArgs} args - Arguments to filter FollowRequestAttempts to delete.
+     * @example
+     * // Delete a few FollowRequestAttempts
+     * const { count } = await prisma.followRequestAttempt.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends FollowRequestAttemptDeleteManyArgs>(args?: SelectSubset<T, FollowRequestAttemptDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more FollowRequestAttempts.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {FollowRequestAttemptUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many FollowRequestAttempts
+     * const followRequestAttempt = await prisma.followRequestAttempt.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends FollowRequestAttemptUpdateManyArgs>(args: SelectSubset<T, FollowRequestAttemptUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more FollowRequestAttempts and returns the data updated in the database.
+     * @param {FollowRequestAttemptUpdateManyAndReturnArgs} args - Arguments to update many FollowRequestAttempts.
+     * @example
+     * // Update many FollowRequestAttempts
+     * const followRequestAttempt = await prisma.followRequestAttempt.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more FollowRequestAttempts and only return the `id`
+     * const followRequestAttemptWithIdOnly = await prisma.followRequestAttempt.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends FollowRequestAttemptUpdateManyAndReturnArgs>(args: SelectSubset<T, FollowRequestAttemptUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$FollowRequestAttemptPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one FollowRequestAttempt.
+     * @param {FollowRequestAttemptUpsertArgs} args - Arguments to update or create a FollowRequestAttempt.
+     * @example
+     * // Update or create a FollowRequestAttempt
+     * const followRequestAttempt = await prisma.followRequestAttempt.upsert({
+     *   create: {
+     *     // ... data to create a FollowRequestAttempt
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the FollowRequestAttempt we want to update
+     *   }
+     * })
+     */
+    upsert<T extends FollowRequestAttemptUpsertArgs>(args: SelectSubset<T, FollowRequestAttemptUpsertArgs<ExtArgs>>): Prisma__FollowRequestAttemptClient<$Result.GetResult<Prisma.$FollowRequestAttemptPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of FollowRequestAttempts.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {FollowRequestAttemptCountArgs} args - Arguments to filter FollowRequestAttempts to count.
+     * @example
+     * // Count the number of FollowRequestAttempts
+     * const count = await prisma.followRequestAttempt.count({
+     *   where: {
+     *     // ... the filter for the FollowRequestAttempts we want to count
+     *   }
+     * })
+    **/
+    count<T extends FollowRequestAttemptCountArgs>(
+      args?: Subset<T, FollowRequestAttemptCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], FollowRequestAttemptCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a FollowRequestAttempt.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {FollowRequestAttemptAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends FollowRequestAttemptAggregateArgs>(args: Subset<T, FollowRequestAttemptAggregateArgs>): Prisma.PrismaPromise<GetFollowRequestAttemptAggregateType<T>>
+
+    /**
+     * Group by FollowRequestAttempt.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {FollowRequestAttemptGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends FollowRequestAttemptGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: FollowRequestAttemptGroupByArgs['orderBy'] }
+        : { orderBy?: FollowRequestAttemptGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, FollowRequestAttemptGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetFollowRequestAttemptGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the FollowRequestAttempt model
+   */
+  readonly fields: FollowRequestAttemptFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for FollowRequestAttempt.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__FollowRequestAttemptClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the FollowRequestAttempt model
+   */
+  interface FollowRequestAttemptFieldRefs {
+    readonly id: FieldRef<"FollowRequestAttempt", 'String'>
+    readonly requesterId: FieldRef<"FollowRequestAttempt", 'String'>
+    readonly targetId: FieldRef<"FollowRequestAttempt", 'String'>
+    readonly action: FieldRef<"FollowRequestAttempt", 'String'>
+    readonly createdAt: FieldRef<"FollowRequestAttempt", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * FollowRequestAttempt findUnique
+   */
+  export type FollowRequestAttemptFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the FollowRequestAttempt
+     */
+    select?: FollowRequestAttemptSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the FollowRequestAttempt
+     */
+    omit?: FollowRequestAttemptOmit<ExtArgs> | null
+    /**
+     * Filter, which FollowRequestAttempt to fetch.
+     */
+    where: FollowRequestAttemptWhereUniqueInput
+  }
+
+  /**
+   * FollowRequestAttempt findUniqueOrThrow
+   */
+  export type FollowRequestAttemptFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the FollowRequestAttempt
+     */
+    select?: FollowRequestAttemptSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the FollowRequestAttempt
+     */
+    omit?: FollowRequestAttemptOmit<ExtArgs> | null
+    /**
+     * Filter, which FollowRequestAttempt to fetch.
+     */
+    where: FollowRequestAttemptWhereUniqueInput
+  }
+
+  /**
+   * FollowRequestAttempt findFirst
+   */
+  export type FollowRequestAttemptFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the FollowRequestAttempt
+     */
+    select?: FollowRequestAttemptSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the FollowRequestAttempt
+     */
+    omit?: FollowRequestAttemptOmit<ExtArgs> | null
+    /**
+     * Filter, which FollowRequestAttempt to fetch.
+     */
+    where?: FollowRequestAttemptWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of FollowRequestAttempts to fetch.
+     */
+    orderBy?: FollowRequestAttemptOrderByWithRelationInput | FollowRequestAttemptOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for FollowRequestAttempts.
+     */
+    cursor?: FollowRequestAttemptWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` FollowRequestAttempts from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` FollowRequestAttempts.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of FollowRequestAttempts.
+     */
+    distinct?: FollowRequestAttemptScalarFieldEnum | FollowRequestAttemptScalarFieldEnum[]
+  }
+
+  /**
+   * FollowRequestAttempt findFirstOrThrow
+   */
+  export type FollowRequestAttemptFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the FollowRequestAttempt
+     */
+    select?: FollowRequestAttemptSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the FollowRequestAttempt
+     */
+    omit?: FollowRequestAttemptOmit<ExtArgs> | null
+    /**
+     * Filter, which FollowRequestAttempt to fetch.
+     */
+    where?: FollowRequestAttemptWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of FollowRequestAttempts to fetch.
+     */
+    orderBy?: FollowRequestAttemptOrderByWithRelationInput | FollowRequestAttemptOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for FollowRequestAttempts.
+     */
+    cursor?: FollowRequestAttemptWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` FollowRequestAttempts from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` FollowRequestAttempts.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of FollowRequestAttempts.
+     */
+    distinct?: FollowRequestAttemptScalarFieldEnum | FollowRequestAttemptScalarFieldEnum[]
+  }
+
+  /**
+   * FollowRequestAttempt findMany
+   */
+  export type FollowRequestAttemptFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the FollowRequestAttempt
+     */
+    select?: FollowRequestAttemptSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the FollowRequestAttempt
+     */
+    omit?: FollowRequestAttemptOmit<ExtArgs> | null
+    /**
+     * Filter, which FollowRequestAttempts to fetch.
+     */
+    where?: FollowRequestAttemptWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of FollowRequestAttempts to fetch.
+     */
+    orderBy?: FollowRequestAttemptOrderByWithRelationInput | FollowRequestAttemptOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing FollowRequestAttempts.
+     */
+    cursor?: FollowRequestAttemptWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` FollowRequestAttempts from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` FollowRequestAttempts.
+     */
+    skip?: number
+    distinct?: FollowRequestAttemptScalarFieldEnum | FollowRequestAttemptScalarFieldEnum[]
+  }
+
+  /**
+   * FollowRequestAttempt create
+   */
+  export type FollowRequestAttemptCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the FollowRequestAttempt
+     */
+    select?: FollowRequestAttemptSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the FollowRequestAttempt
+     */
+    omit?: FollowRequestAttemptOmit<ExtArgs> | null
+    /**
+     * The data needed to create a FollowRequestAttempt.
+     */
+    data: XOR<FollowRequestAttemptCreateInput, FollowRequestAttemptUncheckedCreateInput>
+  }
+
+  /**
+   * FollowRequestAttempt createMany
+   */
+  export type FollowRequestAttemptCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many FollowRequestAttempts.
+     */
+    data: FollowRequestAttemptCreateManyInput | FollowRequestAttemptCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * FollowRequestAttempt createManyAndReturn
+   */
+  export type FollowRequestAttemptCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the FollowRequestAttempt
+     */
+    select?: FollowRequestAttemptSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the FollowRequestAttempt
+     */
+    omit?: FollowRequestAttemptOmit<ExtArgs> | null
+    /**
+     * The data used to create many FollowRequestAttempts.
+     */
+    data: FollowRequestAttemptCreateManyInput | FollowRequestAttemptCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * FollowRequestAttempt update
+   */
+  export type FollowRequestAttemptUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the FollowRequestAttempt
+     */
+    select?: FollowRequestAttemptSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the FollowRequestAttempt
+     */
+    omit?: FollowRequestAttemptOmit<ExtArgs> | null
+    /**
+     * The data needed to update a FollowRequestAttempt.
+     */
+    data: XOR<FollowRequestAttemptUpdateInput, FollowRequestAttemptUncheckedUpdateInput>
+    /**
+     * Choose, which FollowRequestAttempt to update.
+     */
+    where: FollowRequestAttemptWhereUniqueInput
+  }
+
+  /**
+   * FollowRequestAttempt updateMany
+   */
+  export type FollowRequestAttemptUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update FollowRequestAttempts.
+     */
+    data: XOR<FollowRequestAttemptUpdateManyMutationInput, FollowRequestAttemptUncheckedUpdateManyInput>
+    /**
+     * Filter which FollowRequestAttempts to update
+     */
+    where?: FollowRequestAttemptWhereInput
+    /**
+     * Limit how many FollowRequestAttempts to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * FollowRequestAttempt updateManyAndReturn
+   */
+  export type FollowRequestAttemptUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the FollowRequestAttempt
+     */
+    select?: FollowRequestAttemptSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the FollowRequestAttempt
+     */
+    omit?: FollowRequestAttemptOmit<ExtArgs> | null
+    /**
+     * The data used to update FollowRequestAttempts.
+     */
+    data: XOR<FollowRequestAttemptUpdateManyMutationInput, FollowRequestAttemptUncheckedUpdateManyInput>
+    /**
+     * Filter which FollowRequestAttempts to update
+     */
+    where?: FollowRequestAttemptWhereInput
+    /**
+     * Limit how many FollowRequestAttempts to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * FollowRequestAttempt upsert
+   */
+  export type FollowRequestAttemptUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the FollowRequestAttempt
+     */
+    select?: FollowRequestAttemptSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the FollowRequestAttempt
+     */
+    omit?: FollowRequestAttemptOmit<ExtArgs> | null
+    /**
+     * The filter to search for the FollowRequestAttempt to update in case it exists.
+     */
+    where: FollowRequestAttemptWhereUniqueInput
+    /**
+     * In case the FollowRequestAttempt found by the `where` argument doesn't exist, create a new FollowRequestAttempt with this data.
+     */
+    create: XOR<FollowRequestAttemptCreateInput, FollowRequestAttemptUncheckedCreateInput>
+    /**
+     * In case the FollowRequestAttempt was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<FollowRequestAttemptUpdateInput, FollowRequestAttemptUncheckedUpdateInput>
+  }
+
+  /**
+   * FollowRequestAttempt delete
+   */
+  export type FollowRequestAttemptDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the FollowRequestAttempt
+     */
+    select?: FollowRequestAttemptSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the FollowRequestAttempt
+     */
+    omit?: FollowRequestAttemptOmit<ExtArgs> | null
+    /**
+     * Filter which FollowRequestAttempt to delete.
+     */
+    where: FollowRequestAttemptWhereUniqueInput
+  }
+
+  /**
+   * FollowRequestAttempt deleteMany
+   */
+  export type FollowRequestAttemptDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which FollowRequestAttempts to delete
+     */
+    where?: FollowRequestAttemptWhereInput
+    /**
+     * Limit how many FollowRequestAttempts to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * FollowRequestAttempt without action
+   */
+  export type FollowRequestAttemptDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the FollowRequestAttempt
+     */
+    select?: FollowRequestAttemptSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the FollowRequestAttempt
+     */
+    omit?: FollowRequestAttemptOmit<ExtArgs> | null
+  }
+
+
+  /**
    * Enums
    */
 
@@ -9728,6 +10814,17 @@ export namespace Prisma {
   };
 
   export type FollowRequestScalarFieldEnum = (typeof FollowRequestScalarFieldEnum)[keyof typeof FollowRequestScalarFieldEnum]
+
+
+  export const FollowRequestAttemptScalarFieldEnum: {
+    id: 'id',
+    requesterId: 'requesterId',
+    targetId: 'targetId',
+    action: 'action',
+    createdAt: 'createdAt'
+  };
+
+  export type FollowRequestAttemptScalarFieldEnum = (typeof FollowRequestAttemptScalarFieldEnum)[keyof typeof FollowRequestAttemptScalarFieldEnum]
 
 
   export const SortOrder: {
@@ -10328,6 +11425,58 @@ export namespace Prisma {
     updatedAt?: DateTimeWithAggregatesFilter<"FollowRequest"> | Date | string
   }
 
+  export type FollowRequestAttemptWhereInput = {
+    AND?: FollowRequestAttemptWhereInput | FollowRequestAttemptWhereInput[]
+    OR?: FollowRequestAttemptWhereInput[]
+    NOT?: FollowRequestAttemptWhereInput | FollowRequestAttemptWhereInput[]
+    id?: UuidFilter<"FollowRequestAttempt"> | string
+    requesterId?: UuidFilter<"FollowRequestAttempt"> | string
+    targetId?: UuidFilter<"FollowRequestAttempt"> | string
+    action?: StringFilter<"FollowRequestAttempt"> | string
+    createdAt?: DateTimeFilter<"FollowRequestAttempt"> | Date | string
+  }
+
+  export type FollowRequestAttemptOrderByWithRelationInput = {
+    id?: SortOrder
+    requesterId?: SortOrder
+    targetId?: SortOrder
+    action?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type FollowRequestAttemptWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: FollowRequestAttemptWhereInput | FollowRequestAttemptWhereInput[]
+    OR?: FollowRequestAttemptWhereInput[]
+    NOT?: FollowRequestAttemptWhereInput | FollowRequestAttemptWhereInput[]
+    requesterId?: UuidFilter<"FollowRequestAttempt"> | string
+    targetId?: UuidFilter<"FollowRequestAttempt"> | string
+    action?: StringFilter<"FollowRequestAttempt"> | string
+    createdAt?: DateTimeFilter<"FollowRequestAttempt"> | Date | string
+  }, "id">
+
+  export type FollowRequestAttemptOrderByWithAggregationInput = {
+    id?: SortOrder
+    requesterId?: SortOrder
+    targetId?: SortOrder
+    action?: SortOrder
+    createdAt?: SortOrder
+    _count?: FollowRequestAttemptCountOrderByAggregateInput
+    _max?: FollowRequestAttemptMaxOrderByAggregateInput
+    _min?: FollowRequestAttemptMinOrderByAggregateInput
+  }
+
+  export type FollowRequestAttemptScalarWhereWithAggregatesInput = {
+    AND?: FollowRequestAttemptScalarWhereWithAggregatesInput | FollowRequestAttemptScalarWhereWithAggregatesInput[]
+    OR?: FollowRequestAttemptScalarWhereWithAggregatesInput[]
+    NOT?: FollowRequestAttemptScalarWhereWithAggregatesInput | FollowRequestAttemptScalarWhereWithAggregatesInput[]
+    id?: UuidWithAggregatesFilter<"FollowRequestAttempt"> | string
+    requesterId?: UuidWithAggregatesFilter<"FollowRequestAttempt"> | string
+    targetId?: UuidWithAggregatesFilter<"FollowRequestAttempt"> | string
+    action?: StringWithAggregatesFilter<"FollowRequestAttempt"> | string
+    createdAt?: DateTimeWithAggregatesFilter<"FollowRequestAttempt"> | Date | string
+  }
+
   export type ProfileCreateInput = {
     userId: string
     displayName: string
@@ -10846,6 +11995,62 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
+  export type FollowRequestAttemptCreateInput = {
+    id?: string
+    requesterId: string
+    targetId: string
+    action: string
+    createdAt?: Date | string
+  }
+
+  export type FollowRequestAttemptUncheckedCreateInput = {
+    id?: string
+    requesterId: string
+    targetId: string
+    action: string
+    createdAt?: Date | string
+  }
+
+  export type FollowRequestAttemptUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    requesterId?: StringFieldUpdateOperationsInput | string
+    targetId?: StringFieldUpdateOperationsInput | string
+    action?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type FollowRequestAttemptUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    requesterId?: StringFieldUpdateOperationsInput | string
+    targetId?: StringFieldUpdateOperationsInput | string
+    action?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type FollowRequestAttemptCreateManyInput = {
+    id?: string
+    requesterId: string
+    targetId: string
+    action: string
+    createdAt?: Date | string
+  }
+
+  export type FollowRequestAttemptUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    requesterId?: StringFieldUpdateOperationsInput | string
+    targetId?: StringFieldUpdateOperationsInput | string
+    action?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type FollowRequestAttemptUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    requesterId?: StringFieldUpdateOperationsInput | string
+    targetId?: StringFieldUpdateOperationsInput | string
+    action?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
   export type UuidFilter<$PrismaModel = never> = {
     equals?: string | StringFieldRefInput<$PrismaModel>
     in?: string[] | ListStringFieldRefInput<$PrismaModel>
@@ -11362,6 +12567,30 @@ export namespace Prisma {
     declinedAt?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
+  }
+
+  export type FollowRequestAttemptCountOrderByAggregateInput = {
+    id?: SortOrder
+    requesterId?: SortOrder
+    targetId?: SortOrder
+    action?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type FollowRequestAttemptMaxOrderByAggregateInput = {
+    id?: SortOrder
+    requesterId?: SortOrder
+    targetId?: SortOrder
+    action?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type FollowRequestAttemptMinOrderByAggregateInput = {
+    id?: SortOrder
+    requesterId?: SortOrder
+    targetId?: SortOrder
+    action?: SortOrder
+    createdAt?: SortOrder
   }
 
   export type StringFieldUpdateOperationsInput = {

@@ -276,4 +276,76 @@ describe('web gateway and socialApi clients', () => {
       expect.objectContaining({ method: 'DELETE' }),
     );
   });
+
+  it('socialApi followUser, unfollowUser, followRequestsCount, and followRequests endpoints work cleanly', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            state: 'REQUESTED',
+            status: 'PENDING',
+            targetIsPrivate: true,
+            followsMe: false,
+            viewerRelationship: 'REQUESTED',
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            state: 'FOLLOWS_YOU',
+            status: 'NONE',
+            targetIsPrivate: true,
+            followsMe: true,
+            viewerRelationship: 'FOLLOWS_YOU',
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(new Response(JSON.stringify({ count: 3, isPrivate: true }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ items: [] }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ status: 'FOLLOWING' }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ status: 'DECLINED' }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const reqRes = await socialApi.followUser('target-1');
+    expect(reqRes.state).toBe('REQUESTED');
+    expect(reqRes.targetIsPrivate).toBe(true);
+
+    const cancelRes = await socialApi.unfollowUser('target-1');
+    expect(cancelRes.state).toBe('FOLLOWS_YOU');
+    expect(cancelRes.followsMe).toBe(true);
+
+    const countRes = await socialApi.followRequestsCount();
+    expect(countRes).toEqual({ count: 3, isPrivate: true });
+
+    await socialApi.followRequestsList('cur-9', 15);
+    await socialApi.acceptFollowRequest('fr-1');
+    await socialApi.declineFollowRequest('fr-2');
+
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      '/users/target-1/follow',
+      expect.objectContaining({ method: 'POST', credentials: 'include' }),
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      '/users/target-1/follow',
+      expect.objectContaining({ method: 'DELETE', credentials: 'include' }),
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(3, '/follow-requests/count', expect.any(Object));
+    expect(fetchMock).toHaveBeenNthCalledWith(4, '/v1/follow-requests?cursor=cur-9&limit=15', expect.any(Object));
+    expect(fetchMock).toHaveBeenNthCalledWith(5, '/v1/follow-requests/fr-1/accept', expect.objectContaining({ method: 'POST' }));
+    expect(fetchMock).toHaveBeenNthCalledWith(6, '/v1/follow-requests/fr-2/decline', expect.objectContaining({ method: 'POST' }));
+  });
+
+  it('formatApiError maps follow rate limits, request limits, self-follow, privacy sync, and private account cleanly', () => {
+    expect(formatApiError(new Error('FOLLOW_RATE_LIMITED'))).toContain('too fast');
+    expect(formatApiError(new Error('FOLLOW_REQUEST_LIMIT'))).toContain('limit');
+    expect(formatApiError(new Error('SELF_FOLLOW_NOT_ALLOWED'))).toBe('You cannot follow yourself.');
+    expect(formatApiError(new Error('PRIVACY_SYNC_FAILED'))).toContain('privacy');
+    expect(formatApiError(new Error('PRIVATE_ACCOUNT'))).toBe('This account is private.');
+  });
 });

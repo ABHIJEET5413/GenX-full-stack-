@@ -41,8 +41,16 @@ interface ServerEvents {
   'message:reaction': (input: { messageId: string; conversationId: string; userId: string; emoji: string; reactions: Array<{ userId: string; emoji: string; createdAt: string }> }) => void;
   'conversation:read': (input: { conversationId: string; userId: string; readAt: string }) => void;
   'conversation:accepted': (input: { conversationId: string; acceptedBy: string; systemMessage: DmMessageView }) => void;
-  'notification:new': (input: { notification: unknown; unreadCount: number }) => void;
-  'notification:updated': (input: { notification?: unknown; deletedId?: string; readIds?: string[]; readAll?: boolean; unreadCount: number }) => void;
+  'notification:new': (input: { notification: unknown; unreadCount: number; pendingFollowRequestsCount?: number }) => void;
+  'notification:updated': (input: {
+    notification?: unknown;
+    deletedId?: string;
+    readIds?: string[];
+    readAll?: boolean;
+    unreadCount: number;
+    pendingFollowRequestsCount?: number;
+  }) => void;
+  'follow:accepted': (input: { targetUserId: string; targetUsername?: string }) => void;
   'session:expired': (input: { code: string }) => void;
   'presence:update': (input: PresenceRecord) => void;
   'presence:online': (input: { userId: string; online: true; lastActiveAt: string }) => void;
@@ -87,10 +95,25 @@ const emitToTargets = <K extends keyof ServerEvents>(
 };
 
 export const broadcastDmSent = (io: MessagingRealtimeServer, payload: SentDmEventPayload): void => {
-  emitToTargets(io, payload.message.conversationId, payload.memberIds, 'message:new', {
+  if (!payload.messageByRecipient) {
+    emitToTargets(io, payload.message.conversationId, payload.memberIds, 'message:new', {
+      ...payload.message,
+      conversationStatus: payload.conversationStatus,
+    });
+    return;
+  }
+  const convRoom = room(payload.message.conversationId);
+  io.to(convRoom).emit('message:new', {
     ...payload.message,
     conversationStatus: payload.conversationStatus,
   });
+  for (const uid of payload.memberIds) {
+    const view = payload.messageByRecipient[uid] ?? payload.message;
+    io.to(userRoom(uid)).emit('message:new', {
+      ...view,
+      conversationStatus: payload.conversationStatus,
+    });
+  }
 };
 
 export const broadcastDmUnsent = (
@@ -142,7 +165,7 @@ export const broadcastDmAccepted = (
 export const broadcastNotificationNew = (
   io: MessagingRealtimeServer,
   recipientId: string,
-  payload: { notification: unknown; unreadCount: number },
+  payload: { notification: unknown; unreadCount: number; pendingFollowRequestsCount?: number },
 ): void => {
   io.to(userRoom(recipientId)).emit('notification:new', payload);
 };
@@ -150,9 +173,17 @@ export const broadcastNotificationNew = (
 export const broadcastNotificationUpdated = (
   io: MessagingRealtimeServer,
   recipientId: string,
-  payload: { notification?: unknown; deletedId?: string; readIds?: string[]; readAll?: boolean; unreadCount: number },
+  payload: { notification?: unknown; deletedId?: string; readIds?: string[]; readAll?: boolean; unreadCount: number; pendingFollowRequestsCount?: number },
 ): void => {
   io.to(userRoom(recipientId)).emit('notification:updated', payload);
+};
+
+export const broadcastFollowAccepted = (
+  io: MessagingRealtimeServer,
+  requesterId: string,
+  payload: { targetUserId: string; targetUsername?: string },
+): void => {
+  io.to(userRoom(requesterId)).emit('follow:accepted', payload);
 };
 
 export const hasActiveConversationView = (

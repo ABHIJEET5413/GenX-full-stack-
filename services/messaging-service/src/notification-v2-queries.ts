@@ -171,6 +171,8 @@ export async function fetchNotificationsPage(
   const pmJoin = t.postMediaTbl ? `LEFT JOIN LATERAL (SELECT "mediaId" FROM ${t.postMediaTbl} WHERE "postId" = n."targetPostId" ORDER BY ordinal ASC LIMIT 1) pm ON n."targetPostId" IS NOT NULL` : '';
   const thumbJoin = t.postMediaTbl && t.mediaTbl ? `LEFT JOIN ${t.mediaTbl} tma ON tma.id = pm."mediaId" AND tma.status = 'READY'` : '';
   const relJoin = t.relTbl ? `LEFT JOIN ${t.relTbl} rel ON rel."sourceUserId" = $1::uuid AND rel."targetUserId" = n."actorId"` : '';
+  const relInJoin = t.relTbl ? `LEFT JOIN ${t.relTbl} rel_in ON rel_in."sourceUserId" = n."actorId" AND rel_in."targetUserId" = $1::uuid AND rel_in.status = 'FOLLOWING'` : '';
+  const frOutJoin = t.frTbl ? `LEFT JOIN ${t.frTbl} fr_out ON fr_out."requesterId" = $1::uuid AND fr_out."targetId" = n."actorId" AND fr_out.status = 'PENDING'` : '';
 
   type SqlRow = {
     id: string;
@@ -192,6 +194,9 @@ export async function fetchNotificationsPage(
     thumbObjectKey: string | null;
     postKind: string | null;
     relStatus: string | null;
+    followsMeStatus: string | null;
+    hasPendingReq: boolean | null;
+    actorIsPrivate: boolean | null;
   };
 
   const rows = await prisma.$queryRawUnsafe<SqlRow[]>(
@@ -213,7 +218,10 @@ export async function fetchNotificationsPage(
             ${t.profileTbl && t.mediaTbl ? 'ava."objectKey"' : 'NULL::text'} AS "avatarObjectKey",
             ${t.postMediaTbl && t.mediaTbl ? 'tma."objectKey"' : 'NULL::text'} AS "thumbObjectKey",
             ${t.postTbl ? 'p.kind' : 'NULL::text'} AS "postKind",
-            ${t.relTbl ? 'rel.status' : 'NULL::text'} AS "relStatus"
+            ${t.relTbl ? 'rel.status' : 'NULL::text'} AS "relStatus",
+            ${t.relTbl ? 'rel_in.status' : 'NULL::text'} AS "followsMeStatus",
+            ${t.frTbl ? '(fr_out.id IS NOT NULL)' : 'false'} AS "hasPendingReq",
+            ${t.profileTbl ? 'COALESCE(prof."isPrivate", false)' : 'false'} AS "actorIsPrivate"
      FROM ${t.notifTbl} n
      ${userJoin}
      ${profJoin}
@@ -222,6 +230,8 @@ export async function fetchNotificationsPage(
      ${pmJoin}
      ${thumbJoin}
      ${relJoin}
+     ${relInJoin}
+     ${frOutJoin}
      WHERE n."recipientId" = $1::uuid AND ${filter}
      ${extraConds.length ? `AND ${extraConds.join(' AND ')}` : ''}
      ORDER BY n."latestEventAt" DESC, n.id DESC
@@ -285,7 +295,9 @@ export async function fetchNotificationsPage(
         conversationId: convId,
         mode: meta?.mode === 'VIDEO' || meta?.mode === 'AUDIO' ? meta.mode : null,
       },
-      followState: row.relStatus === 'FOLLOWING' ? 'FOLLOWING' : row.relStatus === 'PENDING' ? 'PENDING' : 'NONE',
+      followState: row.relStatus === 'FOLLOWING' ? 'FOLLOWING' : (row.hasPendingReq || row.relStatus === 'PENDING') ? 'PENDING' : 'NONE',
+      followsMe: row.followsMeStatus === 'FOLLOWING',
+      targetIsPrivate: Boolean(row.actorIsPrivate),
       followRequestId: row.followRequestId ?? null,
       ...(meta ? { metadata: meta } : {}),
       ...(row.avatarObjectKey ? { avatarObjectKey: row.avatarObjectKey } : {}),

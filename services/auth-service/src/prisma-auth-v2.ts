@@ -58,7 +58,7 @@ export class PrismaAuthV2Store {
         });
         if (existing) throw new DuplicateAccountError();
 
-        return tx.user.create({
+        const created = await tx.user.create({
           data: {
             name,
             username,
@@ -74,6 +74,8 @@ export class PrismaAuthV2Store {
             },
           },
         });
+        await this.ensureUserProfileRow(tx, created.id, name, created.username);
+        return created;
       });
 
       return toAuthUserDto(user);
@@ -185,6 +187,8 @@ export class PrismaAuthV2Store {
           data: { expiresAt: new Date(Date.now() + NORMAL_SESSION_TTL_MS) },
         });
 
+        await this.ensureUserProfileRow(tx, upgraded.id, name, upgraded.username);
+
         return upgraded;
       });
 
@@ -227,5 +231,29 @@ export class PrismaAuthV2Store {
       where: { id: { in: ids }, accountType: 'ANONYMOUS' },
     });
     return { deletedCount: deleted.count, deletedUserIds: ids };
+  }
+
+  private async ensureUserProfileRow(
+    tx: { $queryRawUnsafe?: PrismaClient['$queryRawUnsafe']; $executeRawUnsafe?: PrismaClient['$executeRawUnsafe'] },
+    userId: string,
+    displayName: string,
+    username: string,
+  ): Promise<void> {
+    if (typeof tx.$queryRawUnsafe !== 'function' || typeof tx.$executeRawUnsafe !== 'function') return;
+    const regs = await tx.$queryRawUnsafe<Array<{ profileTbl: string | null }>>(
+      `SELECT COALESCE(
+         CASE WHEN to_regclass('users."Profile"') IS NOT NULL THEN 'users."Profile"' END,
+         CASE WHEN to_regclass('public."Profile"') IS NOT NULL THEN 'public."Profile"' END
+       ) AS "profileTbl"`,
+    );
+    const profileTbl = regs[0]?.profileTbl;
+    if (!profileTbl) return;
+    await tx.$executeRawUnsafe(
+      `INSERT INTO ${profileTbl} ("userId", "displayName", "isPrivate", "createdAt", "updatedAt")
+       VALUES ($1::uuid, $2, false, NOW(), NOW())
+       ON CONFLICT ("userId") DO NOTHING`,
+      userId,
+      displayName.trim() || username,
+    );
   }
 }

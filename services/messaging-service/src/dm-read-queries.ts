@@ -162,8 +162,13 @@ export class DmReadService {
       authorId: string;
       authorUsername: string;
       authorName: string | null;
+      isPrivate: boolean;
+      viewerFollowsAuthor: boolean;
       firstMedia: { objectKey?: string; contentType?: string } | null;
     };
+    const followsExpr = tables.relTbl
+      ? `EXISTS (SELECT 1 FROM ${tables.relTbl} rel WHERE rel."sourceUserId"::text = $2 AND rel."targetUserId" = p."authorId" AND rel.status = 'FOLLOWING')`
+      : 'false';
     const rows = await this.prisma.$queryRawUnsafe<PostRow[]>(
       `SELECT
          p.id::text AS id,
@@ -172,18 +177,35 @@ export class DmReadService {
          p."authorId"::text AS "authorId",
          u.username AS "authorUsername",
          COALESCE(${tables.profileTbl ? "NULLIF(TRIM(prof.\"displayName\"), '')," : ''} NULLIF(TRIM(u.name), ''), u.username) AS "authorName",
+         ${tables.profileTbl ? 'COALESCE(prof."isPrivate", false)' : 'false'} AS "isPrivate",
+         ${followsExpr} AS "viewerFollowsAuthor",
          ${mediaExpr} AS "firstMedia"
        FROM ${tables.postTbl} p
        JOIN ${tables.userTbl} u ON u.id = p."authorId" AND u."accountType" = 'NORMAL'
        ${profJoin}
        WHERE p.id::text = ANY($1::text[])
          AND p.status = 'PUBLISHED'
-         ${tables.profileTbl ? 'AND COALESCE(prof."isPrivate", false) = false' : ''}
          ${blockCond}`,
       unique,
       viewerId,
     );
     for (const r of rows) {
+      const restricted = Boolean(r.isPrivate) && r.authorId !== viewerId && !r.viewerFollowsAuthor;
+      if (restricted) {
+        out.set(r.id, {
+          id: r.id,
+          kind: r.kind,
+          caption: null,
+          authorId: r.authorId,
+          authorUsername: r.authorUsername,
+          authorName: r.authorName ?? r.authorUsername,
+          thumbnailObjectKey: null,
+          thumbnailUrl: null,
+          mediaType: 'TEXT',
+          isPrivateRestricted: true,
+        });
+        continue;
+      }
       const ct = r.firstMedia?.contentType ?? '';
       out.set(r.id, {
         id: r.id,
@@ -195,6 +217,7 @@ export class DmReadService {
         thumbnailObjectKey: r.firstMedia?.objectKey ?? null,
         thumbnailUrl: null,
         mediaType: ct.startsWith('video/') ? 'VIDEO' : ct.startsWith('image/') ? 'IMAGE' : 'TEXT',
+        isPrivateRestricted: false,
       });
     }
     return out;

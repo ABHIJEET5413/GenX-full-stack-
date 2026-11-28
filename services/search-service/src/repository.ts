@@ -12,6 +12,10 @@ export type SearchUserResult = {
   name: string | null;
   avatarUrl: string | null;
   isFollowing: boolean;
+  followStatus?: 'NONE' | 'PENDING' | 'FOLLOWING';
+  followsMe?: boolean;
+  targetIsPrivate?: boolean;
+  relationshipState?: 'NONE' | 'FOLLOWING' | 'REQUESTED' | 'FOLLOWS_YOU' | 'MUTUAL';
   isPrivate: boolean;
   verifiedBadge: boolean;
   fuzzyMatch?: boolean;

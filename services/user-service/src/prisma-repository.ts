@@ -16,6 +16,11 @@ import {
   type ProfileV2Record,
 } from './profile-v2.js';
 import {
+  followUser,
+  getFollowRequestsCountAndPrivacy,
+  unfollowOrCancelUser,
+} from './follow-user.js';
+import {
   decodeUserCursor,
   followWithMetaTx,
   listFollowRequestsRich,
@@ -41,6 +46,7 @@ import type {
   RelationshipPage,
   RelationshipPreference,
   RelationshipStatus,
+  UnfollowDetailedResult,
   UserRepository,
   VerificationRequestRecord
 } from './repository.js';
@@ -122,19 +128,19 @@ export class PrismaUserRepository implements UserRepository {
   }
 
   async followDetailed(sourceUserId: string, targetUserId: string, idempotencyKey: string): Promise<FollowDetailedResult> {
-    return followWithMetaTx(this.prisma, sourceUserId, targetUserId, idempotencyKey, this.isBlocked.bind(this));
+    return followUser(this.prisma, sourceUserId, targetUserId, idempotencyKey, this.isBlocked.bind(this));
   }
 
   async unfollow(sourceUserId: string, targetUserId: string, idempotencyKey: string): Promise<void> {
-    await this.prisma.$transaction(async (database: Prisma.TransactionClient) => {
-      const deleted = await database.relationship.deleteMany({ where: { sourceUserId, targetUserId } });
-      await database.followRequest.deleteMany({
-        where: { requesterId: sourceUserId, targetId: targetUserId, status: 'PENDING' },
-      });
-      if (deleted.count > 0) {
-        await database.outboxEvent.create({ data: { topic: 'social.unfollowed.v1', aggregateId: sourceUserId, payload: { sourceUserId, targetUserId, idempotencyKey } } });
-      }
-    });
+    await unfollowOrCancelUser(this.prisma, sourceUserId, targetUserId, idempotencyKey);
+  }
+
+  async unfollowOrCancel(sourceUserId: string, targetUserId: string, idempotencyKey: string): Promise<UnfollowDetailedResult> {
+    return unfollowOrCancelUser(this.prisma, sourceUserId, targetUserId, idempotencyKey);
+  }
+
+  async getFollowRequestsCount(userId: string): Promise<{ count: number; isPrivate: boolean }> {
+    return getFollowRequestsCountAndPrivacy(this.prisma, userId);
   }
 
   async block(sourceUserId: string, targetUserId: string, idempotencyKey: string): Promise<void> {
@@ -168,7 +174,20 @@ export class PrismaUserRepository implements UserRepository {
   }
 
   async listFollowRequests(userId: string, cursor: string | undefined, limit: number): Promise<RelationshipPage> {
-    return this.listIncoming(userId, 'PENDING', cursor, limit);
+    const key = cursor ? this.decodeCursor(cursor) : undefined;
+    const rows = await this.prisma.followRequest.findMany({
+      where: {
+        targetId: userId,
+        status: 'PENDING',
+        ...(key ? { OR: [{ createdAt: { lt: key.createdAt } }, { createdAt: key.createdAt, requesterId: { lt: key.userId } }] } : {}),
+      },
+      orderBy: [{ createdAt: 'desc' }, { requesterId: 'desc' }],
+      take: limit + 1,
+    });
+    return this.paginate(
+      rows.map((row) => ({ userId: row.requesterId, status: 'PENDING' as RelationshipStatus, createdAt: row.createdAt })),
+      limit,
+    );
   }
 
   async listFollowing(userId: string, cursor: string | undefined, limit: number): Promise<RelationshipPage> {
@@ -201,29 +220,35 @@ export class PrismaUserRepository implements UserRepository {
         return { status: prior.action === 'ACCEPT' ? ('FOLLOWING' as const) : ('DECLINED' as const) };
       }
       if (await this.isBlocked(database, userId, requesterId)) throw new RelationshipBlockedError();
-      const existing = await database.relationship.findUnique({
-        where: { sourceUserId_targetUserId: { sourceUserId: requesterId, targetUserId: userId } },
-        select: { status: true }
-      });
-      if (!existing || existing.status !== 'PENDING') throw new FollowRequestNotFoundError();
-      if (action === 'ACCEPT') {
-        await database.relationship.update({
+      const [existingRel, existingReq] = await Promise.all([
+        database.relationship.findUnique({
           where: { sourceUserId_targetUserId: { sourceUserId: requesterId, targetUserId: userId } },
-          data: { status: 'FOLLOWING' }
+          select: { status: true },
+        }),
+        database.followRequest.findUnique({
+          where: { requesterId_targetId: { requesterId, targetId: userId } },
+          select: { status: true },
+        }),
+      ]);
+      const isPending = existingReq?.status === 'PENDING' || existingRel?.status === 'PENDING';
+      if (!isPending) throw new FollowRequestNotFoundError();
+      if (action === 'ACCEPT') {
+        await database.relationship.upsert({
+          where: { sourceUserId_targetUserId: { sourceUserId: requesterId, targetUserId: userId } },
+          create: { sourceUserId: requesterId, targetUserId: userId, status: 'FOLLOWING' },
+          update: { status: 'FOLLOWING' },
         });
         await database.followRequest.upsert({
           where: { requesterId_targetId: { requesterId, targetId: userId } },
           create: { requesterId, targetId: userId, status: 'ACCEPTED', declinedAt: null },
-          update: { status: 'ACCEPTED', declinedAt: null }
+          update: { status: 'ACCEPTED', declinedAt: null },
         });
       } else {
         await database.relationship.deleteMany({
-          where: { sourceUserId: requesterId, targetUserId: userId, status: 'PENDING' }
+          where: { sourceUserId: requesterId, targetUserId: userId, status: 'PENDING' },
         });
-        await database.followRequest.upsert({
-          where: { requesterId_targetId: { requesterId, targetId: userId } },
-          create: { requesterId, targetId: userId, status: 'DECLINED', declinedAt: new Date() },
-          update: { status: 'DECLINED', declinedAt: new Date() }
+        await database.followRequest.deleteMany({
+          where: { requesterId, targetId: userId, status: 'PENDING' },
         });
       }
       await database.followRequestOperation.create({ data: { userId, idempotencyKey, requesterId, action } });

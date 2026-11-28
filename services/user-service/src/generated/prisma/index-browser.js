@@ -195,6 +195,14 @@ exports.Prisma.FollowRequestScalarFieldEnum = {
   updatedAt: 'updatedAt'
 };
 
+exports.Prisma.FollowRequestAttemptScalarFieldEnum = {
+  id: 'id',
+  requesterId: 'requesterId',
+  targetId: 'targetId',
+  action: 'action',
+  createdAt: 'createdAt'
+};
+
 exports.Prisma.SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -229,7 +237,8 @@ exports.Prisma.ModelName = {
   OutboxEvent: 'OutboxEvent',
   FollowRequestOperation: 'FollowRequestOperation',
   VerificationRequest: 'VerificationRequest',
-  FollowRequest: 'FollowRequest'
+  FollowRequest: 'FollowRequest',
+  FollowRequestAttempt: 'FollowRequestAttempt'
 };
 
 /**

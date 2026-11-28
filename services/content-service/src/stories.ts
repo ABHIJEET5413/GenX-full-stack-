@@ -39,10 +39,13 @@ export class RedisHyperLogLogViewCounter implements StoryViewCounter {
   }
 }
 
-export const canViewStory = (story: { authorId: string; audience: string; customMemberIds?: string[] }, ctx: StoryViewerContext): boolean => {
+export const canViewStory = (
+  story: { authorId: string; audience: string; customMemberIds?: string[]; authorIsPrivate?: boolean },
+  ctx: StoryViewerContext,
+): boolean => {
   if (ctx.blockedIds.has(story.authorId)) return false;
   if (story.authorId === ctx.viewerId) return true;
-  if (story.audience === 'PUBLIC') return true;
+  if (story.audience === 'PUBLIC') return story.authorIsPrivate ? ctx.followingIds.has(story.authorId) : true;
   if (story.audience === 'FOLLOWERS') return ctx.followingIds.has(story.authorId);
   if (story.audience === 'CLOSE_FRIENDS') return ctx.closeFriendOfIds.has(story.authorId);
   if (story.audience === 'CUSTOM') return (story.customMemberIds ?? []).includes(ctx.viewerId);
@@ -85,6 +88,72 @@ export class PrismaStoryRepository implements StoryRepository {
       return story;
     });
   }
+  private async hydrateStoryPrivacyAndViewerCtx(
+    ctx: StoryViewerContext,
+    authorIds: string[],
+  ): Promise<{ ctx: StoryViewerContext; privateAuthors: Set<string> }> {
+    const unique = [...new Set(authorIds)];
+    if (unique.length === 0) return { ctx, privateAuthors: new Set() };
+    const refs = await this.prisma.$queryRawUnsafe<Array<{ profileTbl: string | null; relTbl: string | null; blockTbl: string | null; prefTbl: string | null }>>(
+      `SELECT
+         COALESCE(CASE WHEN to_regclass('users."Profile"') IS NOT NULL THEN 'users."Profile"' END,
+                  CASE WHEN to_regclass('public."Profile"') IS NOT NULL THEN 'public."Profile"' END) AS "profileTbl",
+         COALESCE(CASE WHEN to_regclass('users."Relationship"') IS NOT NULL THEN 'users."Relationship"' END,
+                  CASE WHEN to_regclass('public."Relationship"') IS NOT NULL THEN 'public."Relationship"' END) AS "relTbl",
+         COALESCE(CASE WHEN to_regclass('users."Block"') IS NOT NULL THEN 'users."Block"' END,
+                  CASE WHEN to_regclass('public."Block"') IS NOT NULL THEN 'public."Block"' END) AS "blockTbl",
+         COALESCE(CASE WHEN to_regclass('users."RelationshipPreference"') IS NOT NULL THEN 'users."RelationshipPreference"' END,
+                  CASE WHEN to_regclass('public."RelationshipPreference"') IS NOT NULL THEN 'public."RelationshipPreference"' END) AS "prefTbl"`,
+    ).catch(() => []);
+    const r = refs[0];
+    if (!r) return { ctx, privateAuthors: new Set() };
+
+    const followingIds = new Set(ctx.followingIds);
+    const blockedIds = new Set(ctx.blockedIds);
+    const closeFriendOfIds = new Set(ctx.closeFriendOfIds);
+    const privateAuthors = new Set<string>();
+
+    if (r.profileTbl) {
+      const pRows = await this.prisma.$queryRawUnsafe<Array<{ userId: string }>>(
+        `SELECT "userId"::text AS "userId" FROM ${r.profileTbl} WHERE "userId"::text = ANY($1::text[]) AND "isPrivate" = true`,
+        unique,
+      ).catch(() => []);
+      for (const row of pRows) privateAuthors.add(row.userId);
+    }
+    if (r.relTbl) {
+      const relRows = await this.prisma.$queryRawUnsafe<Array<{ targetUserId: string }>>(
+        `SELECT "targetUserId"::text AS "targetUserId" FROM ${r.relTbl} WHERE "sourceUserId"::text = $1 AND "targetUserId"::text = ANY($2::text[]) AND status = 'FOLLOWING'`,
+        ctx.viewerId,
+        unique,
+      ).catch(() => []);
+      for (const row of relRows) followingIds.add(row.targetUserId);
+    }
+    if (r.blockTbl) {
+      const blockRows = await this.prisma.$queryRawUnsafe<Array<{ otherId: string }>>(
+        `SELECT CASE WHEN "sourceUserId"::text = $1 THEN "targetUserId"::text ELSE "sourceUserId"::text END AS "otherId"
+         FROM ${r.blockTbl}
+         WHERE ("sourceUserId"::text = $1 AND "targetUserId"::text = ANY($2::text[]))
+            OR ("targetUserId"::text = $1 AND "sourceUserId"::text = ANY($2::text[]))`,
+        ctx.viewerId,
+        unique,
+      ).catch(() => []);
+      for (const row of blockRows) blockedIds.add(row.otherId);
+    }
+    if (r.prefTbl) {
+      const cfRows = await this.prisma.$queryRawUnsafe<Array<{ sourceUserId: string }>>(
+        `SELECT "sourceUserId"::text AS "sourceUserId" FROM ${r.prefTbl} WHERE "targetUserId"::text = $1 AND "sourceUserId"::text = ANY($2::text[]) AND preference = 'CLOSE_FRIEND'`,
+        ctx.viewerId,
+        unique,
+      ).catch(() => []);
+      for (const row of cfRows) closeFriendOfIds.add(row.sourceUserId);
+    }
+
+    return {
+      ctx: { viewerId: ctx.viewerId, followingIds, blockedIds, closeFriendOfIds },
+      privateAuthors,
+    };
+  }
+
   async listFeed(ctx: StoryViewerContext, cursor: string | undefined, limit: number): Promise<StoryPage> {
     const key = cursor ? decodeCursor(cursor) : undefined;
     const rows = await this.prisma.story.findMany({
@@ -98,7 +167,18 @@ export class PrismaStoryRepository implements StoryRepository {
         _count: { select: { viewers: true, reactions: true, replies: true } },
       },
     });
-    const allowed = rows.filter((row) => canViewStory({ authorId: row.authorId, audience: row.audience, customMemberIds: row.audienceMembers.map((m) => m.userId) }, ctx));
+    const hydrated = await this.hydrateStoryPrivacyAndViewerCtx(ctx, rows.map((r) => r.authorId));
+    const allowed = rows.filter((row) =>
+      canViewStory(
+        {
+          authorId: row.authorId,
+          audience: row.audience,
+          customMemberIds: row.audienceMembers.map((m) => m.userId),
+          authorIsPrivate: hydrated.privateAuthors.has(row.authorId),
+        },
+        hydrated.ctx,
+      ),
+    );
     const page = allowed.slice(0, limit); const last = page.at(-1);
     const items = await Promise.all(page.map((row) => this.toDetail(row, ctx.viewerId)));
     return { items, ...(allowed.length > limit && last ? { nextCursor: Buffer.from(JSON.stringify([last.createdAt.toISOString(), last.id])).toString('base64url') } : {}) };
@@ -117,7 +197,18 @@ export class PrismaStoryRepository implements StoryRepository {
     });
     if (!row) return null;
     if (row.expiresAt <= this.now() && row.highlights.length === 0) return null;
-    if (!canViewStory({ authorId: row.authorId, audience: row.audience, customMemberIds: row.audienceMembers.map((m) => m.userId) }, ctx)) throw new StoryForbiddenError();
+    const hydrated = await this.hydrateStoryPrivacyAndViewerCtx(ctx, [row.authorId]);
+    if (
+      !canViewStory(
+        {
+          authorId: row.authorId,
+          audience: row.audience,
+          customMemberIds: row.audienceMembers.map((m) => m.userId),
+          authorIsPrivate: hydrated.privateAuthors.has(row.authorId),
+        },
+        hydrated.ctx,
+      )
+    ) throw new StoryForbiddenError();
     return this.toDetail(row, ctx.viewerId);
   }
   async recordView(storyId: string, viewerId: string, idempotencyKey: string): Promise<{ viewCount: number }> {

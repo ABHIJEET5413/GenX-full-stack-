@@ -107,8 +107,25 @@ export type NotificationViewDto = {
   actor: NotificationActorDto;
   target: NotificationTargetDto | null;
   followState: 'NONE' | 'PENDING' | 'FOLLOWING' | null;
+  followsMe?: boolean;
+  targetIsPrivate?: boolean;
   followRequestId: string | null;
   metadata?: Record<string, unknown> | null;
+};
+
+export type NotificationRealtimeNewPayload = {
+  notification: NotificationViewDto;
+  unreadCount: number;
+  pendingFollowRequestsCount?: number;
+};
+
+export type NotificationRealtimeUpdatedPayload = {
+  notification?: NotificationViewDto;
+  deletedId?: string;
+  readIds?: string[];
+  readAll?: boolean;
+  unreadCount: number;
+  pendingFollowRequestsCount?: number;
 };
 
 export type FollowRequestItemDto = {

@@ -6,6 +6,7 @@ import { Avatar, Button, Modal, Spinner, useToast } from '@genx/ui-kit';
 import { useAuth, useLocale } from './app-providers';
 import { formatApiError } from '../lib/error-messages';
 import { socialApi, type NearbyUserItem } from '../lib/social-api';
+import { FollowButton } from './follow-button';
 import styles from './explore-nearby.module.css';
 
 type NearbyStage =
@@ -39,7 +40,6 @@ export function ExploreNearbyPanel() {
   const [stage, setStage] = useState<NearbyStage>('idle');
   const [items, setItems] = useState<NearbyUserItem[]>([]);
   const [followStates, setFollowStates] = useState<Record<string, FollowState>>({});
-  const [pendingFollowId, setPendingFollowId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
 
@@ -146,33 +146,13 @@ export function ExploreNearbyPanel() {
     );
   };
 
-  const toggleFollow = async (target: NearbyUserItem) => {
-    const current: FollowState = followStates[target.id] ?? (target.isFollowing ? 'FOLLOWING' : 'NONE');
-    const nextOptimistic: FollowState = current === 'NONE' ? 'FOLLOWING' : 'NONE';
-    setPendingFollowId(target.id);
-    setFollowStates((prev) => ({ ...prev, [target.id]: nextOptimistic }));
-    try {
-      if (current === 'NONE') {
-        const res = await socialApi.follow(target.id);
-        setFollowStates((prev) => ({ ...prev, [target.id]: res.status }));
-      } else {
-        await socialApi.unfollow(target.id);
-        setFollowStates((prev) => ({ ...prev, [target.id]: 'NONE' }));
-      }
-    } catch (error) {
-      setFollowStates((prev) => ({ ...prev, [target.id]: current }));
-      addToast('error', formatApiError(error));
-    } finally {
-      setPendingFollowId(null);
-    }
-  };
-
   if (authStatus !== 'authenticated' || stage === 'idle' || stage === 'under18') {
     return null;
   }
 
   const renderPersonRow = (person: NearbyUserItem) => {
-    const state: FollowState = followStates[person.id] ?? (person.isFollowing ? 'FOLLOWING' : 'NONE');
+    const state: FollowState =
+      followStates[person.id] ?? person.followStatus ?? (person.isFollowing ? 'FOLLOWING' : 'NONE');
     const distText =
       person.distanceLabel === 'Within 5 km' ? tr('explore.nearbyWithin5') : tr('explore.nearbyWithin25');
     const mutualText =
@@ -180,16 +160,10 @@ export function ExploreNearbyPanel() {
         ? tr('explore.nearbyMutualsSingle', { count: 1 })
         : tr('explore.nearbyMutualsPlural', { count: person.mutualCount });
     const metaText = person.mutualCount > 0 ? `${mutualText} · ${distText}` : distText;
-    const btnLabel =
-      state === 'FOLLOWING'
-        ? tr('explore.nearbyFollowing')
-        : state === 'PENDING'
-          ? tr('explore.nearbyRequested')
-          : tr('explore.nearbyFollow');
 
     return (
       <div key={person.id} className={styles.personRow}>
-        <Link href={`/u/${person.id}`} className={styles.personMain}>
+        <Link href={`/u/${person.username || person.id}`} className={styles.personMain}>
           <Avatar size="md" name={person.name} {...(person.avatarUrl ? { src: person.avatarUrl } : {})} />
           <div className={styles.personText}>
             <span className={styles.personName}>{person.name}</span>
@@ -198,14 +172,17 @@ export function ExploreNearbyPanel() {
           </div>
         </Link>
         <div className={styles.actionBtn}>
-          <Button
+          <FollowButton
+            targetUserId={person.id}
+            targetUsername={person.username}
+            initialState={state}
+            followsMe={Boolean(person.followsMe)}
+            targetIsPrivate={Boolean(person.targetIsPrivate ?? person.isPrivate)}
             size="sm"
-            variant={state === 'NONE' ? 'primary' : 'secondary'}
-            disabled={pendingFollowId === person.id}
-            onClick={() => void toggleFollow(person)}
-          >
-            {btnLabel}
-          </Button>
+            onStateChange={(next) =>
+              setFollowStates((prev) => ({ ...prev, [person.id]: next.followStatus }))
+            }
+          />
         </div>
       </div>
     );

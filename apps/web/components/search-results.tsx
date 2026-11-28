@@ -8,6 +8,7 @@ import type {
   SearchPostResult,
   SearchUserResult,
 } from '../lib/social-api';
+import { FollowButton, type FollowUiState } from './follow-button';
 import styles from '../app/search/search.module.css';
 
 export function escapeRegex(value: string): string {
@@ -44,21 +45,25 @@ export function UserResultCard({
   user,
   query,
   canFollow,
-  followBusy,
-  followLabel,
-  followingLabel,
   similarLabel,
-  onToggleFollow,
+  onFollowStateChange,
 }: {
   user: SearchUserResult;
   query: string;
   canFollow: boolean;
-  followBusy: boolean;
-  followLabel: string;
-  followingLabel: string;
+  followBusy?: boolean;
+  followLabel?: string;
+  followingLabel?: string;
   similarLabel: string;
-  onToggleFollow: (user: SearchUserResult) => void;
+  onToggleFollow?: (user: SearchUserResult) => void;
+  onFollowStateChange?: (userId: string, nextStatus: FollowUiState) => void;
 }) {
+  const initialState: FollowUiState =
+    user.followStatus === 'FOLLOWING' || user.isFollowing
+      ? 'FOLLOWING'
+      : user.followStatus === 'PENDING'
+        ? 'PENDING'
+        : 'NONE';
   return (
     <Card variant="flat" padding={14} className={styles.userRow}>
       <Link href={`/u/${user.username || user.id}`} className={styles.userMain}>
@@ -80,15 +85,15 @@ export function UserResultCard({
         </div>
       </Link>
       {canFollow && (
-        <Button
-          type="button"
+        <FollowButton
+          targetUserId={user.id}
+          targetUsername={user.username}
+          initialState={initialState}
+          followsMe={Boolean(user.followsMe)}
+          targetIsPrivate={Boolean(user.targetIsPrivate ?? user.isPrivate)}
           size="sm"
-          variant={user.isFollowing ? 'secondary' : 'primary'}
-          loading={followBusy}
-          onClick={() => onToggleFollow(user)}
-        >
-          {user.isFollowing ? followingLabel : followLabel}
-        </Button>
+          onStateChange={(next) => onFollowStateChange?.(user.id, next.followStatus)}
+        />
       )}
     </Card>
   );
