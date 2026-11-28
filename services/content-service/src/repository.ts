@@ -6,10 +6,19 @@ export type CreatePost = z.infer<typeof createPostSchema>;
 export type CreatedPost = { id: string; authorId: string; createdAt: Date; status?: string; scheduledAt?: Date | null };
 export type PostMediaSummary = { objectKey: string; contentType: string; altText: string | null };
 export type PostSummary = { id: string; authorId: string; createdAt: Date; caption: string | null; location: string | null; media: PostMediaSummary[] };
-export type PostDetail = PostSummary & { status: string; pinnedAt: Date | null; scheduledAt: Date | null; likeCount: number; commentCount: number };
+export type PostDetail = PostSummary & { status: string; pinnedAt: Date | null; scheduledAt: Date | null; likeCount: number; commentCount: number; isLikedByMe?: boolean };
 export type PostPage = { items: PostSummary[]; nextCursor?: string };
 export type CreateComment = z.infer<typeof createCommentSchema>;
-export type CreatedComment = { id: string; postId: string; authorId: string; parentCommentId: string | null; body: string; createdAt: Date };
+export type CreatedComment = {
+  id: string;
+  postId: string;
+  authorId: string;
+  parentCommentId: string | null;
+  body: string;
+  likeCount?: number;
+  isLikedByMe?: boolean;
+  createdAt: Date;
+};
 export type CommentPage = { items: CreatedComment[]; nextCursor?: string };
 
 export const encodeKeysetCursor = (timestamp: Date, id: string): string =>
@@ -29,18 +38,21 @@ export const decodeKeysetCursor = (cursor: string): { createdAt: Date; id: strin
 
 export interface ContentRepository {
   publish(authorId: string, input: CreatePost): Promise<CreatedPost>;
-  getPost?(postId: string): Promise<PostDetail | null>;
+  getPost?(postId: string, viewerId?: string): Promise<PostDetail | null>;
   listByAuthor(authorId: string, cursor: string | undefined, limit: number): Promise<PostPage>;
   listHomeFeed(viewerId: string, cursor: string | undefined, limit: number): Promise<PostPage>;
   listPublicFeed?(cursor: string | undefined, limit: number): Promise<PostPage>;
   like(userId: string, postId: string, idempotencyKey: string): Promise<void>;
+  unlike?(userId: string, postId: string, idempotencyKey: string): Promise<void>;
+  likeComment?(userId: string, commentId: string, idempotencyKey: string): Promise<void>;
+  unlikeComment?(userId: string, commentId: string, idempotencyKey: string): Promise<void>;
   save(userId: string, postId: string, idempotencyKey: string): Promise<void>;
   archive(authorId: string, postId: string, idempotencyKey: string): Promise<void>;
   unarchive?(authorId: string, postId: string, idempotencyKey: string): Promise<void>;
   pin(authorId: string, postId: string, idempotencyKey: string): Promise<void>;
   unpin?(authorId: string, postId: string, idempotencyKey: string): Promise<void>;
   createComment(authorId: string, input: CreateComment): Promise<CreatedComment>;
-  listComments(postId: string, parentCommentId: string | undefined, cursor: string | undefined, limit: number): Promise<CommentPage>;
+  listComments(postId: string, parentCommentId: string | undefined, cursor: string | undefined, limit: number, viewerId?: string): Promise<CommentPage>;
   isReady(): Promise<boolean>;
 }
 
@@ -52,6 +64,7 @@ export interface ContentMediaRepository {
 
 export class MediaNotReadyError extends Error { constructor() { super('One or more media assets are unavailable'); } }
 export class PostNotFoundError extends Error { constructor() { super('Post does not exist'); } }
+export class CommentNotFoundError extends Error { constructor() { super('Comment does not exist'); } }
 export class ParentCommentInvalidError extends Error { constructor() { super('Parent comment does not belong to this post'); } }
 export class IdempotencyConflictError extends Error { constructor() { super('Idempotency key was used for a different mutation'); } }
 
@@ -62,6 +75,9 @@ export class UnavailableContentRepository implements ContentRepository, ContentM
   async listHomeFeed(_viewerId: string, _cursor: string | undefined, _limit: number): Promise<PostPage> { throw new Error('CONTENT_PERSISTENCE_UNAVAILABLE'); }
   async listPublicFeed(_cursor: string | undefined, _limit: number): Promise<PostPage> { throw new Error('CONTENT_PERSISTENCE_UNAVAILABLE'); }
   async like(_userId: string, _postId: string, _idempotencyKey: string): Promise<void> { throw new Error('CONTENT_PERSISTENCE_UNAVAILABLE'); }
+  async unlike(_userId: string, _postId: string, _idempotencyKey: string): Promise<void> { throw new Error('CONTENT_PERSISTENCE_UNAVAILABLE'); }
+  async likeComment(_userId: string, _commentId: string, _idempotencyKey: string): Promise<void> { throw new Error('CONTENT_PERSISTENCE_UNAVAILABLE'); }
+  async unlikeComment(_userId: string, _commentId: string, _idempotencyKey: string): Promise<void> { throw new Error('CONTENT_PERSISTENCE_UNAVAILABLE'); }
   async save(_userId: string, _postId: string, _idempotencyKey: string): Promise<void> { throw new Error('CONTENT_PERSISTENCE_UNAVAILABLE'); }
   async archive(_authorId: string, _postId: string, _idempotencyKey: string): Promise<void> { throw new Error('CONTENT_PERSISTENCE_UNAVAILABLE'); }
   async unarchive(_authorId: string, _postId: string, _idempotencyKey: string): Promise<void> { throw new Error('CONTENT_PERSISTENCE_UNAVAILABLE'); }

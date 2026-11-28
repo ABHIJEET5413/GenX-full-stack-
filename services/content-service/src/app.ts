@@ -3,6 +3,7 @@ import { serializerCompiler, validatorCompiler, type ZodTypeProvider } from '@fa
 import {
   collectionItemActionSchema,
   collectionParamsSchema,
+  commentLikeSchema,
   commentListQuerySchema,
   completeMultipartUploadSchema,
   completeUploadSchema,
@@ -17,7 +18,7 @@ import {
   postActionSchema,
   postParamsSchema
 } from '@genx/shared-types';
-import { IdempotencyConflictError, MediaNotReadyError, ParentCommentInvalidError, PostNotFoundError, type ContentMediaRepository, type ContentRepository, type PostPage, type PostSummary } from './repository.js';
+import { CommentNotFoundError, IdempotencyConflictError, MediaNotReadyError, ParentCommentInvalidError, PostNotFoundError, type ContentMediaRepository, type ContentRepository, type PostPage, type PostSummary } from './repository.js';
 import { MediaCompletionService, MediaService, MultipartMediaService } from './media.js';
 import type { CacheAsideFeedReader } from './feed.js';
 import type { StoryRepository } from './stories.js';
@@ -142,7 +143,7 @@ export const buildApp = ({ repository, media, multipart, completion, feed, media
     if (!repository.getPost) return reply.code(503).send({ code: 'CONTENT_PERSISTENCE_UNAVAILABLE' });
     const params = postParamsSchema.parse(request.params);
     try {
-      const post = await repository.getPost(params.postId);
+      const post = await repository.getPost(params.postId, viewerId);
       if (!post || (post.status !== 'PUBLISHED' && post.authorId !== viewerId)) return reply.code(404).send({ code: 'POST_NOT_FOUND' });
       return presentPost(post, mediaUrls);
     } catch { return reply.code(503).send({ code: 'CONTENT_PERSISTENCE_UNAVAILABLE' }); }
@@ -185,7 +186,7 @@ export const buildApp = ({ repository, media, multipart, completion, feed, media
     const viewerId = userIdFrom(request.headers['x-genx-user-id']);
     if (!viewerId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
     const params = postParamsSchema.parse(request.params); const query = commentListQuerySchema.parse(request.query);
-    try { return await repository.listComments(params.postId, query.parentCommentId, query.cursor, query.limit); }
+    try { return await repository.listComments(params.postId, query.parentCommentId, query.cursor, query.limit, viewerId); }
     catch { return reply.code(503).send({ code: 'CONTENT_PERSISTENCE_UNAVAILABLE' }); }
   });
 
@@ -197,7 +198,7 @@ export const buildApp = ({ repository, media, multipart, completion, feed, media
       const input = postActionSchema.parse(request.body);
       try {
         await action(userId, input.postId, input.idempotencyKey);
-        if (path === '/v1/posts/like' || path === '/v1/posts/save') discovery?.invalidateTrendingCache?.();
+        if (path === '/v1/posts/like' || path === '/v1/posts/unlike' || path === '/v1/posts/save') discovery?.invalidateTrendingCache?.();
         return reply.code(204).send();
       }
       catch (error: unknown) {
@@ -207,11 +208,29 @@ export const buildApp = ({ repository, media, multipart, completion, feed, media
       }
     });
   postActionRoute('/v1/posts/like', repository.like.bind(repository));
+  postActionRoute('/v1/posts/unlike', repository.unlike?.bind(repository));
   postActionRoute('/v1/posts/save', repository.save.bind(repository));
   postActionRoute('/v1/posts/archive', repository.archive.bind(repository));
   postActionRoute('/v1/posts/unarchive', repository.unarchive?.bind(repository));
   postActionRoute('/v1/posts/pin', repository.pin.bind(repository));
   postActionRoute('/v1/posts/unpin', repository.unpin?.bind(repository));
+
+  const commentActionRoute = (path: string, action?: (userId: string, commentId: string, idempotencyKey: string) => Promise<void>) =>
+    app.post(path, { schema: { body: commentLikeSchema } }, async (request, reply) => {
+      const userId = userIdFrom(request.headers['x-genx-user-id']);
+      if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
+      if (!action) return reply.code(503).send({ code: 'CONTENT_PERSISTENCE_UNAVAILABLE' });
+      const input = commentLikeSchema.parse(request.body);
+      try {
+        await action(userId, input.commentId, input.idempotencyKey);
+        return reply.code(204).send();
+      } catch (error: unknown) {
+        if (error instanceof CommentNotFoundError) return reply.code(404).send({ code: 'COMMENT_NOT_FOUND' });
+        return reply.code(503).send({ code: 'CONTENT_PERSISTENCE_UNAVAILABLE' });
+      }
+    });
+  commentActionRoute('/v1/comments/like', repository.likeComment?.bind(repository));
+  commentActionRoute('/v1/comments/unlike', repository.unlikeComment?.bind(repository));
 
   app.post('/v1/collections', { schema: { body: createCollectionSchema } }, async (request, reply) => {
     const ownerId = userIdFrom(request.headers['x-genx-user-id']);

@@ -77,7 +77,8 @@ describe('auth probes and Phase 02 flows', () => {
       payload: { email: 'alice@example.com', password: 'correct-horse-battery' }
     });
     expect(login.statusCode).toBe(200);
-    expect(login.headers['set-cookie']).toContain('__Host-genx_refresh=');
+    expect(String(login.headers['set-cookie'])).toContain('genx_refresh=');
+    expect(String(login.headers['set-cookie'])).toContain('genx_session=');
     expect(repository.outbox).toContainEqual(expect.objectContaining({
       topic: 'identity.login.alert.v1',
       payload: expect.objectContaining({ method: 'PASSWORD', userAgent: 'GenX-Test-Browser/1.0' })

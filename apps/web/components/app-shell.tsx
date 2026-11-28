@@ -51,6 +51,7 @@ const isAnonAllowedPath = (pathname: string): boolean =>
   pathname === '/reels' ||
   pathname === '/search' ||
   pathname.startsWith('/post/') ||
+  pathname.startsWith('/notifications') ||
   pathname === '/complete-account';
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -140,7 +141,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <span className={styles.navIcon} aria-hidden="true">{item.icon}</span>
                   <span>{tr(item.labelKey)}</span>
                   {item.href === '/notifications' && unreadNotificationCount > 0 && (
-                    <span className={styles.navBadge}>{unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}</span>
+                    <span className={styles.navBadge}>{unreadNotificationCount > 9 ? '9+' : unreadNotificationCount}</span>
                   )}
                 </Link>
               );

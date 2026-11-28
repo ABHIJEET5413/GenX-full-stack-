@@ -6343,6 +6343,9 @@ export namespace Prisma {
     userId: string | null
     refreshTokenHash: string | null
     familyId: string | null
+    lastActiveAt: Date | null
+    userAgent: string | null
+    ip: string | null
     expiresAt: Date | null
     revokedAt: Date | null
     createdAt: Date | null
@@ -6353,6 +6356,9 @@ export namespace Prisma {
     userId: string | null
     refreshTokenHash: string | null
     familyId: string | null
+    lastActiveAt: Date | null
+    userAgent: string | null
+    ip: string | null
     expiresAt: Date | null
     revokedAt: Date | null
     createdAt: Date | null
@@ -6363,6 +6369,9 @@ export namespace Prisma {
     userId: number
     refreshTokenHash: number
     familyId: number
+    lastActiveAt: number
+    userAgent: number
+    ip: number
     expiresAt: number
     revokedAt: number
     createdAt: number
@@ -6375,6 +6384,9 @@ export namespace Prisma {
     userId?: true
     refreshTokenHash?: true
     familyId?: true
+    lastActiveAt?: true
+    userAgent?: true
+    ip?: true
     expiresAt?: true
     revokedAt?: true
     createdAt?: true
@@ -6385,6 +6397,9 @@ export namespace Prisma {
     userId?: true
     refreshTokenHash?: true
     familyId?: true
+    lastActiveAt?: true
+    userAgent?: true
+    ip?: true
     expiresAt?: true
     revokedAt?: true
     createdAt?: true
@@ -6395,6 +6410,9 @@ export namespace Prisma {
     userId?: true
     refreshTokenHash?: true
     familyId?: true
+    lastActiveAt?: true
+    userAgent?: true
+    ip?: true
     expiresAt?: true
     revokedAt?: true
     createdAt?: true
@@ -6478,6 +6496,9 @@ export namespace Prisma {
     userId: string
     refreshTokenHash: string
     familyId: string
+    lastActiveAt: Date
+    userAgent: string | null
+    ip: string | null
     expiresAt: Date
     revokedAt: Date | null
     createdAt: Date
@@ -6505,6 +6526,9 @@ export namespace Prisma {
     userId?: boolean
     refreshTokenHash?: boolean
     familyId?: boolean
+    lastActiveAt?: boolean
+    userAgent?: boolean
+    ip?: boolean
     expiresAt?: boolean
     revokedAt?: boolean
     createdAt?: boolean
@@ -6516,6 +6540,9 @@ export namespace Prisma {
     userId?: boolean
     refreshTokenHash?: boolean
     familyId?: boolean
+    lastActiveAt?: boolean
+    userAgent?: boolean
+    ip?: boolean
     expiresAt?: boolean
     revokedAt?: boolean
     createdAt?: boolean
@@ -6527,6 +6554,9 @@ export namespace Prisma {
     userId?: boolean
     refreshTokenHash?: boolean
     familyId?: boolean
+    lastActiveAt?: boolean
+    userAgent?: boolean
+    ip?: boolean
     expiresAt?: boolean
     revokedAt?: boolean
     createdAt?: boolean
@@ -6538,12 +6568,15 @@ export namespace Prisma {
     userId?: boolean
     refreshTokenHash?: boolean
     familyId?: boolean
+    lastActiveAt?: boolean
+    userAgent?: boolean
+    ip?: boolean
     expiresAt?: boolean
     revokedAt?: boolean
     createdAt?: boolean
   }
 
-  export type SessionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "refreshTokenHash" | "familyId" | "expiresAt" | "revokedAt" | "createdAt", ExtArgs["result"]["session"]>
+  export type SessionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "refreshTokenHash" | "familyId" | "lastActiveAt" | "userAgent" | "ip" | "expiresAt" | "revokedAt" | "createdAt", ExtArgs["result"]["session"]>
   export type SessionInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     user?: boolean | UserDefaultArgs<ExtArgs>
   }
@@ -6564,6 +6597,9 @@ export namespace Prisma {
       userId: string
       refreshTokenHash: string
       familyId: string
+      lastActiveAt: Date
+      userAgent: string | null
+      ip: string | null
       expiresAt: Date
       revokedAt: Date | null
       createdAt: Date
@@ -6995,6 +7031,9 @@ export namespace Prisma {
     readonly userId: FieldRef<"Session", 'String'>
     readonly refreshTokenHash: FieldRef<"Session", 'String'>
     readonly familyId: FieldRef<"Session", 'String'>
+    readonly lastActiveAt: FieldRef<"Session", 'DateTime'>
+    readonly userAgent: FieldRef<"Session", 'String'>
+    readonly ip: FieldRef<"Session", 'String'>
     readonly expiresAt: FieldRef<"Session", 'DateTime'>
     readonly revokedAt: FieldRef<"Session", 'DateTime'>
     readonly createdAt: FieldRef<"Session", 'DateTime'>
@@ -11772,6 +11811,9 @@ export namespace Prisma {
     userId: 'userId',
     refreshTokenHash: 'refreshTokenHash',
     familyId: 'familyId',
+    lastActiveAt: 'lastActiveAt',
+    userAgent: 'userAgent',
+    ip: 'ip',
     expiresAt: 'expiresAt',
     revokedAt: 'revokedAt',
     createdAt: 'createdAt'
@@ -12288,6 +12330,9 @@ export namespace Prisma {
     userId?: UuidFilter<"Session"> | string
     refreshTokenHash?: StringFilter<"Session"> | string
     familyId?: UuidFilter<"Session"> | string
+    lastActiveAt?: DateTimeFilter<"Session"> | Date | string
+    userAgent?: StringNullableFilter<"Session"> | string | null
+    ip?: StringNullableFilter<"Session"> | string | null
     expiresAt?: DateTimeFilter<"Session"> | Date | string
     revokedAt?: DateTimeNullableFilter<"Session"> | Date | string | null
     createdAt?: DateTimeFilter<"Session"> | Date | string
@@ -12299,6 +12344,9 @@ export namespace Prisma {
     userId?: SortOrder
     refreshTokenHash?: SortOrder
     familyId?: SortOrder
+    lastActiveAt?: SortOrder
+    userAgent?: SortOrderInput | SortOrder
+    ip?: SortOrderInput | SortOrder
     expiresAt?: SortOrder
     revokedAt?: SortOrderInput | SortOrder
     createdAt?: SortOrder
@@ -12313,6 +12361,9 @@ export namespace Prisma {
     NOT?: SessionWhereInput | SessionWhereInput[]
     userId?: UuidFilter<"Session"> | string
     familyId?: UuidFilter<"Session"> | string
+    lastActiveAt?: DateTimeFilter<"Session"> | Date | string
+    userAgent?: StringNullableFilter<"Session"> | string | null
+    ip?: StringNullableFilter<"Session"> | string | null
     expiresAt?: DateTimeFilter<"Session"> | Date | string
     revokedAt?: DateTimeNullableFilter<"Session"> | Date | string | null
     createdAt?: DateTimeFilter<"Session"> | Date | string
@@ -12324,6 +12375,9 @@ export namespace Prisma {
     userId?: SortOrder
     refreshTokenHash?: SortOrder
     familyId?: SortOrder
+    lastActiveAt?: SortOrder
+    userAgent?: SortOrderInput | SortOrder
+    ip?: SortOrderInput | SortOrder
     expiresAt?: SortOrder
     revokedAt?: SortOrderInput | SortOrder
     createdAt?: SortOrder
@@ -12340,6 +12394,9 @@ export namespace Prisma {
     userId?: UuidWithAggregatesFilter<"Session"> | string
     refreshTokenHash?: StringWithAggregatesFilter<"Session"> | string
     familyId?: UuidWithAggregatesFilter<"Session"> | string
+    lastActiveAt?: DateTimeWithAggregatesFilter<"Session"> | Date | string
+    userAgent?: StringNullableWithAggregatesFilter<"Session"> | string | null
+    ip?: StringNullableWithAggregatesFilter<"Session"> | string | null
     expiresAt?: DateTimeWithAggregatesFilter<"Session"> | Date | string
     revokedAt?: DateTimeNullableWithAggregatesFilter<"Session"> | Date | string | null
     createdAt?: DateTimeWithAggregatesFilter<"Session"> | Date | string
@@ -12941,6 +12998,9 @@ export namespace Prisma {
     id?: string
     refreshTokenHash: string
     familyId: string
+    lastActiveAt?: Date | string
+    userAgent?: string | null
+    ip?: string | null
     expiresAt: Date | string
     revokedAt?: Date | string | null
     createdAt?: Date | string
@@ -12952,6 +13012,9 @@ export namespace Prisma {
     userId: string
     refreshTokenHash: string
     familyId: string
+    lastActiveAt?: Date | string
+    userAgent?: string | null
+    ip?: string | null
     expiresAt: Date | string
     revokedAt?: Date | string | null
     createdAt?: Date | string
@@ -12961,6 +13024,9 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     refreshTokenHash?: StringFieldUpdateOperationsInput | string
     familyId?: StringFieldUpdateOperationsInput | string
+    lastActiveAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    userAgent?: NullableStringFieldUpdateOperationsInput | string | null
+    ip?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     revokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -12972,6 +13038,9 @@ export namespace Prisma {
     userId?: StringFieldUpdateOperationsInput | string
     refreshTokenHash?: StringFieldUpdateOperationsInput | string
     familyId?: StringFieldUpdateOperationsInput | string
+    lastActiveAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    userAgent?: NullableStringFieldUpdateOperationsInput | string | null
+    ip?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     revokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -12982,6 +13051,9 @@ export namespace Prisma {
     userId: string
     refreshTokenHash: string
     familyId: string
+    lastActiveAt?: Date | string
+    userAgent?: string | null
+    ip?: string | null
     expiresAt: Date | string
     revokedAt?: Date | string | null
     createdAt?: Date | string
@@ -12991,6 +13063,9 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     refreshTokenHash?: StringFieldUpdateOperationsInput | string
     familyId?: StringFieldUpdateOperationsInput | string
+    lastActiveAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    userAgent?: NullableStringFieldUpdateOperationsInput | string | null
+    ip?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     revokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -13001,6 +13076,9 @@ export namespace Prisma {
     userId?: StringFieldUpdateOperationsInput | string
     refreshTokenHash?: StringFieldUpdateOperationsInput | string
     familyId?: StringFieldUpdateOperationsInput | string
+    lastActiveAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    userAgent?: NullableStringFieldUpdateOperationsInput | string | null
+    ip?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     revokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -13720,6 +13798,9 @@ export namespace Prisma {
     userId?: SortOrder
     refreshTokenHash?: SortOrder
     familyId?: SortOrder
+    lastActiveAt?: SortOrder
+    userAgent?: SortOrder
+    ip?: SortOrder
     expiresAt?: SortOrder
     revokedAt?: SortOrder
     createdAt?: SortOrder
@@ -13730,6 +13811,9 @@ export namespace Prisma {
     userId?: SortOrder
     refreshTokenHash?: SortOrder
     familyId?: SortOrder
+    lastActiveAt?: SortOrder
+    userAgent?: SortOrder
+    ip?: SortOrder
     expiresAt?: SortOrder
     revokedAt?: SortOrder
     createdAt?: SortOrder
@@ -13740,6 +13824,9 @@ export namespace Prisma {
     userId?: SortOrder
     refreshTokenHash?: SortOrder
     familyId?: SortOrder
+    lastActiveAt?: SortOrder
+    userAgent?: SortOrder
+    ip?: SortOrder
     expiresAt?: SortOrder
     revokedAt?: SortOrder
     createdAt?: SortOrder
@@ -14672,6 +14759,9 @@ export namespace Prisma {
     id?: string
     refreshTokenHash: string
     familyId: string
+    lastActiveAt?: Date | string
+    userAgent?: string | null
+    ip?: string | null
     expiresAt: Date | string
     revokedAt?: Date | string | null
     createdAt?: Date | string
@@ -14681,6 +14771,9 @@ export namespace Prisma {
     id?: string
     refreshTokenHash: string
     familyId: string
+    lastActiveAt?: Date | string
+    userAgent?: string | null
+    ip?: string | null
     expiresAt: Date | string
     revokedAt?: Date | string | null
     createdAt?: Date | string
@@ -14866,6 +14959,9 @@ export namespace Prisma {
     userId?: UuidFilter<"Session"> | string
     refreshTokenHash?: StringFilter<"Session"> | string
     familyId?: UuidFilter<"Session"> | string
+    lastActiveAt?: DateTimeFilter<"Session"> | Date | string
+    userAgent?: StringNullableFilter<"Session"> | string | null
+    ip?: StringNullableFilter<"Session"> | string | null
     expiresAt?: DateTimeFilter<"Session"> | Date | string
     revokedAt?: DateTimeNullableFilter<"Session"> | Date | string | null
     createdAt?: DateTimeFilter<"Session"> | Date | string
@@ -15937,6 +16033,9 @@ export namespace Prisma {
     id?: string
     refreshTokenHash: string
     familyId: string
+    lastActiveAt?: Date | string
+    userAgent?: string | null
+    ip?: string | null
     expiresAt: Date | string
     revokedAt?: Date | string | null
     createdAt?: Date | string
@@ -15979,6 +16078,9 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     refreshTokenHash?: StringFieldUpdateOperationsInput | string
     familyId?: StringFieldUpdateOperationsInput | string
+    lastActiveAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    userAgent?: NullableStringFieldUpdateOperationsInput | string | null
+    ip?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     revokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -15988,6 +16090,9 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     refreshTokenHash?: StringFieldUpdateOperationsInput | string
     familyId?: StringFieldUpdateOperationsInput | string
+    lastActiveAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    userAgent?: NullableStringFieldUpdateOperationsInput | string | null
+    ip?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     revokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -15997,6 +16102,9 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     refreshTokenHash?: StringFieldUpdateOperationsInput | string
     familyId?: StringFieldUpdateOperationsInput | string
+    lastActiveAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    userAgent?: NullableStringFieldUpdateOperationsInput | string | null
+    ip?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     revokedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string

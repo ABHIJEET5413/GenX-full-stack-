@@ -172,6 +172,9 @@ exports.Prisma.SessionScalarFieldEnum = {
   userId: 'userId',
   refreshTokenHash: 'refreshTokenHash',
   familyId: 'familyId',
+  lastActiveAt: 'lastActiveAt',
+  userAgent: 'userAgent',
+  ip: 'ip',
   expiresAt: 'expiresAt',
   revokedAt: 'revokedAt',
   createdAt: 'createdAt'

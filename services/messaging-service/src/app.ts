@@ -11,14 +11,12 @@ import {
   editMessageSchema,
   forwardMessageSchema,
   linkPreviewRequestSchema,
-  markNotificationReadSchema,
   messagePinSchema,
   messageReactionSchema,
   messageReceiptSchema,
   messageRequestListQuerySchema,
   messageSearchQuerySchema,
   messageStarSchema,
-  notificationListQuerySchema,
   presenceQuerySchema,
   presenceUpdateSchema,
   respondMessageRequestSchema,
@@ -33,11 +31,13 @@ import {
   type LinkPreviewFetcher,
 } from './link-preview.js';
 import type { NotificationInbox } from './notification-inbox.js';
+import type { NotificationService } from './notification-v2.js';
 import type { DmReadService } from './dm-read-queries.js';
 import type { DmMutationService } from './dm-service.js';
 import type { DmCallCoordinator } from './call-realtime.js';
 import { BlockedInteractionError } from './dm-types.js';
 import { registerDmRoutes, type DmRealtimeHooks } from './routes-dm.js';
+import { registerNotificationRoutes } from './routes-notifications.js';
 import type { PresenceRecord, PresenceStore, PresenceVisibilityCheck } from './presence.js';
 import {
   ConversationAccessError,
@@ -54,6 +54,7 @@ import {
 export type AppDependencies = {
   repository: MessagingRepository;
   inbox?: NotificationInbox | undefined;
+  notifications?: NotificationService | undefined;
   dmReader?: DmReadService | undefined;
   dmMutations?: DmMutationService | undefined;
   dmHooks?: DmRealtimeHooks | undefined;
@@ -71,6 +72,7 @@ const caller = (value: string | string[] | undefined): string | undefined =>
 export const buildApp = ({
   repository,
   inbox,
+  notifications,
   dmReader,
   dmMutations,
   dmHooks,
@@ -294,21 +296,7 @@ export const buildApp = ({
     }
   });
 
-  app.get('/v1/notifications', { schema: { querystring: notificationListQuerySchema } }, async (request, reply) => {
-    const userId = caller(request.headers['x-genx-user-id']);
-    if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
-    if (!inbox) return reply.code(503).send({ code: 'NOTIFICATION_SERVICE_UNAVAILABLE' });
-    try { return await inbox.list(userId, notificationListQuerySchema.parse(request.query)); }
-    catch { return reply.code(503).send({ code: 'NOTIFICATION_PERSISTENCE_UNAVAILABLE' }); }
-  });
-
-  app.post('/v1/notifications/read', { schema: { body: markNotificationReadSchema } }, async (request, reply) => {
-    const userId = caller(request.headers['x-genx-user-id']);
-    if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
-    if (!inbox) return reply.code(503).send({ code: 'NOTIFICATION_SERVICE_UNAVAILABLE' });
-    try { await inbox.markRead(userId, markNotificationReadSchema.parse(request.body)); return reply.code(204).send(); }
-    catch { return reply.code(503).send({ code: 'NOTIFICATION_PERSISTENCE_UNAVAILABLE' }); }
-  });
+  registerNotificationRoutes(app, notifications, inbox);
 
   app.post('/v1/messages/receipt', { schema: { body: messageReceiptSchema } }, async (request, reply) => {
     const readerId = caller(request.headers['x-genx-user-id']);

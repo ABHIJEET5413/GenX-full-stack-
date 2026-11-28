@@ -3,7 +3,7 @@ import { serializerCompiler, validatorCompiler, type ZodTypeProvider } from '@fa
 import { isAppError, toHttpResponse } from '@genx/errors';
 import { correlationId } from '@genx/logger';
 import { DEFAULT_SECURITY_HEADERS, ensureTraceParent } from '@genx/resilience';
-import type { AccessVerifier } from './access-verifier.js';
+import { getPendingAuthCookies, type AccessVerifier } from './access-verifier.js';
 import { registerAnonymousPostSerializer } from './anonymous-serializer.js';
 import type { AuthServiceClient } from './auth-client.js';
 import type { ContentServiceClient } from './content-client.js';
@@ -18,6 +18,7 @@ import { registerDiscoveryRoutes } from './routes/discovery.js';
 import { registerDmGatewayRoutes } from './routes/dm-routes.js';
 import { registerMediaRealtimeRoutes } from './routes/media-realtime.js';
 import { registerMessagingRoutes } from './routes/messaging.js';
+import { registerNotificationGatewayRoutes } from './routes/notifications-gw.js';
 import { registerPlayMatchmakingRoutes } from './routes/play.js';
 import { registerTrustAdminRoutes } from './routes/trust.js';
 import { registerUserRoutes } from './routes/user.js';
@@ -105,6 +106,14 @@ export const buildGateway = ({
     }
   });
 
+  app.addHook('onSend', async (request, reply, payload) => {
+    const slidingCookies = getPendingAuthCookies(request);
+    if (slidingCookies && slidingCookies.length > 0 && !reply.hasHeader('set-cookie')) {
+      reply.header('set-cookie', slidingCookies.length === 1 ? slidingCookies[0] : slidingCookies);
+    }
+    return payload;
+  });
+
   app.get('/health/live', async () => ({ status: 'ok' }));
   app.get('/metrics', async (_req, reply) => {
     reply.header('content-type', 'text/plain; version=0.0.4; charset=utf-8');
@@ -114,15 +123,16 @@ export const buildGateway = ({
   registerAnonymousPostSerializer(app);
 
   registerAuthRoutes(app, { authClient, accessVerifier });
-  registerUserRoutes(app, { userClient, accessVerifier });
-  registerContentRoutes(app, { contentClient, accessVerifier });
-  registerDiscoveryRoutes(app, { contentClient, userClient, searchClient, authClient, accessVerifier, mediaUrlSigner });
+  registerUserRoutes(app, { userClient, messagingClient, accessVerifier });
+  registerContentRoutes(app, { contentClient, messagingClient, accessVerifier });
+  registerDiscoveryRoutes(app, { contentClient, userClient, searchClient, authClient, messagingClient, accessVerifier, mediaUrlSigner });
   registerMediaRealtimeRoutes(app, { callClient, liveClient, watchClient, userClient, messagingClient, accessVerifier });
   registerPlayMatchmakingRoutes(app, { gameClient, matchmakingClient, accessVerifier });
   registerCommunityRoutes(app, { communityClient, accessVerifier });
   registerCreatorRecommendationRoutes(app, { recommendationClient, accessVerifier });
-  registerTrustAdminRoutes(app, { trustClient, accessVerifier });
+  registerTrustAdminRoutes(app, { trustClient, userClient, messagingClient, accessVerifier });
   registerMessagingRoutes(app, { messagingClient, userClient, accessVerifier, mediaUrlSigner });
+  registerNotificationGatewayRoutes(app, { messagingClient, userClient, accessVerifier, mediaUrlSigner });
   registerDmGatewayRoutes(app, {
     messagingClient,
     userClient,

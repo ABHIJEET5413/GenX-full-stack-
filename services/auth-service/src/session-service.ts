@@ -11,16 +11,26 @@ export type SessionPair = {
   expiresAt: Date | null;
 };
 
+export type SessionClientMeta = {
+  userAgent?: string | undefined;
+  ip?: string | undefined;
+};
+
 export class SessionService {
   constructor(private readonly repository: AuthRepository, private readonly tokens: TokenService) {}
-  async login(email: string, password: string, secondFactor?: (user: AuthenticatedUser) => Promise<boolean>): Promise<SessionPair | null> {
+  async login(
+    email: string,
+    password: string,
+    secondFactor?: (user: AuthenticatedUser) => Promise<boolean>,
+    meta?: SessionClientMeta,
+  ): Promise<SessionPair | null> {
     const user = await this.repository.authenticate(email, password);
     if (user && secondFactor && !await secondFactor(user)) throw new Error('SECOND_FACTOR_REQUIRED');
-    return user ? this.issueForUser(user) : null;
+    return user ? this.issueForUser(user, meta) : null;
   }
-  async refresh(rawRefreshToken: string): Promise<SessionPair> {
+  async refresh(rawRefreshToken: string, meta?: SessionClientMeta): Promise<SessionPair> {
     const refreshToken = this.tokens.createRefreshToken();
-    const session = this.newSession(refreshToken);
+    const session = this.newSession(refreshToken, meta);
     const user = await this.repository.rotateSession(this.tokens.digestRefreshToken(rawRefreshToken), session);
     if (user.accountType === 'ANONYMOUS') {
       throw new Error('ANONYMOUS_NO_SLIDING_REFRESH');
@@ -40,14 +50,14 @@ export class SessionService {
       expiresAt: null,
     };
   }
-  async issueForUser(user: AuthenticatedUser): Promise<SessionPair> {
+  async issueForUser(user: AuthenticatedUser, meta?: SessionClientMeta): Promise<SessionPair> {
     const accountType: AccountType = user.accountType ?? 'NORMAL';
     const expiresAt = accountType === 'ANONYMOUS' ? (user.expiresAt ?? new Date(Date.now() + 24 * 60 * 60 * 1000)) : null;
     if (accountType === 'ANONYMOUS' && expiresAt && expiresAt <= new Date()) {
       throw new Error('ANONYMOUS_SESSION_EXPIRED');
     }
     const refreshToken = this.tokens.createRefreshToken(expiresAt ?? undefined);
-    const session = { ...this.newSession(refreshToken), userId: user.id };
+    const session = { ...this.newSession(refreshToken, meta), userId: user.id };
     await this.repository.createSession(session);
     return {
       accessToken: await this.tokens.issueAccessToken({
@@ -64,5 +74,15 @@ export class SessionService {
       expiresAt,
     };
   }
-  private newSession(token: RefreshToken): Omit<NewSession, 'userId'> { return { id: randomUUID(), familyId: token.familyId, refreshTokenHash: token.digest, expiresAt: token.expiresAt }; }
+  private newSession(token: RefreshToken, meta?: SessionClientMeta): Omit<NewSession, 'userId'> {
+    return {
+      id: randomUUID(),
+      familyId: token.familyId,
+      refreshTokenHash: token.digest,
+      expiresAt: token.expiresAt,
+      lastActiveAt: new Date(),
+      userAgent: meta?.userAgent ?? null,
+      ip: meta?.ip ?? null,
+    };
+  }
 }

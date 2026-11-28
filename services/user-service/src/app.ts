@@ -2,6 +2,7 @@ import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
 import { serializerCompiler, validatorCompiler, type ZodTypeProvider } from '@fastify/type-provider-zod';
 import {
   blockActionSchema,
+  followRequestIdParamsSchema,
   followRequestRespondSchema,
   preferenceListQuerySchema,
   presenceVisibilitySchema,
@@ -12,8 +13,11 @@ import {
   relationshipPreferenceSchema,
   verificationRequestSchema
 } from '@genx/shared-types';
+import { z } from 'zod';
 import {
   FollowRequestConflictError,
+  FollowRequestCooldownError,
+  FollowRequestForbiddenError,
   FollowRequestNotFoundError,
   ProfileNotFoundError,
   RelationshipBlockedError,
@@ -26,9 +30,11 @@ const teen = (value: string | string[] | undefined): boolean => value === 'true'
 
 const handleError = (reply: FastifyReply, error: unknown) => {
   if (error instanceof RelationshipBlockedError) return reply.code(403).send({ code: 'RELATIONSHIP_BLOCKED' });
+  if (error instanceof FollowRequestForbiddenError) return reply.code(403).send({ code: 'FOLLOW_REQUEST_FORBIDDEN' });
   if (error instanceof FollowRequestNotFoundError) return reply.code(404).send({ code: 'FOLLOW_REQUEST_NOT_FOUND' });
   if (error instanceof ProfileNotFoundError) return reply.code(404).send({ code: 'PROFILE_NOT_FOUND' });
   if (error instanceof FollowRequestConflictError) return reply.code(409).send({ code: 'IDEMPOTENCY_CONFLICT' });
+  if (error instanceof FollowRequestCooldownError) return reply.code(429).send({ code: 'FOLLOW_REQUEST_COOLDOWN' });
   if (error instanceof Error && error.message === 'INVALID_CURSOR') return reply.code(400).send({ code: 'INVALID_CURSOR' });
   return reply.code(503).send({ code: 'USER_PERSISTENCE_UNAVAILABLE' });
 };
@@ -116,7 +122,12 @@ export const buildApp = ({ repository }: Dependencies): FastifyInstance => {
     const userId = caller(request.headers['x-genx-user-id']);
     if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
     const input = relationshipActionSchema.parse(request.body);
-    try { return reply.code(201).send({ status: await repository.follow(userId, input.targetUserId, input.idempotencyKey) }); }
+    try {
+      if (repository.followDetailed) {
+        return reply.code(201).send(await repository.followDetailed(userId, input.targetUserId, input.idempotencyKey));
+      }
+      return reply.code(201).send({ status: await repository.follow(userId, input.targetUserId, input.idempotencyKey) });
+    }
     catch (error: unknown) { return handleError(reply, error); }
   });
 
@@ -193,6 +204,55 @@ export const buildApp = ({ repository }: Dependencies): FastifyInstance => {
   listRoute('/v1/relationships/followers', repository.listFollowers.bind(repository));
   listRoute('/v1/relationships/following', repository.listFollowing.bind(repository));
   listRoute('/v1/relationships/requests', repository.listFollowRequests?.bind(repository));
+
+  app.get('/v1/follow-requests', { schema: { querystring: relationshipListQuerySchema } }, async (request, reply) => {
+    const userId = caller(request.headers['x-genx-user-id']);
+    if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
+    const query = relationshipListQuerySchema.parse(request.query);
+    try {
+      if (repository.listFollowRequestsRich) {
+        return await repository.listFollowRequestsRich(userId, query.cursor, query.limit);
+      }
+      if (!repository.listFollowRequests) return reply.code(503).send({ code: 'USER_PERSISTENCE_UNAVAILABLE' });
+      const basic = await repository.listFollowRequests(userId, query.cursor, query.limit);
+      return {
+        items: basic.items.map((edge) => ({
+          id: edge.userId,
+          requesterId: edge.userId,
+          username: 'user',
+          name: 'User',
+          avatarObjectKey: null,
+          avatarUrl: null,
+          mutualFollowersCount: 0,
+          createdAt: edge.createdAt,
+        })),
+        ...(basic.nextCursor ? { nextCursor: basic.nextCursor } : {}),
+      };
+    } catch (error: unknown) { return handleError(reply, error); }
+  });
+
+  const handleFollowRequestAction = (action: 'ACCEPT' | 'DECLINE') =>
+    app.post(`/v1/follow-requests/:id/${action === 'ACCEPT' ? 'accept' : 'decline'}`, { schema: { params: followRequestIdParamsSchema } }, async (request, reply) => {
+      const userId = caller(request.headers['x-genx-user-id']);
+      if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
+      const { id } = followRequestIdParamsSchema.parse(request.params);
+      if (!repository.respondFollowRequestById) return reply.code(503).send({ code: 'USER_PERSISTENCE_UNAVAILABLE' });
+      try { return reply.code(200).send(await repository.respondFollowRequestById(userId, id, action)); }
+      catch (error: unknown) { return handleError(reply, error); }
+    });
+  handleFollowRequestAction('ACCEPT');
+  handleFollowRequestAction('DECLINE');
+
+  app.post('/v1/profiles/privacy', { schema: { body: z.object({ isPrivate: z.boolean() }).strict() } }, async (request, reply) => {
+    const userId = caller(request.headers['x-genx-user-id']);
+    if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
+    const { isPrivate } = request.body as { isPrivate: boolean };
+    if (!repository.updatePrivacyFlag) return reply.code(200).send({ isPrivate, autoAccepted: [] });
+    try {
+      const result = await repository.updatePrivacyFlag(userId, isPrivate);
+      return reply.code(200).send({ isPrivate, ...result });
+    } catch (error: unknown) { return handleError(reply, error); }
+  });
 
   const listBlockedRoute = (path: string) =>
     app.get(path, { schema: { querystring: relationshipListQuerySchema } }, async (request, reply) => {

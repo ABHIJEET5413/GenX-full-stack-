@@ -14,8 +14,13 @@ import {
   type LoginAlertInput,
   type NewSession,
   type NormalSignupInput,
-  type RegisteredUser
+  type RegisteredUser,
+  type SessionValidationResult,
 } from './repository.js';
+
+const SLIDING_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const DUMMY_ARGON2_HASH =
+  '$argon2id$v=19$m=19456,t=2,p=1$c2FsdHNhbHQ$R2VuWER1bW15SGFzaEZvclRpbWluZ1Byb3RlY3Rpb24';
 
 const isUniqueConstraint = (error: unknown): error is { code: string } =>
   typeof error === 'object' && error !== null && 'code' in error && (error as { code: unknown }).code === 'P2002';
@@ -85,18 +90,43 @@ export class PrismaAuthRepository implements AuthRepository {
     return toAuthenticatedUser(user);
   }
 
-  async createSession(session: NewSession): Promise<void> { await this.prisma.session.create({ data: session }); }
+  async createSession(session: NewSession): Promise<void> {
+    await this.prisma.session.create({
+      data: {
+        id: session.id,
+        userId: session.userId,
+        familyId: session.familyId,
+        refreshTokenHash: session.refreshTokenHash,
+        expiresAt: session.expiresAt,
+        lastActiveAt: session.lastActiveAt ?? new Date(),
+        userAgent: session.userAgent ?? null,
+        ip: session.ip ?? null,
+      },
+    });
+  }
 
   async rotateSession(previousHash: string, next: Omit<NewSession, 'userId'>): Promise<AuthenticatedUser> {
     const result = await this.prisma.$transaction(async (database: Prisma.TransactionClient): Promise<AuthenticatedUser | 'REUSED'> => {
       const previous = await database.session.findUnique({ where: { refreshTokenHash: previousHash }, include: { user: true } });
-      if (!previous || previous.expiresAt <= new Date()) throw new RefreshTokenReuseError();
+      if (!previous) throw new RefreshTokenReuseError();
+      const now = Date.now();
+      const inactiveExpired = previous.user.accountType !== 'ANONYMOUS' && now >= previous.lastActiveAt.getTime() + SLIDING_TTL_MS;
+      if (previous.expiresAt.getTime() <= now || inactiveExpired) throw new RefreshTokenReuseError();
       if (previous.revokedAt) {
         await database.session.updateMany({ where: { familyId: previous.familyId, revokedAt: null }, data: { revokedAt: new Date() } });
         return 'REUSED';
       }
       await database.session.update({ where: { id: previous.id }, data: { revokedAt: new Date() } });
-      await database.session.create({ data: { ...next, userId: previous.userId, familyId: previous.familyId } });
+      await database.session.create({
+        data: {
+          ...next,
+          userId: previous.userId,
+          familyId: previous.familyId,
+          lastActiveAt: next.lastActiveAt ?? new Date(),
+          userAgent: next.userAgent ?? previous.userAgent ?? null,
+          ip: next.ip ?? previous.ip ?? null,
+        },
+      });
       return toAuthenticatedUser(previous.user);
     });
     if (result === 'REUSED') throw new RefreshTokenReuseError();
@@ -104,12 +134,129 @@ export class PrismaAuthRepository implements AuthRepository {
   }
 
   async listSessions(userId: string): Promise<DeviceSession[]> {
-    return this.prisma.session.findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, select: { id: true, createdAt: true, expiresAt: true, revokedAt: true } });
+    const cutoff = new Date(Date.now() - SLIDING_TTL_MS);
+    return this.prisma.session.findMany({
+      where: {
+        userId,
+        revokedAt: null,
+        lastActiveAt: { gt: cutoff },
+      },
+      orderBy: [{ lastActiveAt: 'desc' }, { createdAt: 'desc' }],
+      select: { id: true, userAgent: true, ip: true, createdAt: true, lastActiveAt: true, expiresAt: true, revokedAt: true },
+    });
   }
 
   async revokeSession(userId: string, sessionId: string): Promise<boolean> {
     const result = await this.prisma.session.updateMany({ where: { id: sessionId, userId, revokedAt: null }, data: { revokedAt: new Date() } });
     return result.count === 1;
+  }
+
+  async revokeSessionById(sessionId: string): Promise<void> {
+    await this.prisma.session.updateMany({ where: { id: sessionId, revokedAt: null }, data: { revokedAt: new Date() } });
+  }
+
+  async revokeAllSessions(userId: string, exceptSessionId?: string): Promise<number> {
+    const res = await this.prisma.session.updateMany({
+      where: { userId, revokedAt: null, ...(exceptSessionId ? { id: { not: exceptSessionId } } : {}) },
+      data: { revokedAt: new Date() },
+    });
+    return res.count;
+  }
+
+  async validateAndTouchSession(
+    sessionId: string,
+    meta: { ip?: string | undefined; userAgent?: string | undefined; now?: Date | undefined; touchThrottleMs?: number | undefined },
+  ): Promise<SessionValidationResult> {
+    const now = meta.now ?? new Date();
+    const throttleMs = meta.touchThrottleMs ?? 10 * 60 * 1000;
+    const session = await this.prisma.session.findUnique({
+      where: { id: sessionId },
+      include: { user: true },
+    });
+    if (!session || session.revokedAt) {
+      return { status: 'EXPIRED', reason: 'SESSION_EXPIRED' };
+    }
+    if (session.user.accountType === 'ANONYMOUS') {
+      if (!session.user.expiresAt || session.user.expiresAt.getTime() <= now.getTime()) {
+        return { status: 'EXPIRED', reason: 'ANONYMOUS_EXPIRED' };
+      }
+      return {
+        status: 'VALID',
+        sessionId: session.id,
+        user: this.v2.toUserDto(session.user),
+        lastActiveAt: session.lastActiveAt,
+        expiresAt: session.user.expiresAt,
+        refreshTokenHash: session.refreshTokenHash,
+      };
+    }
+
+    const inactiveDeadline = session.lastActiveAt.getTime() + SLIDING_TTL_MS;
+    if (now.getTime() >= inactiveDeadline) {
+      return { status: 'EXPIRED', reason: 'SESSION_EXPIRED' };
+    }
+
+    let effectiveLastActive = session.lastActiveAt;
+    let effectiveExpires = session.expiresAt;
+    if (now.getTime() - session.lastActiveAt.getTime() >= throttleMs) {
+      effectiveLastActive = now;
+      effectiveExpires = new Date(now.getTime() + SLIDING_TTL_MS);
+      await this.prisma.$transaction([
+        this.prisma.session.updateMany({
+          where: { id: session.id, revokedAt: null },
+          data: {
+            lastActiveAt: effectiveLastActive,
+            expiresAt: effectiveExpires,
+            ...(meta.userAgent ? { userAgent: meta.userAgent } : {}),
+            ...(meta.ip ? { ip: meta.ip } : {}),
+          },
+        }),
+        this.prisma.user.updateMany({
+          where: { id: session.userId },
+          data: { lastActiveAt: effectiveLastActive },
+        }),
+      ]);
+    }
+    return {
+      status: 'VALID',
+      sessionId: session.id,
+      user: this.v2.toUserDto(session.user),
+      lastActiveAt: effectiveLastActive,
+      expiresAt: effectiveExpires,
+      refreshTokenHash: session.refreshTokenHash,
+    };
+  }
+
+  async changePassword(userId: string, currentPassword: string, newPasswordHash: string, currentSessionId?: string): Promise<boolean> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include: { passwordCredential: true },
+    });
+    const existingHash = user?.passwordCredential?.passwordHash ?? user?.passwordHash ?? DUMMY_ARGON2_HASH;
+    const valid = await argon2.verify(existingHash, currentPassword).catch(() => false);
+    if (!user || user.accountType === 'ANONYMOUS' || !valid) return false;
+    await this.prisma.$transaction([
+      this.prisma.passwordCredential.upsert({
+        where: { userId },
+        create: { userId, passwordHash: newPasswordHash },
+        update: { passwordHash: newPasswordHash },
+      }),
+      this.prisma.user.update({ where: { id: userId }, data: { passwordHash: null } }),
+      this.prisma.session.updateMany({
+        where: { userId, revokedAt: null, ...(currentSessionId ? { id: { not: currentSessionId } } : {}) },
+        data: { revokedAt: new Date() },
+      }),
+    ]);
+    return true;
+  }
+
+  async deleteExpiredOrRevokedSessions(now = new Date()): Promise<number> {
+    const sevenDaysAgo = new Date(now.getTime() - SLIDING_TTL_MS);
+    const res = await this.prisma.session.deleteMany({
+      where: {
+        OR: [{ revokedAt: { lte: sevenDaysAgo } }, { expiresAt: { lte: sevenDaysAgo } }],
+      },
+    });
+    return res.count;
   }
 
   async saveTotpSecret(userId: string, encryptedSecret: string): Promise<void> {

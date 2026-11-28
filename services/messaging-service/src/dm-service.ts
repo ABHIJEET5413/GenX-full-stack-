@@ -42,6 +42,16 @@ export type SentDmEventPayload = {
   recipientIds: string[];
 };
 
+export type DmNotificationHook = {
+  onMessageSent(input: {
+    recipientId: string;
+    senderId: string;
+    conversationId: string;
+    previewText: string;
+  }): Promise<void>;
+  onConversationRead(viewerId: string, conversationId: string): Promise<void>;
+};
+
 const COOLDOWN_DAYS = 30;
 const NEW_CONV_MAX_PER_DAY = 20;
 const MSG_MAX_PER_MIN = 60;
@@ -51,6 +61,7 @@ export class DmMutationService {
     private readonly prisma: PrismaClient,
     private readonly reader: DmReadService,
     private readonly rateLimiter: InMemoryRateLimiter = new InMemoryRateLimiter(),
+    private readonly notifHook?: DmNotificationHook,
   ) {}
 
   private async ensureNormalNonBlockedPeer(senderId: string, peerId: string): Promise<void> {
@@ -266,7 +277,7 @@ export class DmMutationService {
         now,
       );
       await tx.messageOperation.create({ data: { senderId, idempotencyKey, messageId: msgId } });
-      if (detail.status === 'ACTIVE' && tables.notifTbl) {
+      if (detail.status === 'ACTIVE' && tables.notifTbl && !this.notifHook) {
         await tx.$executeRawUnsafe(
           `INSERT INTO ${tables.notifTbl} (id, "recipientId", "groupKey", type, "conversationId", "actorId", count, "latestEventAt")
            VALUES ($1::uuid, $2::uuid, $3, 'MESSAGE_RECEIVED', $4::uuid, $5::uuid, 1, $6)
@@ -319,6 +330,24 @@ export class DmMutationService {
         reactions: [],
       };
     }
+    if (detail.status === 'ACTIVE' && this.notifHook) {
+      const previewText =
+        input.type === 'IMAGE'
+          ? 'Sent a photo'
+          : input.type === 'VIDEO'
+            ? 'Sent a video'
+            : input.type === 'GIF'
+              ? 'Sent a GIF'
+              : input.type === 'AUDIO'
+                ? 'Sent a voice message'
+                : input.type === 'POST_SHARE'
+                  ? 'Sent a post'
+                  : (cleanBody ?? 'Sent an attachment');
+      await this.notifHook
+        .onMessageSent({ recipientId: detail.peer.id, senderId, conversationId, previewText })
+        .catch(() => undefined);
+    }
+
     return {
       message: created,
       conversationStatus: detail.status,
@@ -338,6 +367,9 @@ export class DmMutationService {
         viewerId,
         now,
       );
+      if (this.notifHook) {
+        await this.notifHook.onConversationRead(viewerId, conversationId).catch(() => undefined);
+      }
       return { emitSeen: true, memberIds: [viewerId, detail.peer.id], readAt: now.toISOString() };
     }
     return { emitSeen: false, memberIds: [viewerId, detail.peer.id], readAt: now.toISOString() };

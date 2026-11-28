@@ -25,6 +25,7 @@ import {
   signSharedMediaPagePayload,
   type MediaUrlSigner,
 } from './dm-sign.js';
+import { emitNotificationEvent } from './notifications-gw.js';
 import { buildCursorQuery, requireNormalUser, type ServiceForwardClient } from './helpers.js';
 
 export type DmGatewayClients = {
@@ -274,12 +275,22 @@ export const registerDmGatewayRoutes = (app: FastifyInstance, clients: DmGateway
       const parsedBody = request.body !== undefined && request.body !== null
         ? optionalIdempotencyBodySchema.parse(request.body)
         : undefined;
-      return mapForward(reply, request, 'USER_SERVICE_UNAVAILABLE', () =>
-        userClient.request('/v1/relationships/block', identity.userId, request.id, {
+      try {
+        const res = await userClient.request('/v1/relationships/block', identity.userId, request.id, {
           targetUserId: userId,
           idempotencyKey: parsedBody?.idempotencyKey ?? randomUUID(),
-        }),
-      );
+        });
+        if (res.status >= 200 && res.status < 300) {
+          await emitNotificationEvent(messagingClient, identity.userId, request.id, {
+            kind: 'BLOCK_CLEANUP',
+            recipientId: identity.userId,
+            actorId: userId,
+          });
+        }
+        return reply.code(res.status).send(res.body);
+      } catch {
+        return reply.code(503).send({ code: 'USER_SERVICE_UNAVAILABLE', requestId: request.id });
+      }
     },
   );
 

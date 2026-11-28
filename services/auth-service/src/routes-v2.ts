@@ -7,7 +7,7 @@ import {
   authLoginV2Schema,
   authSignupSchema,
 } from '@genx/shared-types';
-import { runAnonymousCleanupOnce } from './cleanup-job.js';
+import { runSessionCleanupOnce } from './cleanup-job.js';
 import { InMemoryRateLimiter, type RateLimiter } from './rate-limit.js';
 import {
   AccountNotAnonymousError,
@@ -16,12 +16,12 @@ import {
   type AuthRepository,
   type AuthUserDto,
 } from './repository.js';
+import { extractClientMeta, extractSessionToken } from './routes-sessions.js';
 import type { SessionService } from './session-service.js';
 import {
   clearRefreshCookie,
   clearSessionCookie,
   readRefreshCookie,
-  readSessionCookie,
   serializeRefreshCookie,
   serializeSessionCookie,
   type CookieSameSite,
@@ -30,6 +30,7 @@ import {
 import type { TotpService } from './totp.js';
 
 const ANONYMOUS_LIFETIME_MS = 24 * 60 * 60 * 1000;
+const COOKIE_REISSUE_AGE_MS = 60 * 60 * 1_000;
 const ARGON2_OPTS = { type: argon2.argon2id, memoryCost: 19456, timeCost: 2, parallelism: 1 } as const;
 
 export type V2AuthRouteDeps = {
@@ -58,12 +59,6 @@ const serializeUser = (user: AuthUserDto) => ({
   isTeen: user.isTeen,
 });
 
-const extractAccessToken = (request: FastifyRequest): string | undefined => {
-  const auth = request.headers.authorization;
-  if (auth?.startsWith('Bearer ')) return auth.slice(7).trim();
-  return readSessionCookie(request.headers.cookie);
-};
-
 const safeSecretMatch = (expected: string, actual: string): boolean =>
   timingSafeEqual(createHash('sha256').update(expected).digest(), createHash('sha256').update(actual).digest());
 
@@ -79,7 +74,7 @@ export const registerV2AuthRoutes = (app: FastifyInstance, deps: V2AuthRouteDeps
   ) => {
     reply.header('set-cookie', [
       serializeSessionCookie(accessToken, secureCookies, maxAgeSeconds, sameSite),
-      serializeRefreshCookie(refreshToken, secureCookies, sameSite),
+      serializeRefreshCookie(refreshToken, secureCookies, sameSite, maxAgeSeconds),
     ]);
   };
 
@@ -111,14 +106,17 @@ export const registerV2AuthRoutes = (app: FastifyInstance, deps: V2AuthRouteDeps
         passwordHash,
       });
 
-      const issued = await sessions.issueForUser({
-        id: user.id,
-        email: user.email ?? '',
-        username: user.username,
-        isTeen: user.isTeen,
-        accountType: 'NORMAL',
-        expiresAt: null,
-      });
+      const issued = await sessions.issueForUser(
+        {
+          id: user.id,
+          email: user.email ?? '',
+          username: user.username,
+          isTeen: user.isTeen,
+          accountType: 'NORMAL',
+          expiresAt: null,
+        },
+        extractClientMeta(request),
+      );
       attachCookies(reply, issued.accessToken, issued.refreshToken.value);
       return reply.code(201).send({
         user: serializeUser(user),
@@ -151,14 +149,17 @@ export const registerV2AuthRoutes = (app: FastifyInstance, deps: V2AuthRouteDeps
 
     try {
       const user = await repository.createAnonymousUser({ username: input.username, expiresAt });
-      const issued = await sessions.issueForUser({
-        id: user.id,
-        email: '',
-        username: user.username,
-        isTeen: false,
-        accountType: 'ANONYMOUS',
-        expiresAt,
-      });
+      const issued = await sessions.issueForUser(
+        {
+          id: user.id,
+          email: '',
+          username: user.username,
+          isTeen: false,
+          accountType: 'ANONYMOUS',
+          expiresAt,
+        },
+        extractClientMeta(request),
+      );
       const ttlSeconds = Math.max(1, Math.floor((expiresAt.getTime() - Date.now()) / 1000));
       attachCookies(reply, issued.accessToken, issued.refreshToken.value, ttlSeconds);
       return reply.code(201).send({
@@ -201,15 +202,21 @@ export const registerV2AuthRoutes = (app: FastifyInstance, deps: V2AuthRouteDeps
       return reply.code(401).send(errBody('SECOND_FACTOR_REQUIRED', 'A valid authenticator code is required', request.id));
     }
 
-    const issued = await sessions.issueForUser({
-      id: outcome.user.id,
-      email: outcome.user.email ?? '',
-      username: outcome.user.username,
-      isTeen: outcome.user.isTeen,
-      accountType: outcome.user.accountType,
-      expiresAt: outcome.user.expiresAt,
-    });
-    attachCookies(reply, issued.accessToken, issued.refreshToken.value);
+    const issued = await sessions.issueForUser(
+      {
+        id: outcome.user.id,
+        email: outcome.user.email ?? '',
+        username: outcome.user.username,
+        isTeen: outcome.user.isTeen,
+        accountType: outcome.user.accountType,
+        expiresAt: outcome.user.expiresAt,
+      },
+      extractClientMeta(request),
+    );
+    const anonTtl = outcome.user.accountType === 'ANONYMOUS' && outcome.user.expiresAt
+      ? Math.max(1, Math.floor((outcome.user.expiresAt.getTime() - Date.now()) / 1000))
+      : undefined;
+    attachCookies(reply, issued.accessToken, issued.refreshToken.value, anonTtl);
     if (repository.recordLoginAlert) {
       await repository.recordLoginAlert({
         userId: outcome.user.id,
@@ -230,7 +237,7 @@ export const registerV2AuthRoutes = (app: FastifyInstance, deps: V2AuthRouteDeps
       return reply.code(503).send(errBody('AUTH_PERSISTENCE_UNAVAILABLE', 'Authentication storage is unavailable', request.id));
     }
 
-    const rawToken = extractAccessToken(request);
+    const rawToken = extractSessionToken(request);
     if (!rawToken) {
       return reply.code(401).send(errBody('UNAUTHORIZED', 'Authentication required', request.id));
     }
@@ -261,14 +268,17 @@ export const registerV2AuthRoutes = (app: FastifyInstance, deps: V2AuthRouteDeps
         passwordHash,
       });
 
-      const issued = await sessions.issueForUser({
-        id: upgraded.id,
-        email: upgraded.email ?? '',
-        username: upgraded.username,
-        isTeen: upgraded.isTeen,
-        accountType: 'NORMAL',
-        expiresAt: null,
-      });
+      const issued = await sessions.issueForUser(
+        {
+          id: upgraded.id,
+          email: upgraded.email ?? '',
+          username: upgraded.username,
+          isTeen: upgraded.isTeen,
+          accountType: 'NORMAL',
+          expiresAt: null,
+        },
+        extractClientMeta(request),
+      );
       attachCookies(reply, issued.accessToken, issued.refreshToken.value);
       return reply.code(200).send({
         upgraded: true,
@@ -292,6 +302,13 @@ export const registerV2AuthRoutes = (app: FastifyInstance, deps: V2AuthRouteDeps
   };
 
   const handleLogout = async (request: FastifyRequest, reply: FastifyReply) => {
+    const rawToken = extractSessionToken(request);
+    if (rawToken && tokens && repository.revokeSessionById) {
+      const claims = await tokens.verifySessionAccessToken(rawToken).catch(() => null);
+      if (claims?.sessionId) {
+        await repository.revokeSessionById(claims.sessionId).catch(() => undefined);
+      }
+    }
     const refresh = readRefreshCookie(request.headers.cookie);
     if (refresh && tokens && repository.revokeSessionByRefreshHash) {
       await repository.revokeSessionByRefreshHash(tokens.digestRefreshToken(refresh)).catch(() => undefined);
@@ -305,14 +322,34 @@ export const registerV2AuthRoutes = (app: FastifyInstance, deps: V2AuthRouteDeps
       return reply.code(503).send(errBody('AUTH_PERSISTENCE_UNAVAILABLE', 'Authentication storage is unavailable', request.id));
     }
 
-    const rawToken = extractAccessToken(request);
+    const rawToken = extractSessionToken(request);
     if (!rawToken) {
       return reply.code(401).send(errBody('UNAUTHORIZED', 'Not authenticated', request.id));
     }
 
     try {
       const claims = await tokens.verifySessionAccessToken(rawToken);
-      const user = await repository.findUserById(claims.subject);
+      let user: AuthUserDto | null = null;
+      if (repository.validateAndTouchSession) {
+        const checked = await repository.validateAndTouchSession(claims.sessionId, extractClientMeta(request));
+        if (checked.status !== 'VALID') {
+          clearCookies(reply);
+          return reply.code(401).send(errBody(checked.reason, 'Session expired or invalid', request.id));
+        }
+        user = checked.user;
+        if (user.accountType === 'NORMAL' && Date.now() - claims.issuedAtMs >= COOKIE_REISSUE_AGE_MS) {
+          const freshAccess = await tokens.issueAccessToken({
+            subject: user.id,
+            sessionId: checked.sessionId,
+            isTeen: user.isTeen,
+            accountType: 'NORMAL',
+            expiresAt: null,
+          });
+          reply.header('set-cookie', serializeSessionCookie(freshAccess, secureCookies, undefined, sameSite));
+        }
+      } else {
+        user = await repository.findUserById(claims.subject);
+      }
       if (!user) {
         clearCookies(reply);
         return reply.code(401).send(errBody('UNAUTHORIZED', 'Account no longer exists', request.id));
@@ -336,8 +373,8 @@ export const registerV2AuthRoutes = (app: FastifyInstance, deps: V2AuthRouteDeps
     if (!header || !safeSecretMatch(cronSecret, header)) {
       return reply.code(401).send(errBody('UNAUTHORIZED', 'Invalid cron secret', request.id));
     }
-    const deletedCount = await runAnonymousCleanupOnce(repository);
-    return reply.code(200).send({ ok: true, deletedCount });
+    const res = await runSessionCleanupOnce(repository);
+    return reply.code(200).send({ ok: true, deletedCount: res.deletedUsers, deletedSessionsCount: res.deletedSessions });
   };
 
   for (const prefix of ['/auth', '/v1/auth']) {

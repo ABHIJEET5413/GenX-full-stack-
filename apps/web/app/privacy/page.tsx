@@ -6,6 +6,8 @@ import { Avatar, Badge, Button, Card, Spinner, useToast } from '@genx/ui-kit';
 import type { DmBlockedUserItem } from '../../lib/dm-types';
 import { useAuth, useLocale } from '../../components/app-providers';
 import { AppShell } from '../../components/app-shell';
+import { PrivacyNotifCard } from '../../components/privacy-notif-card';
+import { PrivacySessionsCard } from '../../components/privacy-sessions-card';
 import { formatApiError } from '../../lib/error-messages';
 import { socialApi, type LocationStatusResponse } from '../../lib/social-api';
 import styles from '../play/play.module.css';
@@ -254,6 +256,9 @@ export default function PrivacyCenterPage() {
             )}
           </Card>
         )}
+
+        {isNormalAccount && <PrivacyNotifCard />}
+        {isNormalAccount && <PrivacySessionsCard />}
 
         <Card variant="flat" padding={16}>
           <h2>Data Rights & Account Deletion</h2>

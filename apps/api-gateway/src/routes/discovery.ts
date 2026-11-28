@@ -25,9 +25,11 @@ import {
 import type { AccessVerifier } from '../access-verifier.js';
 import type { AuthServiceClient } from '../auth-client.js';
 import type { ContentServiceClient } from '../content-client.js';
+import type { MessagingServiceClient } from '../messaging-client.js';
 import { InMemoryRateLimiter } from '../rate-limit.js';
 import type { SearchServiceClient } from '../search-client.js';
 import type { UserServiceClient } from '../user-client.js';
+import { emitNotificationEvent } from './notifications-gw.js';
 import {
   buildCursorQuery,
   registerProtectedGet,
@@ -43,6 +45,7 @@ type DiscoveryRouteDeps = {
   userClient?: UserServiceClient | undefined;
   searchClient?: SearchServiceClient | undefined;
   authClient?: AuthServiceClient | undefined;
+  messagingClient?: MessagingServiceClient | undefined;
   accessVerifier?: AccessVerifier | undefined;
   mediaUrlSigner?: MediaUrlSigner | undefined;
 };
@@ -83,7 +86,7 @@ const storyContextHeaders = async (
 
 export const registerDiscoveryRoutes = (
   app: FastifyInstance,
-  { contentClient, userClient, searchClient, authClient, accessVerifier, mediaUrlSigner }: DiscoveryRouteDeps
+  { contentClient, userClient, searchClient, authClient, messagingClient, accessVerifier, mediaUrlSigner }: DiscoveryRouteDeps
 ): void => {
   app.get('/v1/stories/feed', { schema: { querystring: storyFeedQuerySchema } }, async (request, reply) => {
     if (!contentClient || !accessVerifier) return reply.code(503).send({ code: CONTENT_UNAVAILABLE, requestId: request.id });
@@ -155,7 +158,28 @@ export const registerDiscoveryRoutes = (
     { querystring: highlightListQuerySchema }
   );
 
-  registerProtectedPost(app, '/v1/reels', createReelSchema, contentClient, accessVerifier, CONTENT_UNAVAILABLE);
+  app.post('/v1/reels', { schema: { body: createReelSchema } }, async (request, reply) => {
+    if (!contentClient || !accessVerifier) return reply.code(503).send({ code: CONTENT_UNAVAILABLE, requestId: request.id });
+    const identity = await requireNormalUser(request, reply, accessVerifier);
+    if (!identity) return reply;
+    const input = createReelSchema.parse(request.body);
+    try {
+      const result = await contentClient.request('/v1/reels', identity.userId, request.id, input);
+      if (result.status >= 200 && result.status < 300 && typeof result.body === 'object' && result.body !== null) {
+        const created = result.body as { id?: string; status?: string };
+        if (created.id && created.status !== 'SCHEDULED' && input.caption?.includes('@')) {
+          await emitNotificationEvent(messagingClient, identity.userId, request.id, {
+            kind: 'MENTION',
+            recipientId: identity.userId,
+            actorId: identity.userId,
+            postId: created.id,
+            previewText: input.caption.slice(0, 120),
+          });
+        }
+      }
+      return reply.code(result.status).send(result.body);
+    } catch { return reply.code(503).send({ code: CONTENT_UNAVAILABLE, requestId: request.id }); }
+  });
   registerProtectedGet(
     app,
     '/v1/reels',

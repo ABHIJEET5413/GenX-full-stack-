@@ -1,9 +1,23 @@
 import { PrismaClient, type Prisma } from './generated/prisma/index.js';
 import { listBlockedWithProfiles } from './blocked-users.js';
+import {
+  decodeUserCursor,
+  followWithMetaTx,
+  listFollowRequestsRich,
+  paginateUserCursor,
+  profileSelect,
+  respondFollowRequestByIdTx,
+  toPublicProfile,
+  updatePrivacyFlagTx,
+  type ProfileRow,
+} from './follow-requests.js';
 import type {
   BlockedUsersPage,
+  FollowDetailedResult,
   FollowRequestAction,
+  FollowRequestByIdResult,
   FollowRequestResult,
+  FollowRequestsRichPage,
   PreferencePage,
   PresenceVisibility,
   PresenceVisibilityResult,
@@ -21,28 +35,6 @@ import {
   ProfileNotFoundError,
   RelationshipBlockedError
 } from './repository.js';
-
-const profileSelect = {
-  userId: true,
-  displayName: true,
-  bio: true,
-  avatarMediaId: true,
-  verifiedBadge: true,
-  verificationStatus: true,
-  presenceVisibility: true,
-  isPrivate: true
-} as const;
-
-type ProfileRow = {
-  userId: string;
-  displayName: string;
-  bio: string | null;
-  avatarMediaId: string | null;
-  verifiedBadge: boolean;
-  verificationStatus: string;
-  presenceVisibility: string;
-  isPrivate: boolean;
-};
 
 export class PrismaUserRepository implements UserRepository {
   constructor(private readonly prisma: PrismaClient) {}
@@ -110,25 +102,20 @@ export class PrismaUserRepository implements UserRepository {
   }
 
   async follow(sourceUserId: string, targetUserId: string, idempotencyKey: string): Promise<RelationshipStatus> {
-    if (sourceUserId === targetUserId) throw new RelationshipBlockedError();
-    return this.prisma.$transaction(async (database: Prisma.TransactionClient): Promise<RelationshipStatus> => {
-      if (await this.isBlocked(database, sourceUserId, targetUserId)) throw new RelationshipBlockedError();
-      const target = await database.profile.findUnique({ where: { userId: targetUserId }, select: { isPrivate: true } });
-      const status: RelationshipStatus = target?.isPrivate ? 'PENDING' : 'FOLLOWING';
-      const edge = await database.relationship.upsert({
-        where: { sourceUserId_targetUserId: { sourceUserId, targetUserId } },
-        create: { sourceUserId, targetUserId, status },
-        update: {}
-      });
-      const resolvedStatus = edge.status as RelationshipStatus;
-      await database.outboxEvent.create({ data: { topic: `social.relationship.${resolvedStatus.toLowerCase()}.v1`, aggregateId: sourceUserId, payload: { sourceUserId, targetUserId, idempotencyKey } } });
-      return resolvedStatus;
-    });
+    const res = await this.followDetailed(sourceUserId, targetUserId, idempotencyKey);
+    return res.status;
+  }
+
+  async followDetailed(sourceUserId: string, targetUserId: string, idempotencyKey: string): Promise<FollowDetailedResult> {
+    return followWithMetaTx(this.prisma, sourceUserId, targetUserId, idempotencyKey, this.isBlocked.bind(this));
   }
 
   async unfollow(sourceUserId: string, targetUserId: string, idempotencyKey: string): Promise<void> {
     await this.prisma.$transaction(async (database: Prisma.TransactionClient) => {
       const deleted = await database.relationship.deleteMany({ where: { sourceUserId, targetUserId } });
+      await database.followRequest.deleteMany({
+        where: { requesterId: sourceUserId, targetId: targetUserId, status: 'PENDING' },
+      });
       if (deleted.count > 0) {
         await database.outboxEvent.create({ data: { topic: 'social.unfollowed.v1', aggregateId: sourceUserId, payload: { sourceUserId, targetUserId, idempotencyKey } } });
       }
@@ -144,6 +131,9 @@ export class PrismaUserRepository implements UserRepository {
       });
       await database.relationship.deleteMany({
         where: { OR: [{ sourceUserId, targetUserId }, { sourceUserId: targetUserId, targetUserId: sourceUserId }] }
+      });
+      await database.followRequest.deleteMany({
+        where: { OR: [{ requesterId: sourceUserId, targetId: targetUserId }, { requesterId: targetUserId, targetId: sourceUserId }] }
       });
       await database.outboxEvent.create({ data: { topic: 'social.user.blocked.v1', aggregateId: sourceUserId, payload: { sourceUserId, targetUserId, idempotencyKey } } });
     });
@@ -206,15 +196,44 @@ export class PrismaUserRepository implements UserRepository {
           where: { sourceUserId_targetUserId: { sourceUserId: requesterId, targetUserId: userId } },
           data: { status: 'FOLLOWING' }
         });
+        await database.followRequest.upsert({
+          where: { requesterId_targetId: { requesterId, targetId: userId } },
+          create: { requesterId, targetId: userId, status: 'ACCEPTED', declinedAt: null },
+          update: { status: 'ACCEPTED', declinedAt: null }
+        });
       } else {
         await database.relationship.deleteMany({
           where: { sourceUserId: requesterId, targetUserId: userId, status: 'PENDING' }
+        });
+        await database.followRequest.upsert({
+          where: { requesterId_targetId: { requesterId, targetId: userId } },
+          create: { requesterId, targetId: userId, status: 'DECLINED', declinedAt: new Date() },
+          update: { status: 'DECLINED', declinedAt: new Date() }
         });
       }
       await database.followRequestOperation.create({ data: { userId, idempotencyKey, requesterId, action } });
       await database.outboxEvent.create({ data: { topic: 'social.follow.responded.v1', aggregateId: userId, payload: { requesterId, targetUserId: userId, action, idempotencyKey } } });
       return { status: action === 'ACCEPT' ? 'FOLLOWING' : 'DECLINED' };
     });
+  }
+
+  async listFollowRequestsRich(userId: string, cursor: string | undefined, limit: number): Promise<FollowRequestsRichPage> {
+    const key = cursor ? this.decodeCursor(cursor) : undefined;
+    return listFollowRequestsRich(
+      this.prisma,
+      userId,
+      key ? { createdAt: key.createdAt, id: key.userId } : undefined,
+      limit,
+      (ts, id) => Buffer.from(JSON.stringify([ts.toISOString(), id])).toString('base64url'),
+    );
+  }
+
+  async respondFollowRequestById(userId: string, requestId: string, action: FollowRequestAction): Promise<FollowRequestByIdResult> {
+    return respondFollowRequestByIdTx(this.prisma, userId, requestId, action, this.isBlocked.bind(this));
+  }
+
+  async updatePrivacyFlag(userId: string, isPrivate: boolean): Promise<{ autoAccepted: Array<{ followRequestId: string; requesterId: string }> }> {
+    return updatePrivacyFlagTx(this.prisma, userId, isPrivate);
   }
 
   async setPreference(
@@ -332,39 +351,15 @@ export class PrismaUserRepository implements UserRepository {
   }
 
   private toProfile(row: ProfileRow): Profile {
-    return {
-      userId: row.userId,
-      displayName: row.displayName,
-      bio: row.bio,
-      avatarMediaId: row.avatarMediaId,
-      verifiedBadge: row.verifiedBadge,
-      verificationStatus: row.verificationStatus,
-      presenceVisibility: row.presenceVisibility as PresenceVisibility,
-      isPrivate: row.isPrivate
-    };
+    return toPublicProfile(row);
   }
 
   private paginate<T extends { userId: string; createdAt: Date }>(items: T[], limit: number): { items: T[]; nextCursor?: string } {
-    const page = items.slice(0, limit);
-    const last = page.at(-1);
-    return {
-      items: page,
-      ...(items.length > limit && last
-        ? { nextCursor: Buffer.from(JSON.stringify([last.createdAt.toISOString(), last.userId])).toString('base64url') }
-        : {})
-    };
+    return paginateUserCursor(items, limit);
   }
 
   private decodeCursor(cursor: string): { createdAt: Date; userId: string } {
-    try {
-      const [timestamp, userId] = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8')) as unknown[];
-      if (typeof timestamp !== 'string' || typeof userId !== 'string') throw new Error();
-      const createdAt = new Date(timestamp);
-      if (Number.isNaN(createdAt.valueOf())) throw new Error();
-      return { createdAt, userId };
-    } catch {
-      throw new Error('INVALID_CURSOR');
-    }
+    return decodeUserCursor(cursor);
   }
 
   async listBlocked(userId: string, cursor: string | undefined, limit: number): Promise<BlockedUsersPage> {

@@ -15,13 +15,17 @@ export type AuthUserDto = {
   isTeen: boolean;
 };
 
-export type AuthSession = { accessToken: string; user: AuthUserDto; expiresAt?: string };
-export type RefreshSession = { accessToken: string };
+export type AuthSession = { user: AuthUserDto; expiresAt?: string; accessToken?: string };
+export type RefreshSession = { ok?: boolean; expiresAt?: string; accessToken?: string };
 export type AuthSessionRecord = {
   id: string;
+  userAgent?: string | null;
+  ip?: string | null;
   createdAt: string;
+  lastActiveAt: string;
   expiresAt: string;
   revokedAt?: string | null;
+  isCurrent?: boolean;
 };
 export type TotpEnrollResult = { secret: string; otpauthUrl: string };
 
@@ -30,12 +34,9 @@ const endpoint = (): string =>
     ? ''
     : (process.env.NEXT_PUBLIC_GATEWAY_URL ?? 'http://localhost:4000');
 
-const bearer = (): string | null =>
-  typeof window === 'undefined' ? null : sessionStorage.getItem('genx.accessToken');
-
-const notifyAuthChanged = () => {
+const notifyAuthChanged = (expired = false) => {
   if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof Event === 'function') {
-    window.dispatchEvent(new Event('genx:auth-changed'));
+    window.dispatchEvent(new Event(expired ? 'genx:session-expired' : 'genx:auth-changed'));
   }
 };
 
@@ -45,10 +46,6 @@ const request = async <T>(
 ): Promise<GatewayResult<T>> => {
   const headers: Record<string, string> = {};
   if (options.body !== undefined) headers['content-type'] = 'application/json';
-  const token = bearer();
-  if (token) {
-    headers.authorization = `Bearer ${token}`;
-  }
   if (typeof navigator !== 'undefined' && !navigator.onLine) {
     return { ok: false, code: 'OFFLINE', message: 'GenX is unreachable. Check your connection and try again.' };
   }
@@ -75,9 +72,8 @@ const request = async <T>(
     if (response.ok) return { ok: true, data: data as T };
     const error = (data ?? {}) as { code?: unknown; message?: unknown };
     const code = typeof error.code === 'string' ? error.code : 'REQUEST_FAILED';
-    if (response.status === 401 && (code === 'ANONYMOUS_SESSION_EXPIRED' || code === 'ANONYMOUS_EXPIRED' || code === 'UNAUTHENTICATED')) {
-      sessionStorage.removeItem('genx.accessToken');
-      notifyAuthChanged();
+    if (response.status === 401 && !path.startsWith('/auth/me') && !path.startsWith('/v1/auth/refresh') && !path.startsWith('/auth/login') && !path.startsWith('/auth/password/change')) {
+      notifyAuthChanged(true);
     }
     return {
       ok: false,
@@ -145,4 +141,8 @@ export const gateway = {
     request<{ items: AuthSessionRecord[] }>('/v1/auth/sessions', { method: 'GET', auth: true }),
   revokeSession: (sessionId: string): Promise<GatewayResult<void>> =>
     request<void>(`/v1/auth/sessions/${encodeURIComponent(sessionId)}/revoke`, { auth: true }),
+  revokeAllSessions: (): Promise<GatewayResult<{ revokedCount: number }>> =>
+    request<{ revokedCount: number }>('/v1/auth/sessions/revoke-all', { auth: true, body: {} }),
+  changePassword: (currentPassword: string, newPassword: string): Promise<GatewayResult<{ ok: boolean }>> =>
+    request<{ ok: boolean }>('/v1/auth/password/change', { auth: true, body: { currentPassword, newPassword } }),
 };

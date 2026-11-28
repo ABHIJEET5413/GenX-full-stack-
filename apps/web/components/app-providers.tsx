@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { t, type Locale, type TranslationKey } from '@genx/i18n';
 import { ThemeProvider, ToastProvider, themeTokens, useTheme, type ThemeTokens } from '@genx/ui-kit';
 import { gateway, type AuthUserDto } from '../lib/gateway';
@@ -111,10 +111,21 @@ export function AppProviders({ children }: { children: ReactNode }) {
 
   const [authStatus, setAuthStatus] = useState<AuthStatus>('loading');
   const [user, setUser] = useState<AuthUserDto | null>(null);
+  const redirectedRef = useRef(false);
+
+  const redirectToLoginOnce = useCallback(() => {
+    if (redirectedRef.current || typeof window === 'undefined') return;
+    const path = window.location?.pathname ?? '/';
+    const isPublic = path === '/' || path.startsWith('/login') || path.startsWith('/register') || path.startsWith('/complete-account');
+    if (isPublic) return;
+    redirectedRef.current = true;
+    window.location.replace('/login');
+  }, []);
 
   const refreshAuth = useCallback(async () => {
     const me = await gateway.me();
     if (me.ok) {
+      redirectedRef.current = false;
       setUser(me.data.user);
       setAuthStatus('authenticated');
       return;
@@ -124,30 +135,27 @@ export function AppProviders({ children }: { children: ReactNode }) {
     }
     const refreshed = await gateway.refresh();
     if (refreshed.ok) {
-      sessionStorage.setItem('genx.accessToken', refreshed.data.accessToken);
       const retry = await gateway.me();
       if (retry.ok) {
+        redirectedRef.current = false;
         setUser(retry.data.user);
         setAuthStatus('authenticated');
         return;
       }
     }
-    sessionStorage.removeItem('genx.accessToken');
     setUser(null);
     setAuthStatus('unauthenticated');
-  }, []);
+    redirectToLoginOnce();
+  }, [redirectToLoginOnce]);
 
-  const setSession = useCallback((nextUser: AuthUserDto, accessToken?: string) => {
-    if (accessToken) {
-      sessionStorage.setItem('genx.accessToken', accessToken);
-    }
+  const setSession = useCallback((nextUser: AuthUserDto, _accessToken?: string) => {
+    redirectedRef.current = false;
     setUser(nextUser);
     setAuthStatus('authenticated');
   }, []);
 
   const signOut = useCallback(async () => {
     await gateway.logout().catch(() => undefined);
-    sessionStorage.removeItem('genx.accessToken');
     setUser(null);
     setAuthStatus('unauthenticated');
     window.location.assign('/');
@@ -156,9 +164,18 @@ export function AppProviders({ children }: { children: ReactNode }) {
   useEffect(() => {
     void refreshAuth();
     const onChanged = () => { void refreshAuth(); };
+    const onExpired = () => {
+      setUser(null);
+      setAuthStatus('unauthenticated');
+      redirectToLoginOnce();
+    };
     window.addEventListener('genx:auth-changed', onChanged);
-    return () => window.removeEventListener('genx:auth-changed', onChanged);
-  }, [refreshAuth]);
+    window.addEventListener('genx:session-expired', onExpired);
+    return () => {
+      window.removeEventListener('genx:auth-changed', onChanged);
+      window.removeEventListener('genx:session-expired', onExpired);
+    };
+  }, [refreshAuth, redirectToLoginOnce]);
 
   const authValue = useMemo<AuthContextValue>(
     () => ({ authStatus, user, refreshAuth, setSession, signOut }),

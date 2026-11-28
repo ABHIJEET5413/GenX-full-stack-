@@ -47,7 +47,9 @@ export type CallPipContextValue = {
   activeCallConversationId: string | null;
   activeCallStatusLabel: string;
   unreadNotificationCount: number;
-  refreshUnreadNotifications: () => Promise<void>;
+  refreshUnreadNotifications: (overrideCount?: number) => Promise<void>;
+  clearUnreadNotifications: () => void;
+  decrementUnreadNotifications: () => void;
   startDmCall: (input: StartDmCallInput) => Promise<void>;
   acceptIncomingCall: (audioOnly?: boolean) => Promise<void>;
   declineIncomingCall: () => void;

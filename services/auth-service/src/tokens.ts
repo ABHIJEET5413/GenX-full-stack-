@@ -1,19 +1,27 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { SignJWT, jwtVerify } from 'jose';
 
-const accessLifetime = '15m';
-const accessLifetimeSeconds = 15 * 60;
-const refreshLifetimeSeconds = 60 * 60 * 24 * 30;
+export const SESSION_SLIDING_SECONDS = 7 * 24 * 60 * 60;
+const SOCKET_TOKEN_SECONDS = 5 * 60;
+const refreshLifetimeSeconds = SESSION_SLIDING_SECONDS;
 const digest = (value: string): string => createHash('sha256').update(value).digest('base64url');
 
 export type CookieSameSite = 'lax' | 'strict' | 'none';
 export type AccountTypeClaim = 'ANONYMOUS' | 'NORMAL';
 export type AccessClaims = { subject: string; sessionId: string; isTeen: boolean };
-export type SessionAccessClaims = AccessClaims & { accountType: AccountTypeClaim; expiresAt: string | null };
+export type SessionAccessClaims = AccessClaims & {
+  accountType: AccountTypeClaim;
+  expiresAt: string | null;
+  issuedAtMs: number;
+};
 export type RefreshToken = { value: string; digest: string; familyId: string; expiresAt: Date };
 
 export const SESSION_COOKIE_NAME = 'genx_session';
 export const REFRESH_COOKIE_NAME = '__Host-genx_refresh';
+export const DEV_REFRESH_COOKIE_NAME = 'genx_refresh';
+
+export const refreshCookieName = (secure: boolean): string =>
+  secure ? REFRESH_COOKIE_NAME : DEV_REFRESH_COOKIE_NAME;
 
 export class TokenService {
   private readonly key: Uint8Array;
@@ -27,25 +35,30 @@ export class TokenService {
     isTeen = false,
     accountType = 'NORMAL',
     expiresAt = null,
+    purpose,
   }: Omit<AccessClaims, 'isTeen'> & {
     isTeen?: boolean;
     accountType?: AccountTypeClaim;
     expiresAt?: Date | null;
+    purpose?: 'socket';
   }): Promise<string> {
     const jwt = new SignJWT({
       sid: sessionId,
       teen: isTeen,
       acct: accountType,
       ...(expiresAt ? { eat: expiresAt.toISOString() } : {}),
+      ...(purpose ? { purpose } : {}),
     })
       .setProtectedHeader({ alg: 'HS256' })
       .setSubject(subject)
       .setIssuedAt();
 
-    if (accountType === 'ANONYMOUS' && expiresAt) {
+    if (purpose === 'socket') {
+      jwt.setExpirationTime(`${SOCKET_TOKEN_SECONDS}s`);
+    } else if (accountType === 'ANONYMOUS' && expiresAt) {
       jwt.setExpirationTime(Math.floor(expiresAt.getTime() / 1000));
     } else {
-      jwt.setExpirationTime(accessLifetime);
+      jwt.setExpirationTime(`${SESSION_SLIDING_SECONDS}s`);
     }
     return jwt.sign(this.key);
   }
@@ -65,7 +78,8 @@ export class TokenService {
       const parsed = Date.parse(expiresAt);
       if (Number.isNaN(parsed) || parsed <= Date.now()) throw new Error('Anonymous session expired');
     }
-    return { subject: payload.sub, sessionId: payload.sid, isTeen: payload.teen, accountType, expiresAt };
+    const issuedAtMs = typeof payload.iat === 'number' ? payload.iat * 1000 : Date.now();
+    return { subject: payload.sub, sessionId: payload.sid, isTeen: payload.teen, accountType, expiresAt, issuedAtMs };
   }
   createRefreshToken(fixedExpiresAt?: Date): RefreshToken {
     const value = randomBytes(48).toString('base64url');
@@ -88,8 +102,8 @@ const sameSiteLabel = (sameSite: CookieSameSite, secure: boolean): string => {
 export const serializeSessionCookie = (
   value: string,
   secure: boolean,
-  maxAgeSeconds = accessLifetimeSeconds,
-  sameSite: CookieSameSite = secure ? 'none' : 'lax'
+  maxAgeSeconds = SESSION_SLIDING_SECONDS,
+  sameSite: CookieSameSite = secure ? 'none' : 'lax',
 ): string => {
   const safeMaxAge = Math.max(0, Math.floor(maxAgeSeconds));
   return `${SESSION_COOKIE_NAME}=${encodeURIComponent(value)}; Max-Age=${safeMaxAge}; Path=/; HttpOnly; SameSite=${sameSiteLabel(sameSite, secure)}${secure ? '; Secure' : ''}`;
@@ -97,7 +111,7 @@ export const serializeSessionCookie = (
 
 export const clearSessionCookie = (
   secure: boolean,
-  sameSite: CookieSameSite = secure ? 'none' : 'lax'
+  sameSite: CookieSameSite = secure ? 'none' : 'lax',
 ): string =>
   `${SESSION_COOKIE_NAME}=; Max-Age=0; Path=/; HttpOnly; SameSite=${sameSiteLabel(sameSite, secure)}${secure ? '; Secure' : ''}`;
 
@@ -119,20 +133,30 @@ export const readSessionCookie = (header: string | undefined): string | undefine
   readNamedCookie(header, SESSION_COOKIE_NAME);
 
 export const refreshCookie = (value: string, secure: boolean) => ({
-  name: '__Host-genx_refresh', value, httpOnly: true, secure, sameSite: 'strict' as const, path: '/', maxAge: refreshLifetimeSeconds
+  name: refreshCookieName(secure),
+  value,
+  httpOnly: true,
+  secure,
+  sameSite: 'strict' as const,
+  path: '/',
+  maxAge: refreshLifetimeSeconds,
 });
+
 export const serializeRefreshCookie = (
   value: string,
   secure: boolean,
-  sameSite: CookieSameSite = 'strict'
-): string =>
-  `__Host-genx_refresh=${encodeURIComponent(value)}; Max-Age=${refreshLifetimeSeconds}; Path=/; HttpOnly; SameSite=${sameSiteLabel(sameSite, secure)}${secure ? '; Secure' : ''}`;
+  sameSite: CookieSameSite = 'strict',
+  maxAgeSeconds = refreshLifetimeSeconds,
+): string => {
+  const safeMaxAge = Math.max(0, Math.floor(maxAgeSeconds));
+  return `${refreshCookieName(secure)}=${encodeURIComponent(value)}; Max-Age=${safeMaxAge}; Path=/; HttpOnly; SameSite=${sameSiteLabel(sameSite, secure)}${secure ? '; Secure' : ''}`;
+};
 
 export const readRefreshCookie = (header: string | undefined): string | undefined =>
-  header?.split(';').map((part) => part.trim()).find((part) => part.startsWith('__Host-genx_refresh='))?.slice('__Host-genx_refresh='.length);
+  readNamedCookie(header, REFRESH_COOKIE_NAME) ?? readNamedCookie(header, DEV_REFRESH_COOKIE_NAME);
 
 export const clearRefreshCookie = (
   secure: boolean,
-  sameSite: CookieSameSite = 'strict'
+  sameSite: CookieSameSite = 'strict',
 ): string =>
-  `__Host-genx_refresh=; Max-Age=0; Path=/; HttpOnly; SameSite=${sameSiteLabel(sameSite, secure)}${secure ? '; Secure' : ''}`;
+  `${refreshCookieName(secure)}=; Max-Age=0; Path=/; HttpOnly; SameSite=${sameSiteLabel(sameSite, secure)}${secure ? '; Secure' : ''}`;

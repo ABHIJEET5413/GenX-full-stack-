@@ -82,21 +82,43 @@ model FeedItem {
 }
 
 model Comment {
-  id              String    @id @default(uuid()) @db.Uuid
-  postId          String    @db.Uuid
-  authorId        String    @db.Uuid
-  parentCommentId String?   @db.Uuid
-  idempotencyKey  String    @db.Uuid
+  id              String           @id @default(uuid()) @db.Uuid
+  postId          String           @db.Uuid
+  authorId        String           @db.Uuid
+  parentCommentId String?          @db.Uuid
+  idempotencyKey  String           @db.Uuid
   body            String
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
-  post            Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
-  parent          Comment?  @relation("CommentReplies", fields: [parentCommentId], references: [id], onDelete: Cascade)
-  replies         Comment[] @relation("CommentReplies")
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  post            Post             @relation(fields: [postId], references: [id], onDelete: Cascade)
+  parent          Comment?         @relation("CommentReplies", fields: [parentCommentId], references: [id], onDelete: Cascade)
+  replies         Comment[]        @relation("CommentReplies")
+  likes           CommentLike[]
+  mentions        CommentMention[]
 
   @@unique([authorId, idempotencyKey])
   @@index([postId, parentCommentId, createdAt, id])
   @@index([postId])
+}
+
+model CommentLike {
+  commentId String   @db.Uuid
+  userId    String   @db.Uuid
+  createdAt DateTime @default(now())
+  comment   Comment  @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  @@id([commentId, userId])
+  @@index([userId, createdAt])
+}
+
+model CommentMention {
+  commentId String   @db.Uuid
+  username  String
+  createdAt DateTime @default(now())
+  comment   Comment  @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  @@id([commentId, username])
+  @@index([username, commentId])
 }
 
 model PostLike {

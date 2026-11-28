@@ -44,8 +44,36 @@ export type CompleteAccountUpgradeInput = {
   passwordHash: string;
 };
 
-export type NewSession = { id: string; userId: string; familyId: string; refreshTokenHash: string; expiresAt: Date };
-export type DeviceSession = { id: string; createdAt: Date; expiresAt: Date; revokedAt: Date | null };
+export type NewSession = {
+  id: string;
+  userId: string;
+  familyId: string;
+  refreshTokenHash: string;
+  expiresAt: Date;
+  lastActiveAt?: Date | undefined;
+  userAgent?: string | null | undefined;
+  ip?: string | null | undefined;
+};
+export type DeviceSession = {
+  id: string;
+  userAgent: string | null;
+  ip: string | null;
+  createdAt: Date;
+  lastActiveAt: Date;
+  expiresAt: Date;
+  revokedAt: Date | null;
+};
+
+export type SessionValidationResult =
+  | {
+      status: 'VALID';
+      sessionId: string;
+      user: AuthUserDto;
+      lastActiveAt: Date;
+      expiresAt: Date;
+      refreshTokenHash: string;
+    }
+  | { status: 'EXPIRED'; reason: 'ANONYMOUS_EXPIRED' | 'SESSION_EXPIRED' };
 
 export type LoginAlertInput = {
   userId: string;
@@ -61,7 +89,14 @@ export interface AuthRepository {
   rotateSession(previousHash: string, next: Omit<NewSession, 'userId'>): Promise<AuthenticatedUser>;
   listSessions(userId: string): Promise<DeviceSession[]>;
   revokeSession(userId: string, sessionId: string): Promise<boolean>;
+  revokeSessionById?(sessionId: string): Promise<void>;
+  revokeAllSessions?(userId: string, exceptSessionId?: string): Promise<number>;
   revokeSessionByRefreshHash?(refreshTokenHash: string): Promise<void>;
+  validateAndTouchSession?(
+    sessionId: string,
+    meta: { ip?: string | undefined; userAgent?: string | undefined; now?: Date | undefined; touchThrottleMs?: number | undefined },
+  ): Promise<SessionValidationResult>;
+  changePassword?(userId: string, currentPassword: string, newPasswordHash: string, currentSessionId?: string): Promise<boolean>;
   saveTotpSecret(userId: string, encryptedSecret: string): Promise<void>;
   getTotpSecret(userId: string): Promise<{ encryptedSecret: string; verified: boolean } | null>;
   verifyTotp(userId: string): Promise<void>;
@@ -73,6 +108,7 @@ export interface AuthRepository {
   completeAnonymousAccount?(input: CompleteAccountUpgradeInput): Promise<AuthUserDto>;
   findUserById?(userId: string): Promise<AuthUserDto | null>;
   deleteExpiredAnonymousUsers?(now?: Date): Promise<{ deletedCount: number; deletedUserIds: string[] }>;
+  deleteExpiredOrRevokedSessions?(now?: Date): Promise<number>;
 }
 
 export class DuplicateAccountError extends Error {

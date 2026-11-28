@@ -5,6 +5,7 @@ import {
   authCompleteAccountSchema,
   authLoginV2Schema,
   authSignupSchema,
+  changePasswordSchema,
   locationVisibilitySchema,
   loginRequestSchema,
   registerRequestSchema,
@@ -74,8 +75,10 @@ export const registerAuthRoutes = (app: FastifyInstance, { authClient, accessVer
 
   app.post('/v1/auth/refresh', async (request, reply) => {
     try {
-      const result = await authClient.refresh(request.headers.cookie, request.id);
-      if (result.setCookie) reply.header('set-cookie', result.setCookie);
+      const result = authClient.forward
+        ? await authClient.forward({ method: 'POST', path: '/v1/auth/refresh', requestId: request.id, headers: forwardedAuthHeaders(request) })
+        : await authClient.refresh(request.headers.cookie, request.id);
+      applyAuthCookies(reply, result);
       return reply.code(result.status).send(result.body);
     } catch {
       return reply.code(503).send({
@@ -86,19 +89,37 @@ export const registerAuthRoutes = (app: FastifyInstance, { authClient, accessVer
     }
   });
 
-  app.get('/v1/auth/sessions', async (request, reply) => {
+  const handleListSessions = async (request: FastifyRequest, reply: FastifyReply) => {
     if (!accessVerifier || !authClient.get) {
       return reply.code(503).send({ code: 'AUTH_SESSIONS_UNAVAILABLE', requestId: request.id });
     }
     const identity = await requireNormalUser(request, reply, accessVerifier);
     if (!identity) return reply;
     try {
-      const result = await authClient.get('/v1/auth/sessions', identity.userId, request.id);
+      const result = await authClient.get('/v1/auth/sessions', identity.userId, request.id, identity.sessionId);
       return reply.code(result.status).send(result.body);
     } catch {
       return reply.code(503).send({ code: 'AUTH_SERVICE_UNAVAILABLE', requestId: request.id });
     }
-  });
+  };
+  app.get('/v1/auth/sessions', handleListSessions);
+  app.get('/auth/sessions', handleListSessions);
+
+  const handleSocketToken = async (request: FastifyRequest, reply: FastifyReply) => {
+    if (!accessVerifier || !authClient.get) {
+      return reply.code(503).send({ code: 'AUTH_SESSIONS_UNAVAILABLE', requestId: request.id });
+    }
+    const identity = await requireNormalUser(request, reply, accessVerifier);
+    if (!identity) return reply;
+    try {
+      const result = await authClient.get('/v1/auth/socket-token', identity.userId, request.id, identity.sessionId);
+      return reply.code(result.status).send(result.body);
+    } catch {
+      return reply.code(503).send({ code: 'AUTH_SERVICE_UNAVAILABLE', requestId: request.id });
+    }
+  };
+  app.get('/v1/auth/socket-token', handleSocketToken);
+  app.get('/auth/socket-token', handleSocketToken);
 
   const authenticatedAuthPost = (
     path: string,
@@ -119,7 +140,8 @@ export const registerAuthRoutes = (app: FastifyInstance, { authClient, accessVer
       if (!identity) return reply;
       const targetPath = resolvePath ? resolvePath(request.params) : path;
       try {
-        const result = await authClient.authenticatedPost(targetPath, identity.userId, request.id, request.body);
+        const result = await authClient.authenticatedPost(targetPath, identity.userId, request.id, request.body, identity.sessionId);
+        applyAuthCookies(reply, result);
         return reply.code(result.status).send(result.body);
       } catch {
         return reply.code(503).send({ code: 'AUTH_SERVICE_UNAVAILABLE', requestId: request.id });
@@ -134,6 +156,17 @@ export const registerAuthRoutes = (app: FastifyInstance, { authClient, accessVer
     sessionParamsSchema,
     (params) => `/v1/auth/sessions/${encodeURIComponent(sessionParamsSchema.parse(params).sessionId)}/revoke`
   );
+  authenticatedAuthPost(
+    '/auth/sessions/:sessionId/revoke',
+    'AUTH_SESSIONS_UNAVAILABLE',
+    undefined,
+    sessionParamsSchema,
+    (params) => `/v1/auth/sessions/${encodeURIComponent(sessionParamsSchema.parse(params).sessionId)}/revoke`
+  );
+  authenticatedAuthPost('/v1/auth/sessions/revoke-all', 'AUTH_SESSIONS_UNAVAILABLE');
+  authenticatedAuthPost('/auth/sessions/revoke-all', 'AUTH_SESSIONS_UNAVAILABLE');
+  authenticatedAuthPost('/v1/auth/password/change', 'AUTH_SERVICE_UNAVAILABLE', changePasswordSchema);
+  authenticatedAuthPost('/auth/password/change', 'AUTH_SERVICE_UNAVAILABLE', changePasswordSchema);
   authenticatedAuthPost('/v1/auth/totp/enroll', 'TOTP_UNAVAILABLE');
   authenticatedAuthPost('/v1/auth/totp/verify', 'TOTP_UNAVAILABLE', totpVerifySchema);
 

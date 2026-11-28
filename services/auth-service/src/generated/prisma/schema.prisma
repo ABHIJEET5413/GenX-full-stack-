@@ -80,12 +80,17 @@ model Session {
   userId           String    @db.Uuid
   refreshTokenHash String    @unique
   familyId         String    @db.Uuid
+  lastActiveAt     DateTime  @default(now())
+  userAgent        String?
+  ip               String?
   expiresAt        DateTime
   revokedAt        DateTime?
   createdAt        DateTime  @default(now())
   user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, expiresAt])
+  @@index([userId, revokedAt, lastActiveAt])
+  @@index([revokedAt, expiresAt])
   @@index([familyId])
 }
 

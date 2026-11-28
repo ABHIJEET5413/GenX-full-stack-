@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { booleanFlag, loadEnv, optionalString, port, S3DownloadUrlSigner } from '@genx/config';
-import { createLogger } from '@genx/logger';
+import { correlationId, createLogger } from '@genx/logger';
 import { buildGateway } from './app.js';
 import { HttpAuthServiceClient } from './auth-client.js';
 import { AccessVerifier } from './access-verifier.js';
@@ -62,8 +62,13 @@ const mediaUrlSigner =
     : undefined;
 
 const logger = createLogger({ service: 'api-gateway' });
+const authClient = new HttpAuthServiceClient(env.AUTH_SERVICE_URL);
+const accessVerifier = env.AUTH_JWT_SECRET
+  ? new AccessVerifier(env.AUTH_JWT_SECRET, (input) => authClient.validateSession(input, input.requestId ?? correlationId()))
+  : undefined;
+
 const app = buildGateway({
-  authClient: new HttpAuthServiceClient(env.AUTH_SERVICE_URL),
+  authClient,
   userClient: new HttpUserServiceClient(env.USER_SERVICE_URL, upstreamTimeoutMs(env.USER_SERVICE_URL)),
   contentClient: new HttpContentServiceClient(env.CONTENT_SERVICE_URL, upstreamTimeoutMs(env.CONTENT_SERVICE_URL)),
   messagingClient: new HttpMessagingServiceClient(env.MESSAGING_SERVICE_URL, upstreamTimeoutMs(env.MESSAGING_SERVICE_URL)),
@@ -76,7 +81,7 @@ const app = buildGateway({
   communityClient: new BaseHttpServiceClient(env.COMMUNITY_SERVICE_URL, upstreamTimeoutMs(env.COMMUNITY_SERVICE_URL)),
   recommendationClient: new BaseHttpServiceClient(env.RECOMMENDATION_SERVICE_URL, upstreamTimeoutMs(env.RECOMMENDATION_SERVICE_URL)),
   trustClient: new BaseHttpServiceClient(env.TRUST_ADMIN_SERVICE_URL, upstreamTimeoutMs(env.TRUST_ADMIN_SERVICE_URL)),
-  ...(env.AUTH_JWT_SECRET ? { accessVerifier: new AccessVerifier(env.AUTH_JWT_SECRET) } : {}),
+  ...(accessVerifier ? { accessVerifier } : {}),
   ...(mediaUrlSigner ? { mediaUrlSigner } : {}),
   messagingServiceUrl: env.MESSAGING_SERVICE_URL,
   ...(env.GIPHY_API_KEY ? { giphyApiKey: env.GIPHY_API_KEY } : {}),

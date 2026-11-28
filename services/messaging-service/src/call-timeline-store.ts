@@ -3,12 +3,14 @@ import type { DmCallEventMetadata } from '@genx/shared-types';
 import type { PrismaClient } from './generated/prisma/index.js';
 import type { DmReadService } from './dm-read-queries.js';
 import type { DmMessageView } from './dm-types.js';
+import type { NotificationService } from './notification-v2.js';
 import type { CallNotifStatus, CallParticipantInfo, CallRecord } from './call-state-types.js';
 
 export class CallTimelineStore {
   constructor(
     private readonly prisma: PrismaClient,
     private readonly reader: DmReadService,
+    private readonly notifications?: NotificationService,
   ) {}
 
   async upsertCallNotification(input: {
@@ -20,23 +22,38 @@ export class CallTimelineStore {
   }): Promise<void> {
     const tables = await this.reader.getTables();
     if (!tables.notifTbl) return;
+    if (input.status === 'RINGING') {
+      // Transient while ringing; never persist noisy ring entries.
+      return;
+    }
+    if (input.status !== 'MISSED') {
+      // Answered or declined calls do not create a notification; clean any legacy ring entry.
+      await this.prisma.$executeRawUnsafe(
+        `DELETE FROM ${tables.notifTbl} WHERE "recipientId" = $1::uuid AND "groupKey" = $2`,
+        input.call.calleeId,
+        `call:${input.call.id}`,
+      );
+      return;
+    }
+    const notifId = randomUUID();
     const metadata = JSON.stringify({
       callId: input.call.id,
       mode: input.call.mode,
-      status: input.status,
+      status: 'MISSED',
       callerName: input.caller.name,
       callerUsername: input.caller.username,
       conversationId: input.call.conversationId ?? '',
     });
-    const readExpr = input.markRead ? '$7::timestamptz' : 'NULL';
     await this.prisma.$executeRawUnsafe(
-      `INSERT INTO ${tables.notifTbl} (id, "recipientId", "groupKey", type, "conversationId", "actorId", count, metadata, "latestEventAt", "readAt")
-       VALUES ($1::uuid, $2::uuid, $3, 'CALL', $4::uuid, $5::uuid, 1, $6::jsonb, $7, ${readExpr})
+      `INSERT INTO ${tables.notifTbl} (id, "recipientId", "groupKey", type, "targetType", "conversationId", "actorId", count, metadata, "latestEventAt", "readAt")
+       VALUES ($1::uuid, $2::uuid, $3, 'MISSED_CALL', 'CALL', $4::uuid, $5::uuid, 1, $6::jsonb, $7, NULL)
        ON CONFLICT ("recipientId", "groupKey")
-       DO UPDATE SET metadata = EXCLUDED.metadata,
-                     "latestEventAt" = CASE WHEN EXCLUDED.metadata->>'status' = 'MISSED' THEN EXCLUDED."latestEventAt" ELSE ${tables.notifTbl}."latestEventAt" END,
-                     "readAt" = ${readExpr}`,
-      randomUUID(),
+       DO UPDATE SET type = 'MISSED_CALL',
+                     "targetType" = 'CALL',
+                     metadata = EXCLUDED.metadata,
+                     "latestEventAt" = EXCLUDED."latestEventAt",
+                     "readAt" = NULL`,
+      notifId,
       input.call.calleeId,
       `call:${input.call.id}`,
       input.call.conversationId,
@@ -44,6 +61,7 @@ export class CallTimelineStore {
       metadata,
       input.now,
     );
+    await this.notifications?.notifyCreatedId(input.call.calleeId, notifId).catch(() => undefined);
   }
 
   async insertCallTimelineMessage(input: {

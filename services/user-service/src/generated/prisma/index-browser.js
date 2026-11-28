@@ -182,6 +182,16 @@ exports.Prisma.VerificationRequestScalarFieldEnum = {
   updatedAt: 'updatedAt'
 };
 
+exports.Prisma.FollowRequestScalarFieldEnum = {
+  id: 'id',
+  requesterId: 'requesterId',
+  targetId: 'targetId',
+  status: 'status',
+  declinedAt: 'declinedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
 exports.Prisma.SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -215,7 +225,8 @@ exports.Prisma.ModelName = {
   RelationshipPreference: 'RelationshipPreference',
   OutboxEvent: 'OutboxEvent',
   FollowRequestOperation: 'FollowRequestOperation',
-  VerificationRequest: 'VerificationRequest'
+  VerificationRequest: 'VerificationRequest',
+  FollowRequest: 'FollowRequest'
 };
 
 /**

@@ -27,6 +27,7 @@ export type PostDetail = FeedPost & {
   scheduledAt: string | null;
   likeCount: number;
   commentCount: number;
+  isLikedByMe?: boolean;
 };
 
 export type CreatedPost = {
@@ -41,8 +42,12 @@ export type CommentRecord = {
   id: string;
   postId: string;
   authorId: string;
+  authorUsername?: string;
+  authorName?: string;
   parentCommentId: string | null;
   body: string;
+  likeCount?: number;
+  isLikedByMe?: boolean;
   createdAt: string;
 };
 
@@ -188,6 +193,67 @@ export type NotificationRecord = {
   } | null;
   latestEventAt: string;
   readAt: string | null;
+};
+
+export type NotificationPreferences = {
+  likes: boolean;
+  comments: boolean;
+  follows: boolean;
+  messages: boolean;
+};
+
+export type NotificationActorDto = {
+  id: string;
+  username: string;
+  name: string;
+  avatarUrl: string | null;
+};
+
+export type NotificationTargetDto = {
+  kind: 'POST' | 'REEL' | 'COMMENT' | 'USER' | 'CONVERSATION' | 'CALL' | 'SYSTEM';
+  id: string;
+  thumbnailUrl?: string | null;
+  commentId?: string | null;
+  conversationId?: string | null;
+  mode?: 'AUDIO' | 'VIDEO' | null;
+};
+
+export type NotificationViewDto = {
+  id: string;
+  type: string;
+  createdAt: string;
+  readAt: string | null;
+  isRead: boolean;
+  count: number;
+  otherActorsCount: number;
+  previewText: string | null;
+  actor: NotificationActorDto;
+  target: NotificationTargetDto | null;
+  followState: 'NONE' | 'PENDING' | 'FOLLOWING' | null;
+  followRequestId: string | null;
+  metadata?: Record<string, unknown> | null;
+};
+
+export type NotificationPageDto = {
+  items: NotificationViewDto[];
+  nextCursor?: string;
+  unreadCount?: number;
+  pendingFollowRequestsCount?: number;
+};
+
+export type NotificationUnreadSummary = {
+  unreadCount: number;
+  pendingFollowRequestsCount: number;
+};
+
+export type FollowRequestItemDto = {
+  id: string;
+  requesterId: string;
+  username: string;
+  name: string;
+  avatarUrl: string | null;
+  mutualFollowersCount: number;
+  createdAt: string;
 };
 
 export type CreatePostInput = {

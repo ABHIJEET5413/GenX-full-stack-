@@ -23,6 +23,7 @@ export function PostCard({ post, collections, onCreateCollection, onAction }: Po
   const isAnonymousView = user?.accountType === 'ANONYMOUS' || !post.authorId;
   const [comment, setComment] = useState('');
   const [sent, setSent] = useState(false);
+  const [liked, setLiked] = useState(false);
   const [archived, setArchived] = useState(false);
   const [pinned, setPinned] = useState(false);
   const [selectedCollectionId, setSelectedCollectionId] = useState('');
@@ -112,8 +113,18 @@ export function PostCard({ post, collections, onCreateCollection, onAction }: Po
       ) : (
         <>
           <div className={styles.actions}>
-            <Button type="button" variant="ghost" size="sm" onClick={() => void onAction(() => socialApi.like(post.id), 'Liked post.')}>
-              {tr('feed.like')}
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                const next = !liked;
+                void onAction(() => (next ? socialApi.like(post.id) : socialApi.unlike(post.id)), next ? 'Liked post.' : 'Unliked post.').then((ok) => {
+                  if (ok) setLiked(next);
+                });
+              }}
+            >
+              {liked ? `♥ ${tr('feed.like')}` : tr('feed.like')}
             </Button>
             <Button type="button" variant="ghost" size="sm" onClick={() => void onAction(() => socialApi.save(post.id), 'Saved post.')}>
               {tr('feed.save')}

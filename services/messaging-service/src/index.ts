@@ -4,6 +4,7 @@ import { buildApp } from './app.js';
 import { LinkPreviewFetcher } from './link-preview.js';
 import { PrismaMessagingRepository } from './prisma-repository.js';
 import { PrismaNotificationInbox } from './prisma-notification-inbox.js';
+import { NotificationService } from './notification-v2.js';
 import { DmPresenceHelper } from './dm-presence.js';
 import { DmReadService } from './dm-read-queries.js';
 import { DmMutationService } from './dm-service.js';
@@ -18,7 +19,10 @@ import {
   broadcastDmSent,
   broadcastDmUnsent,
   broadcastMessage,
+  broadcastNotificationNew,
+  broadcastNotificationUpdated,
   broadcastPresence,
+  hasActiveConversationView,
   type MessagingRealtimeServer,
 } from './realtime.js';
 import { attachRedisAdapter, redisUrlFor } from './realtime-redis.js';
@@ -46,18 +50,39 @@ if (presenceRedis) {
     presenceRedis.disconnect();
   }
 }
+let ioRef: MessagingRealtimeServer | undefined;
+const notifications = prisma
+  ? new NotificationService(prisma, {
+      onNew: (recipientId, payload) => {
+        if (ioRef) broadcastNotificationNew(ioRef, recipientId, payload);
+      },
+      onUpdated: (recipientId, payload) => {
+        if (ioRef) broadcastNotificationUpdated(ioRef, recipientId, payload);
+      },
+    })
+  : undefined;
 const dmReader = prisma ? new DmReadService(prisma, presenceStore) : undefined;
-const dmMutations = prisma && dmReader ? new DmMutationService(prisma, dmReader) : undefined;
+const dmMutations = prisma && dmReader
+  ? new DmMutationService(prisma, dmReader, undefined, notifications ? {
+      onMessageSent: async (input) => {
+        const isActiveConv = ioRef ? hasActiveConversationView(ioRef, input.recipientId, input.conversationId) : false;
+        await notifications.recordMessageNotification({ ...input, isActiveConv });
+      },
+      onConversationRead: async (viewerId, conversationId) => {
+        await notifications.markConversationMessagesRead(viewerId, conversationId);
+      },
+    } : undefined)
+  : undefined;
 const dmPresence = prisma && dmReader ? new DmPresenceHelper(prisma, dmReader) : undefined;
-const callCoordinator = prisma && dmReader ? new DmCallCoordinator(new PrismaCallStateStore(prisma, dmReader)) : undefined;
+const callCoordinator = prisma && dmReader ? new DmCallCoordinator(new PrismaCallStateStore(prisma, dmReader, notifications)) : undefined;
 
 let publishMessage: ((message: MessageRecord) => void) | undefined;
 let publishPresence: ((record: PresenceRecord) => void) | undefined;
-let ioRef: MessagingRealtimeServer | undefined;
 
 const app = buildApp({
   repository,
   ...(prisma ? { inbox: new PrismaNotificationInbox(prisma) } : {}),
+  ...(notifications ? { notifications } : {}),
   ...(dmReader ? { dmReader } : {}),
   ...(dmMutations ? { dmMutations } : {}),
   ...(callCoordinator ? { callCoordinator } : {}),
@@ -74,6 +99,25 @@ const app = buildApp({
   onPresenceUpdated: (record) => publishPresence?.(record),
 });
 
+const authServiceUrl = process.env.AUTH_SERVICE_URL;
+const sessionValidator = authServiceUrl
+  ? async (sessionId: string): Promise<{ valid: boolean; code?: string | undefined }> => {
+      try {
+        const res = await fetch(`${authServiceUrl}/internal/sessions/validate`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ sessionId }),
+          signal: AbortSignal.timeout(2_500),
+        });
+        const body = (await res.json().catch(() => ({}))) as { valid?: boolean; code?: string };
+        if (!res.ok || body.valid === false) return { valid: false, code: body.code ?? 'SESSION_EXPIRED' };
+        return { valid: true };
+      } catch {
+        return { valid: true };
+      }
+    }
+  : undefined;
+
 const realtime =
   process.env.ENABLE_REALTIME === 'true' && process.env.AUTH_JWT_SECRET
     ? attachRealtimeGateway(
@@ -81,7 +125,7 @@ const realtime =
         repository,
         process.env.AUTH_JWT_SECRET,
         process.env.WEB_ORIGIN ?? process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000',
-        { presenceStore, dmPresence, callCoordinator },
+        { presenceStore, dmPresence, callCoordinator, sessionValidator },
       )
     : undefined;
 ioRef = realtime;
@@ -101,7 +145,16 @@ if (realtime && redisUrl) {
   }
 }
 
+const cleanupIntervalMs = Number(process.env.NOTIFICATION_CLEANUP_INTERVAL_MS ?? 6 * 60 * 60 * 1000);
+const cleanupTimer = notifications
+  ? setInterval(() => {
+      void notifications.runCleanup90Days().catch(() => undefined);
+    }, cleanupIntervalMs)
+  : undefined;
+cleanupTimer?.unref();
+
 const stop = async () => {
+  if (cleanupTimer) clearInterval(cleanupTimer);
   callCoordinator?.dispose();
   await realtime?.close();
   await app.close();

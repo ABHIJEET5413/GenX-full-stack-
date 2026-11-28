@@ -177,6 +177,18 @@ exports.Prisma.CommentScalarFieldEnum = {
   updatedAt: 'updatedAt'
 };
 
+exports.Prisma.CommentLikeScalarFieldEnum = {
+  commentId: 'commentId',
+  userId: 'userId',
+  createdAt: 'createdAt'
+};
+
+exports.Prisma.CommentMentionScalarFieldEnum = {
+  commentId: 'commentId',
+  username: 'username',
+  createdAt: 'createdAt'
+};
+
 exports.Prisma.PostLikeScalarFieldEnum = {
   postId: 'postId',
   userId: 'userId',
@@ -382,6 +394,8 @@ exports.Prisma.ModelName = {
   PostMutation: 'PostMutation',
   FeedItem: 'FeedItem',
   Comment: 'Comment',
+  CommentLike: 'CommentLike',
+  CommentMention: 'CommentMention',
   PostLike: 'PostLike',
   PostSave: 'PostSave',
   MediaAsset: 'MediaAsset',

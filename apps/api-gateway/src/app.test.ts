@@ -115,7 +115,8 @@ describe('gateway auth composition', () => {
       '/v1/conversations/mute',
       `/v1/messages/search?query=hello&limit=10&conversationId=${targetId}`,
       '/v1/notifications?limit=10',
-      '/v1/messages/pin'
+      '/v1/messages/pin',
+      '/internal/notifications/events',
     ]);
     expect(msgCalls.every((c) => c.userId === subjectId)).toBe(true);
     expect(contentCalls.map((c) => c.path)).toEqual([

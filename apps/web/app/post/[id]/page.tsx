@@ -54,6 +54,62 @@ export default function PostDetailPage() {
     void load();
   }, [postId, authStatus, isAnonymous]);
 
+  useEffect(() => {
+    if (state !== 'ready' || typeof window === 'undefined') return;
+    const hash = window.location.hash;
+    if (!hash.startsWith('#comment-')) return;
+    const targetId = hash.slice('#comment-'.length);
+    const el = document.getElementById(`comment-${targetId}`);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.style.outline = '2px solid var(--accent)';
+      const t = setTimeout(() => { el.style.outline = 'none'; }, 2400);
+      return () => clearTimeout(t);
+    }
+    return undefined;
+  }, [state, comments, repliesByParent]);
+
+  const togglePostLike = async () => {
+    if (!post) return;
+    const currentlyLiked = Boolean(post.isLikedByMe);
+    try {
+      if (currentlyLiked) {
+        await socialApi.unlike(post.id);
+        setPost((p) => (p ? { ...p, isLikedByMe: false, likeCount: Math.max(0, p.likeCount - 1) } : p));
+        addToast('info', 'Unliked.');
+      } else {
+        await socialApi.like(post.id);
+        setPost((p) => (p ? { ...p, isLikedByMe: true, likeCount: p.likeCount + 1 } : p));
+        addToast('success', 'Liked.');
+      }
+    } catch (error) {
+      addToast('error', formatApiError(error));
+    }
+  };
+
+  const toggleCommentLike = async (comment: CommentRecord, parentId?: string) => {
+    const liked = Boolean(comment.isLikedByMe);
+    try {
+      if (liked) await socialApi.unlikeComment(comment.id);
+      else await socialApi.likeComment(comment.id);
+      const patch = (item: CommentRecord): CommentRecord =>
+        item.id === comment.id
+          ? {
+              ...item,
+              isLikedByMe: !liked,
+              likeCount: Math.max(0, (item.likeCount ?? 0) + (liked ? -1 : 1)),
+            }
+          : item;
+      if (parentId) {
+        setRepliesByParent((prev) => ({ ...prev, [parentId]: (prev[parentId] ?? []).map(patch) }));
+      } else {
+        setComments((prev) => prev.map(patch));
+      }
+    } catch (error) {
+      addToast('error', formatApiError(error));
+    }
+  };
+
   const loadReplies = async (parentId: string) => {
     try {
       const page = await socialApi.getComments(postId, parentId);
@@ -140,8 +196,8 @@ export default function PostDetailPage() {
 
               {!isAnonymous && (
                 <div className={styles.actions}>
-                  <Button type="button" size="sm" variant="ghost" onClick={() => void runPostAction(() => socialApi.like(post.id), 'Liked.', () => setPost((p) => (p ? { ...p, likeCount: p.likeCount + 1 } : p)))}>
-                    {tr('feed.like')}
+                  <Button type="button" size="sm" variant={post.isLikedByMe ? 'secondary' : 'ghost'} onClick={() => void togglePostLike()}>
+                    {post.isLikedByMe ? `♥ ${tr('feed.like')}` : tr('feed.like')}
                   </Button>
                   <Button type="button" size="sm" variant="ghost" onClick={() => void runPostAction(() => socialApi.save(post.id), 'Saved.')}>
                     {tr('feed.save')}
@@ -179,25 +235,33 @@ export default function PostDetailPage() {
               ) : (
                 <ul className={styles.comments}>
                   {comments.map((comment) => (
-                    <li key={comment.id} className={styles.commentItem}>
+                    <li key={comment.id} id={`comment-${comment.id}`} className={styles.commentItem}>
                       <div className={styles.commentHead}>
                         <Link href={`/u/${comment.authorId}`} className={styles.authorLink}>{shortUserId(comment.authorId)}</Link>
                         <small>{new Date(comment.createdAt).toLocaleString()}</small>
                       </div>
                       <p className={styles.commentBody}>{comment.body}</p>
                       <div className={styles.commentTools}>
+                        <Button type="button" size="sm" variant="ghost" onClick={() => void toggleCommentLike(comment)}>
+                          {comment.isLikedByMe ? '♥' : '♡'} {comment.likeCount ?? 0}
+                        </Button>
                         <Button type="button" size="sm" variant="ghost" onClick={() => setReplyTarget(comment)}>Reply</Button>
                         <Button type="button" size="sm" variant="ghost" onClick={() => void loadReplies(comment.id)}>Load replies</Button>
                       </div>
                       {(repliesByParent[comment.id]?.length ?? 0) > 0 && (
                         <ul className={styles.replies}>
                           {repliesByParent[comment.id]?.map((reply) => (
-                            <li key={reply.id}>
+                            <li key={reply.id} id={`comment-${reply.id}`}>
                               <div className={styles.commentHead}>
                                 <Link href={`/u/${reply.authorId}`} className={styles.authorLink}>{shortUserId(reply.authorId)}</Link>
                                 <small>{new Date(reply.createdAt).toLocaleString()}</small>
                               </div>
                               <p className={styles.commentBody}>{reply.body}</p>
+                              <div className={styles.commentTools}>
+                                <Button type="button" size="sm" variant="ghost" onClick={() => void toggleCommentLike(reply, comment.id)}>
+                                  {reply.isLikedByMe ? '♥' : '♡'} {reply.likeCount ?? 0}
+                                </Button>
+                              </div>
                             </li>
                           ))}
                         </ul>

@@ -24,11 +24,15 @@ import type {
   CreatePostInput,
   CreateReelInput,
   FeedPost,
+  FollowRequestItemDto,
   LinkPreviewMetadata,
   MessageReceiptRecord,
   MessageRecord,
   MessageRequestRecord,
+  NotificationPageDto,
+  NotificationPreferences,
   NotificationRecord,
+  NotificationUnreadSummary,
   Page,
   PostDetail,
   PreferenceEdge,
@@ -85,12 +89,9 @@ const baseUrl = (): string =>
   typeof window !== 'undefined' && typeof window.location?.origin === 'string'
     ? ''
     : (process.env.NEXT_PUBLIC_GATEWAY_URL ?? 'http://localhost:4000');
-const token = (): string | null =>
-  typeof window === 'undefined' ? null : sessionStorage.getItem('genx.accessToken');
 const idempotencyKey = (): string => crypto.randomUUID();
 
 const request = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
-  const accessToken = token();
   if (typeof navigator !== 'undefined' && !navigator.onLine) throw new Error('OFFLINE');
 
   let response: Response;
@@ -99,7 +100,6 @@ const request = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
       ...init,
       credentials: 'include',
       headers: {
-        ...(accessToken ? { authorization: `Bearer ${accessToken}` } : {}),
         ...(init.body ? { 'content-type': 'application/json' } : {}),
         ...init.headers,
       },
@@ -124,9 +124,8 @@ const request = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
   if (!response.ok) {
     const error = (body ?? {}) as Failure;
     if (response.status === 401 && typeof window !== 'undefined') {
-      sessionStorage.removeItem('genx.accessToken');
       if (typeof window.dispatchEvent === 'function' && typeof Event === 'function') {
-        window.dispatchEvent(new Event('genx:auth-changed'));
+        window.dispatchEvent(new Event('genx:session-expired'));
       }
     }
     throw new Error(error.code ?? error.message ?? 'REQUEST_FAILED');
@@ -162,6 +161,12 @@ export const socialApi = {
     request<Page<FeedPost>>(`/v1/posts/me${qs({ cursor, limit })}`),
   like: (postId: string): Promise<void> =>
     request('/v1/posts/like', { method: 'POST', body: JSON.stringify({ postId, idempotencyKey: idempotencyKey() }) }),
+  unlike: (postId: string): Promise<void> =>
+    request('/v1/posts/unlike', { method: 'POST', body: JSON.stringify({ postId, idempotencyKey: idempotencyKey() }) }),
+  likeComment: (commentId: string): Promise<void> =>
+    request('/v1/comments/like', { method: 'POST', body: JSON.stringify({ commentId, idempotencyKey: idempotencyKey() }) }),
+  unlikeComment: (commentId: string): Promise<void> =>
+    request('/v1/comments/unlike', { method: 'POST', body: JSON.stringify({ commentId, idempotencyKey: idempotencyKey() }) }),
   save: (postId: string): Promise<void> =>
     request('/v1/posts/save', { method: 'POST', body: JSON.stringify({ postId, idempotencyKey: idempotencyKey() }) }),
   archive: (postId: string): Promise<void> =>
@@ -268,6 +273,12 @@ export const socialApi = {
     }),
   followRequests: (cursor?: string, limit = 20): Promise<Page<RelationshipEdge>> =>
     request(`/v1/relationships/requests${qs({ cursor, limit })}`),
+  followRequestsList: (cursor?: string, limit = 20): Promise<Page<FollowRequestItemDto>> =>
+    request(`/v1/follow-requests${qs({ cursor, limit })}`),
+  acceptFollowRequest: (id: string): Promise<{ status: 'FOLLOWING' }> =>
+    request(`/v1/follow-requests/${encodeURIComponent(id)}/accept`, { method: 'POST', body: '{}' }),
+  declineFollowRequest: (id: string): Promise<{ status: 'DECLINED' }> =>
+    request(`/v1/follow-requests/${encodeURIComponent(id)}/decline`, { method: 'POST', body: '{}' }),
   respondFollowRequest: (
     requesterId: string,
     action: 'ACCEPT' | 'DECLINE',
@@ -387,12 +398,35 @@ export const socialApi = {
     request('/v1/presence', { method: 'POST', body: JSON.stringify({ status }) }),
   queryPresence: (userIds: string[]): Promise<{ items: PresenceRecord[] }> =>
     request('/v1/presence/query', { method: 'POST', body: JSON.stringify({ userIds }) }),
-  notifications: (cursor?: string, limit = 20): Promise<Page<NotificationRecord>> =>
+  notifications: (cursor?: string, limit = 20): Promise<NotificationPageDto> =>
     request(`/v1/notifications${qs({ cursor, limit })}`),
+  notificationsUnreadCount: (): Promise<NotificationUnreadSummary> =>
+    request('/v1/notifications/unread-count'),
   markNotificationRead: (notificationId: string): Promise<void> =>
     request('/v1/notifications/read', {
       method: 'POST',
       body: JSON.stringify({ notificationId }),
+    }),
+  markNotificationReadById: (notificationId: string): Promise<void> =>
+    request(`/v1/notifications/${encodeURIComponent(notificationId)}/read`, {
+      method: 'POST',
+      body: '{}',
+    }),
+  markAllNotificationsRead: (): Promise<void> =>
+    request('/v1/notifications/read-all', {
+      method: 'POST',
+      body: '{}',
+    }),
+  deleteNotification: (notificationId: string): Promise<void> =>
+    request(`/v1/notifications/${encodeURIComponent(notificationId)}`, {
+      method: 'DELETE',
+    }),
+  notificationPreferences: (): Promise<NotificationPreferences> =>
+    request('/v1/notifications/preferences'),
+  updateNotificationPreferences: (prefs: NotificationPreferences): Promise<NotificationPreferences> =>
+    request('/v1/notifications/preferences', {
+      method: 'POST',
+      body: JSON.stringify(prefs),
     }),
   uploadMedia: async (
     file: File,

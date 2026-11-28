@@ -11,7 +11,7 @@ import {
   type NormalSignupInput,
 } from './repository.js';
 
-const NORMAL_SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const NORMAL_SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const DUMMY_ARGON2_HASH =
   '$argon2id$v=19$m=19456,t=2,p=1$c2FsdHNhbHQ$R2VuWER1bW15SGFzaEZvclRpbWluZ1Byb3RlY3Rpb24';
 
@@ -38,6 +38,7 @@ export const toAuthUserDto = (user: User): AuthUserDto => {
 
 export class PrismaAuthV2Store {
   constructor(private readonly prisma: PrismaClient) {}
+  toUserDto(user: User): AuthUserDto { return toAuthUserDto(user); }
 
   async signupNormal(input: NormalSignupInput): Promise<AuthUserDto> {
     const username = input.username.trim().toLowerCase();

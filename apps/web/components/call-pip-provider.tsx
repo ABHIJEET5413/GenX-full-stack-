@@ -43,6 +43,8 @@ export function CallPipProvider({ children }: { children: ReactNode }) {
 
   const socketRef = useRef<Socket | null>(null);
   const activeRef = useRef<ActiveCallState | null>(null);
+  const unreadEpochRef = useRef(0);
+  const unreadClearHoldUntilRef = useRef(0);
   activeRef.current = active;
   const activeCallIdRef = useRef<string | null>(null);
   activeCallIdRef.current = active?.callId ?? null;
@@ -74,13 +76,36 @@ export function CallPipProvider({ children }: { children: ReactNode }) {
       sendSignal,
     });
 
-  const refreshUnreadNotifications = useCallback(async () => {
-    if (!isNormal) return setUnreadNotificationCount(0);
+  const refreshUnreadNotifications = useCallback(async (overrideCount?: number, force = false) => {
+    if (!isNormal) {
+      unreadEpochRef.current += 1;
+      return setUnreadNotificationCount(0);
+    }
+    const epoch = ++unreadEpochRef.current;
+    if (typeof overrideCount === 'number') {
+      if (!force && overrideCount > 0 && Date.now() < unreadClearHoldUntilRef.current) return;
+      if (overrideCount === 0) unreadClearHoldUntilRef.current = 0;
+      setUnreadNotificationCount(overrideCount);
+      return;
+    }
     try {
-      const page = await socialApi.notifications(undefined, 20);
-      setUnreadNotificationCount(page.items.filter((n) => !n.readAt).length);
+      const summary = await socialApi.notificationsUnreadCount();
+      if (epoch !== unreadEpochRef.current) return;
+      if (!force && summary.unreadCount > 0 && Date.now() < unreadClearHoldUntilRef.current) return;
+      setUnreadNotificationCount(summary.unreadCount);
     } catch { /* ignore */ }
   }, [isNormal]);
+
+  const clearUnreadNotifications = useCallback(() => {
+    unreadEpochRef.current += 1;
+    unreadClearHoldUntilRef.current = Date.now() + 3_000;
+    setUnreadNotificationCount(0);
+  }, []);
+
+  const decrementUnreadNotifications = useCallback(() => {
+    unreadEpochRef.current += 1;
+    setUnreadNotificationCount((prev) => Math.max(0, prev - 1));
+  }, []);
 
   useEffect(() => {
     void refreshUnreadNotifications();
@@ -200,7 +225,7 @@ export function CallPipProvider({ children }: { children: ReactNode }) {
       }
     },
     onCallEnded: cleanupAll,
-    onNotificationUpdated: () => { void refreshUnreadNotifications(); },
+    onNotificationUpdated: (unreadCount?: number, isNew?: boolean) => { void refreshUnreadNotifications(unreadCount, Boolean(isNew)); },
     tr, addToast, clearAlertsRef, browserNotifRef, baseTitleRef, acceptedCallIdRef, activeCallIdRef, activePeerNameRef, incomingRef,
   });
 
@@ -354,9 +379,10 @@ export function CallPipProvider({ children }: { children: ReactNode }) {
   const value = useMemo<CallPipContextValue>(() => ({
     activeCall: active ? { call: active.callRecord, minimized, muted, cameraOn, screenSharing } : null,
     activeCallConversationId: active?.conversationId ?? null, activeCallStatusLabel: statusText,
-    unreadNotificationCount, refreshUnreadNotifications, startDmCall, acceptIncomingCall, declineIncomingCall,
+    unreadNotificationCount, refreshUnreadNotifications, clearUnreadNotifications, decrementUnreadNotifications,
+    startDmCall, acceptIncomingCall, declineIncomingCall,
     setCallSession: setCallSessionLegacy, setMinimized, toggleMute, toggleCamera, toggleScreenShare, endActiveCall,
-  }), [active, minimized, muted, cameraOn, screenSharing, statusText, unreadNotificationCount, refreshUnreadNotifications, startDmCall, acceptIncomingCall, declineIncomingCall, setCallSessionLegacy, toggleMute, toggleCamera, toggleScreenShare, endActiveCall]);
+  }), [active, minimized, muted, cameraOn, screenSharing, statusText, unreadNotificationCount, refreshUnreadNotifications, clearUnreadNotifications, decrementUnreadNotifications, startDmCall, acceptIncomingCall, declineIncomingCall, setCallSessionLegacy, toggleMute, toggleCamera, toggleScreenShare, endActiveCall]);
 
   return (
     <CallPipContext.Provider value={value}>

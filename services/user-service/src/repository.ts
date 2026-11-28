@@ -5,6 +5,19 @@ export type ProfileUpdate = z.infer<typeof profileUpdateSchema>;
 export type RelationshipStatus = 'FOLLOWING' | 'PENDING';
 export type FollowRequestAction = 'ACCEPT' | 'DECLINE';
 export type FollowRequestResult = { status: 'FOLLOWING' | 'DECLINED' };
+export type FollowDetailedResult = { status: RelationshipStatus; followRequestId?: string };
+export type FollowRequestByIdResult = { status: 'FOLLOWING' | 'DECLINED'; requesterId: string; requestId: string };
+export type FollowRequestRichItem = {
+  id: string;
+  requesterId: string;
+  username: string;
+  name: string;
+  avatarObjectKey: string | null;
+  avatarUrl: string | null;
+  mutualFollowersCount: number;
+  createdAt: Date;
+};
+export type FollowRequestsRichPage = { items: FollowRequestRichItem[]; nextCursor?: string };
 export type RelationshipEdge = { userId: string; status: RelationshipStatus; createdAt: Date };
 export type RelationshipPage = { items: RelationshipEdge[]; nextCursor?: string };
 export type BlockedUserItem = {
@@ -51,7 +64,11 @@ export interface UserRepository {
   listBlocked?(userId: string, cursor: string | undefined, limit: number): Promise<BlockedUsersPage>;
   removePreference?(sourceUserId: string, targetUserId: string, preference: RelationshipPreference, idempotencyKey: string): Promise<void>;
   listFollowRequests?(userId: string, cursor: string | undefined, limit: number): Promise<RelationshipPage>;
+  listFollowRequestsRich?(userId: string, cursor: string | undefined, limit: number): Promise<FollowRequestsRichPage>;
+  followDetailed?(sourceUserId: string, targetUserId: string, idempotencyKey: string): Promise<FollowDetailedResult>;
   respondFollowRequest?(userId: string, requesterId: string, action: FollowRequestAction, idempotencyKey: string): Promise<FollowRequestResult>;
+  respondFollowRequestById?(userId: string, requestId: string, action: FollowRequestAction): Promise<FollowRequestByIdResult>;
+  updatePrivacyFlag?(userId: string, isPrivate: boolean): Promise<{ autoAccepted: Array<{ followRequestId: string; requesterId: string }> }>;
   listPreferences?(userId: string, preference: RelationshipPreference, cursor: string | undefined, limit: number): Promise<PreferencePage>;
   requestVerification?(userId: string, reason: string, idempotencyKey: string): Promise<VerificationRequestRecord>;
   updatePresenceVisibility?(userId: string, visibility: PresenceVisibility): Promise<void>;
@@ -61,6 +78,8 @@ export interface UserRepository {
 export class RelationshipBlockedError extends Error { constructor() { super('Blocked users cannot interact'); } }
 export class FollowRequestNotFoundError extends Error { constructor() { super('Follow request not found'); } }
 export class FollowRequestConflictError extends Error { constructor() { super('Follow request idempotency conflict'); } }
+export class FollowRequestCooldownError extends Error { constructor() { super('Please wait before requesting to follow again'); } }
+export class FollowRequestForbiddenError extends Error { constructor() { super('Not allowed to respond to this follow request'); } }
 export class ProfileNotFoundError extends Error { constructor() { super('Profile not found'); } }
 
 export class UnavailableUserRepository implements UserRepository {
@@ -79,7 +98,11 @@ export class UnavailableUserRepository implements UserRepository {
   async listBlocked(): Promise<BlockedUsersPage> { throw new Error('USER_PERSISTENCE_UNAVAILABLE'); }
   async removePreference(): Promise<void> { throw new Error('USER_PERSISTENCE_UNAVAILABLE'); }
   async listFollowRequests(): Promise<RelationshipPage> { throw new Error('USER_PERSISTENCE_UNAVAILABLE'); }
+  async listFollowRequestsRich(): Promise<FollowRequestsRichPage> { throw new Error('USER_PERSISTENCE_UNAVAILABLE'); }
+  async followDetailed(): Promise<FollowDetailedResult> { throw new Error('USER_PERSISTENCE_UNAVAILABLE'); }
   async respondFollowRequest(): Promise<FollowRequestResult> { throw new Error('USER_PERSISTENCE_UNAVAILABLE'); }
+  async respondFollowRequestById(): Promise<FollowRequestByIdResult> { throw new Error('USER_PERSISTENCE_UNAVAILABLE'); }
+  async updatePrivacyFlag(): Promise<{ autoAccepted: Array<{ followRequestId: string; requesterId: string }> }> { throw new Error('USER_PERSISTENCE_UNAVAILABLE'); }
   async listPreferences(): Promise<PreferencePage> { throw new Error('USER_PERSISTENCE_UNAVAILABLE'); }
   async requestVerification(): Promise<VerificationRequestRecord> { throw new Error('USER_PERSISTENCE_UNAVAILABLE'); }
   async updatePresenceVisibility(): Promise<void> { throw new Error('USER_PERSISTENCE_UNAVAILABLE'); }

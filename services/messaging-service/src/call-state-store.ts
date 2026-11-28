@@ -13,6 +13,7 @@ import {
   type InviteDeniedCode,
 } from './call-state-types.js';
 import { CallTimelineStore } from './call-timeline-store.js';
+import type { NotificationService } from './notification-v2.js';
 
 type CallTables = {
   sessionTbl: string;
@@ -64,8 +65,9 @@ export class PrismaCallStateStore implements CallStateStore {
   constructor(
     private readonly prisma: PrismaClient,
     private readonly reader: DmReadService,
+    notifications?: NotificationService,
   ) {
-    this.timeline = new CallTimelineStore(prisma, reader);
+    this.timeline = new CallTimelineStore(prisma, reader, notifications);
   }
 
   private getCallTables(): Promise<CallTables> {

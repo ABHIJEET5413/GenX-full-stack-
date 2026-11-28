@@ -284,11 +284,26 @@ exports.Prisma.NotificationScalarFieldEnum = {
   groupKey: 'groupKey',
   type: 'type',
   conversationId: 'conversationId',
+  targetType: 'targetType',
+  targetPostId: 'targetPostId',
+  targetCommentId: 'targetCommentId',
+  followRequestId: 'followRequestId',
+  previewText: 'previewText',
+  actorIds: 'actorIds',
   actorId: 'actorId',
   count: 'count',
   metadata: 'metadata',
   latestEventAt: 'latestEventAt',
   readAt: 'readAt'
+};
+
+exports.Prisma.NotificationPreferenceScalarFieldEnum = {
+  userId: 'userId',
+  likes: 'likes',
+  comments: 'comments',
+  follows: 'follows',
+  messages: 'messages',
+  updatedAt: 'updatedAt'
 };
 
 exports.Prisma.NotificationDeliveryScalarFieldEnum = {
@@ -377,6 +392,7 @@ exports.Prisma.ModelName = {
   MessageRequestOperation: 'MessageRequestOperation',
   ConversationPreferenceOperation: 'ConversationPreferenceOperation',
   Notification: 'Notification',
+  NotificationPreference: 'NotificationPreference',
   NotificationDelivery: 'NotificationDelivery',
   NotificationEventOperation: 'NotificationEventOperation',
   ConversationOperation: 'ConversationOperation',

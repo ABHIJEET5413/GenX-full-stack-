@@ -231,20 +231,37 @@ model ConversationPreferenceOperation {
 }
 
 model Notification {
-  id             String                 @id @default(uuid()) @db.Uuid
-  recipientId    String                 @db.Uuid
-  groupKey       String
-  type           String                 @db.VarChar(32)
-  conversationId String?                @db.Uuid
-  actorId        String                 @db.Uuid
-  count          Int                    @default(1)
-  metadata       Json?
-  latestEventAt  DateTime
-  readAt         DateTime?
-  deliveries     NotificationDelivery[]
+  id              String                 @id @default(uuid()) @db.Uuid
+  recipientId     String                 @db.Uuid
+  groupKey        String
+  type            String                 @db.VarChar(32)
+  conversationId  String?                @db.Uuid
+  targetType      String?                @db.VarChar(24)
+  targetPostId    String?                @db.Uuid
+  targetCommentId String?                @db.Uuid
+  followRequestId String?                @db.Uuid
+  previewText     String?                @db.VarChar(160)
+  actorIds        Json?
+  actorId         String                 @db.Uuid
+  count           Int                    @default(1)
+  metadata        Json?
+  latestEventAt   DateTime
+  readAt          DateTime?
+  deliveries      NotificationDelivery[]
 
   @@unique([recipientId, groupKey])
   @@index([recipientId, latestEventAt, id])
+  @@index([recipientId, latestEventAt(sort: Desc)])
+  @@index([recipientId, readAt])
+}
+
+model NotificationPreference {
+  userId    String   @id @db.Uuid
+  likes     Boolean  @default(true)
+  comments  Boolean  @default(true)
+  follows   Boolean  @default(true)
+  messages  Boolean  @default(true)
+  updatedAt DateTime @updatedAt
 }
 
 model NotificationDelivery {

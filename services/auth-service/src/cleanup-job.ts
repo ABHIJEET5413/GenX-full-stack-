@@ -5,22 +5,39 @@ export const ANONYMOUS_CLEANUP_INTERVAL_MS = 10 * 60 * 1_000;
 export type CleanupSchedulerOptions = {
   repository: AuthRepository;
   intervalMs?: number;
-  onResult?: (deletedCount: number) => void;
+  onResult?: (deletedCount: number, deletedSessionsCount?: number) => void;
   onError?: (error: unknown) => void;
 };
 
 export const runAnonymousCleanupOnce = async (
   repository: AuthRepository,
-  now = new Date()
+  now = new Date(),
 ): Promise<number> => {
-  if (!repository.deleteExpiredAnonymousUsers) return 0;
-  const result = await repository.deleteExpiredAnonymousUsers(now);
-  return result.deletedCount;
+  const anonDeleted = repository.deleteExpiredAnonymousUsers
+    ? (await repository.deleteExpiredAnonymousUsers(now)).deletedCount
+    : 0;
+  if (repository.deleteExpiredOrRevokedSessions) {
+    await repository.deleteExpiredOrRevokedSessions(now);
+  }
+  return anonDeleted;
+};
+
+export const runSessionCleanupOnce = async (
+  repository: AuthRepository,
+  now = new Date(),
+): Promise<{ deletedUsers: number; deletedSessions: number }> => {
+  const deletedUsers = repository.deleteExpiredAnonymousUsers
+    ? (await repository.deleteExpiredAnonymousUsers(now)).deletedCount
+    : 0;
+  const deletedSessions = repository.deleteExpiredOrRevokedSessions
+    ? await repository.deleteExpiredOrRevokedSessions(now)
+    : 0;
+  return { deletedUsers, deletedSessions };
 };
 
 /**
- * Schedules a recurring job every 10 minutes to delete expired ANONYMOUS users
- * and any orphaned records left before expiry.
+ * Schedules recurring cleanup every 10 minutes to delete expired ANONYMOUS
+ * accounts and sessions expired or revoked for more than 7 days.
  */
 export const startAnonymousCleanupScheduler = ({
   repository,
@@ -34,8 +51,10 @@ export const startAnonymousCleanupScheduler = ({
     if (running) return;
     running = true;
     try {
-      const deletedCount = await runAnonymousCleanupOnce(repository, new Date());
-      if (deletedCount > 0) onResult?.(deletedCount);
+      const res = await runSessionCleanupOnce(repository, new Date());
+      if (res.deletedUsers > 0 || res.deletedSessions > 0) {
+        onResult?.(res.deletedUsers, res.deletedSessions);
+      }
     } catch (error: unknown) {
       onError?.(error);
     } finally {

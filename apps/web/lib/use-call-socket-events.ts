@@ -52,7 +52,7 @@ export function useCallSocketBridge({
   onRemoteCameraState: (off: boolean) => void;
   onSignalForActive: (sig: CallSignalSocketEvent) => Promise<void>;
   onCallEnded: () => void;
-  onNotificationUpdated: () => void;
+  onNotificationUpdated: (unreadCount?: number, isNew?: boolean) => void;
   tr: TrFn;
   addToast: (variant: 'info' | 'error' | 'success', msg: string) => void;
   clearAlertsRef: React.MutableRefObject<() => void>;
@@ -151,19 +151,32 @@ export function useCallSocketBridge({
         if (fb) callbacksRef.current.addToast(fb.variant, fb.message);
       };
 
-      const onNotif = () => callbacksRef.current.onNotificationUpdated();
+      const onNotifNew = (payload?: { unreadCount?: number }) => {
+        callbacksRef.current.onNotificationUpdated(
+          typeof payload?.unreadCount === 'number' ? payload.unreadCount : undefined,
+          true,
+        );
+      };
+      const onNotifUpdate = (payload?: { unreadCount?: number }) => {
+        callbacksRef.current.onNotificationUpdated(
+          typeof payload?.unreadCount === 'number' ? payload.unreadCount : undefined,
+          false,
+        );
+      };
 
       sock.on('call:incoming', onIncoming);
       sock.on('call:accepted', onAccepted);
       sock.on('call:signal', onSignal);
       sock.on('call:ended', onEnded);
-      sock.on('notification:updated', onNotif);
+      sock.on('notification:new', onNotifNew);
+      sock.on('notification:updated', onNotifUpdate);
       return () => {
         sock.off('call:incoming', onIncoming);
         sock.off('call:accepted', onAccepted);
         sock.off('call:signal', onSignal);
         sock.off('call:ended', onEnded);
-        sock.off('notification:updated', onNotif);
+        sock.off('notification:new', onNotifNew);
+        sock.off('notification:updated', onNotifUpdate);
       };
     });
     return () => {

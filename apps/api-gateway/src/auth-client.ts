@@ -1,4 +1,5 @@
 import type { RegisterRequest } from '@genx/shared-types';
+import type { SessionValidateInput, SessionValidateOutput } from './access-verifier.js';
 import { parseResponseBody } from './http-utils.js';
 
 export type AuthServiceResult = {
@@ -13,8 +14,9 @@ export interface AuthServiceClient {
   register(input: RegisterRequest, requestId: string): Promise<AuthServiceResult>;
   login(input: { email: string; password: string; totpCode?: string | undefined }, requestId: string): Promise<AuthServiceResult>;
   refresh(cookie: string | undefined, requestId: string): Promise<AuthServiceResult>;
-  get?(path: string, userId: string, requestId: string): Promise<AuthServiceResult>;
-  authenticatedPost?(path: string, userId: string, requestId: string, body?: unknown): Promise<AuthServiceResult>;
+  validateSession?(input: SessionValidateInput, requestId: string): Promise<SessionValidateOutput>;
+  get?(path: string, userId: string, requestId: string, sessionId?: string): Promise<AuthServiceResult>;
+  authenticatedPost?(path: string, userId: string, requestId: string, body?: unknown, sessionId?: string): Promise<AuthServiceResult>;
   forward?(input: {
     method: 'GET' | 'POST' | 'DELETE';
     path: string;
@@ -52,15 +54,37 @@ export class HttpAuthServiceClient implements AuthServiceClient {
     return this.request('/v1/auth/refresh', requestId, undefined, cookie);
   }
 
-  async get(path: string, userId: string, requestId: string): Promise<AuthServiceResult> {
+  async validateSession(input: SessionValidateInput, requestId: string): Promise<SessionValidateOutput> {
+    const response = await fetch(`${this.baseUrl}/internal/sessions/validate`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-request-id': requestId },
+      body: JSON.stringify({
+        sessionId: input.sessionId,
+        ...(input.issuedAtMs !== undefined ? { issuedAtMs: input.issuedAtMs } : {}),
+        ...(input.userAgent ? { userAgent: input.userAgent } : {}),
+        ...(input.ip ? { ip: input.ip } : {}),
+      }),
+    });
+    const body = (await parseResponseBody(response)) as { valid?: boolean; code?: string; setCookies?: string[] } | null;
+    if (!response.ok || body?.valid === false) {
+      return { valid: false, code: body?.code ?? 'SESSION_EXPIRED' };
+    }
+    return { valid: true, ...(Array.isArray(body?.setCookies) ? { setCookies: body.setCookies } : {}) };
+  }
+
+  async get(path: string, userId: string, requestId: string, sessionId?: string): Promise<AuthServiceResult> {
     const response = await fetch(`${this.baseUrl}${path}`, {
-      headers: { 'x-request-id': requestId, 'x-genx-user-id': userId }
+      headers: {
+        'x-request-id': requestId,
+        'x-genx-user-id': userId,
+        ...(sessionId ? { 'x-genx-session-id': sessionId } : {}),
+      }
     });
     return { status: response.status, body: await parseResponseBody(response) };
   }
 
-  async authenticatedPost(path: string, userId: string, requestId: string, body?: unknown): Promise<AuthServiceResult> {
-    return this.request(path, requestId, body, undefined, userId);
+  async authenticatedPost(path: string, userId: string, requestId: string, body?: unknown, sessionId?: string): Promise<AuthServiceResult> {
+    return this.request(path, requestId, body, undefined, userId, sessionId);
   }
 
   async forward(input: {
@@ -101,7 +125,8 @@ export class HttpAuthServiceClient implements AuthServiceClient {
     requestId: string,
     body?: unknown,
     cookie?: string,
-    userId?: string
+    userId?: string,
+    sessionId?: string
   ): Promise<AuthServiceResult> {
     const response = await fetch(`${this.baseUrl}${path}`, {
       method: 'POST',
@@ -109,7 +134,8 @@ export class HttpAuthServiceClient implements AuthServiceClient {
         ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
         'x-request-id': requestId,
         ...(cookie ? { cookie } : {}),
-        ...(userId ? { 'x-genx-user-id': userId } : {})
+        ...(userId ? { 'x-genx-user-id': userId } : {}),
+        ...(sessionId ? { 'x-genx-session-id': sessionId } : {}),
       },
       ...(body !== undefined ? { body: JSON.stringify(body) } : {})
     });

@@ -28,6 +28,7 @@ import type { AccessVerifier } from '../access-verifier.js';
 import type { MessagingServiceClient } from '../messaging-client.js';
 import type { UserServiceClient } from '../user-client.js';
 import { signConversationListPayload, signMessagesPagePayload, type MediaUrlSigner } from './dm-sign.js';
+import { signNotificationsPage } from './notifications-gw.js';
 import { buildCursorQuery, registerProtectedGet, registerProtectedPost, requireNormalUser } from './helpers.js';
 
 type MessagingRouteDeps = {
@@ -169,13 +170,23 @@ export const registerMessagingRoutes = (
     { querystring: messageSearchQuerySchema }
   );
 
-  registerProtectedGet(
-    app,
+  app.get(
     '/v1/notifications',
-    messagingClient,
-    accessVerifier,
-    UNAVAILABLE,
-    (request) => `/v1/notifications?${buildCursorQuery(notificationListQuerySchema.parse(request.query))}`,
-    { querystring: notificationListQuerySchema }
+    { schema: { querystring: notificationListQuerySchema } },
+    async (request, reply) => {
+      if (!messagingClient?.get || !accessVerifier) {
+        return reply.code(503).send({ code: UNAVAILABLE, requestId: request.id });
+      }
+      const identity = await requireNormalUser(request, reply, accessVerifier);
+      if (!identity) return reply;
+      const query = buildCursorQuery(notificationListQuerySchema.parse(request.query));
+      try {
+        const result = await messagingClient.get(`/v1/notifications?${query}`, identity.userId, request.id);
+        const body = result.status >= 200 && result.status < 300 ? signNotificationsPage(result.body, mediaUrlSigner) : result.body;
+        return reply.code(result.status).send(body);
+      } catch {
+        return reply.code(503).send({ code: UNAVAILABLE, requestId: request.id });
+      }
+    }
   );
 };

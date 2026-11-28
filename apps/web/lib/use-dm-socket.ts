@@ -44,12 +44,14 @@ export function useDmSocket(
       setConnected(socket.connected);
       if (socket.connected && activeConvRef.current) {
         socket.emit('conversation:join', { conversationId: activeConvRef.current }, () => undefined);
+        socket.emit('conversation:active', { conversationId: activeConvRef.current });
       }
 
       const onConnect = () => {
         setConnected(true);
         if (activeConvRef.current) {
           socket.emit('conversation:join', { conversationId: activeConvRef.current }, () => undefined);
+          socket.emit('conversation:active', { conversationId: activeConvRef.current });
         }
       };
       const onDisconnect = () => setConnected(false);
@@ -107,9 +109,15 @@ export function useDmSocket(
   }, [enabled, userId]);
 
   useEffect(() => {
-    if (connected && activeConversationId && socketRef.current) {
-      socketRef.current.emit('conversation:join', { conversationId: activeConversationId }, () => undefined);
+    const sock = socketRef.current;
+    if (!connected || !sock) return;
+    if (activeConversationId) {
+      sock.emit('conversation:join', { conversationId: activeConversationId }, () => undefined);
     }
+    sock.emit('conversation:active', { conversationId: activeConversationId ?? null });
+    return () => {
+      sock.emit('conversation:active', { conversationId: null });
+    };
   }, [connected, activeConversationId]);
 
   const emitTypingStart = useCallback((conversationId: string) => {

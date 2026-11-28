@@ -40,6 +40,27 @@ function notifySubscribers(sock: Socket | null): void {
   }
 }
 
+const isSameSiteSocket = (origin: string): boolean => {
+  if (typeof window === 'undefined') return true;
+  try {
+    const target = new URL(origin, window.location.origin);
+    return target.hostname === window.location.hostname;
+  } catch {
+    return true;
+  }
+};
+
+const fetchMemorySocketToken = async (): Promise<string | undefined> => {
+  try {
+    const response = await fetch('/auth/socket-token', { credentials: 'include' });
+    if (!response.ok) return undefined;
+    const data = (await response.json()) as { socketToken?: unknown };
+    return typeof data.socketToken === 'string' && data.socketToken.length > 0 ? data.socketToken : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
 export function retainSharedSocket(userId: string | null): () => void {
   if (!userId || typeof window === 'undefined') {
     return () => undefined;
@@ -55,13 +76,27 @@ export function retainSharedSocket(userId: string | null): () => void {
   refCount += 1;
   if (!sharedSocket) {
     sharedUserId = userId;
-    const token = sessionStorage.getItem('genx.accessToken');
-    sharedSocket = io(resolveSocketOrigin(), {
+    const origin = resolveSocketOrigin();
+    const sameSite = isSameSiteSocket(origin);
+    sharedSocket = io(origin, {
       withCredentials: true,
-      ...(token ? { auth: { token } } : {}),
+      ...(sameSite
+        ? {}
+        : {
+            auth: (cb) => {
+              void fetchMemorySocketToken().then((socketToken) => {
+                cb(socketToken ? { token: socketToken } : {});
+              });
+            },
+          }),
       transports: ['websocket', 'polling'],
       reconnectionAttempts: 12,
       reconnectionDelay: 1_200,
+    });
+    sharedSocket.on('session:expired', () => {
+      if (typeof window !== 'undefined' && typeof Event === 'function') {
+        window.dispatchEvent(new Event('genx:session-expired'));
+      }
     });
     notifySubscribers(sharedSocket);
   }

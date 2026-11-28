@@ -1,139 +1,389 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { Badge, Button, Card, Spinner, useToast } from '@genx/ui-kit';
-import { useLocale } from '../../components/app-providers';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Avatar, Button, Card, useToast } from '@genx/ui-kit';
+import { useAuth, useLocale } from '../../components/app-providers';
 import { AppShell } from '../../components/app-shell';
 import { useCallPip } from '../../components/call-pip-provider';
-import { formatApiError, isOfflineError, shortUserId } from '../../lib/error-messages';
-import { socialApi, type NotificationRecord } from '../../lib/social-api';
-import styles from './notifications.module.css';
+import { NotificationRow } from '../../components/notification-row';
+import { subscribeSharedSocket } from '../../lib/dm-socket-bus';
+import { formatApiError } from '../../lib/error-messages';
+import { groupNotificationsBySection } from '../../lib/notif-format';
+import { socialApi } from '../../lib/social-api';
+import type { FollowRequestItemDto, NotificationViewDto } from '../../lib/social-types';
+import s from './notifications.module.css';
 
-type LoadState = 'loading' | 'ready' | 'empty' | 'error' | 'offline';
+type LoadState = 'loading' | 'ready' | 'error';
 
 export default function NotificationsPage() {
+  const { user, authStatus } = useAuth();
   const { tr } = useLocale();
   const { addToast } = useToast();
-  const { refreshUnreadNotifications } = useCallPip();
-  const [state, setState] = useState<LoadState>('loading');
-  const [items, setItems] = useState<NotificationRecord[]>([]);
-  const [errorMsg, setErrorMsg] = useState('');
+  const { refreshUnreadNotifications, clearUnreadNotifications, decrementUnreadNotifications, startDmCall } = useCallPip();
 
-  const load = async () => {
+  const isGuest = authStatus === 'authenticated' && user?.accountType === 'ANONYMOUS';
+  const isNormal = authStatus === 'authenticated' && user?.accountType === 'NORMAL';
+
+  const [state, setState] = useState<LoadState>('loading');
+  const [items, setItems] = useState<NotificationViewDto[]>([]);
+  const [nextCursor, setNextCursor] = useState<string | undefined>(undefined);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [pendingCount, setPendingCount] = useState(0);
+  const [requestPreview, setRequestPreview] = useState<FollowRequestItemDto[]>([]);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [busyFollowId, setBusyFollowId] = useState<string | null>(null);
+  const [busyReqId, setBusyReqId] = useState<string | null>(null);
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+
+  const loadInitial = useCallback(async () => {
+    if (!isNormal) return;
     setState('loading');
     setErrorMsg('');
     try {
-      const page = await socialApi.notifications();
+      const [page, reqs] = await Promise.all([
+        socialApi.notifications(undefined, 20),
+        socialApi.followRequestsList(undefined, 3).catch(() => ({ items: [] as FollowRequestItemDto[] })),
+      ]);
       setItems(page.items);
-      setState(page.items.length ? 'ready' : 'empty');
+      setNextCursor(page.nextCursor);
+      setPendingCount(page.pendingFollowRequestsCount ?? reqs.items.length);
+      setRequestPreview(reqs.items.slice(0, 3));
+      setState('ready');
       void refreshUnreadNotifications();
     } catch (error) {
-      setState(isOfflineError(error) ? 'offline' : 'error');
-      setErrorMsg(formatApiError(error));
+      setErrorMsg(formatApiError(error) || tr('notifications.errorLoad'));
+      setState('error');
     }
-  };
+  }, [isNormal, refreshUnreadNotifications, tr]);
 
   useEffect(() => {
-    void load();
-  }, []);
+    if (isNormal) void loadInitial();
+  }, [isNormal, loadInitial]);
 
-  const markRead = async (id: string) => {
+  useEffect(() => {
+    if (!isNormal) return;
+    return subscribeSharedSocket((sock) => {
+      if (!sock) return;
+      const onNew = (payload: { notification?: NotificationViewDto }) => {
+        if (!payload?.notification) return;
+        const incoming = payload.notification;
+        setItems((prev) => [incoming, ...prev.filter((i) => i.id !== incoming.id)]);
+        if (incoming.type === 'FOLLOW_REQUEST') {
+          setPendingCount((c) => c + 1);
+        }
+      };
+      const onUpdated = (payload: {
+        notification?: NotificationViewDto;
+        deletedId?: string;
+        readIds?: string[];
+        readAll?: boolean;
+      }) => {
+        if (payload?.readAll) {
+          const nowIso = new Date().toISOString();
+          setItems((prev) => prev.map((i) => ({ ...i, isRead: true, readAt: i.readAt ?? nowIso })));
+        }
+        if (payload?.readIds?.length) {
+          const set = new Set(payload.readIds);
+          const nowIso = new Date().toISOString();
+          setItems((prev) => prev.map((i) => (set.has(i.id) ? { ...i, isRead: true, readAt: i.readAt ?? nowIso } : i)));
+        }
+        if (payload?.deletedId) {
+          setItems((prev) => prev.filter((i) => i.id !== payload.deletedId));
+        }
+        if (payload?.notification) {
+          const updated = payload.notification;
+          setItems((prev) => {
+            const exists = prev.some((i) => i.id === updated.id);
+            if (!exists) return [updated, ...prev];
+            return prev.map((i) => (i.id === updated.id ? updated : i));
+          });
+        }
+      };
+      sock.on('notification:new', onNew);
+      sock.on('notification:updated', onUpdated);
+      return () => {
+        sock.off('notification:new', onNew);
+        sock.off('notification:updated', onUpdated);
+      };
+    });
+  }, [isNormal]);
+
+  const loadMore = useCallback(async () => {
+    if (!nextCursor || loadingMore) return;
+    setLoadingMore(true);
     try {
-      await socialApi.markNotificationRead(id);
-      setItems((prev) => prev.map((item) => (item.id === id ? { ...item, readAt: new Date().toISOString() } : item)));
-      void refreshUnreadNotifications();
-      addToast('success', 'Marked as read.');
+      const page = await socialApi.notifications(nextCursor, 20);
+      setItems((prev) => {
+        const ids = new Set(prev.map((i) => i.id));
+        return [...prev, ...page.items.filter((i) => !ids.has(i.id))];
+      });
+      setNextCursor(page.nextCursor);
+    } catch {
+      // Keep loaded rows usable on scroll fetch failure
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [nextCursor, loadingMore]);
+
+  useEffect(() => {
+    const node = sentinelRef.current;
+    if (!node || !nextCursor || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) void loadMore();
+      },
+      { rootMargin: '160px' },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [nextCursor, loadMore]);
+
+  const markRead = useCallback((id: string) => {
+    const nowIso = new Date().toISOString();
+    let decremented = false;
+    setItems((prev) => prev.map((item) => {
+      if (item.id === id && !item.isRead) {
+        decremented = true;
+        return { ...item, isRead: true, readAt: item.readAt ?? nowIso };
+      }
+      return item;
+    }));
+    if (decremented) decrementUnreadNotifications();
+    void socialApi
+      .markNotificationReadById(id)
+      .then(() => { void refreshUnreadNotifications(); })
+      .catch(() => undefined);
+  }, [decrementUnreadNotifications, refreshUnreadNotifications]);
+
+  const markAllRead = async () => {
+    const nowIso = new Date().toISOString();
+    clearUnreadNotifications();
+    setItems((prev) => prev.map((item) => ({ ...item, isRead: true, readAt: item.readAt ?? nowIso })));
+    try {
+      await socialApi.markAllNotificationsRead();
+      void refreshUnreadNotifications(0);
+      addToast('success', tr('notifications.markedAllRead'));
     } catch (error) {
       addToast('error', formatApiError(error));
     }
   };
 
+  const deleteRow = useCallback((id: string) => {
+    let wasUnread = false;
+    setItems((prev) => prev.filter((item) => {
+      if (item.id === id && !item.isRead) wasUnread = true;
+      return item.id !== id;
+    }));
+    if (wasUnread) decrementUnreadNotifications();
+    void socialApi
+      .deleteNotification(id)
+      .then(() => { void refreshUnreadNotifications(); })
+      .catch((error) => {
+        addToast('error', formatApiError(error));
+        void loadInitial();
+      });
+  }, [addToast, decrementUnreadNotifications, loadInitial, refreshUnreadNotifications]);
+
+  const toggleFollow = useCallback(async (item: NotificationViewDto) => {
+    const cur = item.followState ?? 'NONE';
+    const next = cur === 'NONE' ? 'FOLLOWING' : 'NONE';
+    setBusyFollowId(item.actor.id);
+    setItems((prev) => prev.map((r) => (r.actor.id === item.actor.id ? { ...r, followState: next } : r)));
+    try {
+      if (cur === 'NONE') {
+        const res = await socialApi.follow(item.actor.id);
+        setItems((prev) => prev.map((r) => (r.actor.id === item.actor.id ? { ...r, followState: res.status } : r)));
+      } else {
+        await socialApi.unfollow(item.actor.id);
+        setItems((prev) => prev.map((r) => (r.actor.id === item.actor.id ? { ...r, followState: 'NONE' } : r)));
+      }
+    } catch (error) {
+      setItems((prev) => prev.map((r) => (r.actor.id === item.actor.id ? { ...r, followState: cur } : r)));
+      addToast('error', formatApiError(error));
+    } finally {
+      setBusyFollowId(null);
+    }
+  }, [addToast]);
+
+  const confirmRequest = useCallback(async (item: NotificationViewDto) => {
+    const key = item.followRequestId ?? item.id;
+    setBusyReqId(key);
+    try {
+      if (item.followRequestId) await socialApi.acceptFollowRequest(item.followRequestId);
+      else await socialApi.respondFollowRequest(item.actor.id, 'ACCEPT');
+      setItems((prev) =>
+        prev.map((r) =>
+          r.id === item.id ? { ...r, type: 'FOLLOW', isRead: true, readAt: new Date().toISOString() } : r,
+        ),
+      );
+      setPendingCount((c) => Math.max(0, c - 1));
+      setRequestPreview((prev) => prev.filter((r) => r.requesterId !== item.actor.id));
+      void refreshUnreadNotifications();
+    } catch (error) {
+      addToast('error', formatApiError(error));
+    } finally {
+      setBusyReqId(null);
+    }
+  }, [addToast, refreshUnreadNotifications]);
+
+  const declineRequest = useCallback(async (item: NotificationViewDto) => {
+    const key = item.followRequestId ?? item.id;
+    setBusyReqId(key);
+    try {
+      if (item.followRequestId) await socialApi.declineFollowRequest(item.followRequestId);
+      else await socialApi.respondFollowRequest(item.actor.id, 'DECLINE');
+      setItems((prev) => prev.filter((r) => r.id !== item.id));
+      setPendingCount((c) => Math.max(0, c - 1));
+      setRequestPreview((prev) => prev.filter((r) => r.requesterId !== item.actor.id));
+      void refreshUnreadNotifications();
+    } catch (error) {
+      addToast('error', formatApiError(error));
+    } finally {
+      setBusyReqId(null);
+    }
+  }, [addToast, refreshUnreadNotifications]);
+
+  const callBack = useCallback(async (item: NotificationViewDto) => {
+    try {
+      let conversationId = item.target?.conversationId ?? null;
+      if (!conversationId) {
+        const conv = await socialApi.createConversation(user?.id ? [user.id, item.actor.id] : [item.actor.id]);
+        conversationId = conv.id;
+      }
+      const mode = item.target?.mode === 'VIDEO' || item.metadata?.mode === 'VIDEO' ? 'video' : 'audio';
+      await startDmCall({
+        calleeId: item.actor.id,
+        conversationId,
+        type: mode,
+        peer: {
+          id: item.actor.id,
+          username: item.actor.username,
+          name: item.actor.name,
+          avatarUrl: item.actor.avatarUrl,
+        },
+      });
+    } catch (error) {
+      addToast('error', formatApiError(error));
+    }
+  }, [addToast, startDmCall, user?.id]);
+
+  const hasUnread = items.some((i) => !i.isRead);
+  const sections = useMemo(() => groupNotificationsBySection(items), [items]);
+
   return (
     <AppShell>
-      <div className={styles.head}>
-        <h1>{tr('nav.notifications')}</h1>
-        <Button type="button" variant="secondary" size="sm" onClick={() => void load()} disabled={state === 'loading'}>
-          {tr('feed.refresh')}
-        </Button>
-      </div>
+      <div className={s.page}>
+        {isGuest ? (
+          <Card variant="glass" padding={28} className={s.state}>
+            <h1>{tr('notifications.guestTitle')}</h1>
+            <p>{tr('notifications.guestPrompt')}</p>
+            <Link href="/complete-account">
+              <Button>{tr('notifications.guestCta')}</Button>
+            </Link>
+          </Card>
+        ) : (
+          <>
+            <header className={s.header}>
+              <div className={s.titleWrap}>
+                <h1>{tr('notifications.title')}</h1>
+              </div>
+              <button
+                type="button"
+                className={s.markAllBtn}
+                disabled={!hasUnread || state !== 'ready'}
+                onClick={() => void markAllRead()}
+              >
+                {tr('notifications.markAllRead')}
+              </button>
+            </header>
 
-      {state === 'loading' && (
-        <Card variant="flat" padding={28} className={styles.state} role="status">
-          <Spinner size="md" />
-          <p>Loading notifications…</p>
-        </Card>
-      )}
-
-      {(state === 'error' || state === 'offline') && (
-        <Card variant="flat" padding={28} className={styles.state} role="alert">
-          <p>{state === 'offline' ? tr('feed.offline') : errorMsg}</p>
-          <Button type="button" onClick={() => void load()}>Try again</Button>
-        </Card>
-      )}
-
-      {state === 'empty' && (
-        <Card variant="flat" padding={28} className={styles.state}>
-          <p>You are all caught up. No notifications yet.</p>
-        </Card>
-      )}
-
-      {state === 'ready' && (
-        <ul className={styles.list}>
-          {items.map((item) => {
-            const meta = item.metadata;
-            const isCall = item.type === 'CALL';
-            const callerName = meta?.callerName || meta?.callerUsername || shortUserId(item.actorId);
-            const isVideo = meta?.mode === 'VIDEO';
-            const callSummary = isCall
-              ? meta?.status === 'RINGING'
-                ? tr('calls.callNotificationIncoming', { name: callerName })
-                : meta?.status === 'MISSED' || meta?.status === 'CANCELED'
-                  ? tr(isVideo ? 'calls.callNotificationMissedVideo' : 'calls.callNotificationMissedVoice', { name: callerName })
-                  : tr('calls.callNotificationAnswered', { name: callerName })
-              : null;
-            return (
-              <li key={item.id}>
-                <Card variant={item.readAt ? 'flat' : 'glass'} padding={16} className={styles.row}>
-                  <div className={styles.meta}>
-                    <div className={styles.titleRow}>
-                      <Badge variant={item.readAt ? 'default' : meta?.status === 'MISSED' ? 'error' : 'accent'}>{item.type}</Badge>
-                      {item.count > 1 && <Badge variant="warning">×{item.count}</Badge>}
-                      {!item.readAt && <Badge variant="success" dot />}
-                    </div>
-                    <span>
-                      {isCall ? (
-                        <>
-                          {callSummary}
-                          {(meta?.conversationId || item.conversationId) ? (
-                            <> · <Link href={`/messages/${meta?.conversationId || item.conversationId}`} className={styles.link}>{tr('calls.openChat')}</Link></>
-                          ) : (
-                            <> · <Link href="/calls" className={styles.link}>{tr('calls.historyTitle')}</Link></>
-                          )}
-                        </>
-                      ) : (
-                        <>
-                          From <Link href={`/u/${item.actorId}`} className={styles.link}>{shortUserId(item.actorId)}</Link>
-                          {item.conversationId && (
-                            <> · <Link href={`/messages/${item.conversationId}`} className={styles.link}>Open conversation</Link></>
-                          )}
-                        </>
-                      )}
-                    </span>
-                    <small className={styles.sub}>{new Date(item.latestEventAt).toLocaleString()}</small>
-                  </div>
-
-                  {!item.readAt && (
-                    <Button type="button" size="sm" variant="secondary" onClick={() => void markRead(item.id)}>
-                      Mark as read
-                    </Button>
+            {pendingCount > 0 && (
+              <Link href="/notifications/requests" className={s.requestsBanner}>
+                <div className={s.avatarStack} aria-hidden="true">
+                  {requestPreview.length > 0
+                    ? requestPreview.slice(0, 3).map((req) => (
+                        <Avatar
+                          key={req.id}
+                          size="sm"
+                          name={req.name || req.username}
+                          {...(req.avatarUrl ? { src: req.avatarUrl } : {})}
+                        />
+                      ))
+                    : <Avatar size="sm" name="FR" />}
+                </div>
+                <div className={s.requestsInfo}>
+                  <span className={s.requestsTitle}>{tr('notifications.followRequestsRow')}</span>
+                  {requestPreview[0] && (
+                    <span className={s.requestsSub}>{requestPreview[0].username}</span>
                   )}
-                </Card>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+                </div>
+                <div className={s.requestsRight}>
+                  <span className={s.countPill}>{pendingCount}</span>
+                  <span className={s.chevron} aria-hidden="true">›</span>
+                </div>
+              </Link>
+            )}
+
+            {state === 'loading' && (
+              <div role="status" aria-label="Loading notifications">
+                {[0, 1, 2, 3, 4].map((idx) => (
+                  <div key={idx} className={s.skeletonRow}>
+                    <div className={s.skeletonCircle} />
+                    <div className={s.skeletonLine} />
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {state === 'error' && (
+              <Card variant="flat" padding={24} className={s.state} role="alert">
+                <p>{errorMsg || tr('notifications.errorLoad')}</p>
+                <Button type="button" size="sm" onClick={() => void loadInitial()}>
+                  {tr('notifications.retry')}
+                </Button>
+              </Card>
+            )}
+
+            {state === 'ready' && items.length === 0 && (
+              <div className={s.stateBox}>
+                <p>{tr('notifications.empty')}</p>
+              </div>
+            )}
+
+            {state === 'ready' &&
+              sections.map((group) => (
+                <section key={group.section} aria-label={tr(`notifications.${group.section}`)}>
+                  <h2 className={s.sectionHeader}>{tr(`notifications.${group.section}`)}</h2>
+                  <ul className={s.list}>
+                    {group.items.map((item) => (
+                      <NotificationRow
+                        key={item.id}
+                        item={item}
+                        busyFollowId={busyFollowId}
+                        busyReqId={busyReqId}
+                        onMarkRead={markRead}
+                        onDelete={deleteRow}
+                        onToggleFollow={(row) => void toggleFollow(row)}
+                        onConfirmRequest={(row) => void confirmRequest(row)}
+                        onDeclineRequest={(row) => void declineRequest(row)}
+                        onCallBack={(row) => void callBack(row)}
+                      />
+                    ))}
+                  </ul>
+                </section>
+              ))}
+
+            {nextCursor && (
+              <div ref={sentinelRef} className={s.stateBox}>
+                <Button type="button" size="sm" variant="ghost" loading={loadingMore} onClick={() => void loadMore()}>
+                  {tr('notifications.loadMore')}
+                </Button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
     </AppShell>
   );
 }

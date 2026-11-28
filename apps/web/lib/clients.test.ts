@@ -18,10 +18,10 @@ const makeStorage = () => {
 
 describe('web gateway and socialApi clients', () => {
   beforeEach(() => {
-    const storage = makeStorage();
-    storage.setItem('genx.accessToken', 'test-jwt-token');
-    vi.stubGlobal('window', { sessionStorage: storage });
-    vi.stubGlobal('sessionStorage', storage);
+    vi.stubGlobal('window', {
+      location: { origin: 'http://localhost:3000', pathname: '/feed' },
+      dispatchEvent: vi.fn(),
+    });
     vi.stubGlobal('navigator', { onLine: true });
   });
 
@@ -30,13 +30,12 @@ describe('web gateway and socialApi clients', () => {
     vi.restoreAllMocks();
   });
 
-  it('gateway.signup and anonymous target expected routes without OTP or Turnstile', async () => {
+  it('gateway.signup and anonymous target expected routes with credentials include and no token storage', async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(
         new Response(
           JSON.stringify({
-            accessToken: 'tok-normal',
             user: { id: 'u1', username: 'alice', accountType: 'NORMAL' },
           }),
           { status: 201 },
@@ -45,7 +44,6 @@ describe('web gateway and socialApi clients', () => {
       .mockResolvedValueOnce(
         new Response(
           JSON.stringify({
-            accessToken: 'tok-anon',
             user: { id: 'u2', username: 'guest_one', accountType: 'ANONYMOUS' },
           }),
           { status: 201 },
@@ -62,14 +60,47 @@ describe('web gateway and socialApi clients', () => {
       confirmPassword: 'Password123!',
     });
     expect(signup.ok).toBe(true);
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      '/auth/signup',
+      expect.objectContaining({ credentials: 'include' }),
+    );
     const anon = await gateway.anonymous('guest_one');
     expect(anon.ok).toBe(true);
     expect(fetchMock).toHaveBeenNthCalledWith(
       2,
-      'http://localhost:4000/auth/anonymous',
+      '/auth/anonymous',
       expect.objectContaining({
         method: 'POST',
+        credentials: 'include',
         body: JSON.stringify({ username: 'guest_one' }),
+      }),
+    );
+  });
+
+  it('gateway session management and password change target session endpoints cleanly', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ items: [] }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ revokedCount: 2 }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const list = await gateway.sessions();
+    const revokeAll = await gateway.revokeAllSessions();
+    const chPwd = await gateway.changePassword('OldPassword123!', 'NewPassword456!');
+    expect(list.ok).toBe(true);
+    expect(revokeAll.ok).toBe(true);
+    expect(chPwd.ok).toBe(true);
+    expect(fetchMock).toHaveBeenNthCalledWith(1, '/v1/auth/sessions', expect.objectContaining({ method: 'GET', credentials: 'include' }));
+    expect(fetchMock).toHaveBeenNthCalledWith(2, '/v1/auth/sessions/revoke-all', expect.objectContaining({ method: 'POST', credentials: 'include' }));
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      3,
+      '/v1/auth/password/change',
+      expect.objectContaining({
+        method: 'POST',
+        credentials: 'include',
+        body: JSON.stringify({ currentPassword: 'OldPassword123!', newPassword: 'NewPassword456!' }),
       }),
     );
   });
@@ -105,12 +136,12 @@ describe('web gateway and socialApi clients', () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(24);
     const calledUrls = fetchMock.mock.calls.map((call) => String(call[0]));
-    expect(calledUrls).toContain('http://localhost:4000/v1/relationships/unfollow');
-    expect(calledUrls).toContain('http://localhost:4000/v1/relationships/requests/respond');
-    expect(calledUrls).toContain('http://localhost:4000/v1/posts/unarchive');
-    expect(calledUrls).toContain('http://localhost:4000/v1/messages/forward');
-    expect(calledUrls).toContain('http://localhost:4000/v1/presence/query');
-    expect(calledUrls).toContain('http://localhost:4000/v1/notifications/read');
+    expect(calledUrls).toContain('/v1/relationships/unfollow');
+    expect(calledUrls).toContain('/v1/relationships/requests/respond');
+    expect(calledUrls).toContain('/v1/posts/unarchive');
+    expect(calledUrls).toContain('/v1/messages/forward');
+    expect(calledUrls).toContain('/v1/presence/query');
+    expect(calledUrls).toContain('/v1/notifications/read');
   });
 
   it('formatApiError maps known error codes', () => {
@@ -146,7 +177,7 @@ describe('web gateway and socialApi clients', () => {
     expect(res.users).toEqual([]);
     expect(fetchMock).toHaveBeenNthCalledWith(
       1,
-      'http://localhost:4000/v1/search?q=devil&type=users&cursor=cur-1&limit=20',
+      '/v1/search?q=devil&type=users&cursor=cur-1&limit=20',
       expect.objectContaining({ signal: controller.signal }),
     );
 
@@ -195,7 +226,7 @@ describe('web gateway and socialApi clients', () => {
     expect(progressValues.at(-1)).toBe(100);
     expect(fetchMock).toHaveBeenNthCalledWith(
       1,
-      'http://localhost:4000/v1/media/uploads',
+      '/v1/media/uploads',
       expect.objectContaining({
         method: 'POST',
         body: expect.stringContaining('"kind":"REEL"'),
@@ -203,7 +234,7 @@ describe('web gateway and socialApi clients', () => {
     );
     expect(fetchMock).toHaveBeenNthCalledWith(
       4,
-      'http://localhost:4000/v1/reels',
+      '/v1/reels',
       expect.objectContaining({
         method: 'POST',
         body: expect.stringContaining('"scheduledAt":"2026-12-01T10:00:00.000Z"'),
@@ -224,24 +255,24 @@ describe('web gateway and socialApi clients', () => {
 
     expect(fetchMock).toHaveBeenNthCalledWith(
       1,
-      'http://localhost:4000/v1/explore/trending?type=videos&window=day&cursor=cur-1&limit=18',
+      '/v1/explore/trending?type=videos&window=day&cursor=cur-1&limit=18',
       expect.any(Object),
     );
-    expect(fetchMock).toHaveBeenNthCalledWith(2, 'http://localhost:4000/v1/explore/nearby?limit=30', expect.any(Object));
-    expect(fetchMock).toHaveBeenNthCalledWith(3, 'http://localhost:4000/v1/me/location', expect.any(Object));
+    expect(fetchMock).toHaveBeenNthCalledWith(2, '/v1/explore/nearby?limit=30', expect.any(Object));
+    expect(fetchMock).toHaveBeenNthCalledWith(3, '/v1/me/location', expect.any(Object));
     expect(fetchMock).toHaveBeenNthCalledWith(
       4,
-      'http://localhost:4000/v1/me/location',
+      '/v1/me/location',
       expect.objectContaining({ method: 'POST', body: JSON.stringify({ lat: 28.6139, lng: 77.209 }) }),
     );
     expect(fetchMock).toHaveBeenNthCalledWith(
       5,
-      'http://localhost:4000/v1/me/location/visibility',
+      '/v1/me/location/visibility',
       expect.objectContaining({ method: 'POST', body: JSON.stringify({ showNearby: false }) }),
     );
     expect(fetchMock).toHaveBeenNthCalledWith(
       6,
-      'http://localhost:4000/v1/me/location',
+      '/v1/me/location',
       expect.objectContaining({ method: 'DELETE' }),
     );
   });

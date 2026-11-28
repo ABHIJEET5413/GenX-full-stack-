@@ -1,8 +1,8 @@
 import type { Server as HttpServer } from 'node:http';
-import { jwtVerify } from 'jose';
-import { Server, type Socket } from 'socket.io';
+import { Server } from 'socket.io';
 import { z } from 'zod';
 import type { DmPresenceHelper } from './dm-presence.js';
+import { authFromSocketToken, extractSocketToken, type RealtimeSessionValidator } from './realtime-auth.js';
 import type { DmMessageView } from './dm-types.js';
 import type { SentDmEventPayload } from './dm-service.js';
 import type { DmCallCoordinator } from './call-realtime.js';
@@ -10,14 +10,16 @@ import type { PresenceRecord, PresenceStatus, PresenceStore, PresenceVisibilityC
 import type { MessageRecord, MessagingRepository } from './repository.js';
 
 type JoinInput = { conversationId: string };
+type ActiveConvInput = { conversationId: string | null };
 type TypingInput = { conversationId: string; active: boolean };
 type ConvIdInput = { conversationId: string };
 type HeartbeatInput = { status: PresenceStatus };
 type JoinResult = { ok: true } | { ok: false; code: 'CONVERSATION_ACCESS_DENIED' | 'INVALID_INPUT' };
-type HeartbeatResult = { ok: true } | { ok: false; code: 'INVALID_INPUT' };
+type HeartbeatResult = { ok: true } | { ok: false; code: 'INVALID_INPUT' | 'SESSION_EXPIRED' };
 
 interface ClientEvents {
   'conversation:join': (input: JoinInput, callback: (result: JoinResult) => void) => void;
+  'conversation:active': (input: ActiveConvInput) => void;
   'conversation:typing': (input: TypingInput) => void;
   'typing:start': (input: ConvIdInput) => void;
   'typing:stop': (input: ConvIdInput) => void;
@@ -39,21 +41,32 @@ interface ServerEvents {
   'message:reaction': (input: { messageId: string; conversationId: string; userId: string; emoji: string; reactions: Array<{ userId: string; emoji: string; createdAt: string }> }) => void;
   'conversation:read': (input: { conversationId: string; userId: string; readAt: string }) => void;
   'conversation:accepted': (input: { conversationId: string; acceptedBy: string; systemMessage: DmMessageView }) => void;
+  'notification:new': (input: { notification: unknown; unreadCount: number }) => void;
+  'notification:updated': (input: { notification?: unknown; deletedId?: string; readIds?: string[]; readAll?: boolean; unreadCount: number }) => void;
+  'session:expired': (input: { code: string }) => void;
   'presence:update': (input: PresenceRecord) => void;
   'presence:online': (input: { userId: string; online: true; lastActiveAt: string }) => void;
   'presence:offline': (input: { userId: string; online: false; lastActiveAt: string }) => void;
 }
-interface SocketData { userId: string; }
+interface SocketData {
+  userId: string;
+  sessionId?: string | undefined;
+  activeConversationId?: string | null | undefined;
+}
+
+export type { RealtimeSessionValidator } from './realtime-auth.js';
 
 export type RealtimeGatewayOptions = {
   presenceStore?: PresenceStore | undefined;
   presenceVisibilityCheck?: PresenceVisibilityCheck | undefined;
   dmPresence?: DmPresenceHelper | undefined;
   callCoordinator?: DmCallCoordinator | undefined;
+  sessionValidator?: RealtimeSessionValidator | undefined;
 };
 
 const uuid = z.string().uuid();
 const joinSchema = z.object({ conversationId: uuid }).strict();
+const activeConvSchema = z.object({ conversationId: uuid.nullable() }).strict();
 const typingSchema = z.object({ conversationId: uuid, active: z.boolean() }).strict();
 const heartbeatSchema = z.object({ status: z.enum(['ONLINE', 'AWAY', 'OFFLINE']) }).strict();
 const room = (conversationId: string): string => `conversation:${conversationId}`;
@@ -126,6 +139,35 @@ export const broadcastDmAccepted = (
   });
 };
 
+export const broadcastNotificationNew = (
+  io: MessagingRealtimeServer,
+  recipientId: string,
+  payload: { notification: unknown; unreadCount: number },
+): void => {
+  io.to(userRoom(recipientId)).emit('notification:new', payload);
+};
+
+export const broadcastNotificationUpdated = (
+  io: MessagingRealtimeServer,
+  recipientId: string,
+  payload: { notification?: unknown; deletedId?: string; readIds?: string[]; readAll?: boolean; unreadCount: number },
+): void => {
+  io.to(userRoom(recipientId)).emit('notification:updated', payload);
+};
+
+export const hasActiveConversationView = (
+  io: MessagingRealtimeServer,
+  userId: string,
+  conversationId: string,
+): boolean => {
+  for (const sock of io.sockets.sockets.values()) {
+    if (sock.data.userId === userId && sock.data.activeConversationId === conversationId) {
+      return true;
+    }
+  }
+  return false;
+};
+
 const isPresenceStore = (value: PresenceStore | RealtimeGatewayOptions | undefined): value is PresenceStore =>
   Boolean(value && typeof value === 'object' && 'heartbeat' in value && typeof value.heartbeat === 'function');
 
@@ -174,44 +216,6 @@ export const broadcastPresence = async (
   );
 };
 
-const authFrom = async (
-  token: string,
-  secret: string
-): Promise<{ userId: string } | { error: 'UNAUTHENTICATED' | 'FORBIDDEN_ANONYMOUS' }> => {
-  try {
-    const verified = await jwtVerify(token, new TextEncoder().encode(secret));
-    const sub = verified.payload.sub;
-    if (typeof sub !== 'string' || !uuid.safeParse(sub).success) return { error: 'UNAUTHENTICATED' };
-    if (verified.payload.acct === 'ANONYMOUS') return { error: 'FORBIDDEN_ANONYMOUS' };
-    if (typeof verified.payload.eat === 'string') {
-      const expiresMs = Date.parse(verified.payload.eat);
-      if (Number.isNaN(expiresMs) || expiresMs <= Date.now()) return { error: 'UNAUTHENTICATED' };
-    }
-    return { userId: sub };
-  } catch {
-    return { error: 'UNAUTHENTICATED' };
-  }
-};
-
-const tokenFrom = (socket: Socket): string | undefined => {
-  const token = socket.handshake.auth.token;
-  if (typeof token === 'string' && token.trim().length > 0) return token.replace(/^Bearer\s+/i, '');
-  const authorization = socket.handshake.headers.authorization;
-  if (typeof authorization === 'string' && authorization.trim().length > 0) return authorization.replace(/^Bearer\s+/i, '');
-  const cookieHeader = socket.handshake.headers.cookie;
-  const sessionCookie = cookieHeader
-    ?.split(';')
-    .map((part) => part.trim())
-    .find((part) => part.startsWith('genx_session='))
-    ?.slice('genx_session='.length);
-  if (!sessionCookie) return undefined;
-  try {
-    return decodeURIComponent(sessionCookie);
-  } catch {
-    return sessionCookie;
-  }
-};
-
 export const attachRealtimeGateway = (
   server: HttpServer,
   repository: MessagingRepository,
@@ -222,7 +226,7 @@ export const attachRealtimeGateway = (
   const options: RealtimeGatewayOptions = isPresenceStore(presenceOrOptions)
     ? { presenceStore: presenceOrOptions }
     : (presenceOrOptions ?? {});
-  const { presenceStore, presenceVisibilityCheck, dmPresence, callCoordinator } = options;
+  const { presenceStore, presenceVisibilityCheck, dmPresence, callCoordinator, sessionValidator } = options;
   const typingThrottle = new Map<string, number>();
 
   const resolvedOrigin = typeof webOrigin === 'string' && webOrigin.includes(',')
@@ -231,11 +235,12 @@ export const attachRealtimeGateway = (
   const io = new Server<ClientEvents, ServerEvents, {}, SocketData>(server, { cors: { origin: resolvedOrigin, credentials: true } });
   callCoordinator?.attachIo(io);
   io.use(async (socket, next) => {
-    const token = tokenFrom(socket);
+    const token = extractSocketToken(socket);
     if (!token) return next(new Error('UNAUTHENTICATED'));
-    const result = await authFrom(token, secret);
+    const result = await authFromSocketToken(token, secret, sessionValidator);
     if ('error' in result) return next(new Error(result.error));
     socket.data.userId = result.userId;
+    socket.data.sessionId = result.sessionId;
     next();
   });
 
@@ -273,6 +278,18 @@ export const attachRealtimeGateway = (
       if (typeof callback === 'function') callback({ ok: true });
     });
 
+    socket.on('conversation:active', async (input) => {
+      const parsed = activeConvSchema.safeParse(input);
+      if (!parsed.success) return;
+      if (!parsed.data.conversationId) {
+        socket.data.activeConversationId = null;
+        return;
+      }
+      if (await repository.isMember(socket.data.userId, parsed.data.conversationId)) {
+        socket.data.activeConversationId = parsed.data.conversationId;
+      }
+    });
+
     const emitTyping = async (conversationId: string, active: boolean) => {
       const inRoom = socket.rooms.has(room(conversationId)) || await repository.isMember(socket.data.userId, conversationId);
       if (!inRoom) return;
@@ -302,13 +319,23 @@ export const attachRealtimeGateway = (
     });
 
     socket.on('presence:heartbeat', async (input, callback) => {
-      if (!presenceStore && !dmPresence) return;
       const parsed = heartbeatSchema.safeParse(input);
       if (!parsed.success) {
         if (typeof callback === 'function') callback({ ok: false, code: 'INVALID_INPUT' });
         return;
       }
-      await publishPresence(socket.data.userId, parsed.data.status).catch(() => undefined);
+      if (sessionValidator && socket.data.sessionId) {
+        const check = await sessionValidator(socket.data.sessionId).catch(() => ({ valid: true, code: undefined }));
+        if (!check.valid) {
+          socket.emit('session:expired', { code: check.code ?? 'SESSION_EXPIRED' });
+          if (typeof callback === 'function') callback({ ok: false, code: 'SESSION_EXPIRED' });
+          socket.disconnect(true);
+          return;
+        }
+      }
+      if (presenceStore || dmPresence) {
+        await publishPresence(socket.data.userId, parsed.data.status).catch(() => undefined);
+      }
       if (typeof callback === 'function') callback({ ok: true });
     });
 

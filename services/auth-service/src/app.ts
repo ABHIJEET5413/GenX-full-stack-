@@ -4,17 +4,17 @@ import {
   authErrorSchema,
   loginRequestSchema,
   registerRequestSchema,
-  sessionParamsSchema,
   totpVerifySchema,
 } from '@genx/shared-types';
 import { DuplicateAccountError, type AuthRepository } from './repository.js';
 import { SessionService, type SessionPair } from './session-service.js';
-import { clearRefreshCookie, readRefreshCookie, serializeRefreshCookie, TokenService } from './tokens.js';
+import { serializeRefreshCookie, serializeSessionCookie, TokenService } from './tokens.js';
 import { TotpService } from './totp.js';
 import { InMemoryRateLimiter, type RateLimiter } from './rate-limit.js';
 import type { ActivityStatusService } from './activity-status.js';
 import type { LocationNearbyService } from './location-nearby.js';
 import { registerLocationNearbyRoutes } from './routes-location.js';
+import { extractClientMeta, registerSessionLifecycleRoutes } from './routes-sessions.js';
 import { registerV2AuthRoutes } from './routes-v2.js';
 
 type Dependencies = {
@@ -97,32 +97,26 @@ export const buildApp = ({
     const input = loginRequestSchema.parse(request.body);
     let pair: SessionPair | null;
     try {
-      pair = await sessions.login(input.email, input.password, async (user) => {
-        const credential = await repository.getTotpSecret(user.id);
-        return !credential?.verified || (!!input.totpCode && totp?.verify(credential.encryptedSecret, input.totpCode) === true);
-      });
+      pair = await sessions.login(
+        input.email,
+        input.password,
+        async (user) => {
+          const credential = await repository.getTotpSecret(user.id);
+          return !credential?.verified || (!!input.totpCode && totp?.verify(credential.encryptedSecret, input.totpCode) === true);
+        },
+        extractClientMeta(request),
+      );
     } catch {
       return reply.code(401).send(failure('SECOND_FACTOR_REQUIRED', 'A valid authenticator code is required', request.id));
     }
     if (!pair) return reply.code(401).send(failure('INVALID_CREDENTIALS', 'Invalid email or password', request.id));
     try { await emitLoginAlert(repository, pair, 'PASSWORD', request.headers['user-agent']); }
     catch { return reply.code(503).send(failure('AUTH_PERSISTENCE_UNAVAILABLE', 'Login audit persistence is unavailable', request.id)); }
-    reply.header('set-cookie', serializeRefreshCookie(pair.refreshToken.value, secureCookies));
+    reply.header('set-cookie', [
+      serializeSessionCookie(pair.accessToken, secureCookies, undefined, effectiveSameSite),
+      serializeRefreshCookie(pair.refreshToken.value, secureCookies, effectiveSameSite),
+    ]);
     return reply.code(200).send({ accessToken: pair.accessToken });
-  });
-
-  app.post('/v1/auth/refresh', async (request, reply) => {
-    if (!sessions) return reply.code(503).send(failure('AUTH_SESSIONS_UNAVAILABLE', 'Sessions are temporarily unavailable', request.id));
-    const refresh = readRefreshCookie(request.headers.cookie);
-    if (!refresh) return reply.code(401).send(failure('REFRESH_TOKEN_REQUIRED', 'Refresh token is required', request.id));
-    try {
-      const pair = await sessions.refresh(decodeURIComponent(refresh));
-      reply.header('set-cookie', serializeRefreshCookie(pair.refreshToken.value, secureCookies));
-      return reply.code(200).send({ accessToken: pair.accessToken });
-    } catch {
-      reply.header('set-cookie', clearRefreshCookie(secureCookies));
-      return reply.code(401).send(failure('REFRESH_TOKEN_INVALID', 'Refresh token is invalid or reused', request.id));
-    }
   });
 
   app.post('/v1/auth/totp/enroll', async (request, reply) => {
@@ -150,21 +144,12 @@ export const buildApp = ({
     } catch { return reply.code(503).send(failure('AUTH_PERSISTENCE_UNAVAILABLE', 'Authenticator verification is temporarily unavailable', request.id)); }
   });
 
-  app.get('/v1/auth/sessions', async (request, reply) => {
-    const userId = caller(request.headers['x-genx-user-id']);
-    if (!userId) return reply.code(401).send(failure('UNAUTHENTICATED', 'Authentication is required', request.id));
-    try { return { items: await repository.listSessions(userId) }; }
-    catch { return reply.code(503).send(failure('AUTH_PERSISTENCE_UNAVAILABLE', 'Sessions are temporarily unavailable', request.id)); }
-  });
-
-  app.post('/v1/auth/sessions/:sessionId/revoke', { schema: { params: sessionParamsSchema } }, async (request, reply) => {
-    const userId = caller(request.headers['x-genx-user-id']);
-    if (!userId) return reply.code(401).send(failure('UNAUTHENTICATED', 'Authentication is required', request.id));
-    try {
-      return await repository.revokeSession(userId, sessionParamsSchema.parse(request.params).sessionId)
-        ? reply.code(204).send()
-        : reply.code(404).send(failure('SESSION_NOT_FOUND', 'Session was not found', request.id));
-    } catch { return reply.code(503).send(failure('AUTH_PERSISTENCE_UNAVAILABLE', 'Sessions are temporarily unavailable', request.id)); }
+  registerSessionLifecycleRoutes(app, {
+    repository,
+    secureCookies,
+    sameSite: effectiveSameSite,
+    ...(sessions ? { sessions } : {}),
+    ...(tokens ? { tokens } : {}),
   });
 
   registerV2AuthRoutes(app, {

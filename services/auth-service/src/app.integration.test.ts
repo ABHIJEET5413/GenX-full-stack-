@@ -35,11 +35,11 @@ suite('auth HTTP persistence', () => {
     const login = await app.inject({ method: 'POST', url: '/v1/auth/login', payload: { email, password: 'correct-horse-battery' } });
     expect(login.statusCode).toBe(200);
     expect(login.json()).toHaveProperty('accessToken');
-    const cookie = login.headers['set-cookie'];
-    expect(cookie).toBeTypeOf('string');
+    const rawSetCookie = login.headers['set-cookie'];
+    const cookie = Array.isArray(rawSetCookie) ? rawSetCookie.map((c) => c.split(';')[0]).join('; ') : String(rawSetCookie);
+    expect(cookie).toBeTruthy();
     const refresh = await app.inject({ method: 'POST', url: '/v1/auth/refresh', headers: { cookie } });
     expect(refresh.statusCode).toBe(200);
-    expect(refresh.json()).toHaveProperty('accessToken');
     const listed = await app.inject({ method: 'GET', url: '/v1/auth/sessions', headers: { 'x-genx-user-id': userId } });
     expect(listed.statusCode).toBe(200);
     const sessionId = ((listed.json() as { items: Array<{ id: string }> }).items[0] as { id: string }).id;

@@ -21,10 +21,12 @@ function toVars(t: ThemeTokens): Record<string, string> {
 }
 
 export function ThemeProvider({ children, initial = 'dark' }: { children: ReactNode; initial?: Theme }) {
-  const [theme, setThemeRaw] = useState<Theme>(() => {
-    if (typeof window === 'undefined') return initial;
-    return (localStorage.getItem(STORAGE_KEY) as Theme | null) ?? initial;
-  });
+  const [theme, setThemeRaw] = useState<Theme>(initial);
+
+  useEffect(() => {
+    const saved = localStorage.getItem(STORAGE_KEY) as Theme | null;
+    if (saved) setThemeRaw(saved);
+  }, []);
 
   const setTheme = useCallback((t: Theme) => { setThemeRaw(t); localStorage.setItem(STORAGE_KEY, t); }, []);
   const toggleTheme = useCallback(() => {
