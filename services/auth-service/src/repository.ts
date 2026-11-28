@@ -82,6 +82,9 @@ export type LoginAlertInput = {
   userAgent?: string;
 };
 
+export type UsernameAvailabilityResult = { valid: boolean; available: boolean; reason?: 'INVALID' | 'TAKEN' };
+export type UsernameChangeQuota = { remaining: number; nextAllowedAt: Date | null };
+
 export interface AuthRepository {
   register(input: RegisterRequest): Promise<RegisteredUser>;
   authenticate(email: string, password: string): Promise<AuthenticatedUser | null>;
@@ -109,6 +112,22 @@ export interface AuthRepository {
   findUserById?(userId: string): Promise<AuthUserDto | null>;
   deleteExpiredAnonymousUsers?(now?: Date): Promise<{ deletedCount: number; deletedUserIds: string[] }>;
   deleteExpiredOrRevokedSessions?(now?: Date): Promise<number>;
+  checkUsernameAvailable?(rawUsername: string, viewerUserId?: string): Promise<UsernameAvailabilityResult>;
+  getUsernameChangeQuota?(userId: string): Promise<UsernameChangeQuota>;
+  updateUsernameAndName?(
+    userId: string,
+    name: string,
+    username: string,
+  ): Promise<{ user: AuthUserDto; usernameChanged: boolean; remainingChanges: number; nextAllowedAt: Date | null }>;
+}
+
+export class UsernameTakenError extends Error {
+  constructor() { super('That username is already taken.'); }
+}
+export class UsernameChangeLimitError extends Error {
+  constructor(public readonly nextAllowedAt: Date) {
+    super('You can only change your username twice every 14 days.');
+  }
 }
 
 export class DuplicateAccountError extends Error {

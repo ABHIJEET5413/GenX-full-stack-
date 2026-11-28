@@ -30,9 +30,30 @@ export class BaseHttpServiceClient {
     body: unknown,
     isTeen?: boolean
   ): Promise<ServiceResult> {
+    return this.sendWithBody('POST', path, userId, requestId, body, isTeen);
+  }
+
+  async patch(
+    path: string,
+    userId: string,
+    requestId: string,
+    body: unknown,
+    isTeen?: boolean
+  ): Promise<ServiceResult> {
+    return this.sendWithBody('PATCH', path, userId, requestId, body, isTeen);
+  }
+
+  private async sendWithBody(
+    method: 'POST' | 'PATCH',
+    path: string,
+    userId: string,
+    requestId: string,
+    body: unknown,
+    isTeen?: boolean
+  ): Promise<ServiceResult> {
     return this.breaker.execute(async () => {
       const response = await fetch(`${this.baseUrl}${path}`, {
-        method: 'POST',
+        method,
         signal: AbortSignal.timeout(this.timeoutMs),
         headers: {
           ...(body !== undefined ? { 'content-type': 'application/json' } : {}),

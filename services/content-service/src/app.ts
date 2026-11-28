@@ -26,6 +26,7 @@ import { CollectionNotFoundError, type CollectionRepository } from './collection
 import type { DiscoveryRepository } from './discovery.js';
 import { registerStoryRoutes } from './routes/stories.js';
 import { registerDiscoveryRoutes } from './routes/discovery.js';
+import { registerProfileContentRoutes } from './routes-profile-content.js';
 
 const userIdFrom = (value: string | string[] | undefined): string | undefined => typeof value === 'string' && /^[0-9a-f-]{36}$/i.test(value) ? value : undefined;
 type MediaUrlSigner = { createDownload(objectKey: string): string };
@@ -130,6 +131,7 @@ export const buildApp = ({ repository, media, multipart, completion, feed, media
   });
   registerStoryRoutes(app, stories, mediaUrls);
   registerDiscoveryRoutes(app, discovery, mediaUrls);
+  registerProfileContentRoutes(app, repository, mediaUrls);
   app.get('/v1/posts/me', { schema: { querystring: contentListQuerySchema } }, async (request, reply) => {
     const authorId = userIdFrom(request.headers['x-genx-user-id']);
     if (!authorId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });

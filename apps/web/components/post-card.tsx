@@ -23,7 +23,8 @@ export function PostCard({ post, collections, onCreateCollection, onAction }: Po
   const isAnonymousView = user?.accountType === 'ANONYMOUS' || !post.authorId;
   const [comment, setComment] = useState('');
   const [sent, setSent] = useState(false);
-  const [liked, setLiked] = useState(false);
+  const [liked, setLiked] = useState(Boolean(post.isLikedByMe));
+  const [saved, setSaved] = useState(Boolean(post.isSavedByMe));
   const [archived, setArchived] = useState(false);
   const [pinned, setPinned] = useState(false);
   const [selectedCollectionId, setSelectedCollectionId] = useState('');
@@ -126,8 +127,27 @@ export function PostCard({ post, collections, onCreateCollection, onAction }: Po
             >
               {liked ? `♥ ${tr('feed.like')}` : tr('feed.like')}
             </Button>
-            <Button type="button" variant="ghost" size="sm" onClick={() => void onAction(() => socialApi.save(post.id), 'Saved post.')}>
-              {tr('feed.save')}
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              aria-pressed={saved}
+              aria-label={saved ? 'Remove from saved' : tr('feed.save')}
+              onClick={() => {
+                const next = !saved;
+                setSaved(next);
+                void onAction(
+                  () => (next ? socialApi.savePost(post.id) : socialApi.unsavePost(post.id)),
+                  next ? 'Saved.' : 'Removed from saved.',
+                ).then((ok) => {
+                  if (!ok) setSaved(!next);
+                });
+              }}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill={saved ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" style={{ verticalAlign: 'middle', marginRight: 4 }} aria-hidden="true">
+                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+              </svg>
+              {saved ? 'Saved' : tr('feed.save')}
             </Button>
             <Button type="button" variant="ghost" size="sm" onClick={() => void togglePin()}>
               {pinned ? 'Unpin' : tr('feed.pin')}

@@ -6,7 +6,7 @@ export type CreatePost = z.infer<typeof createPostSchema>;
 export type CreatedPost = { id: string; authorId: string; createdAt: Date; status?: string; scheduledAt?: Date | null };
 export type PostMediaSummary = { objectKey: string; contentType: string; altText: string | null };
 export type PostSummary = { id: string; authorId: string; createdAt: Date; caption: string | null; location: string | null; media: PostMediaSummary[] };
-export type PostDetail = PostSummary & { status: string; pinnedAt: Date | null; scheduledAt: Date | null; likeCount: number; commentCount: number; isLikedByMe?: boolean };
+export type PostDetail = PostSummary & { status: string; pinnedAt: Date | null; scheduledAt: Date | null; likeCount: number; commentCount: number; isLikedByMe?: boolean; isSavedByMe?: boolean };
 export type PostPage = { items: PostSummary[]; nextCursor?: string };
 export type CreateComment = z.infer<typeof createCommentSchema>;
 export type CreatedComment = {
@@ -47,12 +47,19 @@ export interface ContentRepository {
   likeComment?(userId: string, commentId: string, idempotencyKey: string): Promise<void>;
   unlikeComment?(userId: string, commentId: string, idempotencyKey: string): Promise<void>;
   save(userId: string, postId: string, idempotencyKey: string): Promise<void>;
+  unsave?(userId: string, postId: string, idempotencyKey: string): Promise<void>;
   archive(authorId: string, postId: string, idempotencyKey: string): Promise<void>;
   unarchive?(authorId: string, postId: string, idempotencyKey: string): Promise<void>;
   pin(authorId: string, postId: string, idempotencyKey: string): Promise<void>;
   unpin?(authorId: string, postId: string, idempotencyKey: string): Promise<void>;
   createComment(authorId: string, input: CreateComment): Promise<CreatedComment>;
   listComments(postId: string, parentCommentId: string | undefined, cursor: string | undefined, limit: number, viewerId?: string): Promise<CommentPage>;
+  listUserGrid?(viewerId: string, identifier: string, kind: 'POST' | 'REEL', cursor: string | undefined, limit: number, signer?: { createDownload(objectKey: string): string }): Promise<unknown>;
+  listSaved?(viewerId: string, cursor: string | undefined, limit: number, signer?: { createDownload(objectKey: string): string }): Promise<unknown>;
+  listArchived?(ownerId: string, cursor: string | undefined, limit: number, signer?: { createDownload(objectKey: string): string }): Promise<unknown>;
+  deletePost?(ownerId: string, postId: string): Promise<void>;
+  registerReadyMediaAsset?(ownerId: string, objectKey: string, contentType: string): Promise<{ mediaId: string }>;
+  deleteUnusedMediaAsset?(ownerId: string, mediaId: string): Promise<void>;
   isReady(): Promise<boolean>;
 }
 

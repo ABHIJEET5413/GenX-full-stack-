@@ -9,6 +9,7 @@ import { AuthGate } from './auth-gate';
 import { useCallPip } from './call-pip-provider';
 import { GuestBanner } from './guest-banner';
 import { LockedFeatureNotice } from './locked-feature-notice';
+export { LockedFeatureNotice };
 import { SidebarSearch } from './sidebar-search';
 import { UploadModal } from './upload-modal';
 import styles from './app-shell.module.css';
@@ -42,7 +43,7 @@ const EXTRA_SPACES: ReadonlyArray<{ href: string; label: string }> = [
   { href: '/events', label: 'Events' },
   { href: '/marketplace', label: 'Market' },
   { href: '/studio', label: 'Studio' },
-  { href: '/privacy', label: 'Privacy' },
+  { href: '/settings', label: 'Privacy' },
 ];
 
 const isAnonAllowedPath = (pathname: string): boolean =>
@@ -67,6 +68,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const isAuthenticated = authStatus === 'authenticated' && user !== null;
   const isAnonymous = user?.accountType === 'ANONYMOUS';
+  const navHref = (item: NavItem): string =>
+    item.href === '/profile' && user?.username ? `/u/${user.username}` : item.href;
+  const avatarThumb = user?.avatarSmallUrl ?? user?.avatarUrl ?? null;
 
   useEffect(() => {
     if (!isAuthenticated || isAnonymous) setUploadOpen(false);
@@ -134,11 +138,21 @@ export function AppShell({ children }: { children: ReactNode }) {
               return (
                 <Link
                   key={item.href}
-                  href={item.href}
+                  href={navHref(item)}
                   className={`${styles.navLink} ${active ? styles.navLinkActive : ''}`}
                   aria-current={active ? 'page' : undefined}
                 >
-                  <span className={styles.navIcon} aria-hidden="true">{item.icon}</span>
+                  {item.href === '/profile' && avatarThumb ? (
+                    <img
+                      src={avatarThumb}
+                      alt=""
+                      width={22}
+                      height={22}
+                      style={{ width: 22, height: 22, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
+                    />
+                  ) : (
+                    <span className={styles.navIcon} aria-hidden="true">{item.icon}</span>
+                  )}
                   <span>{tr(item.labelKey)}</span>
                   {item.href === '/notifications' && unreadNotificationCount > 0 && (
                     <span className={styles.navBadge}>{unreadNotificationCount > 9 ? '9+' : unreadNotificationCount}</span>
@@ -286,7 +300,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           return (
             <Link
               key={item.href}
-              href={locked ? '/complete-account' : item.href}
+              href={locked ? '/complete-account' : navHref(item)}
               className={`${styles.bottomLink} ${active && !locked ? styles.bottomLinkActive : ''}`}
               aria-current={active && !locked ? 'page' : undefined}
               aria-disabled={locked || undefined}
@@ -294,7 +308,17 @@ export function AppShell({ children }: { children: ReactNode }) {
               title={locked ? tr('guest.lockedPrompt') : undefined}
               style={locked ? { opacity: 0.5 } : undefined}
             >
-              <span aria-hidden="true">{locked ? '🔒' : item.icon}</span>
+              <span aria-hidden="true">
+                {locked ? '🔒' : item.href === '/profile' && avatarThumb ? (
+                  <img
+                    src={avatarThumb}
+                    alt=""
+                    width={20}
+                    height={20}
+                    style={{ width: 20, height: 20, borderRadius: '50%', objectFit: 'cover', verticalAlign: 'middle' }}
+                  />
+                ) : item.icon}
+              </span>
               <span>{label}</span>
             </Link>
           );

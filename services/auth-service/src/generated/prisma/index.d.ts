@@ -19,6 +19,11 @@ export type PrismaPromise<T> = $Public.PrismaPromise<T>
  */
 export type User = $Result.DefaultSelection<Prisma.$UserPayload>
 /**
+ * Model UsernameChange
+ * 
+ */
+export type UsernameChange = $Result.DefaultSelection<Prisma.$UsernameChangePayload>
+/**
  * Model EmailOtp
  * 
  */
@@ -203,6 +208,16 @@ export class PrismaClient<
     * ```
     */
   get user(): Prisma.UserDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.usernameChange`: Exposes CRUD operations for the **UsernameChange** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more UsernameChanges
+    * const usernameChanges = await prisma.usernameChange.findMany()
+    * ```
+    */
+  get usernameChange(): Prisma.UsernameChangeDelegate<ExtArgs, ClientOptions>;
 
   /**
    * `prisma.emailOtp`: Exposes CRUD operations for the **EmailOtp** model.
@@ -725,6 +740,7 @@ export namespace Prisma {
 
   export const ModelName: {
     User: 'User',
+    UsernameChange: 'UsernameChange',
     EmailOtp: 'EmailOtp',
     TotpCredential: 'TotpCredential',
     PasswordCredential: 'PasswordCredential',
@@ -751,7 +767,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "user" | "emailOtp" | "totpCredential" | "passwordCredential" | "session" | "outboxEvent" | "oAuthAccount" | "passkeyCredential" | "passkeyChallenge"
+      modelProps: "user" | "usernameChange" | "emailOtp" | "totpCredential" | "passwordCredential" | "session" | "outboxEvent" | "oAuthAccount" | "passkeyCredential" | "passkeyChallenge"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -826,6 +842,80 @@ export namespace Prisma {
           count: {
             args: Prisma.UserCountArgs<ExtArgs>
             result: $Utils.Optional<UserCountAggregateOutputType> | number
+          }
+        }
+      }
+      UsernameChange: {
+        payload: Prisma.$UsernameChangePayload<ExtArgs>
+        fields: Prisma.UsernameChangeFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.UsernameChangeFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UsernameChangePayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.UsernameChangeFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UsernameChangePayload>
+          }
+          findFirst: {
+            args: Prisma.UsernameChangeFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UsernameChangePayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.UsernameChangeFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UsernameChangePayload>
+          }
+          findMany: {
+            args: Prisma.UsernameChangeFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UsernameChangePayload>[]
+          }
+          create: {
+            args: Prisma.UsernameChangeCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UsernameChangePayload>
+          }
+          createMany: {
+            args: Prisma.UsernameChangeCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.UsernameChangeCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UsernameChangePayload>[]
+          }
+          delete: {
+            args: Prisma.UsernameChangeDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UsernameChangePayload>
+          }
+          update: {
+            args: Prisma.UsernameChangeUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UsernameChangePayload>
+          }
+          deleteMany: {
+            args: Prisma.UsernameChangeDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.UsernameChangeUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.UsernameChangeUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UsernameChangePayload>[]
+          }
+          upsert: {
+            args: Prisma.UsernameChangeUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UsernameChangePayload>
+          }
+          aggregate: {
+            args: Prisma.UsernameChangeAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateUsernameChange>
+          }
+          groupBy: {
+            args: Prisma.UsernameChangeGroupByArgs<ExtArgs>
+            result: $Utils.Optional<UsernameChangeGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.UsernameChangeCountArgs<ExtArgs>
+            result: $Utils.Optional<UsernameChangeCountAggregateOutputType> | number
           }
         }
       }
@@ -1518,6 +1608,7 @@ export namespace Prisma {
   }
   export type GlobalOmitConfig = {
     user?: UserOmit
+    usernameChange?: UsernameChangeOmit
     emailOtp?: EmailOtpOmit
     totpCredential?: TotpCredentialOmit
     passwordCredential?: PasswordCredentialOmit
@@ -1611,6 +1702,7 @@ export namespace Prisma {
     passkeyCredentials: number
     passkeyChallenges: number
     emailOtps: number
+    usernameChanges: number
   }
 
   export type UserCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -1619,6 +1711,7 @@ export namespace Prisma {
     passkeyCredentials?: boolean | UserCountOutputTypeCountPasskeyCredentialsArgs
     passkeyChallenges?: boolean | UserCountOutputTypeCountPasskeyChallengesArgs
     emailOtps?: boolean | UserCountOutputTypeCountEmailOtpsArgs
+    usernameChanges?: boolean | UserCountOutputTypeCountUsernameChangesArgs
   }
 
   // Custom InputTypes
@@ -1665,6 +1758,13 @@ export namespace Prisma {
    */
   export type UserCountOutputTypeCountEmailOtpsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: EmailOtpWhereInput
+  }
+
+  /**
+   * UserCountOutputType without action
+   */
+  export type UserCountOutputTypeCountUsernameChangesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: UsernameChangeWhereInput
   }
 
 
@@ -2001,6 +2101,7 @@ export namespace Prisma {
     passkeyCredentials?: boolean | User$passkeyCredentialsArgs<ExtArgs>
     passkeyChallenges?: boolean | User$passkeyChallengesArgs<ExtArgs>
     emailOtps?: boolean | User$emailOtpsArgs<ExtArgs>
+    usernameChanges?: boolean | User$usernameChangesArgs<ExtArgs>
     _count?: boolean | UserCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["user"]>
 
@@ -2082,6 +2183,7 @@ export namespace Prisma {
     passkeyCredentials?: boolean | User$passkeyCredentialsArgs<ExtArgs>
     passkeyChallenges?: boolean | User$passkeyChallengesArgs<ExtArgs>
     emailOtps?: boolean | User$emailOtpsArgs<ExtArgs>
+    usernameChanges?: boolean | User$usernameChangesArgs<ExtArgs>
     _count?: boolean | UserCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type UserIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
@@ -2097,6 +2199,7 @@ export namespace Prisma {
       passkeyCredentials: Prisma.$PasskeyCredentialPayload<ExtArgs>[]
       passkeyChallenges: Prisma.$PasskeyChallengePayload<ExtArgs>[]
       emailOtps: Prisma.$EmailOtpPayload<ExtArgs>[]
+      usernameChanges: Prisma.$UsernameChangePayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -2520,6 +2623,7 @@ export namespace Prisma {
     passkeyCredentials<T extends User$passkeyCredentialsArgs<ExtArgs> = {}>(args?: Subset<T, User$passkeyCredentialsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PasskeyCredentialPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     passkeyChallenges<T extends User$passkeyChallengesArgs<ExtArgs> = {}>(args?: Subset<T, User$passkeyChallengesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PasskeyChallengePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     emailOtps<T extends User$emailOtpsArgs<ExtArgs> = {}>(args?: Subset<T, User$emailOtpsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EmailOtpPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    usernameChanges<T extends User$usernameChangesArgs<ExtArgs> = {}>(args?: Subset<T, User$usernameChangesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$UsernameChangePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -3115,6 +3219,30 @@ export namespace Prisma {
   }
 
   /**
+   * User.usernameChanges
+   */
+  export type User$usernameChangesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UsernameChange
+     */
+    select?: UsernameChangeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UsernameChange
+     */
+    omit?: UsernameChangeOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UsernameChangeInclude<ExtArgs> | null
+    where?: UsernameChangeWhereInput
+    orderBy?: UsernameChangeOrderByWithRelationInput | UsernameChangeOrderByWithRelationInput[]
+    cursor?: UsernameChangeWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: UsernameChangeScalarFieldEnum | UsernameChangeScalarFieldEnum[]
+  }
+
+  /**
    * User without action
    */
   export type UserDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -3130,6 +3258,1064 @@ export namespace Prisma {
      * Choose, which related nodes to fetch as well
      */
     include?: UserInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model UsernameChange
+   */
+
+  export type AggregateUsernameChange = {
+    _count: UsernameChangeCountAggregateOutputType | null
+    _min: UsernameChangeMinAggregateOutputType | null
+    _max: UsernameChangeMaxAggregateOutputType | null
+  }
+
+  export type UsernameChangeMinAggregateOutputType = {
+    id: string | null
+    userId: string | null
+    previousUsername: string | null
+    newUsername: string | null
+    changedAt: Date | null
+  }
+
+  export type UsernameChangeMaxAggregateOutputType = {
+    id: string | null
+    userId: string | null
+    previousUsername: string | null
+    newUsername: string | null
+    changedAt: Date | null
+  }
+
+  export type UsernameChangeCountAggregateOutputType = {
+    id: number
+    userId: number
+    previousUsername: number
+    newUsername: number
+    changedAt: number
+    _all: number
+  }
+
+
+  export type UsernameChangeMinAggregateInputType = {
+    id?: true
+    userId?: true
+    previousUsername?: true
+    newUsername?: true
+    changedAt?: true
+  }
+
+  export type UsernameChangeMaxAggregateInputType = {
+    id?: true
+    userId?: true
+    previousUsername?: true
+    newUsername?: true
+    changedAt?: true
+  }
+
+  export type UsernameChangeCountAggregateInputType = {
+    id?: true
+    userId?: true
+    previousUsername?: true
+    newUsername?: true
+    changedAt?: true
+    _all?: true
+  }
+
+  export type UsernameChangeAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which UsernameChange to aggregate.
+     */
+    where?: UsernameChangeWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of UsernameChanges to fetch.
+     */
+    orderBy?: UsernameChangeOrderByWithRelationInput | UsernameChangeOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: UsernameChangeWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` UsernameChanges from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` UsernameChanges.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned UsernameChanges
+    **/
+    _count?: true | UsernameChangeCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: UsernameChangeMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: UsernameChangeMaxAggregateInputType
+  }
+
+  export type GetUsernameChangeAggregateType<T extends UsernameChangeAggregateArgs> = {
+        [P in keyof T & keyof AggregateUsernameChange]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateUsernameChange[P]>
+      : GetScalarType<T[P], AggregateUsernameChange[P]>
+  }
+
+
+
+
+  export type UsernameChangeGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: UsernameChangeWhereInput
+    orderBy?: UsernameChangeOrderByWithAggregationInput | UsernameChangeOrderByWithAggregationInput[]
+    by: UsernameChangeScalarFieldEnum[] | UsernameChangeScalarFieldEnum
+    having?: UsernameChangeScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: UsernameChangeCountAggregateInputType | true
+    _min?: UsernameChangeMinAggregateInputType
+    _max?: UsernameChangeMaxAggregateInputType
+  }
+
+  export type UsernameChangeGroupByOutputType = {
+    id: string
+    userId: string
+    previousUsername: string
+    newUsername: string
+    changedAt: Date
+    _count: UsernameChangeCountAggregateOutputType | null
+    _min: UsernameChangeMinAggregateOutputType | null
+    _max: UsernameChangeMaxAggregateOutputType | null
+  }
+
+  type GetUsernameChangeGroupByPayload<T extends UsernameChangeGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<UsernameChangeGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof UsernameChangeGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], UsernameChangeGroupByOutputType[P]>
+            : GetScalarType<T[P], UsernameChangeGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type UsernameChangeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    previousUsername?: boolean
+    newUsername?: boolean
+    changedAt?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["usernameChange"]>
+
+  export type UsernameChangeSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    previousUsername?: boolean
+    newUsername?: boolean
+    changedAt?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["usernameChange"]>
+
+  export type UsernameChangeSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    previousUsername?: boolean
+    newUsername?: boolean
+    changedAt?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["usernameChange"]>
+
+  export type UsernameChangeSelectScalar = {
+    id?: boolean
+    userId?: boolean
+    previousUsername?: boolean
+    newUsername?: boolean
+    changedAt?: boolean
+  }
+
+  export type UsernameChangeOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "previousUsername" | "newUsername" | "changedAt", ExtArgs["result"]["usernameChange"]>
+  export type UsernameChangeInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+  export type UsernameChangeIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+  export type UsernameChangeIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+
+  export type $UsernameChangePayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "UsernameChange"
+    objects: {
+      user: Prisma.$UserPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      userId: string
+      previousUsername: string
+      newUsername: string
+      changedAt: Date
+    }, ExtArgs["result"]["usernameChange"]>
+    composites: {}
+  }
+
+  type UsernameChangeGetPayload<S extends boolean | null | undefined | UsernameChangeDefaultArgs> = $Result.GetResult<Prisma.$UsernameChangePayload, S>
+
+  type UsernameChangeCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<UsernameChangeFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: UsernameChangeCountAggregateInputType | true
+    }
+
+  export interface UsernameChangeDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['UsernameChange'], meta: { name: 'UsernameChange' } }
+    /**
+     * Find zero or one UsernameChange that matches the filter.
+     * @param {UsernameChangeFindUniqueArgs} args - Arguments to find a UsernameChange
+     * @example
+     * // Get one UsernameChange
+     * const usernameChange = await prisma.usernameChange.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends UsernameChangeFindUniqueArgs>(args: SelectSubset<T, UsernameChangeFindUniqueArgs<ExtArgs>>): Prisma__UsernameChangeClient<$Result.GetResult<Prisma.$UsernameChangePayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one UsernameChange that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {UsernameChangeFindUniqueOrThrowArgs} args - Arguments to find a UsernameChange
+     * @example
+     * // Get one UsernameChange
+     * const usernameChange = await prisma.usernameChange.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends UsernameChangeFindUniqueOrThrowArgs>(args: SelectSubset<T, UsernameChangeFindUniqueOrThrowArgs<ExtArgs>>): Prisma__UsernameChangeClient<$Result.GetResult<Prisma.$UsernameChangePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first UsernameChange that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UsernameChangeFindFirstArgs} args - Arguments to find a UsernameChange
+     * @example
+     * // Get one UsernameChange
+     * const usernameChange = await prisma.usernameChange.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends UsernameChangeFindFirstArgs>(args?: SelectSubset<T, UsernameChangeFindFirstArgs<ExtArgs>>): Prisma__UsernameChangeClient<$Result.GetResult<Prisma.$UsernameChangePayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first UsernameChange that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UsernameChangeFindFirstOrThrowArgs} args - Arguments to find a UsernameChange
+     * @example
+     * // Get one UsernameChange
+     * const usernameChange = await prisma.usernameChange.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends UsernameChangeFindFirstOrThrowArgs>(args?: SelectSubset<T, UsernameChangeFindFirstOrThrowArgs<ExtArgs>>): Prisma__UsernameChangeClient<$Result.GetResult<Prisma.$UsernameChangePayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more UsernameChanges that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UsernameChangeFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all UsernameChanges
+     * const usernameChanges = await prisma.usernameChange.findMany()
+     * 
+     * // Get first 10 UsernameChanges
+     * const usernameChanges = await prisma.usernameChange.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const usernameChangeWithIdOnly = await prisma.usernameChange.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends UsernameChangeFindManyArgs>(args?: SelectSubset<T, UsernameChangeFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$UsernameChangePayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a UsernameChange.
+     * @param {UsernameChangeCreateArgs} args - Arguments to create a UsernameChange.
+     * @example
+     * // Create one UsernameChange
+     * const UsernameChange = await prisma.usernameChange.create({
+     *   data: {
+     *     // ... data to create a UsernameChange
+     *   }
+     * })
+     * 
+     */
+    create<T extends UsernameChangeCreateArgs>(args: SelectSubset<T, UsernameChangeCreateArgs<ExtArgs>>): Prisma__UsernameChangeClient<$Result.GetResult<Prisma.$UsernameChangePayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many UsernameChanges.
+     * @param {UsernameChangeCreateManyArgs} args - Arguments to create many UsernameChanges.
+     * @example
+     * // Create many UsernameChanges
+     * const usernameChange = await prisma.usernameChange.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends UsernameChangeCreateManyArgs>(args?: SelectSubset<T, UsernameChangeCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many UsernameChanges and returns the data saved in the database.
+     * @param {UsernameChangeCreateManyAndReturnArgs} args - Arguments to create many UsernameChanges.
+     * @example
+     * // Create many UsernameChanges
+     * const usernameChange = await prisma.usernameChange.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many UsernameChanges and only return the `id`
+     * const usernameChangeWithIdOnly = await prisma.usernameChange.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends UsernameChangeCreateManyAndReturnArgs>(args?: SelectSubset<T, UsernameChangeCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$UsernameChangePayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a UsernameChange.
+     * @param {UsernameChangeDeleteArgs} args - Arguments to delete one UsernameChange.
+     * @example
+     * // Delete one UsernameChange
+     * const UsernameChange = await prisma.usernameChange.delete({
+     *   where: {
+     *     // ... filter to delete one UsernameChange
+     *   }
+     * })
+     * 
+     */
+    delete<T extends UsernameChangeDeleteArgs>(args: SelectSubset<T, UsernameChangeDeleteArgs<ExtArgs>>): Prisma__UsernameChangeClient<$Result.GetResult<Prisma.$UsernameChangePayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one UsernameChange.
+     * @param {UsernameChangeUpdateArgs} args - Arguments to update one UsernameChange.
+     * @example
+     * // Update one UsernameChange
+     * const usernameChange = await prisma.usernameChange.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends UsernameChangeUpdateArgs>(args: SelectSubset<T, UsernameChangeUpdateArgs<ExtArgs>>): Prisma__UsernameChangeClient<$Result.GetResult<Prisma.$UsernameChangePayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more UsernameChanges.
+     * @param {UsernameChangeDeleteManyArgs} args - Arguments to filter UsernameChanges to delete.
+     * @example
+     * // Delete a few UsernameChanges
+     * const { count } = await prisma.usernameChange.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends UsernameChangeDeleteManyArgs>(args?: SelectSubset<T, UsernameChangeDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more UsernameChanges.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UsernameChangeUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many UsernameChanges
+     * const usernameChange = await prisma.usernameChange.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends UsernameChangeUpdateManyArgs>(args: SelectSubset<T, UsernameChangeUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more UsernameChanges and returns the data updated in the database.
+     * @param {UsernameChangeUpdateManyAndReturnArgs} args - Arguments to update many UsernameChanges.
+     * @example
+     * // Update many UsernameChanges
+     * const usernameChange = await prisma.usernameChange.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more UsernameChanges and only return the `id`
+     * const usernameChangeWithIdOnly = await prisma.usernameChange.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends UsernameChangeUpdateManyAndReturnArgs>(args: SelectSubset<T, UsernameChangeUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$UsernameChangePayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one UsernameChange.
+     * @param {UsernameChangeUpsertArgs} args - Arguments to update or create a UsernameChange.
+     * @example
+     * // Update or create a UsernameChange
+     * const usernameChange = await prisma.usernameChange.upsert({
+     *   create: {
+     *     // ... data to create a UsernameChange
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the UsernameChange we want to update
+     *   }
+     * })
+     */
+    upsert<T extends UsernameChangeUpsertArgs>(args: SelectSubset<T, UsernameChangeUpsertArgs<ExtArgs>>): Prisma__UsernameChangeClient<$Result.GetResult<Prisma.$UsernameChangePayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of UsernameChanges.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UsernameChangeCountArgs} args - Arguments to filter UsernameChanges to count.
+     * @example
+     * // Count the number of UsernameChanges
+     * const count = await prisma.usernameChange.count({
+     *   where: {
+     *     // ... the filter for the UsernameChanges we want to count
+     *   }
+     * })
+    **/
+    count<T extends UsernameChangeCountArgs>(
+      args?: Subset<T, UsernameChangeCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], UsernameChangeCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a UsernameChange.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UsernameChangeAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends UsernameChangeAggregateArgs>(args: Subset<T, UsernameChangeAggregateArgs>): Prisma.PrismaPromise<GetUsernameChangeAggregateType<T>>
+
+    /**
+     * Group by UsernameChange.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UsernameChangeGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends UsernameChangeGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: UsernameChangeGroupByArgs['orderBy'] }
+        : { orderBy?: UsernameChangeGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, UsernameChangeGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetUsernameChangeGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the UsernameChange model
+   */
+  readonly fields: UsernameChangeFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for UsernameChange.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__UsernameChangeClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    user<T extends UserDefaultArgs<ExtArgs> = {}>(args?: Subset<T, UserDefaultArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the UsernameChange model
+   */
+  interface UsernameChangeFieldRefs {
+    readonly id: FieldRef<"UsernameChange", 'String'>
+    readonly userId: FieldRef<"UsernameChange", 'String'>
+    readonly previousUsername: FieldRef<"UsernameChange", 'String'>
+    readonly newUsername: FieldRef<"UsernameChange", 'String'>
+    readonly changedAt: FieldRef<"UsernameChange", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * UsernameChange findUnique
+   */
+  export type UsernameChangeFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UsernameChange
+     */
+    select?: UsernameChangeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UsernameChange
+     */
+    omit?: UsernameChangeOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UsernameChangeInclude<ExtArgs> | null
+    /**
+     * Filter, which UsernameChange to fetch.
+     */
+    where: UsernameChangeWhereUniqueInput
+  }
+
+  /**
+   * UsernameChange findUniqueOrThrow
+   */
+  export type UsernameChangeFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UsernameChange
+     */
+    select?: UsernameChangeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UsernameChange
+     */
+    omit?: UsernameChangeOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UsernameChangeInclude<ExtArgs> | null
+    /**
+     * Filter, which UsernameChange to fetch.
+     */
+    where: UsernameChangeWhereUniqueInput
+  }
+
+  /**
+   * UsernameChange findFirst
+   */
+  export type UsernameChangeFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UsernameChange
+     */
+    select?: UsernameChangeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UsernameChange
+     */
+    omit?: UsernameChangeOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UsernameChangeInclude<ExtArgs> | null
+    /**
+     * Filter, which UsernameChange to fetch.
+     */
+    where?: UsernameChangeWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of UsernameChanges to fetch.
+     */
+    orderBy?: UsernameChangeOrderByWithRelationInput | UsernameChangeOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for UsernameChanges.
+     */
+    cursor?: UsernameChangeWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` UsernameChanges from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` UsernameChanges.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of UsernameChanges.
+     */
+    distinct?: UsernameChangeScalarFieldEnum | UsernameChangeScalarFieldEnum[]
+  }
+
+  /**
+   * UsernameChange findFirstOrThrow
+   */
+  export type UsernameChangeFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UsernameChange
+     */
+    select?: UsernameChangeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UsernameChange
+     */
+    omit?: UsernameChangeOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UsernameChangeInclude<ExtArgs> | null
+    /**
+     * Filter, which UsernameChange to fetch.
+     */
+    where?: UsernameChangeWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of UsernameChanges to fetch.
+     */
+    orderBy?: UsernameChangeOrderByWithRelationInput | UsernameChangeOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for UsernameChanges.
+     */
+    cursor?: UsernameChangeWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` UsernameChanges from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` UsernameChanges.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of UsernameChanges.
+     */
+    distinct?: UsernameChangeScalarFieldEnum | UsernameChangeScalarFieldEnum[]
+  }
+
+  /**
+   * UsernameChange findMany
+   */
+  export type UsernameChangeFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UsernameChange
+     */
+    select?: UsernameChangeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UsernameChange
+     */
+    omit?: UsernameChangeOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UsernameChangeInclude<ExtArgs> | null
+    /**
+     * Filter, which UsernameChanges to fetch.
+     */
+    where?: UsernameChangeWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of UsernameChanges to fetch.
+     */
+    orderBy?: UsernameChangeOrderByWithRelationInput | UsernameChangeOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing UsernameChanges.
+     */
+    cursor?: UsernameChangeWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` UsernameChanges from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` UsernameChanges.
+     */
+    skip?: number
+    distinct?: UsernameChangeScalarFieldEnum | UsernameChangeScalarFieldEnum[]
+  }
+
+  /**
+   * UsernameChange create
+   */
+  export type UsernameChangeCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UsernameChange
+     */
+    select?: UsernameChangeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UsernameChange
+     */
+    omit?: UsernameChangeOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UsernameChangeInclude<ExtArgs> | null
+    /**
+     * The data needed to create a UsernameChange.
+     */
+    data: XOR<UsernameChangeCreateInput, UsernameChangeUncheckedCreateInput>
+  }
+
+  /**
+   * UsernameChange createMany
+   */
+  export type UsernameChangeCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many UsernameChanges.
+     */
+    data: UsernameChangeCreateManyInput | UsernameChangeCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * UsernameChange createManyAndReturn
+   */
+  export type UsernameChangeCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UsernameChange
+     */
+    select?: UsernameChangeSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the UsernameChange
+     */
+    omit?: UsernameChangeOmit<ExtArgs> | null
+    /**
+     * The data used to create many UsernameChanges.
+     */
+    data: UsernameChangeCreateManyInput | UsernameChangeCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UsernameChangeIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * UsernameChange update
+   */
+  export type UsernameChangeUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UsernameChange
+     */
+    select?: UsernameChangeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UsernameChange
+     */
+    omit?: UsernameChangeOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UsernameChangeInclude<ExtArgs> | null
+    /**
+     * The data needed to update a UsernameChange.
+     */
+    data: XOR<UsernameChangeUpdateInput, UsernameChangeUncheckedUpdateInput>
+    /**
+     * Choose, which UsernameChange to update.
+     */
+    where: UsernameChangeWhereUniqueInput
+  }
+
+  /**
+   * UsernameChange updateMany
+   */
+  export type UsernameChangeUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update UsernameChanges.
+     */
+    data: XOR<UsernameChangeUpdateManyMutationInput, UsernameChangeUncheckedUpdateManyInput>
+    /**
+     * Filter which UsernameChanges to update
+     */
+    where?: UsernameChangeWhereInput
+    /**
+     * Limit how many UsernameChanges to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * UsernameChange updateManyAndReturn
+   */
+  export type UsernameChangeUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UsernameChange
+     */
+    select?: UsernameChangeSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the UsernameChange
+     */
+    omit?: UsernameChangeOmit<ExtArgs> | null
+    /**
+     * The data used to update UsernameChanges.
+     */
+    data: XOR<UsernameChangeUpdateManyMutationInput, UsernameChangeUncheckedUpdateManyInput>
+    /**
+     * Filter which UsernameChanges to update
+     */
+    where?: UsernameChangeWhereInput
+    /**
+     * Limit how many UsernameChanges to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UsernameChangeIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * UsernameChange upsert
+   */
+  export type UsernameChangeUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UsernameChange
+     */
+    select?: UsernameChangeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UsernameChange
+     */
+    omit?: UsernameChangeOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UsernameChangeInclude<ExtArgs> | null
+    /**
+     * The filter to search for the UsernameChange to update in case it exists.
+     */
+    where: UsernameChangeWhereUniqueInput
+    /**
+     * In case the UsernameChange found by the `where` argument doesn't exist, create a new UsernameChange with this data.
+     */
+    create: XOR<UsernameChangeCreateInput, UsernameChangeUncheckedCreateInput>
+    /**
+     * In case the UsernameChange was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<UsernameChangeUpdateInput, UsernameChangeUncheckedUpdateInput>
+  }
+
+  /**
+   * UsernameChange delete
+   */
+  export type UsernameChangeDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UsernameChange
+     */
+    select?: UsernameChangeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UsernameChange
+     */
+    omit?: UsernameChangeOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UsernameChangeInclude<ExtArgs> | null
+    /**
+     * Filter which UsernameChange to delete.
+     */
+    where: UsernameChangeWhereUniqueInput
+  }
+
+  /**
+   * UsernameChange deleteMany
+   */
+  export type UsernameChangeDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which UsernameChanges to delete
+     */
+    where?: UsernameChangeWhereInput
+    /**
+     * Limit how many UsernameChanges to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * UsernameChange without action
+   */
+  export type UsernameChangeDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UsernameChange
+     */
+    select?: UsernameChangeSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the UsernameChange
+     */
+    omit?: UsernameChangeOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UsernameChangeInclude<ExtArgs> | null
   }
 
 
@@ -11774,6 +12960,17 @@ export namespace Prisma {
   export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
 
 
+  export const UsernameChangeScalarFieldEnum: {
+    id: 'id',
+    userId: 'userId',
+    previousUsername: 'previousUsername',
+    newUsername: 'newUsername',
+    changedAt: 'changedAt'
+  };
+
+  export type UsernameChangeScalarFieldEnum = (typeof UsernameChangeScalarFieldEnum)[keyof typeof UsernameChangeScalarFieldEnum]
+
+
   export const EmailOtpScalarFieldEnum: {
     id: 'id',
     userId: 'userId',
@@ -12041,6 +13238,7 @@ export namespace Prisma {
     passkeyCredentials?: PasskeyCredentialListRelationFilter
     passkeyChallenges?: PasskeyChallengeListRelationFilter
     emailOtps?: EmailOtpListRelationFilter
+    usernameChanges?: UsernameChangeListRelationFilter
   }
 
   export type UserOrderByWithRelationInput = {
@@ -12071,6 +13269,7 @@ export namespace Prisma {
     passkeyCredentials?: PasskeyCredentialOrderByRelationAggregateInput
     passkeyChallenges?: PasskeyChallengeOrderByRelationAggregateInput
     emailOtps?: EmailOtpOrderByRelationAggregateInput
+    usernameChanges?: UsernameChangeOrderByRelationAggregateInput
   }
 
   export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -12104,6 +13303,7 @@ export namespace Prisma {
     passkeyCredentials?: PasskeyCredentialListRelationFilter
     passkeyChallenges?: PasskeyChallengeListRelationFilter
     emailOtps?: EmailOtpListRelationFilter
+    usernameChanges?: UsernameChangeListRelationFilter
   }, "id" | "username" | "email" | "googleId">
 
   export type UserOrderByWithAggregationInput = {
@@ -12158,6 +13358,61 @@ export namespace Prisma {
     status?: StringWithAggregatesFilter<"User"> | string
     createdAt?: DateTimeWithAggregatesFilter<"User"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"User"> | Date | string
+  }
+
+  export type UsernameChangeWhereInput = {
+    AND?: UsernameChangeWhereInput | UsernameChangeWhereInput[]
+    OR?: UsernameChangeWhereInput[]
+    NOT?: UsernameChangeWhereInput | UsernameChangeWhereInput[]
+    id?: UuidFilter<"UsernameChange"> | string
+    userId?: UuidFilter<"UsernameChange"> | string
+    previousUsername?: StringFilter<"UsernameChange"> | string
+    newUsername?: StringFilter<"UsernameChange"> | string
+    changedAt?: DateTimeFilter<"UsernameChange"> | Date | string
+    user?: XOR<UserScalarRelationFilter, UserWhereInput>
+  }
+
+  export type UsernameChangeOrderByWithRelationInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    previousUsername?: SortOrder
+    newUsername?: SortOrder
+    changedAt?: SortOrder
+    user?: UserOrderByWithRelationInput
+  }
+
+  export type UsernameChangeWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: UsernameChangeWhereInput | UsernameChangeWhereInput[]
+    OR?: UsernameChangeWhereInput[]
+    NOT?: UsernameChangeWhereInput | UsernameChangeWhereInput[]
+    userId?: UuidFilter<"UsernameChange"> | string
+    previousUsername?: StringFilter<"UsernameChange"> | string
+    newUsername?: StringFilter<"UsernameChange"> | string
+    changedAt?: DateTimeFilter<"UsernameChange"> | Date | string
+    user?: XOR<UserScalarRelationFilter, UserWhereInput>
+  }, "id">
+
+  export type UsernameChangeOrderByWithAggregationInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    previousUsername?: SortOrder
+    newUsername?: SortOrder
+    changedAt?: SortOrder
+    _count?: UsernameChangeCountOrderByAggregateInput
+    _max?: UsernameChangeMaxOrderByAggregateInput
+    _min?: UsernameChangeMinOrderByAggregateInput
+  }
+
+  export type UsernameChangeScalarWhereWithAggregatesInput = {
+    AND?: UsernameChangeScalarWhereWithAggregatesInput | UsernameChangeScalarWhereWithAggregatesInput[]
+    OR?: UsernameChangeScalarWhereWithAggregatesInput[]
+    NOT?: UsernameChangeScalarWhereWithAggregatesInput | UsernameChangeScalarWhereWithAggregatesInput[]
+    id?: UuidWithAggregatesFilter<"UsernameChange"> | string
+    userId?: UuidWithAggregatesFilter<"UsernameChange"> | string
+    previousUsername?: StringWithAggregatesFilter<"UsernameChange"> | string
+    newUsername?: StringWithAggregatesFilter<"UsernameChange"> | string
+    changedAt?: DateTimeWithAggregatesFilter<"UsernameChange"> | Date | string
   }
 
   export type EmailOtpWhereInput = {
@@ -12675,6 +13930,7 @@ export namespace Prisma {
     passkeyCredentials?: PasskeyCredentialCreateNestedManyWithoutUserInput
     passkeyChallenges?: PasskeyChallengeCreateNestedManyWithoutUserInput
     emailOtps?: EmailOtpCreateNestedManyWithoutUserInput
+    usernameChanges?: UsernameChangeCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateInput = {
@@ -12705,6 +13961,7 @@ export namespace Prisma {
     passkeyCredentials?: PasskeyCredentialUncheckedCreateNestedManyWithoutUserInput
     passkeyChallenges?: PasskeyChallengeUncheckedCreateNestedManyWithoutUserInput
     emailOtps?: EmailOtpUncheckedCreateNestedManyWithoutUserInput
+    usernameChanges?: UsernameChangeUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserUpdateInput = {
@@ -12735,6 +13992,7 @@ export namespace Prisma {
     passkeyCredentials?: PasskeyCredentialUpdateManyWithoutUserNestedInput
     passkeyChallenges?: PasskeyChallengeUpdateManyWithoutUserNestedInput
     emailOtps?: EmailOtpUpdateManyWithoutUserNestedInput
+    usernameChanges?: UsernameChangeUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateInput = {
@@ -12765,6 +14023,7 @@ export namespace Prisma {
     passkeyCredentials?: PasskeyCredentialUncheckedUpdateManyWithoutUserNestedInput
     passkeyChallenges?: PasskeyChallengeUncheckedUpdateManyWithoutUserNestedInput
     emailOtps?: EmailOtpUncheckedUpdateManyWithoutUserNestedInput
+    usernameChanges?: UsernameChangeUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type UserCreateManyInput = {
@@ -12834,6 +14093,61 @@ export namespace Prisma {
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type UsernameChangeCreateInput = {
+    id?: string
+    previousUsername: string
+    newUsername: string
+    changedAt?: Date | string
+    user: UserCreateNestedOneWithoutUsernameChangesInput
+  }
+
+  export type UsernameChangeUncheckedCreateInput = {
+    id?: string
+    userId: string
+    previousUsername: string
+    newUsername: string
+    changedAt?: Date | string
+  }
+
+  export type UsernameChangeUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    previousUsername?: StringFieldUpdateOperationsInput | string
+    newUsername?: StringFieldUpdateOperationsInput | string
+    changedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    user?: UserUpdateOneRequiredWithoutUsernameChangesNestedInput
+  }
+
+  export type UsernameChangeUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    previousUsername?: StringFieldUpdateOperationsInput | string
+    newUsername?: StringFieldUpdateOperationsInput | string
+    changedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type UsernameChangeCreateManyInput = {
+    id?: string
+    userId: string
+    previousUsername: string
+    newUsername: string
+    changedAt?: Date | string
+  }
+
+  export type UsernameChangeUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    previousUsername?: StringFieldUpdateOperationsInput | string
+    newUsername?: StringFieldUpdateOperationsInput | string
+    changedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type UsernameChangeUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    previousUsername?: StringFieldUpdateOperationsInput | string
+    newUsername?: StringFieldUpdateOperationsInput | string
+    changedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type EmailOtpCreateInput = {
@@ -13467,6 +14781,12 @@ export namespace Prisma {
     none?: EmailOtpWhereInput
   }
 
+  export type UsernameChangeListRelationFilter = {
+    every?: UsernameChangeWhereInput
+    some?: UsernameChangeWhereInput
+    none?: UsernameChangeWhereInput
+  }
+
   export type SortOrderInput = {
     sort: SortOrder
     nulls?: NullsOrder
@@ -13489,6 +14809,10 @@ export namespace Prisma {
   }
 
   export type EmailOtpOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type UsernameChangeOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -13684,6 +15008,35 @@ export namespace Prisma {
     _max?: NestedDateTimeFilter<$PrismaModel>
   }
 
+  export type UserScalarRelationFilter = {
+    is?: UserWhereInput
+    isNot?: UserWhereInput
+  }
+
+  export type UsernameChangeCountOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    previousUsername?: SortOrder
+    newUsername?: SortOrder
+    changedAt?: SortOrder
+  }
+
+  export type UsernameChangeMaxOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    previousUsername?: SortOrder
+    newUsername?: SortOrder
+    changedAt?: SortOrder
+  }
+
+  export type UsernameChangeMinOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    previousUsername?: SortOrder
+    newUsername?: SortOrder
+    changedAt?: SortOrder
+  }
+
   export type IntFilter<$PrismaModel = never> = {
     equals?: number | IntFieldRefInput<$PrismaModel>
     in?: number[] | ListIntFieldRefInput<$PrismaModel>
@@ -13693,11 +15046,6 @@ export namespace Prisma {
     gt?: number | IntFieldRefInput<$PrismaModel>
     gte?: number | IntFieldRefInput<$PrismaModel>
     not?: NestedIntFilter<$PrismaModel> | number
-  }
-
-  export type UserScalarRelationFilter = {
-    is?: UserWhereInput
-    isNot?: UserWhereInput
   }
 
   export type EmailOtpCountOrderByAggregateInput = {
@@ -14082,6 +15430,13 @@ export namespace Prisma {
     connect?: EmailOtpWhereUniqueInput | EmailOtpWhereUniqueInput[]
   }
 
+  export type UsernameChangeCreateNestedManyWithoutUserInput = {
+    create?: XOR<UsernameChangeCreateWithoutUserInput, UsernameChangeUncheckedCreateWithoutUserInput> | UsernameChangeCreateWithoutUserInput[] | UsernameChangeUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: UsernameChangeCreateOrConnectWithoutUserInput | UsernameChangeCreateOrConnectWithoutUserInput[]
+    createMany?: UsernameChangeCreateManyUserInputEnvelope
+    connect?: UsernameChangeWhereUniqueInput | UsernameChangeWhereUniqueInput[]
+  }
+
   export type PasswordCredentialUncheckedCreateNestedOneWithoutUserInput = {
     create?: XOR<PasswordCredentialCreateWithoutUserInput, PasswordCredentialUncheckedCreateWithoutUserInput>
     connectOrCreate?: PasswordCredentialCreateOrConnectWithoutUserInput
@@ -14127,6 +15482,13 @@ export namespace Prisma {
     connectOrCreate?: EmailOtpCreateOrConnectWithoutUserInput | EmailOtpCreateOrConnectWithoutUserInput[]
     createMany?: EmailOtpCreateManyUserInputEnvelope
     connect?: EmailOtpWhereUniqueInput | EmailOtpWhereUniqueInput[]
+  }
+
+  export type UsernameChangeUncheckedCreateNestedManyWithoutUserInput = {
+    create?: XOR<UsernameChangeCreateWithoutUserInput, UsernameChangeUncheckedCreateWithoutUserInput> | UsernameChangeCreateWithoutUserInput[] | UsernameChangeUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: UsernameChangeCreateOrConnectWithoutUserInput | UsernameChangeCreateOrConnectWithoutUserInput[]
+    createMany?: UsernameChangeCreateManyUserInputEnvelope
+    connect?: UsernameChangeWhereUniqueInput | UsernameChangeWhereUniqueInput[]
   }
 
   export type StringFieldUpdateOperationsInput = {
@@ -14251,6 +15613,20 @@ export namespace Prisma {
     deleteMany?: EmailOtpScalarWhereInput | EmailOtpScalarWhereInput[]
   }
 
+  export type UsernameChangeUpdateManyWithoutUserNestedInput = {
+    create?: XOR<UsernameChangeCreateWithoutUserInput, UsernameChangeUncheckedCreateWithoutUserInput> | UsernameChangeCreateWithoutUserInput[] | UsernameChangeUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: UsernameChangeCreateOrConnectWithoutUserInput | UsernameChangeCreateOrConnectWithoutUserInput[]
+    upsert?: UsernameChangeUpsertWithWhereUniqueWithoutUserInput | UsernameChangeUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: UsernameChangeCreateManyUserInputEnvelope
+    set?: UsernameChangeWhereUniqueInput | UsernameChangeWhereUniqueInput[]
+    disconnect?: UsernameChangeWhereUniqueInput | UsernameChangeWhereUniqueInput[]
+    delete?: UsernameChangeWhereUniqueInput | UsernameChangeWhereUniqueInput[]
+    connect?: UsernameChangeWhereUniqueInput | UsernameChangeWhereUniqueInput[]
+    update?: UsernameChangeUpdateWithWhereUniqueWithoutUserInput | UsernameChangeUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: UsernameChangeUpdateManyWithWhereWithoutUserInput | UsernameChangeUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: UsernameChangeScalarWhereInput | UsernameChangeScalarWhereInput[]
+  }
+
   export type PasswordCredentialUncheckedUpdateOneWithoutUserNestedInput = {
     create?: XOR<PasswordCredentialCreateWithoutUserInput, PasswordCredentialUncheckedCreateWithoutUserInput>
     connectOrCreate?: PasswordCredentialCreateOrConnectWithoutUserInput
@@ -14339,6 +15715,34 @@ export namespace Prisma {
     update?: EmailOtpUpdateWithWhereUniqueWithoutUserInput | EmailOtpUpdateWithWhereUniqueWithoutUserInput[]
     updateMany?: EmailOtpUpdateManyWithWhereWithoutUserInput | EmailOtpUpdateManyWithWhereWithoutUserInput[]
     deleteMany?: EmailOtpScalarWhereInput | EmailOtpScalarWhereInput[]
+  }
+
+  export type UsernameChangeUncheckedUpdateManyWithoutUserNestedInput = {
+    create?: XOR<UsernameChangeCreateWithoutUserInput, UsernameChangeUncheckedCreateWithoutUserInput> | UsernameChangeCreateWithoutUserInput[] | UsernameChangeUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: UsernameChangeCreateOrConnectWithoutUserInput | UsernameChangeCreateOrConnectWithoutUserInput[]
+    upsert?: UsernameChangeUpsertWithWhereUniqueWithoutUserInput | UsernameChangeUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: UsernameChangeCreateManyUserInputEnvelope
+    set?: UsernameChangeWhereUniqueInput | UsernameChangeWhereUniqueInput[]
+    disconnect?: UsernameChangeWhereUniqueInput | UsernameChangeWhereUniqueInput[]
+    delete?: UsernameChangeWhereUniqueInput | UsernameChangeWhereUniqueInput[]
+    connect?: UsernameChangeWhereUniqueInput | UsernameChangeWhereUniqueInput[]
+    update?: UsernameChangeUpdateWithWhereUniqueWithoutUserInput | UsernameChangeUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: UsernameChangeUpdateManyWithWhereWithoutUserInput | UsernameChangeUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: UsernameChangeScalarWhereInput | UsernameChangeScalarWhereInput[]
+  }
+
+  export type UserCreateNestedOneWithoutUsernameChangesInput = {
+    create?: XOR<UserCreateWithoutUsernameChangesInput, UserUncheckedCreateWithoutUsernameChangesInput>
+    connectOrCreate?: UserCreateOrConnectWithoutUsernameChangesInput
+    connect?: UserWhereUniqueInput
+  }
+
+  export type UserUpdateOneRequiredWithoutUsernameChangesNestedInput = {
+    create?: XOR<UserCreateWithoutUsernameChangesInput, UserUncheckedCreateWithoutUsernameChangesInput>
+    connectOrCreate?: UserCreateOrConnectWithoutUsernameChangesInput
+    upsert?: UserUpsertWithoutUsernameChangesInput
+    connect?: UserWhereUniqueInput
+    update?: XOR<XOR<UserUpdateToOneWithWhereWithoutUsernameChangesInput, UserUpdateWithoutUsernameChangesInput>, UserUncheckedUpdateWithoutUsernameChangesInput>
   }
 
   export type UserCreateNestedOneWithoutEmailOtpsInput = {
@@ -14914,6 +16318,30 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
+  export type UsernameChangeCreateWithoutUserInput = {
+    id?: string
+    previousUsername: string
+    newUsername: string
+    changedAt?: Date | string
+  }
+
+  export type UsernameChangeUncheckedCreateWithoutUserInput = {
+    id?: string
+    previousUsername: string
+    newUsername: string
+    changedAt?: Date | string
+  }
+
+  export type UsernameChangeCreateOrConnectWithoutUserInput = {
+    where: UsernameChangeWhereUniqueInput
+    create: XOR<UsernameChangeCreateWithoutUserInput, UsernameChangeUncheckedCreateWithoutUserInput>
+  }
+
+  export type UsernameChangeCreateManyUserInputEnvelope = {
+    data: UsernameChangeCreateManyUserInput | UsernameChangeCreateManyUserInput[]
+    skipDuplicates?: boolean
+  }
+
   export type PasswordCredentialUpsertWithoutUserInput = {
     update: XOR<PasswordCredentialUpdateWithoutUserInput, PasswordCredentialUncheckedUpdateWithoutUserInput>
     create: XOR<PasswordCredentialCreateWithoutUserInput, PasswordCredentialUncheckedCreateWithoutUserInput>
@@ -15105,6 +16533,169 @@ export namespace Prisma {
     createdAt?: DateTimeFilter<"EmailOtp"> | Date | string
   }
 
+  export type UsernameChangeUpsertWithWhereUniqueWithoutUserInput = {
+    where: UsernameChangeWhereUniqueInput
+    update: XOR<UsernameChangeUpdateWithoutUserInput, UsernameChangeUncheckedUpdateWithoutUserInput>
+    create: XOR<UsernameChangeCreateWithoutUserInput, UsernameChangeUncheckedCreateWithoutUserInput>
+  }
+
+  export type UsernameChangeUpdateWithWhereUniqueWithoutUserInput = {
+    where: UsernameChangeWhereUniqueInput
+    data: XOR<UsernameChangeUpdateWithoutUserInput, UsernameChangeUncheckedUpdateWithoutUserInput>
+  }
+
+  export type UsernameChangeUpdateManyWithWhereWithoutUserInput = {
+    where: UsernameChangeScalarWhereInput
+    data: XOR<UsernameChangeUpdateManyMutationInput, UsernameChangeUncheckedUpdateManyWithoutUserInput>
+  }
+
+  export type UsernameChangeScalarWhereInput = {
+    AND?: UsernameChangeScalarWhereInput | UsernameChangeScalarWhereInput[]
+    OR?: UsernameChangeScalarWhereInput[]
+    NOT?: UsernameChangeScalarWhereInput | UsernameChangeScalarWhereInput[]
+    id?: UuidFilter<"UsernameChange"> | string
+    userId?: UuidFilter<"UsernameChange"> | string
+    previousUsername?: StringFilter<"UsernameChange"> | string
+    newUsername?: StringFilter<"UsernameChange"> | string
+    changedAt?: DateTimeFilter<"UsernameChange"> | Date | string
+  }
+
+  export type UserCreateWithoutUsernameChangesInput = {
+    id?: string
+    username: string
+    accountType?: $Enums.AccountType
+    name?: string | null
+    email?: string | null
+    emailVerified?: boolean
+    dob?: Date | string | null
+    birthDate?: Date | string | null
+    passwordHash?: string | null
+    googleId?: string | null
+    expiresAt?: Date | string | null
+    lat?: number | null
+    lng?: number | null
+    locationUpdatedAt?: Date | string | null
+    showNearby?: boolean
+    showActivityStatus?: boolean
+    lastActiveAt?: Date | string | null
+    status?: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    passwordCredential?: PasswordCredentialCreateNestedOneWithoutUserInput
+    sessions?: SessionCreateNestedManyWithoutUserInput
+    totpCredential?: TotpCredentialCreateNestedOneWithoutUserInput
+    oauthAccounts?: OAuthAccountCreateNestedManyWithoutUserInput
+    passkeyCredentials?: PasskeyCredentialCreateNestedManyWithoutUserInput
+    passkeyChallenges?: PasskeyChallengeCreateNestedManyWithoutUserInput
+    emailOtps?: EmailOtpCreateNestedManyWithoutUserInput
+  }
+
+  export type UserUncheckedCreateWithoutUsernameChangesInput = {
+    id?: string
+    username: string
+    accountType?: $Enums.AccountType
+    name?: string | null
+    email?: string | null
+    emailVerified?: boolean
+    dob?: Date | string | null
+    birthDate?: Date | string | null
+    passwordHash?: string | null
+    googleId?: string | null
+    expiresAt?: Date | string | null
+    lat?: number | null
+    lng?: number | null
+    locationUpdatedAt?: Date | string | null
+    showNearby?: boolean
+    showActivityStatus?: boolean
+    lastActiveAt?: Date | string | null
+    status?: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    passwordCredential?: PasswordCredentialUncheckedCreateNestedOneWithoutUserInput
+    sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    totpCredential?: TotpCredentialUncheckedCreateNestedOneWithoutUserInput
+    oauthAccounts?: OAuthAccountUncheckedCreateNestedManyWithoutUserInput
+    passkeyCredentials?: PasskeyCredentialUncheckedCreateNestedManyWithoutUserInput
+    passkeyChallenges?: PasskeyChallengeUncheckedCreateNestedManyWithoutUserInput
+    emailOtps?: EmailOtpUncheckedCreateNestedManyWithoutUserInput
+  }
+
+  export type UserCreateOrConnectWithoutUsernameChangesInput = {
+    where: UserWhereUniqueInput
+    create: XOR<UserCreateWithoutUsernameChangesInput, UserUncheckedCreateWithoutUsernameChangesInput>
+  }
+
+  export type UserUpsertWithoutUsernameChangesInput = {
+    update: XOR<UserUpdateWithoutUsernameChangesInput, UserUncheckedUpdateWithoutUsernameChangesInput>
+    create: XOR<UserCreateWithoutUsernameChangesInput, UserUncheckedCreateWithoutUsernameChangesInput>
+    where?: UserWhereInput
+  }
+
+  export type UserUpdateToOneWithWhereWithoutUsernameChangesInput = {
+    where?: UserWhereInput
+    data: XOR<UserUpdateWithoutUsernameChangesInput, UserUncheckedUpdateWithoutUsernameChangesInput>
+  }
+
+  export type UserUpdateWithoutUsernameChangesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    username?: StringFieldUpdateOperationsInput | string
+    accountType?: EnumAccountTypeFieldUpdateOperationsInput | $Enums.AccountType
+    name?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    dob?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    birthDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
+    googleId?: NullableStringFieldUpdateOperationsInput | string | null
+    expiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lat?: NullableFloatFieldUpdateOperationsInput | number | null
+    lng?: NullableFloatFieldUpdateOperationsInput | number | null
+    locationUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    showNearby?: BoolFieldUpdateOperationsInput | boolean
+    showActivityStatus?: BoolFieldUpdateOperationsInput | boolean
+    lastActiveAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    status?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    passwordCredential?: PasswordCredentialUpdateOneWithoutUserNestedInput
+    sessions?: SessionUpdateManyWithoutUserNestedInput
+    totpCredential?: TotpCredentialUpdateOneWithoutUserNestedInput
+    oauthAccounts?: OAuthAccountUpdateManyWithoutUserNestedInput
+    passkeyCredentials?: PasskeyCredentialUpdateManyWithoutUserNestedInput
+    passkeyChallenges?: PasskeyChallengeUpdateManyWithoutUserNestedInput
+    emailOtps?: EmailOtpUpdateManyWithoutUserNestedInput
+  }
+
+  export type UserUncheckedUpdateWithoutUsernameChangesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    username?: StringFieldUpdateOperationsInput | string
+    accountType?: EnumAccountTypeFieldUpdateOperationsInput | $Enums.AccountType
+    name?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    dob?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    birthDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
+    googleId?: NullableStringFieldUpdateOperationsInput | string | null
+    expiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lat?: NullableFloatFieldUpdateOperationsInput | number | null
+    lng?: NullableFloatFieldUpdateOperationsInput | number | null
+    locationUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    showNearby?: BoolFieldUpdateOperationsInput | boolean
+    showActivityStatus?: BoolFieldUpdateOperationsInput | boolean
+    lastActiveAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    status?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    passwordCredential?: PasswordCredentialUncheckedUpdateOneWithoutUserNestedInput
+    sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    totpCredential?: TotpCredentialUncheckedUpdateOneWithoutUserNestedInput
+    oauthAccounts?: OAuthAccountUncheckedUpdateManyWithoutUserNestedInput
+    passkeyCredentials?: PasskeyCredentialUncheckedUpdateManyWithoutUserNestedInput
+    passkeyChallenges?: PasskeyChallengeUncheckedUpdateManyWithoutUserNestedInput
+    emailOtps?: EmailOtpUncheckedUpdateManyWithoutUserNestedInput
+  }
+
   export type UserCreateWithoutEmailOtpsInput = {
     id?: string
     username: string
@@ -15132,6 +16723,7 @@ export namespace Prisma {
     oauthAccounts?: OAuthAccountCreateNestedManyWithoutUserInput
     passkeyCredentials?: PasskeyCredentialCreateNestedManyWithoutUserInput
     passkeyChallenges?: PasskeyChallengeCreateNestedManyWithoutUserInput
+    usernameChanges?: UsernameChangeCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutEmailOtpsInput = {
@@ -15161,6 +16753,7 @@ export namespace Prisma {
     oauthAccounts?: OAuthAccountUncheckedCreateNestedManyWithoutUserInput
     passkeyCredentials?: PasskeyCredentialUncheckedCreateNestedManyWithoutUserInput
     passkeyChallenges?: PasskeyChallengeUncheckedCreateNestedManyWithoutUserInput
+    usernameChanges?: UsernameChangeUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutEmailOtpsInput = {
@@ -15206,6 +16799,7 @@ export namespace Prisma {
     oauthAccounts?: OAuthAccountUpdateManyWithoutUserNestedInput
     passkeyCredentials?: PasskeyCredentialUpdateManyWithoutUserNestedInput
     passkeyChallenges?: PasskeyChallengeUpdateManyWithoutUserNestedInput
+    usernameChanges?: UsernameChangeUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutEmailOtpsInput = {
@@ -15235,6 +16829,7 @@ export namespace Prisma {
     oauthAccounts?: OAuthAccountUncheckedUpdateManyWithoutUserNestedInput
     passkeyCredentials?: PasskeyCredentialUncheckedUpdateManyWithoutUserNestedInput
     passkeyChallenges?: PasskeyChallengeUncheckedUpdateManyWithoutUserNestedInput
+    usernameChanges?: UsernameChangeUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type UserCreateWithoutTotpCredentialInput = {
@@ -15264,6 +16859,7 @@ export namespace Prisma {
     passkeyCredentials?: PasskeyCredentialCreateNestedManyWithoutUserInput
     passkeyChallenges?: PasskeyChallengeCreateNestedManyWithoutUserInput
     emailOtps?: EmailOtpCreateNestedManyWithoutUserInput
+    usernameChanges?: UsernameChangeCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutTotpCredentialInput = {
@@ -15293,6 +16889,7 @@ export namespace Prisma {
     passkeyCredentials?: PasskeyCredentialUncheckedCreateNestedManyWithoutUserInput
     passkeyChallenges?: PasskeyChallengeUncheckedCreateNestedManyWithoutUserInput
     emailOtps?: EmailOtpUncheckedCreateNestedManyWithoutUserInput
+    usernameChanges?: UsernameChangeUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutTotpCredentialInput = {
@@ -15338,6 +16935,7 @@ export namespace Prisma {
     passkeyCredentials?: PasskeyCredentialUpdateManyWithoutUserNestedInput
     passkeyChallenges?: PasskeyChallengeUpdateManyWithoutUserNestedInput
     emailOtps?: EmailOtpUpdateManyWithoutUserNestedInput
+    usernameChanges?: UsernameChangeUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutTotpCredentialInput = {
@@ -15367,6 +16965,7 @@ export namespace Prisma {
     passkeyCredentials?: PasskeyCredentialUncheckedUpdateManyWithoutUserNestedInput
     passkeyChallenges?: PasskeyChallengeUncheckedUpdateManyWithoutUserNestedInput
     emailOtps?: EmailOtpUncheckedUpdateManyWithoutUserNestedInput
+    usernameChanges?: UsernameChangeUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type UserCreateWithoutPasswordCredentialInput = {
@@ -15396,6 +16995,7 @@ export namespace Prisma {
     passkeyCredentials?: PasskeyCredentialCreateNestedManyWithoutUserInput
     passkeyChallenges?: PasskeyChallengeCreateNestedManyWithoutUserInput
     emailOtps?: EmailOtpCreateNestedManyWithoutUserInput
+    usernameChanges?: UsernameChangeCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutPasswordCredentialInput = {
@@ -15425,6 +17025,7 @@ export namespace Prisma {
     passkeyCredentials?: PasskeyCredentialUncheckedCreateNestedManyWithoutUserInput
     passkeyChallenges?: PasskeyChallengeUncheckedCreateNestedManyWithoutUserInput
     emailOtps?: EmailOtpUncheckedCreateNestedManyWithoutUserInput
+    usernameChanges?: UsernameChangeUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutPasswordCredentialInput = {
@@ -15470,6 +17071,7 @@ export namespace Prisma {
     passkeyCredentials?: PasskeyCredentialUpdateManyWithoutUserNestedInput
     passkeyChallenges?: PasskeyChallengeUpdateManyWithoutUserNestedInput
     emailOtps?: EmailOtpUpdateManyWithoutUserNestedInput
+    usernameChanges?: UsernameChangeUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutPasswordCredentialInput = {
@@ -15499,6 +17101,7 @@ export namespace Prisma {
     passkeyCredentials?: PasskeyCredentialUncheckedUpdateManyWithoutUserNestedInput
     passkeyChallenges?: PasskeyChallengeUncheckedUpdateManyWithoutUserNestedInput
     emailOtps?: EmailOtpUncheckedUpdateManyWithoutUserNestedInput
+    usernameChanges?: UsernameChangeUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type UserCreateWithoutSessionsInput = {
@@ -15528,6 +17131,7 @@ export namespace Prisma {
     passkeyCredentials?: PasskeyCredentialCreateNestedManyWithoutUserInput
     passkeyChallenges?: PasskeyChallengeCreateNestedManyWithoutUserInput
     emailOtps?: EmailOtpCreateNestedManyWithoutUserInput
+    usernameChanges?: UsernameChangeCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutSessionsInput = {
@@ -15557,6 +17161,7 @@ export namespace Prisma {
     passkeyCredentials?: PasskeyCredentialUncheckedCreateNestedManyWithoutUserInput
     passkeyChallenges?: PasskeyChallengeUncheckedCreateNestedManyWithoutUserInput
     emailOtps?: EmailOtpUncheckedCreateNestedManyWithoutUserInput
+    usernameChanges?: UsernameChangeUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutSessionsInput = {
@@ -15602,6 +17207,7 @@ export namespace Prisma {
     passkeyCredentials?: PasskeyCredentialUpdateManyWithoutUserNestedInput
     passkeyChallenges?: PasskeyChallengeUpdateManyWithoutUserNestedInput
     emailOtps?: EmailOtpUpdateManyWithoutUserNestedInput
+    usernameChanges?: UsernameChangeUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutSessionsInput = {
@@ -15631,6 +17237,7 @@ export namespace Prisma {
     passkeyCredentials?: PasskeyCredentialUncheckedUpdateManyWithoutUserNestedInput
     passkeyChallenges?: PasskeyChallengeUncheckedUpdateManyWithoutUserNestedInput
     emailOtps?: EmailOtpUncheckedUpdateManyWithoutUserNestedInput
+    usernameChanges?: UsernameChangeUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type UserCreateWithoutOauthAccountsInput = {
@@ -15660,6 +17267,7 @@ export namespace Prisma {
     passkeyCredentials?: PasskeyCredentialCreateNestedManyWithoutUserInput
     passkeyChallenges?: PasskeyChallengeCreateNestedManyWithoutUserInput
     emailOtps?: EmailOtpCreateNestedManyWithoutUserInput
+    usernameChanges?: UsernameChangeCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutOauthAccountsInput = {
@@ -15689,6 +17297,7 @@ export namespace Prisma {
     passkeyCredentials?: PasskeyCredentialUncheckedCreateNestedManyWithoutUserInput
     passkeyChallenges?: PasskeyChallengeUncheckedCreateNestedManyWithoutUserInput
     emailOtps?: EmailOtpUncheckedCreateNestedManyWithoutUserInput
+    usernameChanges?: UsernameChangeUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutOauthAccountsInput = {
@@ -15734,6 +17343,7 @@ export namespace Prisma {
     passkeyCredentials?: PasskeyCredentialUpdateManyWithoutUserNestedInput
     passkeyChallenges?: PasskeyChallengeUpdateManyWithoutUserNestedInput
     emailOtps?: EmailOtpUpdateManyWithoutUserNestedInput
+    usernameChanges?: UsernameChangeUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutOauthAccountsInput = {
@@ -15763,6 +17373,7 @@ export namespace Prisma {
     passkeyCredentials?: PasskeyCredentialUncheckedUpdateManyWithoutUserNestedInput
     passkeyChallenges?: PasskeyChallengeUncheckedUpdateManyWithoutUserNestedInput
     emailOtps?: EmailOtpUncheckedUpdateManyWithoutUserNestedInput
+    usernameChanges?: UsernameChangeUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type UserCreateWithoutPasskeyCredentialsInput = {
@@ -15792,6 +17403,7 @@ export namespace Prisma {
     oauthAccounts?: OAuthAccountCreateNestedManyWithoutUserInput
     passkeyChallenges?: PasskeyChallengeCreateNestedManyWithoutUserInput
     emailOtps?: EmailOtpCreateNestedManyWithoutUserInput
+    usernameChanges?: UsernameChangeCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutPasskeyCredentialsInput = {
@@ -15821,6 +17433,7 @@ export namespace Prisma {
     oauthAccounts?: OAuthAccountUncheckedCreateNestedManyWithoutUserInput
     passkeyChallenges?: PasskeyChallengeUncheckedCreateNestedManyWithoutUserInput
     emailOtps?: EmailOtpUncheckedCreateNestedManyWithoutUserInput
+    usernameChanges?: UsernameChangeUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutPasskeyCredentialsInput = {
@@ -15866,6 +17479,7 @@ export namespace Prisma {
     oauthAccounts?: OAuthAccountUpdateManyWithoutUserNestedInput
     passkeyChallenges?: PasskeyChallengeUpdateManyWithoutUserNestedInput
     emailOtps?: EmailOtpUpdateManyWithoutUserNestedInput
+    usernameChanges?: UsernameChangeUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutPasskeyCredentialsInput = {
@@ -15895,6 +17509,7 @@ export namespace Prisma {
     oauthAccounts?: OAuthAccountUncheckedUpdateManyWithoutUserNestedInput
     passkeyChallenges?: PasskeyChallengeUncheckedUpdateManyWithoutUserNestedInput
     emailOtps?: EmailOtpUncheckedUpdateManyWithoutUserNestedInput
+    usernameChanges?: UsernameChangeUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type UserCreateWithoutPasskeyChallengesInput = {
@@ -15924,6 +17539,7 @@ export namespace Prisma {
     oauthAccounts?: OAuthAccountCreateNestedManyWithoutUserInput
     passkeyCredentials?: PasskeyCredentialCreateNestedManyWithoutUserInput
     emailOtps?: EmailOtpCreateNestedManyWithoutUserInput
+    usernameChanges?: UsernameChangeCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutPasskeyChallengesInput = {
@@ -15953,6 +17569,7 @@ export namespace Prisma {
     oauthAccounts?: OAuthAccountUncheckedCreateNestedManyWithoutUserInput
     passkeyCredentials?: PasskeyCredentialUncheckedCreateNestedManyWithoutUserInput
     emailOtps?: EmailOtpUncheckedCreateNestedManyWithoutUserInput
+    usernameChanges?: UsernameChangeUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutPasskeyChallengesInput = {
@@ -15998,6 +17615,7 @@ export namespace Prisma {
     oauthAccounts?: OAuthAccountUpdateManyWithoutUserNestedInput
     passkeyCredentials?: PasskeyCredentialUpdateManyWithoutUserNestedInput
     emailOtps?: EmailOtpUpdateManyWithoutUserNestedInput
+    usernameChanges?: UsernameChangeUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutPasskeyChallengesInput = {
@@ -16027,6 +17645,7 @@ export namespace Prisma {
     oauthAccounts?: OAuthAccountUncheckedUpdateManyWithoutUserNestedInput
     passkeyCredentials?: PasskeyCredentialUncheckedUpdateManyWithoutUserNestedInput
     emailOtps?: EmailOtpUncheckedUpdateManyWithoutUserNestedInput
+    usernameChanges?: UsernameChangeUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type SessionCreateManyUserInput = {
@@ -16072,6 +17691,13 @@ export namespace Prisma {
     expiresAt: Date | string
     attempts?: number
     createdAt?: Date | string
+  }
+
+  export type UsernameChangeCreateManyUserInput = {
+    id?: string
+    previousUsername: string
+    newUsername: string
+    changedAt?: Date | string
   }
 
   export type SessionUpdateWithoutUserInput = {
@@ -16207,6 +17833,27 @@ export namespace Prisma {
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     attempts?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type UsernameChangeUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    previousUsername?: StringFieldUpdateOperationsInput | string
+    newUsername?: StringFieldUpdateOperationsInput | string
+    changedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type UsernameChangeUncheckedUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    previousUsername?: StringFieldUpdateOperationsInput | string
+    newUsername?: StringFieldUpdateOperationsInput | string
+    changedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type UsernameChangeUncheckedUpdateManyWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    previousUsername?: StringFieldUpdateOperationsInput | string
+    newUsername?: StringFieldUpdateOperationsInput | string
+    changedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
 

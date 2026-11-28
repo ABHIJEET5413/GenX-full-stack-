@@ -11,9 +11,10 @@ import {
   relationshipActionSchema,
   relationshipListQuerySchema,
   relationshipPreferenceSchema,
-  verificationRequestSchema
 } from '@genx/shared-types';
 import { z } from 'zod';
+import { PrivateProfileForbiddenError } from './profile-directory.js';
+import { registerProfileV2Routes } from './routes-profile-v2.js';
 import {
   FollowRequestConflictError,
   FollowRequestCooldownError,
@@ -30,6 +31,7 @@ const teen = (value: string | string[] | undefined): boolean => value === 'true'
 
 const handleError = (reply: FastifyReply, error: unknown) => {
   if (error instanceof RelationshipBlockedError) return reply.code(403).send({ code: 'RELATIONSHIP_BLOCKED' });
+  if (error instanceof PrivateProfileForbiddenError) return reply.code(403).send({ code: 'PRIVATE_ACCOUNT' });
   if (error instanceof FollowRequestForbiddenError) return reply.code(403).send({ code: 'FOLLOW_REQUEST_FORBIDDEN' });
   if (error instanceof FollowRequestNotFoundError) return reply.code(404).send({ code: 'FOLLOW_REQUEST_NOT_FOUND' });
   if (error instanceof ProfileNotFoundError) return reply.code(404).send({ code: 'PROFILE_NOT_FOUND' });
@@ -43,6 +45,12 @@ export const buildApp = ({ repository }: Dependencies): FastifyInstance => {
   const app = Fastify({ logger: true, genReqId: () => crypto.randomUUID() }).withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
+
+  app.addHook('onRequest', async (request, reply) => {
+    if (request.headers['x-genx-account-type'] === 'ANONYMOUS' && !request.url.startsWith('/health/')) {
+      return reply.code(403).send({ code: 'NORMAL_ACCOUNT_REQUIRED', message: 'Complete your account to view profiles.' });
+    }
+  });
 
   app.get('/health/live', async () => ({ status: 'ok' }));
   app.get('/health/ready', async (_request, reply) => (await repository.isReady()) ? { status: 'ok' } : reply.code(503).send({ code: 'NOT_READY' }));
@@ -61,21 +69,7 @@ export const buildApp = ({ repository }: Dependencies): FastifyInstance => {
     catch (error: unknown) { return handleError(reply, error); }
   });
 
-  app.get('/v1/profiles/suggestions', { schema: { querystring: relationshipListQuerySchema } }, async (request, reply) => {
-    const userId = caller(request.headers['x-genx-user-id']);
-    if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
-    try { return { items: await repository.suggestProfiles(userId, relationshipListQuerySchema.parse(request.query).limit) }; }
-    catch (error: unknown) { return handleError(reply, error); }
-  });
-
-  app.post('/v1/profiles/verification-request', { schema: { body: verificationRequestSchema } }, async (request, reply) => {
-    const userId = caller(request.headers['x-genx-user-id']);
-    if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
-    if (!repository.requestVerification) return reply.code(503).send({ code: 'USER_PERSISTENCE_UNAVAILABLE' });
-    const input = verificationRequestSchema.parse(request.body);
-    try { return reply.code(201).send(await repository.requestVerification(userId, input.reason, input.idempotencyKey)); }
-    catch (error: unknown) { return handleError(reply, error); }
-  });
+  registerProfileV2Routes(app, repository, handleError);
 
   app.post('/v1/profiles/presence-visibility', { schema: { body: presenceVisibilitySchema } }, async (request, reply) => {
     const userId = caller(request.headers['x-genx-user-id']);

@@ -165,7 +165,7 @@ describe('gateway simplified v2 auth endpoints', () => {
     await app.close();
   });
 
-  it('enforces auth and routes all new Wave 1 user endpoints', async () => {
+  it('enforces auth and routes all new Wave 1 user endpoints and rejects removed endpoints', async () => {
     const token = await signToken();
     const calls: Array<{ method: string; path: string; userId: string }> = [];
     const app = buildGateway({
@@ -174,7 +174,7 @@ describe('gateway simplified v2 auth endpoints', () => {
       userClient: {
         request: async (path, userId) => {
           calls.push({ method: 'POST', path, userId });
-          return { status: path.includes('verification-request') ? 201 : path.includes('requests/respond') ? 200 : 204, body: path.includes('verification-request') || path.includes('requests/respond') ? { ok: true } : undefined };
+          return { status: path.includes('requests/respond') ? 200 : 204, body: path.includes('requests/respond') ? { ok: true } : undefined };
         },
         get: async (path, userId) => {
           calls.push({ method: 'GET', path, userId });
@@ -190,7 +190,6 @@ describe('gateway simplified v2 auth endpoints', () => {
       { method: 'GET', url: '/v1/relationships/requests?limit=10', expectedPath: '/v1/relationships/requests?limit=10', expectedStatus: 200 },
       { method: 'POST', url: '/v1/relationships/requests/respond', expectedPath: '/v1/relationships/requests/respond', expectedStatus: 200, payload: { requesterId: targetId, action: 'ACCEPT', idempotencyKey } },
       { method: 'GET', url: '/v1/relationships/preferences?preference=CLOSE_FRIEND&limit=15', expectedPath: '/v1/relationships/preferences?preference=CLOSE_FRIEND&limit=15', expectedStatus: 200 },
-      { method: 'POST', url: '/v1/profiles/verification-request', expectedPath: '/v1/profiles/verification-request', expectedStatus: 201, payload: { reason: 'Official verified public creator profile', idempotencyKey } },
       { method: 'POST', url: '/v1/profiles/presence-visibility', expectedPath: '/v1/profiles/presence-visibility', expectedStatus: 204, payload: { visibility: 'FOLLOWERS' } },
       { method: 'GET', url: `/v1/profiles/presence-visibility/${targetId}`, expectedPath: `/v1/profiles/presence-visibility/${targetId}`, expectedStatus: 200 }
     ];
@@ -200,6 +199,11 @@ describe('gateway simplified v2 auth endpoints', () => {
       expect(unauth.statusCode).toBe(401);
       const authed = await app.inject({ method: c.method, url: c.url, headers: { authorization: `Bearer ${token}`, 'x-genx-user-id': 'forged-user' }, ...(c.payload ? { payload: c.payload } : {}) });
       expect(authed.statusCode).toBe(c.expectedStatus);
+    }
+
+    for (const removed of ['/v1/profiles/verification-request', '/v1/profiles/suggestions', '/v1/auth/totp/enroll', '/v1/auth/totp/verify']) {
+      const res = await app.inject({ method: removed.includes('suggestions') ? 'GET' : 'POST', url: removed, headers: { authorization: `Bearer ${token}` } });
+      expect(res.statusCode).toBe(404);
     }
 
     expect(calls.map((c) => c.path)).toEqual(cases.map((c) => c.expectedPath));

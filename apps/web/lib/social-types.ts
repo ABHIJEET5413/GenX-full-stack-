@@ -17,6 +17,8 @@ export type FeedPost = {
   kind?: string;
   caption: string | null;
   location: string | null;
+  isLikedByMe?: boolean;
+  isSavedByMe?: boolean;
   createdAt: string;
   media: MediaAttachment[];
 };
@@ -28,6 +30,7 @@ export type PostDetail = FeedPost & {
   likeCount: number;
   commentCount: number;
   isLikedByMe?: boolean;
+  isSavedByMe?: boolean;
 };
 
 export type CreatedPost = {
@@ -582,4 +585,94 @@ export type RankedRecommendationRecord = {
   variant: string;
   fallbackUsed: boolean;
   reasons: string[];
+};
+
+export type UsernameAvailabilityResult = {
+  available: boolean;
+  valid: boolean;
+  isOwn?: boolean;
+  reason?: string;
+};
+
+export type ProfileV2View = {
+  userId: string;
+  username: string;
+  name: string;
+  bio: string | null;
+  website: string | null;
+  avatarUrl: string | null;
+  avatarSmallUrl: string | null;
+  avatarVersion: number;
+  isPrivate: boolean;
+  isOwnProfile: boolean;
+  postsCount: number;
+  followersCount: number;
+  followingCount: number;
+  followStatus: 'NONE' | 'FOLLOWING' | 'PENDING';
+  followsMe: boolean;
+  isCloseFriend: boolean;
+  isMuted: boolean;
+  isRestricted: boolean;
+  isBlocked: boolean;
+  canViewPosts: boolean;
+  activeStoryId: string | null;
+};
+
+export type MyProfileEditView = {
+  userId: string;
+  username: string;
+  name: string;
+  bio: string | null;
+  website: string | null;
+  avatarUrl: string | null;
+  avatarSmallUrl: string | null;
+  avatarVersion: number;
+  email: string | null;
+  dob: string | null;
+  isPrivate: boolean;
+  presenceVisibility: PresenceVisibility;
+  usernameChangesRemaining: number;
+  nextUsernameChangeAt: string | null;
+};
+
+export type ProfileUserListItem = {
+  userId: string;
+  username: string;
+  name: string;
+  avatarUrl: string | null;
+  avatarSmallUrl: string | null;
+  followStatus: 'NONE' | 'FOLLOWING' | 'PENDING';
+  followsMe: boolean;
+  isOwnUser: boolean;
+};
+
+export type ProfileGridMediaItem = {
+  url?: string;
+  contentType: string;
+  altText: string | null;
+};
+
+export type ProfileGridPostItem = {
+  id: string;
+  authorId: string;
+  kind: 'POST' | 'REEL';
+  caption: string | null;
+  location: string | null;
+  mediaCount: number;
+  isCarousel: boolean;
+  likeCount: number;
+  commentCount: number;
+  isLikedByMe: boolean;
+  isSavedByMe: boolean;
+  status: string;
+  pinnedAt: string | null;
+  archivedAt: string | null;
+  createdAt: string;
+  media: ProfileGridMediaItem[];
+};
+
+export type AvatarUploadResult = {
+  avatarUrl: string | null;
+  avatarSmallUrl: string | null;
+  avatarVersion: number;
 };

@@ -1,5 +1,7 @@
 import type { z } from 'zod';
 import type { profileUpdateSchema } from '@genx/shared-types';
+import type { DirectoryUsersPageRecord } from './profile-directory.js';
+import type { AvatarRecordUpdateResult, MyProfileEditMetaRecord, ProfileV2Record } from './profile-v2.js';
 
 export type ProfileUpdate = z.infer<typeof profileUpdateSchema>;
 export type RelationshipStatus = 'FOLLOWING' | 'PENDING';
@@ -73,6 +75,28 @@ export interface UserRepository {
   requestVerification?(userId: string, reason: string, idempotencyKey: string): Promise<VerificationRequestRecord>;
   updatePresenceVisibility?(userId: string, visibility: PresenceVisibility): Promise<void>;
   getPresenceVisibility?(viewerUserId: string, targetUserId: string): Promise<PresenceVisibilityResult | null>;
+  getProfileV2?(viewerId: string, identifier: string): Promise<ProfileV2Record | null>;
+  listDirectoryUsers?(
+    viewerId: string,
+    identifier: string,
+    kind: 'followers' | 'following',
+    q: string | undefined,
+    cursor: string | undefined,
+    limit: number,
+  ): Promise<DirectoryUsersPageRecord | null>;
+  removeFollower?(ownerId: string, followerUserId: string): Promise<void>;
+  getMyProfileEditMeta?(ownerId: string): Promise<MyProfileEditMetaRecord | null>;
+  updateMyProfileDetails?(
+    ownerId: string,
+    input: { displayName: string; bio: string | null; website: string | null; isTeen: boolean },
+  ): Promise<void>;
+  setMyAvatarRecord?(
+    ownerId: string,
+    next: { mediaId: string; smallObjectKey: string } | null,
+  ): Promise<AvatarRecordUpdateResult>;
+  getAvatarKeys?(
+    userId: string,
+  ): Promise<{ avatarObjectKey: string | null; avatarSmallObjectKey: string | null; avatarVersion: number }>;
 }
 
 export class RelationshipBlockedError extends Error { constructor() { super('Blocked users cannot interact'); } }

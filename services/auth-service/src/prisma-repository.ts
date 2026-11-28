@@ -2,6 +2,7 @@ import { PrismaClient, type Prisma } from './generated/prisma/index.js';
 import argon2 from 'argon2';
 import type { RegisterRequest } from '@genx/shared-types';
 import { PrismaAuthV2Store } from './prisma-auth-v2.js';
+import { checkUsernameAvailableTx, getUsernameChangeQuotaTx, updateUsernameAndNameTx } from './username-service.js';
 import {
   DuplicateAccountError,
   RefreshTokenReuseError,
@@ -16,6 +17,8 @@ import {
   type NormalSignupInput,
   type RegisteredUser,
   type SessionValidationResult,
+  type UsernameAvailabilityResult,
+  type UsernameChangeQuota,
 } from './repository.js';
 
 const SLIDING_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -299,5 +302,14 @@ export class PrismaAuthRepository implements AuthRepository {
   revokeSessionByRefreshHash(refreshTokenHash: string): Promise<void> { return this.v2.revokeSessionByRefreshHash(refreshTokenHash); }
   deleteExpiredAnonymousUsers(now?: Date): Promise<{ deletedCount: number; deletedUserIds: string[] }> {
     return this.v2.deleteExpiredAnonymousUsers(now);
+  }
+  checkUsernameAvailable(rawUsername: string, viewerUserId?: string): Promise<UsernameAvailabilityResult> {
+    return checkUsernameAvailableTx(this.prisma, rawUsername, viewerUserId);
+  }
+  getUsernameChangeQuota(userId: string): Promise<UsernameChangeQuota> {
+    return getUsernameChangeQuotaTx(this.prisma, userId);
+  }
+  updateUsernameAndName(userId: string, name: string, username: string) {
+    return updateUsernameAndNameTx(this.prisma, userId, name, username);
   }
 }

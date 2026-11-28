@@ -35,7 +35,7 @@ export function SidebarSearch() {
   const items = useMemo<DropdownItem[]>(() => {
     const list: DropdownItem[] = [];
     for (const u of users.slice(0, 5)) {
-      list.push({ kind: 'USER', key: `u-${u.id}`, href: `/u/${u.id}`, user: u });
+      list.push({ kind: 'USER', key: `u-${u.id}`, href: `/u/${u.username || u.id}`, user: u });
     }
     for (const h of hashtags.slice(0, 3)) {
       list.push({

@@ -9,17 +9,20 @@ datasource db {
 }
 
 model Profile {
-  userId             String   @id @db.Uuid
-  displayName        String
-  bio                String?
-  avatarMediaId      String?  @db.Uuid
-  verifiedBadge      Boolean  @default(false)
-  verificationStatus String   @default("NONE")
-  presenceVisibility String   @default("EVERYONE")
-  isPrivate          Boolean  @default(false)
-  isTeen             Boolean  @default(false)
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  userId               String   @id @db.Uuid
+  displayName          String
+  bio                  String?
+  website              String?
+  avatarMediaId        String?  @db.Uuid
+  avatarSmallObjectKey String?
+  avatarVersion        Int      @default(0)
+  verifiedBadge        Boolean  @default(false)
+  verificationStatus   String   @default("NONE")
+  presenceVisibility   String   @default("EVERYONE")
+  isPrivate            Boolean  @default(false)
+  isTeen               Boolean  @default(false)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
 }
 
 model Relationship {
@@ -30,6 +33,8 @@ model Relationship {
 
   @@id([sourceUserId, targetUserId])
   @@index([targetUserId, createdAt])
+  @@index([sourceUserId, status])
+  @@index([targetUserId, status])
 }
 
 model Block {

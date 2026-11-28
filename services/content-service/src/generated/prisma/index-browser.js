@@ -132,6 +132,7 @@ exports.Prisma.PostScalarFieldEnum = {
   hlsManifestKey: 'hlsManifestKey',
   status: 'status',
   pinnedAt: 'pinnedAt',
+  archivedAt: 'archivedAt',
   scheduledAt: 'scheduledAt',
   version: 'version',
   createdAt: 'createdAt',

@@ -41,9 +41,21 @@ model User {
   passkeyCredentials PasskeyCredential[]
   passkeyChallenges  PasskeyChallenge[]
   emailOtps          EmailOtp[]
+  usernameChanges    UsernameChange[]
 
   @@index([expiresAt])
   @@index([showNearby, lat, lng, locationUpdatedAt])
+}
+
+model UsernameChange {
+  id               String   @id @default(uuid()) @db.Uuid
+  userId           String   @db.Uuid
+  previousUsername String
+  newUsername      String
+  changedAt        DateTime @default(now())
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, changedAt])
 }
 
 model EmailOtp {

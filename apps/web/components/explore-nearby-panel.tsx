@@ -245,7 +245,7 @@ export function ExploreNearbyPanel() {
       {stage === 'hidden' && (
         <div className={styles.stateBox}>
           <p className={styles.muted}>{tr('explore.nearbyHiddenNotice')}</p>
-          <Link href="/privacy" className={styles.ctaLink}>
+          <Link href="/settings" className={styles.ctaLink}>
             {tr('explore.nearbyManagePrivacy')}
           </Link>
         </div>

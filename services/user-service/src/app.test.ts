@@ -188,11 +188,15 @@ describe('user service', () => {
       { method: 'GET' as const, url: '/v1/relationships/requests' },
       { method: 'POST' as const, url: '/v1/relationships/requests/respond', payload: { requesterId: USER_B, action: 'ACCEPT', idempotencyKey: KEY_1 } },
       { method: 'GET' as const, url: '/v1/relationships/preferences?preference=MUTE' },
-      { method: 'POST' as const, url: '/v1/profiles/verification-request', payload: { reason: 'Official brand verification request', idempotencyKey: KEY_1 } },
       { method: 'POST' as const, url: '/v1/profiles/presence-visibility', payload: { visibility: 'FOLLOWERS' } },
-      { method: 'GET' as const, url: `/v1/profiles/presence-visibility/${USER_B}` }
+      { method: 'GET' as const, url: `/v1/profiles/presence-visibility/${USER_B}` },
+      { method: 'GET' as const, url: '/v1/users/alice' },
+      { method: 'GET' as const, url: '/v1/me/profile' },
     ];
     for (const req of unauth) expect((await app.inject(req)).statusCode).toBe(401);
+    expect((await app.inject({ method: 'GET', url: '/v1/users/alice', headers: h(USER_A, { 'x-genx-account-type': 'ANONYMOUS' }) })).statusCode).toBe(403);
+    expect((await app.inject({ method: 'POST', url: '/v1/profiles/verification-request', headers: h(USER_A), payload: {} })).statusCode).toBe(404);
+    expect([400, 404]).toContain((await app.inject({ method: 'GET', url: '/v1/profiles/suggestions', headers: h(USER_A) })).statusCode);
     await app.close();
   });
 
@@ -289,18 +293,12 @@ describe('user service', () => {
     await app.close();
   });
 
-  it('handles verification requests and presence visibility policies', async () => {
+  it('handles presence visibility policies and v2 profile privacy gates', async () => {
     const repository = new UserFake();
     const app = buildApp({ repository });
-    expect((await app.inject({ method: 'POST', url: '/v1/profiles/verification-request', headers: h(USER_A), payload: { reason: 'short', idempotencyKey: KEY_1 } })).statusCode).toBe(400);
     expect((await app.inject({ method: 'POST', url: '/v1/profiles/presence-visibility', headers: h(USER_A), payload: { visibility: 'FOLLOWERS' } })).statusCode).toBe(404);
 
     await repository.updateProfile(USER_A, { displayName: 'Creator', isPrivate: false }, false);
-    const verify = await app.inject({ method: 'POST', url: '/v1/profiles/verification-request', headers: h(USER_A), payload: { reason: 'Official public creator account verification', idempotencyKey: KEY_1 } });
-    expect(verify.statusCode).toBe(201);
-    expect(verify.json()).toMatchObject({ userId: USER_A, status: 'PENDING' });
-    expect((await app.inject({ method: 'GET', url: '/v1/profiles/me', headers: h(USER_A) })).json()).toMatchObject({ verificationStatus: 'PENDING' });
-
     expect((await app.inject({ method: 'POST', url: '/v1/profiles/presence-visibility', headers: h(USER_A), payload: { visibility: 'FOLLOWERS' } })).statusCode).toBe(204);
     expect((await app.inject({ method: 'GET', url: `/v1/profiles/presence-visibility/${USER_A}`, headers: h(USER_B) })).json()).toEqual({ userId: USER_A, visibility: 'FOLLOWERS', canViewPresence: false });
 

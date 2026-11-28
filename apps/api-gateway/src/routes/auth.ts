@@ -10,17 +10,20 @@ import {
   loginRequestSchema,
   registerRequestSchema,
   sessionParamsSchema,
-  totpVerifySchema,
   updateLocationSchema,
 } from '@genx/shared-types';
 import type { AccessVerifier } from '../access-verifier.js';
 import type { AuthServiceClient, AuthServiceResult } from '../auth-client.js';
 import { InMemoryRateLimiter } from '../rate-limit.js';
+import type { UserServiceClient } from '../user-client.js';
+import { appendAvatarVersion } from './avatar-gw.js';
 import { requireNormalUser } from './helpers.js';
 
 type AuthRouteDeps = {
   authClient: AuthServiceClient;
   accessVerifier?: AccessVerifier | undefined;
+  userClient?: UserServiceClient | undefined;
+  mediaUrlSigner?: { createDownload(objectKey: string): string } | undefined;
 };
 
 const applyAuthCookies = (reply: FastifyReply, result: AuthServiceResult): void => {
@@ -44,7 +47,7 @@ const forwardedAuthHeaders = (request: FastifyRequest): Record<string, string | 
   };
 };
 
-export const registerAuthRoutes = (app: FastifyInstance, { authClient, accessVerifier }: AuthRouteDeps): void => {
+export const registerAuthRoutes = (app: FastifyInstance, { authClient, accessVerifier, userClient, mediaUrlSigner }: AuthRouteDeps): void => {
   app.post('/v1/auth/register', { schema: { body: registerRequestSchema } }, async (request, reply) => {
     const input = registerRequestSchema.parse(request.body);
     try {
@@ -167,8 +170,6 @@ export const registerAuthRoutes = (app: FastifyInstance, { authClient, accessVer
   authenticatedAuthPost('/auth/sessions/revoke-all', 'AUTH_SESSIONS_UNAVAILABLE');
   authenticatedAuthPost('/v1/auth/password/change', 'AUTH_SERVICE_UNAVAILABLE', changePasswordSchema);
   authenticatedAuthPost('/auth/password/change', 'AUTH_SERVICE_UNAVAILABLE', changePasswordSchema);
-  authenticatedAuthPost('/v1/auth/totp/enroll', 'TOTP_UNAVAILABLE');
-  authenticatedAuthPost('/v1/auth/totp/verify', 'TOTP_UNAVAILABLE', totpVerifySchema);
 
   const forwardAuthRoute = (method: 'GET' | 'POST', path: string, bodySchema?: ZodType) => {
     app.route({
@@ -188,6 +189,30 @@ export const registerAuthRoutes = (app: FastifyInstance, { authClient, accessVer
             headers: forwardedAuthHeaders(request),
           });
           applyAuthCookies(reply, result);
+          if (method === 'GET' && path.endsWith('/auth/me') && result.status === 200 && result.body && typeof result.body === 'object' && userClient?.get && mediaUrlSigner) {
+            const payload = result.body as { user?: Record<string, unknown> };
+            const meId = typeof payload.user?.id === 'string' ? payload.user.id : undefined;
+            if (meId && payload.user) {
+              try {
+                const avRes = await userClient.get(`/v1/users/avatar-url/${encodeURIComponent(meId)}`, meId, request.id);
+                if (avRes.status === 200 && avRes.body && typeof avRes.body === 'object') {
+                  const av = avRes.body as { avatarObjectKey?: string | null; avatarSmallObjectKey?: string | null; avatarVersion?: number };
+                  const ver = Number(av.avatarVersion ?? 0);
+                  const smallKey = av.avatarSmallObjectKey ?? av.avatarObjectKey ?? null;
+                  return reply.code(200).send({
+                    ...payload,
+                    user: {
+                      ...payload.user,
+                      avatarUrl: av.avatarObjectKey ? appendAvatarVersion(mediaUrlSigner.createDownload(av.avatarObjectKey), ver) : null,
+                      avatarSmallUrl: smallKey ? appendAvatarVersion(mediaUrlSigner.createDownload(smallKey), ver) : null,
+                    },
+                  });
+                }
+              } catch {
+                // Fall back to auth-service user payload when user-service avatar lookup is unavailable.
+              }
+            }
+          }
           return reply.code(result.status).send(result.body);
         } catch {
           return reply.code(503).send({ code: 'AUTH_SERVICE_UNAVAILABLE', requestId: request.id });

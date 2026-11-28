@@ -525,3 +525,4 @@ export const authCompleteAccountSchema = z
 export * from './messaging.js';
 export * from './calls.js';
 export * from './notifications.js';
+export * from './profile.js';

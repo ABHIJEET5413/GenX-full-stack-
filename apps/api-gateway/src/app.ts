@@ -10,7 +10,10 @@ import type { ContentServiceClient } from './content-client.js';
 import type { MessagingServiceClient } from './messaging-client.js';
 import type { SearchServiceClient } from './search-client.js';
 import type { UserServiceClient } from './user-client.js';
+import type { GatewayObjectStorage } from './object-storage.js';
 import { registerAuthRoutes } from './routes/auth.js';
+import { registerAvatarRoutes } from './routes/avatar-gw.js';
+import { registerProfileGatewayRoutes } from './routes/profile-gw.js';
 import { registerCommunityRoutes } from './routes/community.js';
 import { registerContentRoutes } from './routes/content.js';
 import { registerCreatorRecommendationRoutes } from './routes/creator.js';
@@ -41,6 +44,7 @@ export type Dependencies = {
   trustClient?: ServiceForwardClient | undefined;
   accessVerifier?: AccessVerifier | undefined;
   mediaUrlSigner?: { createDownload(objectKey: string): string } | undefined;
+  objectStorage?: GatewayObjectStorage | undefined;
   messagingServiceUrl?: string | undefined;
   giphyApiKey?: string | undefined;
 };
@@ -61,6 +65,7 @@ export const buildGateway = ({
   trustClient,
   accessVerifier,
   mediaUrlSigner,
+  objectStorage,
   messagingServiceUrl,
   giphyApiKey,
 }: Dependencies): FastifyInstance => {
@@ -122,7 +127,7 @@ export const buildGateway = ({
 
   registerAnonymousPostSerializer(app);
 
-  registerAuthRoutes(app, { authClient, accessVerifier });
+  registerAuthRoutes(app, { authClient, accessVerifier, userClient, mediaUrlSigner });
   registerUserRoutes(app, { userClient, messagingClient, accessVerifier });
   registerContentRoutes(app, { contentClient, messagingClient, accessVerifier });
   registerDiscoveryRoutes(app, { contentClient, userClient, searchClient, authClient, messagingClient, accessVerifier, mediaUrlSigner });
@@ -133,6 +138,8 @@ export const buildGateway = ({
   registerTrustAdminRoutes(app, { trustClient, userClient, messagingClient, accessVerifier });
   registerMessagingRoutes(app, { messagingClient, userClient, accessVerifier, mediaUrlSigner });
   registerNotificationGatewayRoutes(app, { messagingClient, userClient, accessVerifier, mediaUrlSigner });
+  registerAvatarRoutes(app, { userClient, contentClient, accessVerifier, objectStorage, mediaUrlSigner });
+  registerProfileGatewayRoutes(app, { authClient, userClient, contentClient, accessVerifier, mediaUrlSigner });
   registerDmGatewayRoutes(app, {
     messagingClient,
     userClient,

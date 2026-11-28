@@ -144,6 +144,14 @@ exports.Prisma.UserScalarFieldEnum = {
   updatedAt: 'updatedAt'
 };
 
+exports.Prisma.UsernameChangeScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  previousUsername: 'previousUsername',
+  newUsername: 'newUsername',
+  changedAt: 'changedAt'
+};
+
 exports.Prisma.EmailOtpScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
@@ -248,6 +256,7 @@ exports.AccountType = exports.$Enums.AccountType = {
 
 exports.Prisma.ModelName = {
   User: 'User',
+  UsernameChange: 'UsernameChange',
   EmailOtp: 'EmailOtp',
   TotpCredential: 'TotpCredential',
   PasswordCredential: 'PasswordCredential',

@@ -4024,6 +4024,7 @@ export namespace Prisma {
     hlsManifestKey: string | null
     status: string | null
     pinnedAt: Date | null
+    archivedAt: Date | null
     scheduledAt: Date | null
     version: number | null
     createdAt: Date | null
@@ -4041,6 +4042,7 @@ export namespace Prisma {
     hlsManifestKey: string | null
     status: string | null
     pinnedAt: Date | null
+    archivedAt: Date | null
     scheduledAt: Date | null
     version: number | null
     createdAt: Date | null
@@ -4058,6 +4060,7 @@ export namespace Prisma {
     hlsManifestKey: number
     status: number
     pinnedAt: number
+    archivedAt: number
     scheduledAt: number
     version: number
     createdAt: number
@@ -4087,6 +4090,7 @@ export namespace Prisma {
     hlsManifestKey?: true
     status?: true
     pinnedAt?: true
+    archivedAt?: true
     scheduledAt?: true
     version?: true
     createdAt?: true
@@ -4104,6 +4108,7 @@ export namespace Prisma {
     hlsManifestKey?: true
     status?: true
     pinnedAt?: true
+    archivedAt?: true
     scheduledAt?: true
     version?: true
     createdAt?: true
@@ -4121,6 +4126,7 @@ export namespace Prisma {
     hlsManifestKey?: true
     status?: true
     pinnedAt?: true
+    archivedAt?: true
     scheduledAt?: true
     version?: true
     createdAt?: true
@@ -4225,6 +4231,7 @@ export namespace Prisma {
     hlsManifestKey: string | null
     status: string
     pinnedAt: Date | null
+    archivedAt: Date | null
     scheduledAt: Date | null
     version: number
     createdAt: Date
@@ -4261,6 +4268,7 @@ export namespace Prisma {
     hlsManifestKey?: boolean
     status?: boolean
     pinnedAt?: boolean
+    archivedAt?: boolean
     scheduledAt?: boolean
     version?: boolean
     createdAt?: boolean
@@ -4287,6 +4295,7 @@ export namespace Prisma {
     hlsManifestKey?: boolean
     status?: boolean
     pinnedAt?: boolean
+    archivedAt?: boolean
     scheduledAt?: boolean
     version?: boolean
     createdAt?: boolean
@@ -4304,6 +4313,7 @@ export namespace Prisma {
     hlsManifestKey?: boolean
     status?: boolean
     pinnedAt?: boolean
+    archivedAt?: boolean
     scheduledAt?: boolean
     version?: boolean
     createdAt?: boolean
@@ -4321,13 +4331,14 @@ export namespace Prisma {
     hlsManifestKey?: boolean
     status?: boolean
     pinnedAt?: boolean
+    archivedAt?: boolean
     scheduledAt?: boolean
     version?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type PostOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "authorId" | "kind" | "caption" | "location" | "durationMs" | "audioTrack" | "hlsManifestKey" | "status" | "pinnedAt" | "scheduledAt" | "version" | "createdAt" | "updatedAt", ExtArgs["result"]["post"]>
+  export type PostOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "authorId" | "kind" | "caption" | "location" | "durationMs" | "audioTrack" | "hlsManifestKey" | "status" | "pinnedAt" | "archivedAt" | "scheduledAt" | "version" | "createdAt" | "updatedAt", ExtArgs["result"]["post"]>
   export type PostInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     media?: boolean | Post$mediaArgs<ExtArgs>
     likes?: boolean | Post$likesArgs<ExtArgs>
@@ -4365,6 +4376,7 @@ export namespace Prisma {
       hlsManifestKey: string | null
       status: string
       pinnedAt: Date | null
+      archivedAt: Date | null
       scheduledAt: Date | null
       version: number
       createdAt: Date
@@ -4810,6 +4822,7 @@ export namespace Prisma {
     readonly hlsManifestKey: FieldRef<"Post", 'String'>
     readonly status: FieldRef<"Post", 'String'>
     readonly pinnedAt: FieldRef<"Post", 'DateTime'>
+    readonly archivedAt: FieldRef<"Post", 'DateTime'>
     readonly scheduledAt: FieldRef<"Post", 'DateTime'>
     readonly version: FieldRef<"Post", 'Int'>
     readonly createdAt: FieldRef<"Post", 'DateTime'>
@@ -37303,6 +37316,7 @@ export namespace Prisma {
     hlsManifestKey: 'hlsManifestKey',
     status: 'status',
     pinnedAt: 'pinnedAt',
+    archivedAt: 'archivedAt',
     scheduledAt: 'scheduledAt',
     version: 'version',
     createdAt: 'createdAt',
@@ -37764,6 +37778,7 @@ export namespace Prisma {
     hlsManifestKey?: StringNullableFilter<"Post"> | string | null
     status?: StringFilter<"Post"> | string
     pinnedAt?: DateTimeNullableFilter<"Post"> | Date | string | null
+    archivedAt?: DateTimeNullableFilter<"Post"> | Date | string | null
     scheduledAt?: DateTimeNullableFilter<"Post"> | Date | string | null
     version?: IntFilter<"Post"> | number
     createdAt?: DateTimeFilter<"Post"> | Date | string
@@ -37789,6 +37804,7 @@ export namespace Prisma {
     hlsManifestKey?: SortOrderInput | SortOrder
     status?: SortOrder
     pinnedAt?: SortOrderInput | SortOrder
+    archivedAt?: SortOrderInput | SortOrder
     scheduledAt?: SortOrderInput | SortOrder
     version?: SortOrder
     createdAt?: SortOrder
@@ -37817,6 +37833,7 @@ export namespace Prisma {
     hlsManifestKey?: StringNullableFilter<"Post"> | string | null
     status?: StringFilter<"Post"> | string
     pinnedAt?: DateTimeNullableFilter<"Post"> | Date | string | null
+    archivedAt?: DateTimeNullableFilter<"Post"> | Date | string | null
     scheduledAt?: DateTimeNullableFilter<"Post"> | Date | string | null
     version?: IntFilter<"Post"> | number
     createdAt?: DateTimeFilter<"Post"> | Date | string
@@ -37842,6 +37859,7 @@ export namespace Prisma {
     hlsManifestKey?: SortOrderInput | SortOrder
     status?: SortOrder
     pinnedAt?: SortOrderInput | SortOrder
+    archivedAt?: SortOrderInput | SortOrder
     scheduledAt?: SortOrderInput | SortOrder
     version?: SortOrder
     createdAt?: SortOrder
@@ -37867,6 +37885,7 @@ export namespace Prisma {
     hlsManifestKey?: StringNullableWithAggregatesFilter<"Post"> | string | null
     status?: StringWithAggregatesFilter<"Post"> | string
     pinnedAt?: DateTimeNullableWithAggregatesFilter<"Post"> | Date | string | null
+    archivedAt?: DateTimeNullableWithAggregatesFilter<"Post"> | Date | string | null
     scheduledAt?: DateTimeNullableWithAggregatesFilter<"Post"> | Date | string | null
     version?: IntWithAggregatesFilter<"Post"> | number
     createdAt?: DateTimeWithAggregatesFilter<"Post"> | Date | string
@@ -39525,6 +39544,7 @@ export namespace Prisma {
     hlsManifestKey?: string | null
     status?: string
     pinnedAt?: Date | string | null
+    archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
     version?: number
     createdAt?: Date | string
@@ -39550,6 +39570,7 @@ export namespace Prisma {
     hlsManifestKey?: string | null
     status?: string
     pinnedAt?: Date | string | null
+    archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
     version?: number
     createdAt?: Date | string
@@ -39575,6 +39596,7 @@ export namespace Prisma {
     hlsManifestKey?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     pinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     version?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -39600,6 +39622,7 @@ export namespace Prisma {
     hlsManifestKey?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     pinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     version?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -39625,6 +39648,7 @@ export namespace Prisma {
     hlsManifestKey?: string | null
     status?: string
     pinnedAt?: Date | string | null
+    archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
     version?: number
     createdAt?: Date | string
@@ -39642,6 +39666,7 @@ export namespace Prisma {
     hlsManifestKey?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     pinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     version?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -39659,6 +39684,7 @@ export namespace Prisma {
     hlsManifestKey?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     pinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     version?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -41454,6 +41480,7 @@ export namespace Prisma {
     hlsManifestKey?: SortOrder
     status?: SortOrder
     pinnedAt?: SortOrder
+    archivedAt?: SortOrder
     scheduledAt?: SortOrder
     version?: SortOrder
     createdAt?: SortOrder
@@ -41476,6 +41503,7 @@ export namespace Prisma {
     hlsManifestKey?: SortOrder
     status?: SortOrder
     pinnedAt?: SortOrder
+    archivedAt?: SortOrder
     scheduledAt?: SortOrder
     version?: SortOrder
     createdAt?: SortOrder
@@ -41493,6 +41521,7 @@ export namespace Prisma {
     hlsManifestKey?: SortOrder
     status?: SortOrder
     pinnedAt?: SortOrder
+    archivedAt?: SortOrder
     scheduledAt?: SortOrder
     version?: SortOrder
     createdAt?: SortOrder
@@ -44855,6 +44884,7 @@ export namespace Prisma {
     hlsManifestKey?: string | null
     status?: string
     pinnedAt?: Date | string | null
+    archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
     version?: number
     createdAt?: Date | string
@@ -44879,6 +44909,7 @@ export namespace Prisma {
     hlsManifestKey?: string | null
     status?: string
     pinnedAt?: Date | string | null
+    archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
     version?: number
     createdAt?: Date | string
@@ -44919,6 +44950,7 @@ export namespace Prisma {
     hlsManifestKey?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     pinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     version?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -44943,6 +44975,7 @@ export namespace Prisma {
     hlsManifestKey?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     pinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     version?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -44967,6 +45000,7 @@ export namespace Prisma {
     hlsManifestKey?: string | null
     status?: string
     pinnedAt?: Date | string | null
+    archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
     version?: number
     createdAt?: Date | string
@@ -44991,6 +45025,7 @@ export namespace Prisma {
     hlsManifestKey?: string | null
     status?: string
     pinnedAt?: Date | string | null
+    archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
     version?: number
     createdAt?: Date | string
@@ -45031,6 +45066,7 @@ export namespace Prisma {
     hlsManifestKey?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     pinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     version?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -45055,6 +45091,7 @@ export namespace Prisma {
     hlsManifestKey?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     pinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     version?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -45079,6 +45116,7 @@ export namespace Prisma {
     hlsManifestKey?: string | null
     status?: string
     pinnedAt?: Date | string | null
+    archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
     version?: number
     createdAt?: Date | string
@@ -45103,6 +45141,7 @@ export namespace Prisma {
     hlsManifestKey?: string | null
     status?: string
     pinnedAt?: Date | string | null
+    archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
     version?: number
     createdAt?: Date | string
@@ -45143,6 +45182,7 @@ export namespace Prisma {
     hlsManifestKey?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     pinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     version?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -45167,6 +45207,7 @@ export namespace Prisma {
     hlsManifestKey?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     pinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     version?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -45191,6 +45232,7 @@ export namespace Prisma {
     hlsManifestKey?: string | null
     status?: string
     pinnedAt?: Date | string | null
+    archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
     version?: number
     createdAt?: Date | string
@@ -45215,6 +45257,7 @@ export namespace Prisma {
     hlsManifestKey?: string | null
     status?: string
     pinnedAt?: Date | string | null
+    archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
     version?: number
     createdAt?: Date | string
@@ -45362,6 +45405,7 @@ export namespace Prisma {
     hlsManifestKey?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     pinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     version?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -45386,6 +45430,7 @@ export namespace Prisma {
     hlsManifestKey?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     pinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     version?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -45649,6 +45694,7 @@ export namespace Prisma {
     hlsManifestKey?: string | null
     status?: string
     pinnedAt?: Date | string | null
+    archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
     version?: number
     createdAt?: Date | string
@@ -45673,6 +45719,7 @@ export namespace Prisma {
     hlsManifestKey?: string | null
     status?: string
     pinnedAt?: Date | string | null
+    archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
     version?: number
     createdAt?: Date | string
@@ -45713,6 +45760,7 @@ export namespace Prisma {
     hlsManifestKey?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     pinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     version?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -45737,6 +45785,7 @@ export namespace Prisma {
     hlsManifestKey?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     pinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     version?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -45761,6 +45810,7 @@ export namespace Prisma {
     hlsManifestKey?: string | null
     status?: string
     pinnedAt?: Date | string | null
+    archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
     version?: number
     createdAt?: Date | string
@@ -45785,6 +45835,7 @@ export namespace Prisma {
     hlsManifestKey?: string | null
     status?: string
     pinnedAt?: Date | string | null
+    archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
     version?: number
     createdAt?: Date | string
@@ -45825,6 +45876,7 @@ export namespace Prisma {
     hlsManifestKey?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     pinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     version?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -45849,6 +45901,7 @@ export namespace Prisma {
     hlsManifestKey?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     pinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     version?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -47420,6 +47473,7 @@ export namespace Prisma {
     hlsManifestKey?: string | null
     status?: string
     pinnedAt?: Date | string | null
+    archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
     version?: number
     createdAt?: Date | string
@@ -47444,6 +47498,7 @@ export namespace Prisma {
     hlsManifestKey?: string | null
     status?: string
     pinnedAt?: Date | string | null
+    archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
     version?: number
     createdAt?: Date | string
@@ -47511,6 +47566,7 @@ export namespace Prisma {
     hlsManifestKey?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     pinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     version?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -47535,6 +47591,7 @@ export namespace Prisma {
     hlsManifestKey?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     pinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     version?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -47651,6 +47708,7 @@ export namespace Prisma {
     hlsManifestKey?: string | null
     status?: string
     pinnedAt?: Date | string | null
+    archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
     version?: number
     createdAt?: Date | string
@@ -47675,6 +47733,7 @@ export namespace Prisma {
     hlsManifestKey?: string | null
     status?: string
     pinnedAt?: Date | string | null
+    archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
     version?: number
     createdAt?: Date | string
@@ -47744,6 +47803,7 @@ export namespace Prisma {
     hlsManifestKey?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     pinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     version?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -47768,6 +47828,7 @@ export namespace Prisma {
     hlsManifestKey?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     pinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     version?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string

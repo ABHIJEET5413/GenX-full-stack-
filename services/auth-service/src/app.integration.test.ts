@@ -5,7 +5,6 @@ import { buildApp } from './app.js';
 import { PrismaAuthRepository } from './prisma-repository.js';
 import { SessionService } from './session-service.js';
 import { TokenService } from './tokens.js';
-import { TotpService } from './totp.js';
 
 const databaseUrl = process.env.AUTH_DATABASE_URL;
 const prisma = databaseUrl ? new PrismaClient({ datasourceUrl: databaseUrl }) : undefined;
@@ -13,9 +12,8 @@ const suite = describe.skipIf(!prisma);
 const secret = 'a-long-development-secret-that-is-not-for-production';
 
 suite('auth HTTP persistence', () => {
-  const totp = new TotpService(secret);
   let createdUserId: string | undefined;
-  const app = buildApp({ repository: new PrismaAuthRepository(prisma!), tokens: new TokenService(secret), totp, sessions: new SessionService(new PrismaAuthRepository(prisma!), new TokenService(secret)) });
+  const app = buildApp({ repository: new PrismaAuthRepository(prisma!), tokens: new TokenService(secret), sessions: new SessionService(new PrismaAuthRepository(prisma!), new TokenService(secret)) });
   afterAll(async () => {
     if (prisma && createdUserId) {
       await prisma.user.deleteMany({ where: { id: createdUserId } }).catch(() => undefined);
@@ -45,14 +43,8 @@ suite('auth HTTP persistence', () => {
     const sessionId = ((listed.json() as { items: Array<{ id: string }> }).items[0] as { id: string }).id;
     const revoked = await app.inject({ method: 'POST', url: `/v1/auth/sessions/${sessionId}/revoke`, headers: { 'x-genx-user-id': userId } });
     expect(revoked.statusCode).toBe(204);
-    const enrollment = await app.inject({ method: 'POST', url: '/v1/auth/totp/enroll', headers: { 'x-genx-user-id': userId } });
-    expect(enrollment.statusCode).toBe(200);
-    const enrollmentBody = enrollment.json() as { secret: string };
-    const confirm = await app.inject({ method: 'POST', url: '/v1/auth/totp/verify', headers: { 'x-genx-user-id': userId }, payload: { code: totp.code(enrollmentBody.secret) } });
-    expect(confirm.statusCode).toBe(204);
-    const missingSecondFactor = await app.inject({ method: 'POST', url: '/v1/auth/login', payload: { email, password: 'correct-horse-battery' } });
-    expect(missingSecondFactor.statusCode).toBe(401);
-    const secondFactorLogin = await app.inject({ method: 'POST', url: '/v1/auth/login', payload: { email, password: 'correct-horse-battery', totpCode: totp.code(enrollmentBody.secret) } });
-    expect(secondFactorLogin.statusCode).toBe(200);
+    const avail = await app.inject({ method: 'GET', url: `/v1/usernames/available?u=${encodeURIComponent(username)}` });
+    expect(avail.statusCode).toBe(200);
+    expect(avail.json()).toMatchObject({ valid: true, available: false });
   });
 });

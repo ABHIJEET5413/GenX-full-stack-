@@ -8,8 +8,7 @@ import {
   profileUpdateSchema,
   relationshipActionSchema,
   relationshipListQuerySchema,
-  relationshipPreferenceSchema,
-  verificationRequestSchema
+  relationshipPreferenceSchema
 } from '@genx/shared-types';
 import type { AccessVerifier } from '../access-verifier.js';
 import type { MessagingServiceClient } from '../messaging-client.js';
@@ -46,7 +45,6 @@ export const registerUserRoutes = (app: FastifyInstance, { userClient, messaging
     }
   });
 
-  registerProtectedPost(app, '/v1/profiles/verification-request', verificationRequestSchema, userClient, accessVerifier, UNAVAILABLE);
   registerProtectedPost(app, '/v1/profiles/presence-visibility', presenceVisibilitySchema, userClient, accessVerifier, UNAVAILABLE);
 
   app.post('/v1/relationships/follow', { schema: { body: relationshipActionSchema } }, async (request, reply) => {
@@ -152,7 +150,6 @@ export const registerUserRoutes = (app: FastifyInstance, { userClient, messaging
   registerSocialList('/v1/relationships/followers');
   registerSocialList('/v1/relationships/following');
   registerSocialList('/v1/profiles/me');
-  registerSocialList('/v1/profiles/suggestions');
 
   registerProtectedGet(
     app,
@@ -189,12 +186,15 @@ export const registerUserRoutes = (app: FastifyInstance, { userClient, messaging
     { params: profileParamsSchema }
   );
 
+  app.get('/v1/profiles/suggestions', (_req, reply) => reply.code(404).send({ code: 'NOT_FOUND' }));
+
   registerProtectedGet(
     app,
     '/v1/profiles/:userId',
     userClient,
     accessVerifier,
     UNAVAILABLE,
-    (request) => `/v1/profiles/${encodeURIComponent((request.params as { userId: string }).userId)}`
+    (request) => `/v1/profiles/${encodeURIComponent(profileParamsSchema.parse(request.params).userId)}`,
+    { params: profileParamsSchema }
   );
 };

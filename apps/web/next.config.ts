@@ -13,6 +13,10 @@ const nextConfig: NextConfig = {
     return [
       { source: '/auth/:path*', destination: `${gatewayOrigin}/auth/:path*` },
       { source: '/v1/:path*', destination: `${gatewayOrigin}/v1/:path*` },
+      { source: '/users/:path*', destination: `${gatewayOrigin}/users/:path*` },
+      { source: '/me/:path*', destination: `${gatewayOrigin}/me/:path*` },
+      { source: '/usernames/:path*', destination: `${gatewayOrigin}/usernames/:path*` },
+      { source: '/posts/:path*', destination: `${gatewayOrigin}/posts/:path*` },
     ];
   },
   webpack: (config) => {

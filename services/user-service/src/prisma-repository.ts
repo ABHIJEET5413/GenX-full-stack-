@@ -1,6 +1,21 @@
 import { PrismaClient, type Prisma } from './generated/prisma/index.js';
 import { listBlockedWithProfiles } from './blocked-users.js';
 import {
+  listDirectoryUsers as listDirectoryUsersQuery,
+  removeFollowerTx,
+  type DirectoryUsersPageRecord,
+} from './profile-directory.js';
+import {
+  getMyProfileEditMetaTx,
+  getProfileByUsernameOrId,
+  getUserAvatarKeysTx,
+  setMyAvatarRecordTx,
+  updateMyProfileDetailsTx,
+  type AvatarRecordUpdateResult,
+  type MyProfileEditMetaRecord,
+  type ProfileV2Record,
+} from './profile-v2.js';
+import {
   decodeUserCursor,
   followWithMetaTx,
   listFollowRequestsRich,
@@ -219,29 +234,18 @@ export class PrismaUserRepository implements UserRepository {
 
   async listFollowRequestsRich(userId: string, cursor: string | undefined, limit: number): Promise<FollowRequestsRichPage> {
     const key = cursor ? this.decodeCursor(cursor) : undefined;
-    return listFollowRequestsRich(
-      this.prisma,
-      userId,
-      key ? { createdAt: key.createdAt, id: key.userId } : undefined,
-      limit,
-      (ts, id) => Buffer.from(JSON.stringify([ts.toISOString(), id])).toString('base64url'),
-    );
+    return listFollowRequestsRich(this.prisma, userId, key ? { createdAt: key.createdAt, id: key.userId } : undefined, limit, (ts, id) => Buffer.from(JSON.stringify([ts.toISOString(), id])).toString('base64url'));
   }
 
-  async respondFollowRequestById(userId: string, requestId: string, action: FollowRequestAction): Promise<FollowRequestByIdResult> {
+  respondFollowRequestById(userId: string, requestId: string, action: FollowRequestAction): Promise<FollowRequestByIdResult> {
     return respondFollowRequestByIdTx(this.prisma, userId, requestId, action, this.isBlocked.bind(this));
   }
 
-  async updatePrivacyFlag(userId: string, isPrivate: boolean): Promise<{ autoAccepted: Array<{ followRequestId: string; requesterId: string }> }> {
+  updatePrivacyFlag(userId: string, isPrivate: boolean): Promise<{ autoAccepted: Array<{ followRequestId: string; requesterId: string }> }> {
     return updatePrivacyFlagTx(this.prisma, userId, isPrivate);
   }
 
-  async setPreference(
-    sourceUserId: string,
-    targetUserId: string,
-    preference: RelationshipPreference,
-    idempotencyKey: string
-  ): Promise<void> {
+  async setPreference(sourceUserId: string, targetUserId: string, preference: RelationshipPreference, idempotencyKey: string): Promise<void> {
     if (sourceUserId === targetUserId) throw new RelationshipBlockedError();
     await this.prisma.$transaction(async (database: Prisma.TransactionClient) => {
       if (await this.isBlocked(database, sourceUserId, targetUserId)) throw new RelationshipBlockedError();
@@ -254,35 +258,19 @@ export class PrismaUserRepository implements UserRepository {
     });
   }
 
-  async removePreference(
-    sourceUserId: string,
-    targetUserId: string,
-    preference: RelationshipPreference,
-    idempotencyKey: string
-  ): Promise<void> {
+  async removePreference(sourceUserId: string, targetUserId: string, preference: RelationshipPreference, idempotencyKey: string): Promise<void> {
     await this.prisma.$transaction(async (database: Prisma.TransactionClient) => {
-      const deleted = await database.relationshipPreference.deleteMany({
-        where: { sourceUserId, targetUserId, preference }
-      });
+      const deleted = await database.relationshipPreference.deleteMany({ where: { sourceUserId, targetUserId, preference } });
       if (deleted.count > 0) {
         await database.outboxEvent.create({ data: { topic: `social.relationship.preference.${preference.toLowerCase()}.removed.v1`, aggregateId: sourceUserId, payload: { sourceUserId, targetUserId, preference, idempotencyKey } } });
       }
     });
   }
 
-  async listPreferences(
-    userId: string,
-    preference: RelationshipPreference,
-    cursor: string | undefined,
-    limit: number
-  ): Promise<PreferencePage> {
+  async listPreferences(userId: string, preference: RelationshipPreference, cursor: string | undefined, limit: number): Promise<PreferencePage> {
     const key = cursor ? this.decodeCursor(cursor) : undefined;
     const rows = await this.prisma.relationshipPreference.findMany({
-      where: {
-        sourceUserId: userId,
-        preference,
-        ...(key ? { OR: [{ createdAt: { lt: key.createdAt } }, { createdAt: key.createdAt, targetUserId: { lt: key.userId } }] } : {})
-      },
+      where: { sourceUserId: userId, preference, ...(key ? { OR: [{ createdAt: { lt: key.createdAt } }, { createdAt: key.createdAt, targetUserId: { lt: key.userId } }] } : {}) },
       orderBy: [{ createdAt: 'desc' }, { targetUserId: 'desc' }],
       take: limit + 1
     });
@@ -350,26 +338,27 @@ export class PrismaUserRepository implements UserRepository {
     return Boolean(block);
   }
 
-  private toProfile(row: ProfileRow): Profile {
-    return toPublicProfile(row);
-  }
+  private toProfile(row: ProfileRow): Profile { return toPublicProfile(row); }
+  private paginate<T extends { userId: string; createdAt: Date }>(items: T[], limit: number) { return paginateUserCursor(items, limit); }
+  private decodeCursor(cursor: string) { return decodeUserCursor(cursor); }
 
-  private paginate<T extends { userId: string; createdAt: Date }>(items: T[], limit: number): { items: T[]; nextCursor?: string } {
-    return paginateUserCursor(items, limit);
-  }
-
-  private decodeCursor(cursor: string): { createdAt: Date; userId: string } {
-    return decodeUserCursor(cursor);
-  }
-
-  async listBlocked(userId: string, cursor: string | undefined, limit: number): Promise<BlockedUsersPage> {
+  listBlocked(userId: string, cursor: string | undefined, limit: number): Promise<BlockedUsersPage> {
     const key = cursor ? this.decodeCursor(cursor) : undefined;
-    return listBlockedWithProfiles(
-      this.prisma,
-      userId,
-      key ? { createdAt: key.createdAt, id: key.userId } : undefined,
-      limit,
-      (ts, id) => Buffer.from(JSON.stringify([ts.toISOString(), id])).toString('base64url'),
-    );
+    return listBlockedWithProfiles(this.prisma, userId, key ? { createdAt: key.createdAt, id: key.userId } : undefined, limit, (ts, id) => Buffer.from(JSON.stringify([ts.toISOString(), id])).toString('base64url'));
   }
+
+  getProfileV2(viewerId: string, identifier: string): Promise<ProfileV2Record | null> { return getProfileByUsernameOrId(this.prisma, viewerId, identifier); }
+  listDirectoryUsers(viewerId: string, identifier: string, kind: 'followers' | 'following', q: string | undefined, cursor: string | undefined, limit: number): Promise<DirectoryUsersPageRecord | null> {
+    const key = cursor ? this.decodeCursor(cursor) : undefined;
+    return listDirectoryUsersQuery(this.prisma, viewerId, identifier, kind, q, key, limit, (ts, id) => Buffer.from(JSON.stringify([ts.toISOString(), id])).toString('base64url'));
+  }
+  removeFollower(ownerId: string, followerUserId: string): Promise<void> { return removeFollowerTx(this.prisma, ownerId, followerUserId); }
+  getMyProfileEditMeta(ownerId: string): Promise<MyProfileEditMetaRecord | null> { return getMyProfileEditMetaTx(this.prisma, ownerId); }
+  updateMyProfileDetails(ownerId: string, input: { displayName: string; bio: string | null; website: string | null; isTeen: boolean }): Promise<void> {
+    return updateMyProfileDetailsTx(this.prisma, ownerId, input);
+  }
+  setMyAvatarRecord(ownerId: string, next: { mediaId: string; smallObjectKey: string } | null): Promise<AvatarRecordUpdateResult> {
+    return setMyAvatarRecordTx(this.prisma, ownerId, next);
+  }
+  getAvatarKeys(userId: string) { return getUserAvatarKeysTx(this.prisma, userId); }
 }

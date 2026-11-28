@@ -27,7 +27,19 @@ export function formatApiError(error: unknown, fallback = 'Something went wrong.
     case 'FEED_READ_MODEL_DISABLED':
       return 'The live feed is temporarily unavailable.';
     case 'PROFILE_NOT_FOUND':
-      return 'Profile not found. Set up your GenX profile to continue.';
+    case 'PROFILE_UNAVAILABLE':
+      return 'Sorry, this page isn\u2019t available.';
+    case 'PRIVATE_ACCOUNT':
+      return 'This account is private.';
+    case 'USERNAME_CHANGE_LIMIT':
+      return 'You can only change your username twice every 14 days.';
+    case 'INVALID_IMAGE_FORMAT':
+    case 'INVALID_IMAGE_UPLOAD':
+      return 'Please choose a valid JPG, PNG, or WebP image (max 5 MB).';
+    case 'AVATAR_FILE_REQUIRED':
+      return 'Choose an image file to upload.';
+    case 'MEDIA_STORAGE_UNAVAILABLE':
+      return 'Media storage is temporarily unavailable.';
     case 'POST_NOT_FOUND':
       return 'This post could not be found or is unavailable.';
     case 'INVALID_REEL_MEDIA':

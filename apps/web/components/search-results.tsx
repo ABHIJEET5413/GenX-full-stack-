@@ -61,7 +61,7 @@ export function UserResultCard({
 }) {
   return (
     <Card variant="flat" padding={14} className={styles.userRow}>
-      <Link href={`/u/${user.id}`} className={styles.userMain}>
+      <Link href={`/u/${user.username || user.id}`} className={styles.userMain}>
         <Avatar {...(user.avatarUrl ? { src: user.avatarUrl } : {})} name={user.name || user.username} size="md" />
         <div className={styles.metaCol}>
           <div className={styles.titleRow}>

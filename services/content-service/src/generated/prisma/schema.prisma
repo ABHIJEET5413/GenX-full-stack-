@@ -19,6 +19,7 @@ model Post {
   hlsManifestKey  String?
   status          String           @default("PUBLISHED")
   pinnedAt        DateTime?
+  archivedAt      DateTime?
   scheduledAt     DateTime?
   version         Int              @default(1)
   createdAt       DateTime         @default(now())
@@ -33,6 +34,7 @@ model Post {
   collectionItems CollectionItem[]
 
   @@index([authorId, createdAt])
+  @@index([authorId, status, kind, createdAt, id])
   @@index([status, scheduledAt])
   @@index([kind, createdAt, id])
   @@index([kind, status, createdAt, id])
@@ -139,6 +141,7 @@ model PostSave {
 
   @@id([postId, userId])
   @@index([userId, createdAt])
+  @@index([userId, createdAt, postId])
   @@index([postId])
 }
 

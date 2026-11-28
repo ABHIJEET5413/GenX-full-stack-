@@ -13,6 +13,8 @@ export type AuthUserDto = {
   expiresAt: string | null;
   createdAt: string;
   isTeen: boolean;
+  avatarUrl?: string | null;
+  avatarSmallUrl?: string | null;
 };
 
 export type AuthSession = { user: AuthUserDto; expiresAt?: string; accessToken?: string };
@@ -27,7 +29,6 @@ export type AuthSessionRecord = {
   revokedAt?: string | null;
   isCurrent?: boolean;
 };
-export type TotpEnrollResult = { secret: string; otpauthUrl: string };
 
 const endpoint = (): string =>
   typeof window !== 'undefined' && typeof window.location?.origin === 'string'
@@ -133,10 +134,6 @@ export const gateway = {
     }),
   refresh: (): Promise<GatewayResult<RefreshSession>> =>
     request<RefreshSession>('/v1/auth/refresh'),
-  totpEnroll: (): Promise<GatewayResult<TotpEnrollResult>> =>
-    request<TotpEnrollResult>('/v1/auth/totp/enroll', { auth: true }),
-  totpVerify: (code: string): Promise<GatewayResult<void>> =>
-    request<void>('/v1/auth/totp/verify', { auth: true, body: { code } }),
   sessions: (): Promise<GatewayResult<{ items: AuthSessionRecord[] }>> =>
     request<{ items: AuthSessionRecord[] }>('/v1/auth/sessions', { method: 'GET', auth: true }),
   revokeSession: (sessionId: string): Promise<GatewayResult<void>> =>

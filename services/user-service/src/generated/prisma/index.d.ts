@@ -1504,15 +1504,28 @@ export namespace Prisma {
 
   export type AggregateProfile = {
     _count: ProfileCountAggregateOutputType | null
+    _avg: ProfileAvgAggregateOutputType | null
+    _sum: ProfileSumAggregateOutputType | null
     _min: ProfileMinAggregateOutputType | null
     _max: ProfileMaxAggregateOutputType | null
+  }
+
+  export type ProfileAvgAggregateOutputType = {
+    avatarVersion: number | null
+  }
+
+  export type ProfileSumAggregateOutputType = {
+    avatarVersion: number | null
   }
 
   export type ProfileMinAggregateOutputType = {
     userId: string | null
     displayName: string | null
     bio: string | null
+    website: string | null
     avatarMediaId: string | null
+    avatarSmallObjectKey: string | null
+    avatarVersion: number | null
     verifiedBadge: boolean | null
     verificationStatus: string | null
     presenceVisibility: string | null
@@ -1526,7 +1539,10 @@ export namespace Prisma {
     userId: string | null
     displayName: string | null
     bio: string | null
+    website: string | null
     avatarMediaId: string | null
+    avatarSmallObjectKey: string | null
+    avatarVersion: number | null
     verifiedBadge: boolean | null
     verificationStatus: string | null
     presenceVisibility: string | null
@@ -1540,7 +1556,10 @@ export namespace Prisma {
     userId: number
     displayName: number
     bio: number
+    website: number
     avatarMediaId: number
+    avatarSmallObjectKey: number
+    avatarVersion: number
     verifiedBadge: number
     verificationStatus: number
     presenceVisibility: number
@@ -1552,11 +1571,22 @@ export namespace Prisma {
   }
 
 
+  export type ProfileAvgAggregateInputType = {
+    avatarVersion?: true
+  }
+
+  export type ProfileSumAggregateInputType = {
+    avatarVersion?: true
+  }
+
   export type ProfileMinAggregateInputType = {
     userId?: true
     displayName?: true
     bio?: true
+    website?: true
     avatarMediaId?: true
+    avatarSmallObjectKey?: true
+    avatarVersion?: true
     verifiedBadge?: true
     verificationStatus?: true
     presenceVisibility?: true
@@ -1570,7 +1600,10 @@ export namespace Prisma {
     userId?: true
     displayName?: true
     bio?: true
+    website?: true
     avatarMediaId?: true
+    avatarSmallObjectKey?: true
+    avatarVersion?: true
     verifiedBadge?: true
     verificationStatus?: true
     presenceVisibility?: true
@@ -1584,7 +1617,10 @@ export namespace Prisma {
     userId?: true
     displayName?: true
     bio?: true
+    website?: true
     avatarMediaId?: true
+    avatarSmallObjectKey?: true
+    avatarVersion?: true
     verifiedBadge?: true
     verificationStatus?: true
     presenceVisibility?: true
@@ -1633,6 +1669,18 @@ export namespace Prisma {
     /**
      * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
      * 
+     * Select which fields to average
+    **/
+    _avg?: ProfileAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: ProfileSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
      * Select which fields to find the minimum value
     **/
     _min?: ProfileMinAggregateInputType
@@ -1663,6 +1711,8 @@ export namespace Prisma {
     take?: number
     skip?: number
     _count?: ProfileCountAggregateInputType | true
+    _avg?: ProfileAvgAggregateInputType
+    _sum?: ProfileSumAggregateInputType
     _min?: ProfileMinAggregateInputType
     _max?: ProfileMaxAggregateInputType
   }
@@ -1671,7 +1721,10 @@ export namespace Prisma {
     userId: string
     displayName: string
     bio: string | null
+    website: string | null
     avatarMediaId: string | null
+    avatarSmallObjectKey: string | null
+    avatarVersion: number
     verifiedBadge: boolean
     verificationStatus: string
     presenceVisibility: string
@@ -1680,6 +1733,8 @@ export namespace Prisma {
     createdAt: Date
     updatedAt: Date
     _count: ProfileCountAggregateOutputType | null
+    _avg: ProfileAvgAggregateOutputType | null
+    _sum: ProfileSumAggregateOutputType | null
     _min: ProfileMinAggregateOutputType | null
     _max: ProfileMaxAggregateOutputType | null
   }
@@ -1702,7 +1757,10 @@ export namespace Prisma {
     userId?: boolean
     displayName?: boolean
     bio?: boolean
+    website?: boolean
     avatarMediaId?: boolean
+    avatarSmallObjectKey?: boolean
+    avatarVersion?: boolean
     verifiedBadge?: boolean
     verificationStatus?: boolean
     presenceVisibility?: boolean
@@ -1716,7 +1774,10 @@ export namespace Prisma {
     userId?: boolean
     displayName?: boolean
     bio?: boolean
+    website?: boolean
     avatarMediaId?: boolean
+    avatarSmallObjectKey?: boolean
+    avatarVersion?: boolean
     verifiedBadge?: boolean
     verificationStatus?: boolean
     presenceVisibility?: boolean
@@ -1730,7 +1791,10 @@ export namespace Prisma {
     userId?: boolean
     displayName?: boolean
     bio?: boolean
+    website?: boolean
     avatarMediaId?: boolean
+    avatarSmallObjectKey?: boolean
+    avatarVersion?: boolean
     verifiedBadge?: boolean
     verificationStatus?: boolean
     presenceVisibility?: boolean
@@ -1744,7 +1808,10 @@ export namespace Prisma {
     userId?: boolean
     displayName?: boolean
     bio?: boolean
+    website?: boolean
     avatarMediaId?: boolean
+    avatarSmallObjectKey?: boolean
+    avatarVersion?: boolean
     verifiedBadge?: boolean
     verificationStatus?: boolean
     presenceVisibility?: boolean
@@ -1754,7 +1821,7 @@ export namespace Prisma {
     updatedAt?: boolean
   }
 
-  export type ProfileOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"userId" | "displayName" | "bio" | "avatarMediaId" | "verifiedBadge" | "verificationStatus" | "presenceVisibility" | "isPrivate" | "isTeen" | "createdAt" | "updatedAt", ExtArgs["result"]["profile"]>
+  export type ProfileOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"userId" | "displayName" | "bio" | "website" | "avatarMediaId" | "avatarSmallObjectKey" | "avatarVersion" | "verifiedBadge" | "verificationStatus" | "presenceVisibility" | "isPrivate" | "isTeen" | "createdAt" | "updatedAt", ExtArgs["result"]["profile"]>
 
   export type $ProfilePayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "Profile"
@@ -1763,7 +1830,10 @@ export namespace Prisma {
       userId: string
       displayName: string
       bio: string | null
+      website: string | null
       avatarMediaId: string | null
+      avatarSmallObjectKey: string | null
+      avatarVersion: number
       verifiedBadge: boolean
       verificationStatus: string
       presenceVisibility: string
@@ -2197,7 +2267,10 @@ export namespace Prisma {
     readonly userId: FieldRef<"Profile", 'String'>
     readonly displayName: FieldRef<"Profile", 'String'>
     readonly bio: FieldRef<"Profile", 'String'>
+    readonly website: FieldRef<"Profile", 'String'>
     readonly avatarMediaId: FieldRef<"Profile", 'String'>
+    readonly avatarSmallObjectKey: FieldRef<"Profile", 'String'>
+    readonly avatarVersion: FieldRef<"Profile", 'Int'>
     readonly verifiedBadge: FieldRef<"Profile", 'Boolean'>
     readonly verificationStatus: FieldRef<"Profile", 'String'>
     readonly presenceVisibility: FieldRef<"Profile", 'String'>
@@ -9563,7 +9636,10 @@ export namespace Prisma {
     userId: 'userId',
     displayName: 'displayName',
     bio: 'bio',
+    website: 'website',
     avatarMediaId: 'avatarMediaId',
+    avatarSmallObjectKey: 'avatarSmallObjectKey',
+    avatarVersion: 'avatarVersion',
     verifiedBadge: 'verifiedBadge',
     verificationStatus: 'verificationStatus',
     presenceVisibility: 'presenceVisibility',
@@ -9714,6 +9790,20 @@ export namespace Prisma {
 
 
   /**
+   * Reference to a field of type 'Int'
+   */
+  export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
+    
+
+
+  /**
+   * Reference to a field of type 'Int[]'
+   */
+  export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
+    
+
+
+  /**
    * Reference to a field of type 'Boolean'
    */
   export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
@@ -9749,16 +9839,16 @@ export namespace Prisma {
 
 
   /**
-   * Reference to a field of type 'Int'
+   * Reference to a field of type 'Float'
    */
-  export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
+  export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
     
 
 
   /**
-   * Reference to a field of type 'Int[]'
+   * Reference to a field of type 'Float[]'
    */
-  export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
+  export type ListFloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float[]'>
     
   /**
    * Deep Input Types
@@ -9772,7 +9862,10 @@ export namespace Prisma {
     userId?: UuidFilter<"Profile"> | string
     displayName?: StringFilter<"Profile"> | string
     bio?: StringNullableFilter<"Profile"> | string | null
+    website?: StringNullableFilter<"Profile"> | string | null
     avatarMediaId?: UuidNullableFilter<"Profile"> | string | null
+    avatarSmallObjectKey?: StringNullableFilter<"Profile"> | string | null
+    avatarVersion?: IntFilter<"Profile"> | number
     verifiedBadge?: BoolFilter<"Profile"> | boolean
     verificationStatus?: StringFilter<"Profile"> | string
     presenceVisibility?: StringFilter<"Profile"> | string
@@ -9786,7 +9879,10 @@ export namespace Prisma {
     userId?: SortOrder
     displayName?: SortOrder
     bio?: SortOrderInput | SortOrder
+    website?: SortOrderInput | SortOrder
     avatarMediaId?: SortOrderInput | SortOrder
+    avatarSmallObjectKey?: SortOrderInput | SortOrder
+    avatarVersion?: SortOrder
     verifiedBadge?: SortOrder
     verificationStatus?: SortOrder
     presenceVisibility?: SortOrder
@@ -9803,7 +9899,10 @@ export namespace Prisma {
     NOT?: ProfileWhereInput | ProfileWhereInput[]
     displayName?: StringFilter<"Profile"> | string
     bio?: StringNullableFilter<"Profile"> | string | null
+    website?: StringNullableFilter<"Profile"> | string | null
     avatarMediaId?: UuidNullableFilter<"Profile"> | string | null
+    avatarSmallObjectKey?: StringNullableFilter<"Profile"> | string | null
+    avatarVersion?: IntFilter<"Profile"> | number
     verifiedBadge?: BoolFilter<"Profile"> | boolean
     verificationStatus?: StringFilter<"Profile"> | string
     presenceVisibility?: StringFilter<"Profile"> | string
@@ -9817,7 +9916,10 @@ export namespace Prisma {
     userId?: SortOrder
     displayName?: SortOrder
     bio?: SortOrderInput | SortOrder
+    website?: SortOrderInput | SortOrder
     avatarMediaId?: SortOrderInput | SortOrder
+    avatarSmallObjectKey?: SortOrderInput | SortOrder
+    avatarVersion?: SortOrder
     verifiedBadge?: SortOrder
     verificationStatus?: SortOrder
     presenceVisibility?: SortOrder
@@ -9826,8 +9928,10 @@ export namespace Prisma {
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: ProfileCountOrderByAggregateInput
+    _avg?: ProfileAvgOrderByAggregateInput
     _max?: ProfileMaxOrderByAggregateInput
     _min?: ProfileMinOrderByAggregateInput
+    _sum?: ProfileSumOrderByAggregateInput
   }
 
   export type ProfileScalarWhereWithAggregatesInput = {
@@ -9837,7 +9941,10 @@ export namespace Prisma {
     userId?: UuidWithAggregatesFilter<"Profile"> | string
     displayName?: StringWithAggregatesFilter<"Profile"> | string
     bio?: StringNullableWithAggregatesFilter<"Profile"> | string | null
+    website?: StringNullableWithAggregatesFilter<"Profile"> | string | null
     avatarMediaId?: UuidNullableWithAggregatesFilter<"Profile"> | string | null
+    avatarSmallObjectKey?: StringNullableWithAggregatesFilter<"Profile"> | string | null
+    avatarVersion?: IntWithAggregatesFilter<"Profile"> | number
     verifiedBadge?: BoolWithAggregatesFilter<"Profile"> | boolean
     verificationStatus?: StringWithAggregatesFilter<"Profile"> | string
     presenceVisibility?: StringWithAggregatesFilter<"Profile"> | string
@@ -10225,7 +10332,10 @@ export namespace Prisma {
     userId: string
     displayName: string
     bio?: string | null
+    website?: string | null
     avatarMediaId?: string | null
+    avatarSmallObjectKey?: string | null
+    avatarVersion?: number
     verifiedBadge?: boolean
     verificationStatus?: string
     presenceVisibility?: string
@@ -10239,7 +10349,10 @@ export namespace Prisma {
     userId: string
     displayName: string
     bio?: string | null
+    website?: string | null
     avatarMediaId?: string | null
+    avatarSmallObjectKey?: string | null
+    avatarVersion?: number
     verifiedBadge?: boolean
     verificationStatus?: string
     presenceVisibility?: string
@@ -10253,7 +10366,10 @@ export namespace Prisma {
     userId?: StringFieldUpdateOperationsInput | string
     displayName?: StringFieldUpdateOperationsInput | string
     bio?: NullableStringFieldUpdateOperationsInput | string | null
+    website?: NullableStringFieldUpdateOperationsInput | string | null
     avatarMediaId?: NullableStringFieldUpdateOperationsInput | string | null
+    avatarSmallObjectKey?: NullableStringFieldUpdateOperationsInput | string | null
+    avatarVersion?: IntFieldUpdateOperationsInput | number
     verifiedBadge?: BoolFieldUpdateOperationsInput | boolean
     verificationStatus?: StringFieldUpdateOperationsInput | string
     presenceVisibility?: StringFieldUpdateOperationsInput | string
@@ -10267,7 +10383,10 @@ export namespace Prisma {
     userId?: StringFieldUpdateOperationsInput | string
     displayName?: StringFieldUpdateOperationsInput | string
     bio?: NullableStringFieldUpdateOperationsInput | string | null
+    website?: NullableStringFieldUpdateOperationsInput | string | null
     avatarMediaId?: NullableStringFieldUpdateOperationsInput | string | null
+    avatarSmallObjectKey?: NullableStringFieldUpdateOperationsInput | string | null
+    avatarVersion?: IntFieldUpdateOperationsInput | number
     verifiedBadge?: BoolFieldUpdateOperationsInput | boolean
     verificationStatus?: StringFieldUpdateOperationsInput | string
     presenceVisibility?: StringFieldUpdateOperationsInput | string
@@ -10281,7 +10400,10 @@ export namespace Prisma {
     userId: string
     displayName: string
     bio?: string | null
+    website?: string | null
     avatarMediaId?: string | null
+    avatarSmallObjectKey?: string | null
+    avatarVersion?: number
     verifiedBadge?: boolean
     verificationStatus?: string
     presenceVisibility?: string
@@ -10295,7 +10417,10 @@ export namespace Prisma {
     userId?: StringFieldUpdateOperationsInput | string
     displayName?: StringFieldUpdateOperationsInput | string
     bio?: NullableStringFieldUpdateOperationsInput | string | null
+    website?: NullableStringFieldUpdateOperationsInput | string | null
     avatarMediaId?: NullableStringFieldUpdateOperationsInput | string | null
+    avatarSmallObjectKey?: NullableStringFieldUpdateOperationsInput | string | null
+    avatarVersion?: IntFieldUpdateOperationsInput | number
     verifiedBadge?: BoolFieldUpdateOperationsInput | boolean
     verificationStatus?: StringFieldUpdateOperationsInput | string
     presenceVisibility?: StringFieldUpdateOperationsInput | string
@@ -10309,7 +10434,10 @@ export namespace Prisma {
     userId?: StringFieldUpdateOperationsInput | string
     displayName?: StringFieldUpdateOperationsInput | string
     bio?: NullableStringFieldUpdateOperationsInput | string | null
+    website?: NullableStringFieldUpdateOperationsInput | string | null
     avatarMediaId?: NullableStringFieldUpdateOperationsInput | string | null
+    avatarSmallObjectKey?: NullableStringFieldUpdateOperationsInput | string | null
+    avatarVersion?: IntFieldUpdateOperationsInput | number
     verifiedBadge?: BoolFieldUpdateOperationsInput | boolean
     verificationStatus?: StringFieldUpdateOperationsInput | string
     presenceVisibility?: StringFieldUpdateOperationsInput | string
@@ -10772,6 +10900,17 @@ export namespace Prisma {
     not?: NestedUuidNullableFilter<$PrismaModel> | string | null
   }
 
+  export type IntFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel>
+    in?: number[] | ListIntFieldRefInput<$PrismaModel>
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntFilter<$PrismaModel> | number
+  }
+
   export type BoolFilter<$PrismaModel = never> = {
     equals?: boolean | BooleanFieldRefInput<$PrismaModel>
     not?: NestedBoolFilter<$PrismaModel> | boolean
@@ -10797,7 +10936,10 @@ export namespace Prisma {
     userId?: SortOrder
     displayName?: SortOrder
     bio?: SortOrder
+    website?: SortOrder
     avatarMediaId?: SortOrder
+    avatarSmallObjectKey?: SortOrder
+    avatarVersion?: SortOrder
     verifiedBadge?: SortOrder
     verificationStatus?: SortOrder
     presenceVisibility?: SortOrder
@@ -10807,11 +10949,18 @@ export namespace Prisma {
     updatedAt?: SortOrder
   }
 
+  export type ProfileAvgOrderByAggregateInput = {
+    avatarVersion?: SortOrder
+  }
+
   export type ProfileMaxOrderByAggregateInput = {
     userId?: SortOrder
     displayName?: SortOrder
     bio?: SortOrder
+    website?: SortOrder
     avatarMediaId?: SortOrder
+    avatarSmallObjectKey?: SortOrder
+    avatarVersion?: SortOrder
     verifiedBadge?: SortOrder
     verificationStatus?: SortOrder
     presenceVisibility?: SortOrder
@@ -10825,7 +10974,10 @@ export namespace Prisma {
     userId?: SortOrder
     displayName?: SortOrder
     bio?: SortOrder
+    website?: SortOrder
     avatarMediaId?: SortOrder
+    avatarSmallObjectKey?: SortOrder
+    avatarVersion?: SortOrder
     verifiedBadge?: SortOrder
     verificationStatus?: SortOrder
     presenceVisibility?: SortOrder
@@ -10833,6 +10985,10 @@ export namespace Prisma {
     isTeen?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
+  }
+
+  export type ProfileSumOrderByAggregateInput = {
+    avatarVersion?: SortOrder
   }
 
   export type UuidWithAggregatesFilter<$PrismaModel = never> = {
@@ -10899,6 +11055,22 @@ export namespace Prisma {
     _count?: NestedIntNullableFilter<$PrismaModel>
     _min?: NestedStringNullableFilter<$PrismaModel>
     _max?: NestedStringNullableFilter<$PrismaModel>
+  }
+
+  export type IntWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel>
+    in?: number[] | ListIntFieldRefInput<$PrismaModel>
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntWithAggregatesFilter<$PrismaModel> | number
+    _count?: NestedIntFilter<$PrismaModel>
+    _avg?: NestedFloatFilter<$PrismaModel>
+    _sum?: NestedIntFilter<$PrismaModel>
+    _min?: NestedIntFilter<$PrismaModel>
+    _max?: NestedIntFilter<$PrismaModel>
   }
 
   export type BoolWithAggregatesFilter<$PrismaModel = never> = {
@@ -11200,6 +11372,14 @@ export namespace Prisma {
     set?: string | null
   }
 
+  export type IntFieldUpdateOperationsInput = {
+    set?: number
+    increment?: number
+    decrement?: number
+    multiply?: number
+    divide?: number
+  }
+
   export type BoolFieldUpdateOperationsInput = {
     set?: boolean
   }
@@ -11262,6 +11442,17 @@ export namespace Prisma {
     not?: NestedUuidNullableFilter<$PrismaModel> | string | null
   }
 
+  export type NestedIntFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel>
+    in?: number[] | ListIntFieldRefInput<$PrismaModel>
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntFilter<$PrismaModel> | number
+  }
+
   export type NestedBoolFilter<$PrismaModel = never> = {
     equals?: boolean | BooleanFieldRefInput<$PrismaModel>
     not?: NestedBoolFilter<$PrismaModel> | boolean
@@ -11290,17 +11481,6 @@ export namespace Prisma {
     _count?: NestedIntFilter<$PrismaModel>
     _min?: NestedStringFilter<$PrismaModel>
     _max?: NestedStringFilter<$PrismaModel>
-  }
-
-  export type NestedIntFilter<$PrismaModel = never> = {
-    equals?: number | IntFieldRefInput<$PrismaModel>
-    in?: number[] | ListIntFieldRefInput<$PrismaModel>
-    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
-    lt?: number | IntFieldRefInput<$PrismaModel>
-    lte?: number | IntFieldRefInput<$PrismaModel>
-    gt?: number | IntFieldRefInput<$PrismaModel>
-    gte?: number | IntFieldRefInput<$PrismaModel>
-    not?: NestedIntFilter<$PrismaModel> | number
   }
 
   export type NestedStringWithAggregatesFilter<$PrismaModel = never> = {
@@ -11360,6 +11540,33 @@ export namespace Prisma {
     _count?: NestedIntNullableFilter<$PrismaModel>
     _min?: NestedStringNullableFilter<$PrismaModel>
     _max?: NestedStringNullableFilter<$PrismaModel>
+  }
+
+  export type NestedIntWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel>
+    in?: number[] | ListIntFieldRefInput<$PrismaModel>
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntWithAggregatesFilter<$PrismaModel> | number
+    _count?: NestedIntFilter<$PrismaModel>
+    _avg?: NestedFloatFilter<$PrismaModel>
+    _sum?: NestedIntFilter<$PrismaModel>
+    _min?: NestedIntFilter<$PrismaModel>
+    _max?: NestedIntFilter<$PrismaModel>
+  }
+
+  export type NestedFloatFilter<$PrismaModel = never> = {
+    equals?: number | FloatFieldRefInput<$PrismaModel>
+    in?: number[] | ListFloatFieldRefInput<$PrismaModel>
+    notIn?: number[] | ListFloatFieldRefInput<$PrismaModel>
+    lt?: number | FloatFieldRefInput<$PrismaModel>
+    lte?: number | FloatFieldRefInput<$PrismaModel>
+    gt?: number | FloatFieldRefInput<$PrismaModel>
+    gte?: number | FloatFieldRefInput<$PrismaModel>
+    not?: NestedFloatFilter<$PrismaModel> | number
   }
 
   export type NestedBoolWithAggregatesFilter<$PrismaModel = never> = {

@@ -1,7 +1,8 @@
 import { z } from 'zod';
-import { booleanFlag, loadEnv, optionalString, port, S3DownloadUrlSigner } from '@genx/config';
+import { booleanFlag, loadEnv, optionalString, port } from '@genx/config';
 import { correlationId, createLogger } from '@genx/logger';
 import { buildGateway } from './app.js';
+import { S3GatewayObjectStorage } from './object-storage.js';
 import { HttpAuthServiceClient } from './auth-client.js';
 import { AccessVerifier } from './access-verifier.js';
 import { HttpUserServiceClient } from './user-client.js';
@@ -46,13 +47,13 @@ const upstreamTimeoutMs = (url: string): number => {
   }
 };
 
-const mediaUrlSigner =
+const objectStorage =
   env.ENABLE_OBJECT_STORAGE &&
   env.OBJECT_STORAGE_ENDPOINT &&
   env.OBJECT_STORAGE_BUCKET &&
   env.OBJECT_STORAGE_ACCESS_KEY &&
   env.OBJECT_STORAGE_SECRET_KEY
-    ? new S3DownloadUrlSigner({
+    ? new S3GatewayObjectStorage({
         endpoint: env.OBJECT_STORAGE_ENDPOINT,
         bucket: env.OBJECT_STORAGE_BUCKET,
         accessKeyId: env.OBJECT_STORAGE_ACCESS_KEY,
@@ -82,7 +83,7 @@ const app = buildGateway({
   recommendationClient: new BaseHttpServiceClient(env.RECOMMENDATION_SERVICE_URL, upstreamTimeoutMs(env.RECOMMENDATION_SERVICE_URL)),
   trustClient: new BaseHttpServiceClient(env.TRUST_ADMIN_SERVICE_URL, upstreamTimeoutMs(env.TRUST_ADMIN_SERVICE_URL)),
   ...(accessVerifier ? { accessVerifier } : {}),
-  ...(mediaUrlSigner ? { mediaUrlSigner } : {}),
+  ...(objectStorage ? { mediaUrlSigner: objectStorage, objectStorage } : {}),
   messagingServiceUrl: env.MESSAGING_SERVICE_URL,
   ...(env.GIPHY_API_KEY ? { giphyApiKey: env.GIPHY_API_KEY } : {}),
 });

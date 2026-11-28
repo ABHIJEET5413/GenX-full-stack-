@@ -4,7 +4,6 @@ import {
   authErrorSchema,
   loginRequestSchema,
   registerRequestSchema,
-  totpVerifySchema,
 } from '@genx/shared-types';
 import { DuplicateAccountError, type AuthRepository } from './repository.js';
 import { SessionService, type SessionPair } from './session-service.js';
@@ -14,6 +13,7 @@ import { InMemoryRateLimiter, type RateLimiter } from './rate-limit.js';
 import type { ActivityStatusService } from './activity-status.js';
 import type { LocationNearbyService } from './location-nearby.js';
 import { registerLocationNearbyRoutes } from './routes-location.js';
+import { registerAuthProfileRoutes } from './routes-profile.js';
 import { extractClientMeta, registerSessionLifecycleRoutes } from './routes-sessions.js';
 import { registerV2AuthRoutes } from './routes-v2.js';
 
@@ -32,8 +32,6 @@ type Dependencies = {
 };
 
 const failure = (code: string, message: string, requestId: string) => ({ code, message, requestId });
-const caller = (userId: string | string[] | undefined): string | undefined =>
-  typeof userId === 'string' && /^[0-9a-f-]{36}$/i.test(userId) ? userId : undefined;
 const readUserAgent = (header: string | string[] | undefined): string | undefined => {
   if (typeof header !== 'string') return undefined;
   const trimmed = header.trim();
@@ -119,31 +117,6 @@ export const buildApp = ({
     return reply.code(200).send({ accessToken: pair.accessToken });
   });
 
-  app.post('/v1/auth/totp/enroll', async (request, reply) => {
-    const userId = caller(request.headers['x-genx-user-id']);
-    if (!userId) return reply.code(401).send(failure('UNAUTHENTICATED', 'Authentication is required', request.id));
-    if (!totp) return reply.code(503).send(failure('TOTP_UNAVAILABLE', 'Authenticator setup is temporarily unavailable', request.id));
-    try {
-      const secret = totp.createSecret();
-      await repository.saveTotpSecret(userId, totp.encrypt(secret));
-      return { secret, otpauthUrl: `otpauth://totp/GenX:${userId}?secret=${secret}&issuer=GenX&algorithm=SHA1&digits=6&period=30` };
-    } catch { return reply.code(503).send(failure('AUTH_PERSISTENCE_UNAVAILABLE', 'Authenticator setup is temporarily unavailable', request.id)); }
-  });
-
-  app.post('/v1/auth/totp/verify', { schema: { body: totpVerifySchema } }, async (request, reply) => {
-    const userId = caller(request.headers['x-genx-user-id']);
-    if (!userId) return reply.code(401).send(failure('UNAUTHENTICATED', 'Authentication is required', request.id));
-    if (!totp) return reply.code(503).send(failure('TOTP_UNAVAILABLE', 'Authenticator verification is temporarily unavailable', request.id));
-    try {
-      const credential = await repository.getTotpSecret(userId);
-      if (!credential || !totp.verify(credential.encryptedSecret, totpVerifySchema.parse(request.body).code)) {
-        return reply.code(400).send(failure('TOTP_CODE_INVALID', 'Authenticator code is invalid', request.id));
-      }
-      await repository.verifyTotp(userId);
-      return reply.code(204).send();
-    } catch { return reply.code(503).send(failure('AUTH_PERSISTENCE_UNAVAILABLE', 'Authenticator verification is temporarily unavailable', request.id)); }
-  });
-
   registerSessionLifecycleRoutes(app, {
     repository,
     secureCookies,
@@ -151,6 +124,8 @@ export const buildApp = ({
     ...(sessions ? { sessions } : {}),
     ...(tokens ? { tokens } : {}),
   });
+
+  registerAuthProfileRoutes(app, repository);
 
   registerV2AuthRoutes(app, {
     repository,

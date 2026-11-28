@@ -199,8 +199,24 @@ export default function PostDetailPage() {
                   <Button type="button" size="sm" variant={post.isLikedByMe ? 'secondary' : 'ghost'} onClick={() => void togglePostLike()}>
                     {post.isLikedByMe ? `♥ ${tr('feed.like')}` : tr('feed.like')}
                   </Button>
-                  <Button type="button" size="sm" variant="ghost" onClick={() => void runPostAction(() => socialApi.save(post.id), 'Saved.')}>
-                    {tr('feed.save')}
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={post.isSavedByMe ? 'secondary' : 'ghost'}
+                    aria-pressed={Boolean(post.isSavedByMe)}
+                    onClick={() => {
+                      const next = !post.isSavedByMe;
+                      setPost((p) => (p ? { ...p, isSavedByMe: next } : p));
+                      void runPostAction(
+                        () => (next ? socialApi.savePost(post.id) : socialApi.unsavePost(post.id)),
+                        next ? 'Saved.' : 'Removed from saved.',
+                      ).catch(() => setPost((p) => (p ? { ...p, isSavedByMe: !next } : p)));
+                    }}
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill={post.isSavedByMe ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" style={{ verticalAlign: 'middle', marginRight: 4 }} aria-hidden="true">
+                      <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+                    </svg>
+                    {post.isSavedByMe ? 'Saved' : tr('feed.save')}
                   </Button>
                   <Button type="button" size="sm" variant="ghost" onClick={() => void runPostAction(() => (post.pinnedAt ? socialApi.unpin(post.id) : socialApi.pin(post.id)), post.pinnedAt ? 'Unpinned.' : 'Pinned.', () => setPost((p) => (p ? { ...p, pinnedAt: p.pinnedAt ? null : new Date().toISOString() } : p)))}>
                     {post.pinnedAt ? 'Unpin' : tr('feed.pin')}

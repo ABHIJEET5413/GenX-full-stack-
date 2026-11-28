@@ -115,7 +115,7 @@ describe('web gateway and socialApi clients', () => {
     await socialApi.respondFollowRequest('user-3', 'ACCEPT');
     await socialApi.preferences('CLOSE_FRIEND');
     await socialApi.removePreference('user-3', 'CLOSE_FRIEND');
-    await socialApi.requestVerification('Official creator account');
+    await socialApi.savePost('post-1');
     await socialApi.updatePresenceVisibility('FOLLOWERS');
     await socialApi.getProfile('user-2');
     await socialApi.getPost('post-1');

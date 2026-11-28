@@ -55,7 +55,12 @@ import type {
   StoryViewEntry,
   HighlightSummary,
   TrendingHashtag,
-  VerificationRequestRecord,
+  AvatarUploadResult,
+  MyProfileEditView,
+  ProfileGridPostItem,
+  ProfileUserListItem,
+  ProfileV2View,
+  UsernameAvailabilityResult,
   CallMode,
   CallSessionRecord,
   IceConfiguration,
@@ -128,7 +133,10 @@ const request = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
         window.dispatchEvent(new Event('genx:session-expired'));
       }
     }
-    throw new Error(error.code ?? error.message ?? 'REQUEST_FAILED');
+    throw Object.assign(new Error(error.code ?? error.message ?? 'REQUEST_FAILED'), {
+      serverMessage: error.message,
+      payload: body,
+    });
   }
   return body as T;
 };
@@ -169,10 +177,18 @@ export const socialApi = {
     request('/v1/comments/unlike', { method: 'POST', body: JSON.stringify({ commentId, idempotencyKey: idempotencyKey() }) }),
   save: (postId: string): Promise<void> =>
     request('/v1/posts/save', { method: 'POST', body: JSON.stringify({ postId, idempotencyKey: idempotencyKey() }) }),
+  unsave: (postId: string): Promise<void> =>
+    request('/v1/posts/unsave', { method: 'POST', body: JSON.stringify({ postId, idempotencyKey: idempotencyKey() }) }),
+  savePost: (postId: string): Promise<void> =>
+    request(`/posts/${encodeURIComponent(postId)}/save`, { method: 'POST' }),
+  unsavePost: (postId: string): Promise<void> =>
+    request(`/posts/${encodeURIComponent(postId)}/save`, { method: 'DELETE' }),
   archive: (postId: string): Promise<void> =>
     request('/v1/posts/archive', { method: 'POST', body: JSON.stringify({ postId, idempotencyKey: idempotencyKey() }) }),
   unarchive: (postId: string): Promise<void> =>
     request('/v1/posts/unarchive', { method: 'POST', body: JSON.stringify({ postId, idempotencyKey: idempotencyKey() }) }),
+  deletePost: (postId: string): Promise<void> =>
+    request(`/posts/${encodeURIComponent(postId)}`, { method: 'DELETE' }),
   pin: (postId: string): Promise<void> =>
     request('/v1/posts/pin', { method: 'POST', body: JSON.stringify({ postId, idempotencyKey: idempotencyKey() }) }),
   unpin: (postId: string): Promise<void> =>
@@ -233,11 +249,6 @@ export const socialApi = {
         ...(profile.avatarMediaId ? { avatarMediaId: profile.avatarMediaId } : {}),
       }),
     }),
-  requestVerification: (reason: string): Promise<VerificationRequestRecord> =>
-    request<VerificationRequestRecord>('/v1/profiles/verification-request', {
-      method: 'POST',
-      body: JSON.stringify({ reason, idempotencyKey: idempotencyKey() }),
-    }),
   updatePresenceVisibility: (visibility: PresenceVisibility): Promise<void> =>
     request('/v1/profiles/presence-visibility', {
       method: 'POST',
@@ -249,8 +260,83 @@ export const socialApi = {
     request(`/v1/relationships/followers${qs({ cursor, limit })}`),
   following: (cursor?: string, limit = 20): Promise<Page<RelationshipEdge>> =>
     request(`/v1/relationships/following${qs({ cursor, limit })}`),
-  suggestions: (limit = 6): Promise<Page<Profile>> =>
-    request<Page<Profile>>(`/v1/profiles/suggestions${qs({ limit })}`),
+  checkUsernameAvailable: (username: string): Promise<UsernameAvailabilityResult> =>
+    request<UsernameAvailabilityResult>(`/usernames/available${qs({ u: username })}`),
+  profileByUsername: (username: string): Promise<ProfileV2View> =>
+    request<ProfileV2View>(`/users/${encodeURIComponent(username)}`),
+  myProfileEdit: (): Promise<MyProfileEditView> =>
+    request<MyProfileEditView>('/me/profile'),
+  patchMyProfile: (input: {
+    name: string;
+    username: string;
+    bio: string | null;
+    website: string | null;
+  }): Promise<{
+    userId?: string;
+    username?: string;
+    name?: string;
+    bio?: string | null;
+    website?: string | null;
+    avatarUrl?: string | null;
+    avatarSmallUrl?: string | null;
+    user?: Record<string, unknown>;
+    usernameChangesRemaining?: number;
+    nextUsernameChangeAt?: string | null;
+  }> =>
+    request('/me/profile', {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    }),
+  uploadAvatar: (file: Blob, onProgress?: (percent: number) => void): Promise<AvatarUploadResult> => {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      return Promise.reject(new Error('OFFLINE'));
+    }
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', `${baseUrl()}/me/avatar`, true);
+      xhr.withCredentials = true;
+      xhr.upload.onprogress = (ev) => {
+        if (ev.lengthComputable && onProgress) {
+          onProgress(Math.min(95, Math.round((ev.loaded / ev.total) * 95)));
+        }
+      };
+      xhr.onload = () => {
+        let body: unknown = undefined;
+        try {
+          body = xhr.responseText ? JSON.parse(xhr.responseText) : undefined;
+        } catch {
+          body = undefined;
+        }
+        if (xhr.status >= 200 && xhr.status < 300) {
+          onProgress?.(100);
+          resolve(body as AvatarUploadResult);
+          return;
+        }
+        const err = (body ?? {}) as Failure;
+        reject(Object.assign(new Error(err.code ?? err.message ?? 'UPLOAD_FAILED'), { serverMessage: err.message }));
+      };
+      xhr.onerror = () => reject(new Error('UPLOAD_FAILED'));
+      const form = new FormData();
+      form.append('file', file, 'avatar.webp');
+      xhr.send(form);
+    });
+  },
+  removeAvatar: (): Promise<AvatarUploadResult> =>
+    request<AvatarUploadResult>('/me/avatar', { method: 'DELETE' }),
+  profileFollowers: (username: string, q?: string, cursor?: string, limit = 20): Promise<Page<ProfileUserListItem>> =>
+    request<Page<ProfileUserListItem>>(`/users/${encodeURIComponent(username)}/followers${qs({ q, cursor, limit })}`),
+  profileFollowing: (username: string, q?: string, cursor?: string, limit = 20): Promise<Page<ProfileUserListItem>> =>
+    request<Page<ProfileUserListItem>>(`/users/${encodeURIComponent(username)}/following${qs({ q, cursor, limit })}`),
+  removeFollower: (userId: string): Promise<void> =>
+    request(`/me/followers/${encodeURIComponent(userId)}`, { method: 'DELETE' }),
+  userPosts: (username: string, cursor?: string, limit = 18): Promise<Page<ProfileGridPostItem>> =>
+    request<Page<ProfileGridPostItem>>(`/users/${encodeURIComponent(username)}/posts${qs({ cursor, limit })}`),
+  userReels: (username: string, cursor?: string, limit = 18): Promise<Page<ProfileGridPostItem>> =>
+    request<Page<ProfileGridPostItem>>(`/users/${encodeURIComponent(username)}/reels${qs({ cursor, limit })}`),
+  savedPosts: (cursor?: string, limit = 18): Promise<Page<ProfileGridPostItem>> =>
+    request<Page<ProfileGridPostItem>>(`/me/saved${qs({ cursor, limit })}`),
+  archivedPosts: (cursor?: string, limit = 18): Promise<Page<ProfileGridPostItem>> =>
+    request<Page<ProfileGridPostItem>>(`/me/archive${qs({ cursor, limit })}`),
   follow: (targetUserId: string): Promise<{ status: 'FOLLOWING' | 'PENDING' }> =>
     request('/v1/relationships/follow', {
       method: 'POST',

@@ -4,7 +4,7 @@ import type { ObjectStorageSigner, ObjectStorageVerifier } from './media.js';
 type RequestExecutor = (input: URL, init: RequestInit) => Promise<{ status: number }>;
 type StorageConfig = { endpoint: string; bucket: string; accessKeyId: string; secretAccessKey: string; region: string };
 export type MultipartPart = { partNumber: number; eTag: string };
-const hash = (value: string): string => createHash('sha256').update(value).digest('hex');
+const hash = (value: string | Buffer): string => createHash('sha256').update(value).digest('hex');
 const hmac = (key: string | Buffer, value: string): Buffer => createHmac('sha256', key).update(value).digest();
 
 export class S3CompatibleStorage implements ObjectStorageSigner, ObjectStorageVerifier {
@@ -14,6 +14,25 @@ export class S3CompatibleStorage implements ObjectStorageSigner, ObjectStorageVe
     return { uploadUrl: this.presign('PUT', objectKey, expiresAt, { 'content-type': contentType }), expiresAt };
   }
   createDownload(objectKey: string): string { return this.presign('GET', objectKey, new Date(Date.now() + 15 * 60 * 1000), {}); }
+  async putObject(objectKey: string, body: Buffer, contentType: string, cacheControl = 'public, max-age=31536000, immutable'): Promise<void> {
+    const date = new Date();
+    const target = this.target(objectKey);
+    const payloadHash = hash(body);
+    const headers: Record<string, string> = {
+      'cache-control': cacheControl,
+      'content-type': contentType,
+      host: target.host,
+      'x-amz-content-sha256': payloadHash,
+      'x-amz-date': this.stamp(date).full,
+    };
+    const authorization = this.authorization('PUT', target, date, '', headers, payloadHash);
+    const response = await this.execute(target, {
+      method: 'PUT',
+      headers: { ...headers, authorization },
+      body: new Uint8Array(body),
+    });
+    if (response.status < 200 || response.status >= 300) throw new Error('OBJECT_PUT_FAILED');
+  }
   async deleteObject(objectKey: string): Promise<void> {
     const date = new Date(); const target = this.target(objectKey);
     const headers = { host: target.host, 'x-amz-content-sha256': 'UNSIGNED-PAYLOAD', 'x-amz-date': this.stamp(date).full };

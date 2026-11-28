@@ -85,7 +85,7 @@ describe('PrismaContentRepository idempotency', () => {
     await expect(repository.getPost(postId)).resolves.toMatchObject({ id: postId, likeCount: 5, commentCount: 3, media: [{ objectKey: 'media/1.jpg', contentType: 'image/jpeg', altText: 'Alt' }] });
     await repository.unarchive(authorId, postId, key);
     await repository.unpin(authorId, postId, 'c5edc4a9-d2bd-4d60-8ac5-ddf7866b130d');
-    expect(updates).toEqual([{ status: 'PUBLISHED' }, { pinnedAt: null }]);
+    expect(updates).toEqual([{ status: 'PUBLISHED', archivedAt: null }, { pinnedAt: null }]);
     expect(topics).toEqual(['content.post.unarchived.v1', 'content.post.unpinned.v1']);
   });
 });

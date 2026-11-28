@@ -20,6 +20,7 @@ export default function ReelsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [open, setOpen] = useState(false);
+  const [savedIds, setSavedIds] = useState<Record<string, boolean>>({});
 
   const load = async (cursor?: string) => {
     if (authStatus !== 'authenticated') return;
@@ -120,8 +121,23 @@ export default function ReelsPage() {
                       <Button type="button" size="sm" variant="secondary" onClick={() => void socialApi.like(reel.id).then(() => addToast('success', 'Liked Reel'))}>
                         ♥ Like
                       </Button>
-                      <Button type="button" size="sm" variant="secondary" onClick={() => void socialApi.save(reel.id).then(() => addToast('success', 'Saved Reel'))}>
-                        ▱ Save
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant={(savedIds[reel.id] ?? reel.isSavedByMe) ? 'primary' : 'secondary'}
+                        onClick={() => {
+                          const currentlySaved = Boolean(savedIds[reel.id] ?? reel.isSavedByMe);
+                          const next = !currentlySaved;
+                          setSavedIds((prev) => ({ ...prev, [reel.id]: next }));
+                          void (next ? socialApi.savePost(reel.id) : socialApi.unsavePost(reel.id))
+                            .then(() => addToast('success', next ? 'Saved Reel' : 'Removed from saved'))
+                            .catch((err) => {
+                              setSavedIds((prev) => ({ ...prev, [reel.id]: currentlySaved }));
+                              addToast('error', formatApiError(err));
+                            });
+                        }}
+                      >
+                        {(savedIds[reel.id] ?? reel.isSavedByMe) ? '🔖 Saved' : '▱ Save'}
                       </Button>
                       <Link href={`/post/${reel.id}`} style={{ alignSelf: 'center', fontSize: '0.85rem' }}>
                         Comments →

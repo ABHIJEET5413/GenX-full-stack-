@@ -3,18 +3,19 @@ import type { CommentPage, ContentMediaRepository, ContentRepository, CreateComm
 import type { MultipartRepository } from './media.js';
 import { CommentNotFoundError, decodeKeysetCursor, encodeKeysetCursor, IdempotencyConflictError, MediaNotReadyError, ParentCommentInvalidError, PostNotFoundError } from './repository.js';
 import { extractHashtagsAndMentions } from './discovery.js';
+import { deleteOwnPostTx, listMyArchivedGrid, listMySavedGrid, listUserGridContent, unsavePostTx, type MediaUrlSigner } from './profile-content.js';
 
 type PostMutationAction = 'ARCHIVE' | 'UNARCHIVE' | 'PIN' | 'UNPIN';
 
 const POST_MUTATIONS: Record<PostMutationAction, { data: () => Prisma.PostUpdateInput; topic: string }> = {
-  ARCHIVE: { data: () => ({ status: 'ARCHIVED', pinnedAt: null }), topic: 'content.post.archived.v1' },
-  UNARCHIVE: { data: () => ({ status: 'PUBLISHED' }), topic: 'content.post.unarchived.v1' },
+  ARCHIVE: { data: () => ({ status: 'ARCHIVED', pinnedAt: null, archivedAt: new Date() }), topic: 'content.post.archived.v1' },
+  UNARCHIVE: { data: () => ({ status: 'PUBLISHED', archivedAt: null }), topic: 'content.post.unarchived.v1' },
   PIN: { data: () => ({ pinnedAt: new Date() }), topic: 'content.post.pinned.v1' },
   UNPIN: { data: () => ({ pinnedAt: null }), topic: 'content.post.unpinned.v1' }
 };
 
 export class PrismaContentRepository implements ContentRepository, ContentMediaRepository, MultipartRepository {
-  constructor(private readonly prisma: PrismaClient) {}
+  constructor(private readonly prisma: PrismaClient, private readonly objectDeleter?: { deleteObject(key: string): Promise<void> }) {}
   async isReady(): Promise<boolean> { try { await this.prisma.$queryRaw`SELECT 1`; return true; } catch { return false; } }
 
   async publish(authorId: string, input: CreatePost): Promise<CreatedPost> {
@@ -77,12 +78,15 @@ export class PrismaContentRepository implements ContentRepository, ContentMediaR
         createdAt: true,
         media: { orderBy: { ordinal: 'asc' }, select: { altText: true, media: { select: { objectKey: true, contentType: true } } } },
         _count: { select: { likes: true, comments: true } },
-        ...(viewerId ? { likes: { where: { userId: viewerId }, select: { userId: true } } } : {}),
+        ...(viewerId ? { likes: { where: { userId: viewerId }, select: { userId: true } }, saves: { where: { userId: viewerId }, select: { userId: true } } } : {}),
       }
     });
     if (!post) return null;
     const isLikedByMe = viewerId && Array.isArray((post as { likes?: unknown[] }).likes)
       ? ((post as { likes: unknown[] }).likes.length > 0)
+      : undefined;
+    const isSavedByMe = viewerId && Array.isArray((post as { saves?: unknown[] }).saves)
+      ? ((post as { saves: unknown[] }).saves.length > 0)
       : undefined;
     return {
       id: post.id,
@@ -97,6 +101,7 @@ export class PrismaContentRepository implements ContentRepository, ContentMediaR
       likeCount: post._count.likes,
       commentCount: post._count.comments,
       ...(isLikedByMe !== undefined ? { isLikedByMe } : {}),
+      ...(isSavedByMe !== undefined ? { isSavedByMe } : {}),
     };
   }
 
@@ -288,5 +293,31 @@ export class PrismaContentRepository implements ContentRepository, ContentMediaR
       await database.postMutation.create({ data: { authorId, postId, action, idempotencyKey } });
       await database.outboxEvent.create({ data: { topic: mutation.topic, aggregateId: postId, payload: { postId, authorId, idempotencyKey } } });
     });
+  }
+
+  unsave(userId: string, postId: string, idempotencyKey: string) { return unsavePostTx(this.prisma, userId, postId, idempotencyKey); }
+  listUserGrid(viewerId: string, identifier: string, kind: 'POST' | 'REEL', cursor: string | undefined, limit: number, signer?: MediaUrlSigner) {
+    return listUserGridContent(this.prisma, viewerId, identifier, kind, cursor, limit, signer);
+  }
+  listSaved(viewerId: string, cursor: string | undefined, limit: number, signer?: MediaUrlSigner) {
+    return listMySavedGrid(this.prisma, viewerId, cursor, limit, signer);
+  }
+  listArchived(ownerId: string, cursor: string | undefined, limit: number, signer?: MediaUrlSigner) {
+    return listMyArchivedGrid(this.prisma, ownerId, cursor, limit, signer);
+  }
+  async deletePost(ownerId: string, postId: string) {
+    const { orphanKeys } = await deleteOwnPostTx(this.prisma, ownerId, postId);
+    if (this.objectDeleter) for (const key of orphanKeys) await this.objectDeleter.deleteObject(key).catch(() => undefined);
+  }
+  async registerReadyMediaAsset(ownerId: string, objectKey: string, contentType: string) {
+    const created = await this.prisma.mediaAsset.create({ data: { ownerId, objectKey, contentType, status: 'READY' }, select: { id: true } });
+    return { mediaId: created.id };
+  }
+  async deleteUnusedMediaAsset(ownerId: string, mediaId: string) {
+    const asset = await this.prisma.mediaAsset.findFirst({ where: { id: mediaId, ownerId }, select: { id: true, objectKey: true, _count: { select: { posts: true, stories: true } } } });
+    if (asset && asset._count.posts === 0 && asset._count.stories === 0) {
+      await this.prisma.mediaAsset.delete({ where: { id: asset.id } }).catch(() => undefined);
+      await this.objectDeleter?.deleteObject(asset.objectKey).catch(() => undefined);
+    }
   }
 }
