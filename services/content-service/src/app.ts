@@ -12,6 +12,7 @@ import {
   createMultipartUploadSchema,
   createPostSchema,
   createUploadSchema,
+  dmUploadInitSchema,
   feedListQuerySchema,
   postActionSchema,
   postParamsSchema
@@ -72,6 +73,23 @@ export const buildApp = ({ repository, media, multipart, completion, feed, media
     if (!media) return reply.code(503).send({ code: 'MEDIA_STORAGE_UNAVAILABLE', message: 'Object storage signer is not configured' });
     try { return reply.code(201).send(await media.createUpload(ownerId, createUploadSchema.parse(request.body))); }
     catch { return reply.code(503).send({ code: 'MEDIA_STORAGE_UNAVAILABLE' }); }
+  });
+  app.post('/v1/media/dm-uploads', { schema: { body: dmUploadInitSchema } }, async (request, reply) => {
+    const ownerId = userIdFrom(request.headers['x-genx-user-id']);
+    if (!ownerId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
+    if (!media) return reply.code(503).send({ code: 'MEDIA_STORAGE_UNAVAILABLE', message: 'Object storage signer is not configured' });
+    const parsed = dmUploadInitSchema.parse(request.body);
+    const ext = parsed.filename.split('.').pop()?.replace(/[^a-zA-Z0-9]/g, '').slice(0, 8) || 'bin';
+    const randomFilename = `${crypto.randomUUID()}.${ext}`;
+    try {
+      return reply.code(201).send(await media.createUpload(ownerId, {
+        filename: randomFilename,
+        contentType: parsed.contentType,
+        contentLength: parsed.contentLength,
+      }));
+    } catch {
+      return reply.code(503).send({ code: 'MEDIA_STORAGE_UNAVAILABLE' });
+    }
   });
   app.post('/v1/media/uploads/multipart', { schema: { body: createMultipartUploadSchema } }, async (request, reply) => {
     const ownerId = userIdFrom(request.headers['x-genx-user-id']);

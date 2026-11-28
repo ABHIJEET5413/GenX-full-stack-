@@ -21,6 +21,7 @@ export type MediaRealtimeClients = {
   callClient?: ServiceForwardClient | undefined;
   liveClient?: ServiceForwardClient | undefined;
   watchClient?: ServiceForwardClient | undefined;
+  userClient?: ServiceForwardClient | undefined;
   accessVerifier?: AccessVerifier | undefined;
 };
 
@@ -46,7 +47,7 @@ const postDynamic = (
 
 export const registerMediaRealtimeRoutes = (
   app: FastifyInstance,
-  { callClient, liveClient, watchClient, accessVerifier }: MediaRealtimeClients,
+  { callClient, liveClient, watchClient, userClient, accessVerifier }: MediaRealtimeClients,
 ): void => {
   const CALL_DOWN = 'CALL_SERVICE_UNAVAILABLE';
   const LIVE_DOWN = 'LIVE_SERVICE_UNAVAILABLE';
@@ -54,7 +55,33 @@ export const registerMediaRealtimeRoutes = (
 
   // Calls & TURN
   registerProtectedGet(app, '/v1/calls/ice-config', callClient, accessVerifier, CALL_DOWN, () => '/v1/calls/ice-config');
-  registerProtectedPost(app, '/v1/calls', createCallSchema, callClient, accessVerifier, CALL_DOWN);
+  app.post('/v1/calls', { schema: { body: createCallSchema } }, async (request, reply) => {
+    if (!callClient || !accessVerifier) {
+      return reply.code(503).send({ code: CALL_DOWN, requestId: request.id });
+    }
+    const identity = await requireNormalUser(request, reply, accessVerifier);
+    if (!identity) return reply;
+    const input = createCallSchema.parse(request.body);
+    if (userClient?.get) {
+      for (const participantId of input.participantIds) {
+        if (participantId === identity.userId) continue;
+        try {
+          const policy = await userClient.get(`/v1/relationships/can-interact/${encodeURIComponent(participantId)}`, identity.userId, request.id);
+          if (policy.status === 200 && typeof policy.body === 'object' && policy.body !== null && (policy.body as { allowed?: boolean }).allowed === false) {
+            return reply.code(403).send({ code: 'RELATIONSHIP_BLOCKED', message: 'Cannot call a blocked user.', requestId: request.id });
+          }
+        } catch {
+          return reply.code(503).send({ code: CALL_DOWN, requestId: request.id });
+        }
+      }
+    }
+    try {
+      const result = await callClient.request('/v1/calls', identity.userId, request.id, input);
+      return reply.code(result.status).send(result.body);
+    } catch {
+      return reply.code(503).send({ code: CALL_DOWN, requestId: request.id });
+    }
+  });
   registerProtectedGet(
     app,
     '/v1/calls',

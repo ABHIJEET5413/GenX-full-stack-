@@ -1,5 +1,11 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { exploreNearbyQuerySchema, locationVisibilitySchema, updateLocationSchema } from '@genx/shared-types';
+import {
+  activityStatusSchema,
+  exploreNearbyQuerySchema,
+  locationVisibilitySchema,
+  updateLocationSchema,
+} from '@genx/shared-types';
+import type { ActivityStatusService } from './activity-status.js';
 import {
   AnonymousForbiddenError,
   LocationRateLimitError,
@@ -67,7 +73,11 @@ const sendError = (error: unknown, reply: FastifyReply, requestId: string) => {
 
 export const registerLocationNearbyRoutes = (
   app: FastifyInstance,
-  deps: { locationService?: LocationNearbyService | undefined; tokens?: TokenService | undefined },
+  deps: {
+    locationService?: LocationNearbyService | undefined;
+    activityService?: ActivityStatusService | undefined;
+    tokens?: TokenService | undefined;
+  },
 ): void => {
   const unavailable = (reply: FastifyReply, requestId: string) =>
     reply.code(503).send({ code: 'LOCATION_SERVICE_UNAVAILABLE', message: 'Location service is unavailable', requestId });
@@ -128,4 +138,34 @@ export const registerLocationNearbyRoutes = (
       return deps.locationService!.listNearby(userId, query.limit);
     },
   );
+
+  for (const [v1Path, aliasPath] of [
+    ['/v1/me/activity-status', '/me/activity-status'] as const,
+  ]) {
+    const getHandler = async (request: FastifyRequest, reply: FastifyReply) => {
+      const userId = await resolveCaller(request, reply, deps.tokens);
+      if (!userId) return reply;
+      if (!deps.activityService) return unavailable(reply, request.id);
+      try {
+        return await deps.activityService.getStatus(userId);
+      } catch (error: unknown) {
+        return sendError(error, reply, request.id);
+      }
+    };
+    const postHandler = async (request: FastifyRequest, reply: FastifyReply) => {
+      const userId = await resolveCaller(request, reply, deps.tokens);
+      if (!userId) return reply;
+      if (!deps.activityService) return unavailable(reply, request.id);
+      const body = activityStatusSchema.parse(request.body);
+      try {
+        return await deps.activityService.updateStatus(userId, body.showActivityStatus);
+      } catch (error: unknown) {
+        return sendError(error, reply, request.id);
+      }
+    };
+    app.get(v1Path, getHandler);
+    app.get(aliasPath, getHandler);
+    app.post(v1Path, { schema: { body: activityStatusSchema } }, postHandler);
+    app.post(aliasPath, { schema: { body: activityStatusSchema } }, postHandler);
+  }
 };

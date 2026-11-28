@@ -29,6 +29,8 @@ model User {
   lng                Float?
   locationUpdatedAt  DateTime?
   showNearby         Boolean             @default(false)
+  showActivityStatus Boolean             @default(true)
+  lastActiveAt       DateTime?
   status             String              @default("PENDING_VERIFICATION")
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt

@@ -33,15 +33,16 @@ const env = loadEnv(
     OBJECT_STORAGE_ACCESS_KEY: optionalString(),
     OBJECT_STORAGE_SECRET_KEY: optionalString(),
     OBJECT_STORAGE_REGION: optionalString(),
+    GIPHY_API_KEY: optionalString(),
   })
 );
 
 const upstreamTimeoutMs = (url: string): number => {
   try {
     const { hostname } = new URL(url);
-    return hostname === 'localhost' || hostname === '127.0.0.1' ? 5_000 : 60_000;
+    return hostname === 'localhost' || hostname === '127.0.0.1' ? 15_000 : 60_000;
   } catch {
-    return 5_000;
+    return 15_000;
   }
 };
 
@@ -77,6 +78,8 @@ const app = buildGateway({
   trustClient: new BaseHttpServiceClient(env.TRUST_ADMIN_SERVICE_URL, upstreamTimeoutMs(env.TRUST_ADMIN_SERVICE_URL)),
   ...(env.AUTH_JWT_SECRET ? { accessVerifier: new AccessVerifier(env.AUTH_JWT_SECRET) } : {}),
   ...(mediaUrlSigner ? { mediaUrlSigner } : {}),
+  messagingServiceUrl: env.MESSAGING_SERVICE_URL,
+  ...(env.GIPHY_API_KEY ? { giphyApiKey: env.GIPHY_API_KEY } : {}),
 });
 
 const stop = async () => {

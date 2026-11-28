@@ -194,5 +194,20 @@ export const buildApp = ({ repository }: Dependencies): FastifyInstance => {
   listRoute('/v1/relationships/following', repository.listFollowing.bind(repository));
   listRoute('/v1/relationships/requests', repository.listFollowRequests?.bind(repository));
 
+  const listBlockedRoute = (path: string) =>
+    app.get(path, { schema: { querystring: relationshipListQuerySchema } }, async (request, reply) => {
+      const userId = caller(request.headers['x-genx-user-id']);
+      if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
+      if (!repository.listBlocked) return reply.code(503).send({ code: 'USER_PERSISTENCE_UNAVAILABLE' });
+      const query = relationshipListQuerySchema.parse(request.query);
+      try {
+        return await repository.listBlocked(userId, query.cursor, query.limit);
+      } catch (error: unknown) {
+        return handleError(reply, error);
+      }
+    });
+  listBlockedRoute('/v1/relationships/blocked');
+  listBlockedRoute('/v1/users/blocked');
+
   return app;
 };

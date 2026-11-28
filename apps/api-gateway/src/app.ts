@@ -15,12 +15,14 @@ import { registerCommunityRoutes } from './routes/community.js';
 import { registerContentRoutes } from './routes/content.js';
 import { registerCreatorRecommendationRoutes } from './routes/creator.js';
 import { registerDiscoveryRoutes } from './routes/discovery.js';
+import { registerDmGatewayRoutes } from './routes/dm-routes.js';
 import { registerMediaRealtimeRoutes } from './routes/media-realtime.js';
 import { registerMessagingRoutes } from './routes/messaging.js';
 import { registerPlayMatchmakingRoutes } from './routes/play.js';
 import { registerTrustAdminRoutes } from './routes/trust.js';
 import { registerUserRoutes } from './routes/user.js';
 import type { ServiceForwardClient } from './routes/helpers.js';
+import { registerSocketIoProxy } from './socket-proxy.js';
 
 export type Dependencies = {
   authClient: AuthServiceClient;
@@ -38,6 +40,8 @@ export type Dependencies = {
   trustClient?: ServiceForwardClient | undefined;
   accessVerifier?: AccessVerifier | undefined;
   mediaUrlSigner?: { createDownload(objectKey: string): string } | undefined;
+  messagingServiceUrl?: string | undefined;
+  giphyApiKey?: string | undefined;
 };
 
 export const buildGateway = ({
@@ -55,7 +59,9 @@ export const buildGateway = ({
   recommendationClient,
   trustClient,
   accessVerifier,
-  mediaUrlSigner
+  mediaUrlSigner,
+  messagingServiceUrl,
+  giphyApiKey,
 }: Dependencies): FastifyInstance => {
   const app = Fastify({ logger: true, genReqId: () => correlationId() }).withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler);
@@ -111,12 +117,25 @@ export const buildGateway = ({
   registerUserRoutes(app, { userClient, accessVerifier });
   registerContentRoutes(app, { contentClient, accessVerifier });
   registerDiscoveryRoutes(app, { contentClient, userClient, searchClient, authClient, accessVerifier, mediaUrlSigner });
-  registerMediaRealtimeRoutes(app, { callClient, liveClient, watchClient, accessVerifier });
+  registerMediaRealtimeRoutes(app, { callClient, liveClient, watchClient, userClient, accessVerifier });
   registerPlayMatchmakingRoutes(app, { gameClient, matchmakingClient, accessVerifier });
   registerCommunityRoutes(app, { communityClient, accessVerifier });
   registerCreatorRecommendationRoutes(app, { recommendationClient, accessVerifier });
   registerTrustAdminRoutes(app, { trustClient, accessVerifier });
-  registerMessagingRoutes(app, { messagingClient, userClient, accessVerifier });
+  registerMessagingRoutes(app, { messagingClient, userClient, accessVerifier, mediaUrlSigner });
+  registerDmGatewayRoutes(app, {
+    messagingClient,
+    userClient,
+    contentClient,
+    trustClient,
+    authClient,
+    accessVerifier,
+    mediaUrlSigner,
+    giphyApiKey,
+  });
+  if (messagingServiceUrl) {
+    registerSocketIoProxy(app, messagingServiceUrl);
+  }
 
   return app;
 };

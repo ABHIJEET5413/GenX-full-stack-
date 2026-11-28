@@ -33,6 +33,10 @@ import {
   type LinkPreviewFetcher,
 } from './link-preview.js';
 import type { NotificationInbox } from './notification-inbox.js';
+import type { DmReadService } from './dm-read-queries.js';
+import type { DmMutationService } from './dm-service.js';
+import { BlockedInteractionError } from './dm-types.js';
+import { registerDmRoutes, type DmRealtimeHooks } from './routes-dm.js';
 import type { PresenceRecord, PresenceStore, PresenceVisibilityCheck } from './presence.js';
 import {
   ConversationAccessError,
@@ -49,6 +53,9 @@ import {
 export type AppDependencies = {
   repository: MessagingRepository;
   inbox?: NotificationInbox | undefined;
+  dmReader?: DmReadService | undefined;
+  dmMutations?: DmMutationService | undefined;
+  dmHooks?: DmRealtimeHooks | undefined;
   onMessageSent?: ((message: MessageRecord) => void) | undefined;
   linkPreviewFetcher?: LinkPreviewFetcher | undefined;
   presenceStore?: PresenceStore | undefined;
@@ -62,6 +69,9 @@ const caller = (value: string | string[] | undefined): string | undefined =>
 export const buildApp = ({
   repository,
   inbox,
+  dmReader,
+  dmMutations,
+  dmHooks,
   onMessageSent,
   linkPreviewFetcher,
   presenceStore,
@@ -87,8 +97,16 @@ export const buildApp = ({
   app.get('/v1/conversations', { schema: { querystring: conversationListQuerySchema } }, async (request, reply) => {
     const userId = caller(request.headers['x-genx-user-id']);
     if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
-    if (!repository.listConversations) return reply.code(503).send({ code: 'MESSAGING_PERSISTENCE_UNAVAILABLE' });
     const query = conversationListQuerySchema.parse(request.query);
+    if (dmReader) {
+      const folder = query.folder ?? (query.includeArchived ? 'archived' : 'inbox');
+      try { return await dmReader.listFolder(userId, folder, query.cursor, query.limit); }
+      catch (error: unknown) {
+        if (error instanceof InvalidCursorError) return reply.code(400).send({ code: 'INVALID_CURSOR' });
+        return reply.code(503).send({ code: 'MESSAGING_PERSISTENCE_UNAVAILABLE' });
+      }
+    }
+    if (!repository.listConversations) return reply.code(503).send({ code: 'MESSAGING_PERSISTENCE_UNAVAILABLE' });
     try { return await repository.listConversations(userId, query.cursor, query.limit, query.includeArchived); }
     catch (error: unknown) {
       if (error instanceof InvalidCursorError) return reply.code(400).send({ code: 'INVALID_CURSOR' });
@@ -99,9 +117,18 @@ export const buildApp = ({
   app.get('/v1/conversations/:conversationId/messages', { schema: { params: conversationParamsSchema, querystring: conversationMessagesQuerySchema } }, async (request, reply) => {
     const userId = caller(request.headers['x-genx-user-id']);
     if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
-    if (!repository.listMessages) return reply.code(503).send({ code: 'MESSAGING_PERSISTENCE_UNAVAILABLE' });
     const params = conversationParamsSchema.parse(request.params);
     const query = conversationMessagesQuerySchema.parse(request.query);
+    if (dmReader) {
+      try { return await dmReader.listMessages(userId, params.conversationId, query.cursor, query.limit); }
+      catch (error: unknown) {
+        if (error instanceof BlockedInteractionError) return reply.code(403).send({ code: 'RELATIONSHIP_BLOCKED' });
+        if (error instanceof ConversationAccessError) return reply.code(403).send({ code: 'CONVERSATION_ACCESS_DENIED' });
+        if (error instanceof InvalidCursorError) return reply.code(400).send({ code: 'INVALID_CURSOR' });
+        return reply.code(503).send({ code: 'MESSAGING_PERSISTENCE_UNAVAILABLE' });
+      }
+    }
+    if (!repository.listMessages) return reply.code(503).send({ code: 'MESSAGING_PERSISTENCE_UNAVAILABLE' });
     try { return await repository.listMessages(userId, params.conversationId, query.cursor, query.limit); }
     catch (error: unknown) {
       if (error instanceof ConversationAccessError) return reply.code(403).send({ code: 'CONVERSATION_ACCESS_DENIED' });
@@ -109,6 +136,8 @@ export const buildApp = ({
       return reply.code(503).send({ code: 'MESSAGING_PERSISTENCE_UNAVAILABLE' });
     }
   });
+
+  registerDmRoutes(app, { dmReader, dmMutations, ...(dmHooks ? { hooks: dmHooks } : {}) });
 
   app.post('/v1/message-requests', { schema: { body: createMessageRequestSchema } }, async (request, reply) => {
     const requesterId = caller(request.headers['x-genx-user-id']);

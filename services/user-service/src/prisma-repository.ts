@@ -1,5 +1,7 @@
 import { PrismaClient, type Prisma } from './generated/prisma/index.js';
+import { listBlockedWithProfiles } from './blocked-users.js';
 import type {
+  BlockedUsersPage,
   FollowRequestAction,
   FollowRequestResult,
   PreferencePage,
@@ -363,5 +365,16 @@ export class PrismaUserRepository implements UserRepository {
     } catch {
       throw new Error('INVALID_CURSOR');
     }
+  }
+
+  async listBlocked(userId: string, cursor: string | undefined, limit: number): Promise<BlockedUsersPage> {
+    const key = cursor ? this.decodeCursor(cursor) : undefined;
+    return listBlockedWithProfiles(
+      this.prisma,
+      userId,
+      key ? { createdAt: key.createdAt, id: key.userId } : undefined,
+      limit,
+      (ts, id) => Buffer.from(JSON.stringify([ts.toISOString(), id])).toString('base64url'),
+    );
   }
 }

@@ -117,7 +117,13 @@ export const collectionItemActionSchema = z.object({ collectionId: z.string().uu
 export const collectionParamsSchema = z.object({ collectionId: z.string().uuid() }).strict();
 
 // Messaging Wave 1
-export const conversationListQuerySchema = z.object({ ...cursorQueryFields, includeArchived: queryBoolean.optional() }).strict();
+export const conversationListQuerySchema = z
+  .object({
+    ...cursorQueryFields,
+    includeArchived: queryBoolean.optional(),
+    folder: z.enum(['inbox', 'requests', 'archived']).optional(),
+  })
+  .strict();
 export const conversationMessagesQuerySchema = z.object({ ...cursorQueryFields }).strict();
 export const conversationParamsSchema = z.object({ conversationId: z.string().uuid() }).strict();
 export const forwardMessageSchema = z.object({ messageId: z.string().uuid(), targetConversationId: z.string().uuid(), idempotencyKey: z.string().uuid() }).strict();
@@ -514,3 +520,5 @@ export const authCompleteAccountSchema = z
       context.addIssue({ code: z.ZodIssueCode.custom, message: 'Passwords do not match', path: ['confirmPassword'] });
     }
   });
+
+export * from './messaging.js';

@@ -13,6 +13,8 @@ export const redisUrlFor = (enabled: boolean, value: string | undefined): string
 export const attachRedisAdapter = async (io: Server, url: string): Promise<void> => {
   const publisher = new Redis(url, { lazyConnect: true, maxRetriesPerRequest: null });
   const subscriber = publisher.duplicate({ lazyConnect: true, maxRetriesPerRequest: null });
+  publisher.on('error', () => undefined);
+  subscriber.on('error', () => undefined);
   try {
     await Promise.all([publisher.connect(), subscriber.connect()]);
     io.adapter(createAdapter(publisher, subscriber));

@@ -3013,16 +3013,22 @@ export namespace Prisma {
   export type ConversationMinAggregateOutputType = {
     id: string | null
     createdAt: Date | null
+    lastMessageAt: Date | null
+    status: string | null
   }
 
   export type ConversationMaxAggregateOutputType = {
     id: string | null
     createdAt: Date | null
+    lastMessageAt: Date | null
+    status: string | null
   }
 
   export type ConversationCountAggregateOutputType = {
     id: number
     createdAt: number
+    lastMessageAt: number
+    status: number
     _all: number
   }
 
@@ -3030,16 +3036,22 @@ export namespace Prisma {
   export type ConversationMinAggregateInputType = {
     id?: true
     createdAt?: true
+    lastMessageAt?: true
+    status?: true
   }
 
   export type ConversationMaxAggregateInputType = {
     id?: true
     createdAt?: true
+    lastMessageAt?: true
+    status?: true
   }
 
   export type ConversationCountAggregateInputType = {
     id?: true
     createdAt?: true
+    lastMessageAt?: true
+    status?: true
     _all?: true
   }
 
@@ -3118,6 +3130,8 @@ export namespace Prisma {
   export type ConversationGroupByOutputType = {
     id: string
     createdAt: Date
+    lastMessageAt: Date
+    status: string
     _count: ConversationCountAggregateOutputType | null
     _min: ConversationMinAggregateOutputType | null
     _max: ConversationMaxAggregateOutputType | null
@@ -3140,6 +3154,8 @@ export namespace Prisma {
   export type ConversationSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     createdAt?: boolean
+    lastMessageAt?: boolean
+    status?: boolean
     members?: boolean | Conversation$membersArgs<ExtArgs>
     messages?: boolean | Conversation$messagesArgs<ExtArgs>
     request?: boolean | Conversation$requestArgs<ExtArgs>
@@ -3149,19 +3165,25 @@ export namespace Prisma {
   export type ConversationSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     createdAt?: boolean
+    lastMessageAt?: boolean
+    status?: boolean
   }, ExtArgs["result"]["conversation"]>
 
   export type ConversationSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     createdAt?: boolean
+    lastMessageAt?: boolean
+    status?: boolean
   }, ExtArgs["result"]["conversation"]>
 
   export type ConversationSelectScalar = {
     id?: boolean
     createdAt?: boolean
+    lastMessageAt?: boolean
+    status?: boolean
   }
 
-  export type ConversationOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "createdAt", ExtArgs["result"]["conversation"]>
+  export type ConversationOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "createdAt" | "lastMessageAt" | "status", ExtArgs["result"]["conversation"]>
   export type ConversationInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     members?: boolean | Conversation$membersArgs<ExtArgs>
     messages?: boolean | Conversation$messagesArgs<ExtArgs>
@@ -3181,6 +3203,8 @@ export namespace Prisma {
     scalars: $Extensions.GetPayloadResult<{
       id: string
       createdAt: Date
+      lastMessageAt: Date
+      status: string
     }, ExtArgs["result"]["conversation"]>
     composites: {}
   }
@@ -3609,6 +3633,8 @@ export namespace Prisma {
   interface ConversationFieldRefs {
     readonly id: FieldRef<"Conversation", 'String'>
     readonly createdAt: FieldRef<"Conversation", 'DateTime'>
+    readonly lastMessageAt: FieldRef<"Conversation", 'DateTime'>
+    readonly status: FieldRef<"Conversation", 'String'>
   }
     
 
@@ -4096,24 +4122,36 @@ export namespace Prisma {
     conversationId: string | null
     userId: string | null
     joinedAt: Date | null
+    lastMessageAt: Date | null
+    lastReadAt: Date | null
     mutedAt: Date | null
     archivedAt: Date | null
+    deletedAt: Date | null
+    role: string | null
   }
 
   export type ConversationMemberMaxAggregateOutputType = {
     conversationId: string | null
     userId: string | null
     joinedAt: Date | null
+    lastMessageAt: Date | null
+    lastReadAt: Date | null
     mutedAt: Date | null
     archivedAt: Date | null
+    deletedAt: Date | null
+    role: string | null
   }
 
   export type ConversationMemberCountAggregateOutputType = {
     conversationId: number
     userId: number
     joinedAt: number
+    lastMessageAt: number
+    lastReadAt: number
     mutedAt: number
     archivedAt: number
+    deletedAt: number
+    role: number
     _all: number
   }
 
@@ -4122,24 +4160,36 @@ export namespace Prisma {
     conversationId?: true
     userId?: true
     joinedAt?: true
+    lastMessageAt?: true
+    lastReadAt?: true
     mutedAt?: true
     archivedAt?: true
+    deletedAt?: true
+    role?: true
   }
 
   export type ConversationMemberMaxAggregateInputType = {
     conversationId?: true
     userId?: true
     joinedAt?: true
+    lastMessageAt?: true
+    lastReadAt?: true
     mutedAt?: true
     archivedAt?: true
+    deletedAt?: true
+    role?: true
   }
 
   export type ConversationMemberCountAggregateInputType = {
     conversationId?: true
     userId?: true
     joinedAt?: true
+    lastMessageAt?: true
+    lastReadAt?: true
     mutedAt?: true
     archivedAt?: true
+    deletedAt?: true
+    role?: true
     _all?: true
   }
 
@@ -4219,8 +4269,12 @@ export namespace Prisma {
     conversationId: string
     userId: string
     joinedAt: Date
+    lastMessageAt: Date
+    lastReadAt: Date | null
     mutedAt: Date | null
     archivedAt: Date | null
+    deletedAt: Date | null
+    role: string
     _count: ConversationMemberCountAggregateOutputType | null
     _min: ConversationMemberMinAggregateOutputType | null
     _max: ConversationMemberMaxAggregateOutputType | null
@@ -4244,8 +4298,12 @@ export namespace Prisma {
     conversationId?: boolean
     userId?: boolean
     joinedAt?: boolean
+    lastMessageAt?: boolean
+    lastReadAt?: boolean
     mutedAt?: boolean
     archivedAt?: boolean
+    deletedAt?: boolean
+    role?: boolean
     conversation?: boolean | ConversationDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["conversationMember"]>
 
@@ -4253,8 +4311,12 @@ export namespace Prisma {
     conversationId?: boolean
     userId?: boolean
     joinedAt?: boolean
+    lastMessageAt?: boolean
+    lastReadAt?: boolean
     mutedAt?: boolean
     archivedAt?: boolean
+    deletedAt?: boolean
+    role?: boolean
     conversation?: boolean | ConversationDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["conversationMember"]>
 
@@ -4262,8 +4324,12 @@ export namespace Prisma {
     conversationId?: boolean
     userId?: boolean
     joinedAt?: boolean
+    lastMessageAt?: boolean
+    lastReadAt?: boolean
     mutedAt?: boolean
     archivedAt?: boolean
+    deletedAt?: boolean
+    role?: boolean
     conversation?: boolean | ConversationDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["conversationMember"]>
 
@@ -4271,11 +4337,15 @@ export namespace Prisma {
     conversationId?: boolean
     userId?: boolean
     joinedAt?: boolean
+    lastMessageAt?: boolean
+    lastReadAt?: boolean
     mutedAt?: boolean
     archivedAt?: boolean
+    deletedAt?: boolean
+    role?: boolean
   }
 
-  export type ConversationMemberOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"conversationId" | "userId" | "joinedAt" | "mutedAt" | "archivedAt", ExtArgs["result"]["conversationMember"]>
+  export type ConversationMemberOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"conversationId" | "userId" | "joinedAt" | "lastMessageAt" | "lastReadAt" | "mutedAt" | "archivedAt" | "deletedAt" | "role", ExtArgs["result"]["conversationMember"]>
   export type ConversationMemberInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     conversation?: boolean | ConversationDefaultArgs<ExtArgs>
   }
@@ -4295,8 +4365,12 @@ export namespace Prisma {
       conversationId: string
       userId: string
       joinedAt: Date
+      lastMessageAt: Date
+      lastReadAt: Date | null
       mutedAt: Date | null
       archivedAt: Date | null
+      deletedAt: Date | null
+      role: string
     }, ExtArgs["result"]["conversationMember"]>
     composites: {}
   }
@@ -4724,8 +4798,12 @@ export namespace Prisma {
     readonly conversationId: FieldRef<"ConversationMember", 'String'>
     readonly userId: FieldRef<"ConversationMember", 'String'>
     readonly joinedAt: FieldRef<"ConversationMember", 'DateTime'>
+    readonly lastMessageAt: FieldRef<"ConversationMember", 'DateTime'>
+    readonly lastReadAt: FieldRef<"ConversationMember", 'DateTime'>
     readonly mutedAt: FieldRef<"ConversationMember", 'DateTime'>
     readonly archivedAt: FieldRef<"ConversationMember", 'DateTime'>
+    readonly deletedAt: FieldRef<"ConversationMember", 'DateTime'>
+    readonly role: FieldRef<"ConversationMember", 'String'>
   }
     
 
@@ -5154,6 +5232,7 @@ export namespace Prisma {
     id: string | null
     conversationId: string | null
     senderId: string | null
+    type: string | null
     body: string | null
     createdAt: Date | null
     editedAt: Date | null
@@ -5162,6 +5241,7 @@ export namespace Prisma {
     replyToMessageId: string | null
     attachmentMediaId: string | null
     attachmentType: string | null
+    sharedPostId: string | null
     linkPreviewUrl: string | null
     linkPreviewTitle: string | null
     linkPreviewDescription: string | null
@@ -5172,6 +5252,7 @@ export namespace Prisma {
     id: string | null
     conversationId: string | null
     senderId: string | null
+    type: string | null
     body: string | null
     createdAt: Date | null
     editedAt: Date | null
@@ -5180,6 +5261,7 @@ export namespace Prisma {
     replyToMessageId: string | null
     attachmentMediaId: string | null
     attachmentType: string | null
+    sharedPostId: string | null
     linkPreviewUrl: string | null
     linkPreviewTitle: string | null
     linkPreviewDescription: string | null
@@ -5190,6 +5272,7 @@ export namespace Prisma {
     id: number
     conversationId: number
     senderId: number
+    type: number
     body: number
     createdAt: number
     editedAt: number
@@ -5198,6 +5281,9 @@ export namespace Prisma {
     replyToMessageId: number
     attachmentMediaId: number
     attachmentType: number
+    mediaUrls: number
+    mediaMeta: number
+    sharedPostId: number
     linkPreviewUrl: number
     linkPreviewTitle: number
     linkPreviewDescription: number
@@ -5210,6 +5296,7 @@ export namespace Prisma {
     id?: true
     conversationId?: true
     senderId?: true
+    type?: true
     body?: true
     createdAt?: true
     editedAt?: true
@@ -5218,6 +5305,7 @@ export namespace Prisma {
     replyToMessageId?: true
     attachmentMediaId?: true
     attachmentType?: true
+    sharedPostId?: true
     linkPreviewUrl?: true
     linkPreviewTitle?: true
     linkPreviewDescription?: true
@@ -5228,6 +5316,7 @@ export namespace Prisma {
     id?: true
     conversationId?: true
     senderId?: true
+    type?: true
     body?: true
     createdAt?: true
     editedAt?: true
@@ -5236,6 +5325,7 @@ export namespace Prisma {
     replyToMessageId?: true
     attachmentMediaId?: true
     attachmentType?: true
+    sharedPostId?: true
     linkPreviewUrl?: true
     linkPreviewTitle?: true
     linkPreviewDescription?: true
@@ -5246,6 +5336,7 @@ export namespace Prisma {
     id?: true
     conversationId?: true
     senderId?: true
+    type?: true
     body?: true
     createdAt?: true
     editedAt?: true
@@ -5254,6 +5345,9 @@ export namespace Prisma {
     replyToMessageId?: true
     attachmentMediaId?: true
     attachmentType?: true
+    mediaUrls?: true
+    mediaMeta?: true
+    sharedPostId?: true
     linkPreviewUrl?: true
     linkPreviewTitle?: true
     linkPreviewDescription?: true
@@ -5337,6 +5431,7 @@ export namespace Prisma {
     id: string
     conversationId: string
     senderId: string
+    type: string
     body: string | null
     createdAt: Date
     editedAt: Date | null
@@ -5345,6 +5440,9 @@ export namespace Prisma {
     replyToMessageId: string | null
     attachmentMediaId: string | null
     attachmentType: string | null
+    mediaUrls: JsonValue | null
+    mediaMeta: JsonValue | null
+    sharedPostId: string | null
     linkPreviewUrl: string | null
     linkPreviewTitle: string | null
     linkPreviewDescription: string | null
@@ -5372,6 +5470,7 @@ export namespace Prisma {
     id?: boolean
     conversationId?: boolean
     senderId?: boolean
+    type?: boolean
     body?: boolean
     createdAt?: boolean
     editedAt?: boolean
@@ -5380,6 +5479,9 @@ export namespace Prisma {
     replyToMessageId?: boolean
     attachmentMediaId?: boolean
     attachmentType?: boolean
+    mediaUrls?: boolean
+    mediaMeta?: boolean
+    sharedPostId?: boolean
     linkPreviewUrl?: boolean
     linkPreviewTitle?: boolean
     linkPreviewDescription?: boolean
@@ -5400,6 +5502,7 @@ export namespace Prisma {
     id?: boolean
     conversationId?: boolean
     senderId?: boolean
+    type?: boolean
     body?: boolean
     createdAt?: boolean
     editedAt?: boolean
@@ -5408,6 +5511,9 @@ export namespace Prisma {
     replyToMessageId?: boolean
     attachmentMediaId?: boolean
     attachmentType?: boolean
+    mediaUrls?: boolean
+    mediaMeta?: boolean
+    sharedPostId?: boolean
     linkPreviewUrl?: boolean
     linkPreviewTitle?: boolean
     linkPreviewDescription?: boolean
@@ -5421,6 +5527,7 @@ export namespace Prisma {
     id?: boolean
     conversationId?: boolean
     senderId?: boolean
+    type?: boolean
     body?: boolean
     createdAt?: boolean
     editedAt?: boolean
@@ -5429,6 +5536,9 @@ export namespace Prisma {
     replyToMessageId?: boolean
     attachmentMediaId?: boolean
     attachmentType?: boolean
+    mediaUrls?: boolean
+    mediaMeta?: boolean
+    sharedPostId?: boolean
     linkPreviewUrl?: boolean
     linkPreviewTitle?: boolean
     linkPreviewDescription?: boolean
@@ -5442,6 +5552,7 @@ export namespace Prisma {
     id?: boolean
     conversationId?: boolean
     senderId?: boolean
+    type?: boolean
     body?: boolean
     createdAt?: boolean
     editedAt?: boolean
@@ -5450,13 +5561,16 @@ export namespace Prisma {
     replyToMessageId?: boolean
     attachmentMediaId?: boolean
     attachmentType?: boolean
+    mediaUrls?: boolean
+    mediaMeta?: boolean
+    sharedPostId?: boolean
     linkPreviewUrl?: boolean
     linkPreviewTitle?: boolean
     linkPreviewDescription?: boolean
     forwardedFromMessageId?: boolean
   }
 
-  export type MessageOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "conversationId" | "senderId" | "body" | "createdAt" | "editedAt" | "unsentAt" | "vanishAt" | "replyToMessageId" | "attachmentMediaId" | "attachmentType" | "linkPreviewUrl" | "linkPreviewTitle" | "linkPreviewDescription" | "forwardedFromMessageId", ExtArgs["result"]["message"]>
+  export type MessageOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "conversationId" | "senderId" | "type" | "body" | "createdAt" | "editedAt" | "unsentAt" | "vanishAt" | "replyToMessageId" | "attachmentMediaId" | "attachmentType" | "mediaUrls" | "mediaMeta" | "sharedPostId" | "linkPreviewUrl" | "linkPreviewTitle" | "linkPreviewDescription" | "forwardedFromMessageId", ExtArgs["result"]["message"]>
   export type MessageInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     conversation?: boolean | ConversationDefaultArgs<ExtArgs>
     receipts?: boolean | Message$receiptsArgs<ExtArgs>
@@ -5497,6 +5611,7 @@ export namespace Prisma {
       id: string
       conversationId: string
       senderId: string
+      type: string
       body: string | null
       createdAt: Date
       editedAt: Date | null
@@ -5505,6 +5620,9 @@ export namespace Prisma {
       replyToMessageId: string | null
       attachmentMediaId: string | null
       attachmentType: string | null
+      mediaUrls: Prisma.JsonValue | null
+      mediaMeta: Prisma.JsonValue | null
+      sharedPostId: string | null
       linkPreviewUrl: string | null
       linkPreviewTitle: string | null
       linkPreviewDescription: string | null
@@ -5944,6 +6062,7 @@ export namespace Prisma {
     readonly id: FieldRef<"Message", 'String'>
     readonly conversationId: FieldRef<"Message", 'String'>
     readonly senderId: FieldRef<"Message", 'String'>
+    readonly type: FieldRef<"Message", 'String'>
     readonly body: FieldRef<"Message", 'String'>
     readonly createdAt: FieldRef<"Message", 'DateTime'>
     readonly editedAt: FieldRef<"Message", 'DateTime'>
@@ -5952,6 +6071,9 @@ export namespace Prisma {
     readonly replyToMessageId: FieldRef<"Message", 'String'>
     readonly attachmentMediaId: FieldRef<"Message", 'String'>
     readonly attachmentType: FieldRef<"Message", 'String'>
+    readonly mediaUrls: FieldRef<"Message", 'Json'>
+    readonly mediaMeta: FieldRef<"Message", 'Json'>
+    readonly sharedPostId: FieldRef<"Message", 'String'>
     readonly linkPreviewUrl: FieldRef<"Message", 'String'>
     readonly linkPreviewTitle: FieldRef<"Message", 'String'>
     readonly linkPreviewDescription: FieldRef<"Message", 'String'>
@@ -18653,6 +18775,7 @@ export namespace Prisma {
     status: string | null
     createdAt: Date | null
     respondedAt: Date | null
+    declineCooldownUntil: Date | null
   }
 
   export type MessageRequestMaxAggregateOutputType = {
@@ -18663,6 +18786,7 @@ export namespace Prisma {
     status: string | null
     createdAt: Date | null
     respondedAt: Date | null
+    declineCooldownUntil: Date | null
   }
 
   export type MessageRequestCountAggregateOutputType = {
@@ -18673,6 +18797,7 @@ export namespace Prisma {
     status: number
     createdAt: number
     respondedAt: number
+    declineCooldownUntil: number
     _all: number
   }
 
@@ -18685,6 +18810,7 @@ export namespace Prisma {
     status?: true
     createdAt?: true
     respondedAt?: true
+    declineCooldownUntil?: true
   }
 
   export type MessageRequestMaxAggregateInputType = {
@@ -18695,6 +18821,7 @@ export namespace Prisma {
     status?: true
     createdAt?: true
     respondedAt?: true
+    declineCooldownUntil?: true
   }
 
   export type MessageRequestCountAggregateInputType = {
@@ -18705,6 +18832,7 @@ export namespace Prisma {
     status?: true
     createdAt?: true
     respondedAt?: true
+    declineCooldownUntil?: true
     _all?: true
   }
 
@@ -18788,6 +18916,7 @@ export namespace Prisma {
     status: string
     createdAt: Date
     respondedAt: Date | null
+    declineCooldownUntil: Date | null
     _count: MessageRequestCountAggregateOutputType | null
     _min: MessageRequestMinAggregateOutputType | null
     _max: MessageRequestMaxAggregateOutputType | null
@@ -18815,6 +18944,7 @@ export namespace Prisma {
     status?: boolean
     createdAt?: boolean
     respondedAt?: boolean
+    declineCooldownUntil?: boolean
     conversation?: boolean | ConversationDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["messageRequest"]>
 
@@ -18826,6 +18956,7 @@ export namespace Prisma {
     status?: boolean
     createdAt?: boolean
     respondedAt?: boolean
+    declineCooldownUntil?: boolean
     conversation?: boolean | ConversationDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["messageRequest"]>
 
@@ -18837,6 +18968,7 @@ export namespace Prisma {
     status?: boolean
     createdAt?: boolean
     respondedAt?: boolean
+    declineCooldownUntil?: boolean
     conversation?: boolean | ConversationDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["messageRequest"]>
 
@@ -18848,9 +18980,10 @@ export namespace Prisma {
     status?: boolean
     createdAt?: boolean
     respondedAt?: boolean
+    declineCooldownUntil?: boolean
   }
 
-  export type MessageRequestOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "conversationId" | "requesterId" | "recipientId" | "status" | "createdAt" | "respondedAt", ExtArgs["result"]["messageRequest"]>
+  export type MessageRequestOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "conversationId" | "requesterId" | "recipientId" | "status" | "createdAt" | "respondedAt" | "declineCooldownUntil", ExtArgs["result"]["messageRequest"]>
   export type MessageRequestInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     conversation?: boolean | ConversationDefaultArgs<ExtArgs>
   }
@@ -18874,6 +19007,7 @@ export namespace Prisma {
       status: string
       createdAt: Date
       respondedAt: Date | null
+      declineCooldownUntil: Date | null
     }, ExtArgs["result"]["messageRequest"]>
     composites: {}
   }
@@ -19305,6 +19439,7 @@ export namespace Prisma {
     readonly status: FieldRef<"MessageRequest", 'String'>
     readonly createdAt: FieldRef<"MessageRequest", 'DateTime'>
     readonly respondedAt: FieldRef<"MessageRequest", 'DateTime'>
+    readonly declineCooldownUntil: FieldRef<"MessageRequest", 'DateTime'>
   }
     
 
@@ -27006,7 +27141,9 @@ export namespace Prisma {
 
   export const ConversationScalarFieldEnum: {
     id: 'id',
-    createdAt: 'createdAt'
+    createdAt: 'createdAt',
+    lastMessageAt: 'lastMessageAt',
+    status: 'status'
   };
 
   export type ConversationScalarFieldEnum = (typeof ConversationScalarFieldEnum)[keyof typeof ConversationScalarFieldEnum]
@@ -27016,8 +27153,12 @@ export namespace Prisma {
     conversationId: 'conversationId',
     userId: 'userId',
     joinedAt: 'joinedAt',
+    lastMessageAt: 'lastMessageAt',
+    lastReadAt: 'lastReadAt',
     mutedAt: 'mutedAt',
-    archivedAt: 'archivedAt'
+    archivedAt: 'archivedAt',
+    deletedAt: 'deletedAt',
+    role: 'role'
   };
 
   export type ConversationMemberScalarFieldEnum = (typeof ConversationMemberScalarFieldEnum)[keyof typeof ConversationMemberScalarFieldEnum]
@@ -27027,6 +27168,7 @@ export namespace Prisma {
     id: 'id',
     conversationId: 'conversationId',
     senderId: 'senderId',
+    type: 'type',
     body: 'body',
     createdAt: 'createdAt',
     editedAt: 'editedAt',
@@ -27035,6 +27177,9 @@ export namespace Prisma {
     replyToMessageId: 'replyToMessageId',
     attachmentMediaId: 'attachmentMediaId',
     attachmentType: 'attachmentType',
+    mediaUrls: 'mediaUrls',
+    mediaMeta: 'mediaMeta',
+    sharedPostId: 'sharedPostId',
     linkPreviewUrl: 'linkPreviewUrl',
     linkPreviewTitle: 'linkPreviewTitle',
     linkPreviewDescription: 'linkPreviewDescription',
@@ -27175,7 +27320,8 @@ export namespace Prisma {
     recipientId: 'recipientId',
     status: 'status',
     createdAt: 'createdAt',
-    respondedAt: 'respondedAt'
+    respondedAt: 'respondedAt',
+    declineCooldownUntil: 'declineCooldownUntil'
   };
 
   export type MessageRequestScalarFieldEnum = (typeof MessageRequestScalarFieldEnum)[keyof typeof MessageRequestScalarFieldEnum]
@@ -27274,6 +27420,14 @@ export namespace Prisma {
   export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder]
 
 
+  export const NullableJsonNullValueInput: {
+    DbNull: typeof DbNull,
+    JsonNull: typeof JsonNull
+  };
+
+  export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
+
+
   export const JsonNullValueInput: {
     JsonNull: typeof JsonNull
   };
@@ -27340,20 +27494,6 @@ export namespace Prisma {
 
 
   /**
-   * Reference to a field of type 'Int'
-   */
-  export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
-    
-
-
-  /**
-   * Reference to a field of type 'Int[]'
-   */
-  export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
-    
-
-
-  /**
    * Reference to a field of type 'Json'
    */
   export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Json'>
@@ -27364,6 +27504,20 @@ export namespace Prisma {
    * Reference to a field of type 'QueryMode'
    */
   export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QueryMode'>
+    
+
+
+  /**
+   * Reference to a field of type 'Int'
+   */
+  export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
+    
+
+
+  /**
+   * Reference to a field of type 'Int[]'
+   */
+  export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
     
 
 
@@ -27390,6 +27544,8 @@ export namespace Prisma {
     NOT?: ConversationWhereInput | ConversationWhereInput[]
     id?: UuidFilter<"Conversation"> | string
     createdAt?: DateTimeFilter<"Conversation"> | Date | string
+    lastMessageAt?: DateTimeFilter<"Conversation"> | Date | string
+    status?: StringFilter<"Conversation"> | string
     members?: ConversationMemberListRelationFilter
     messages?: MessageListRelationFilter
     request?: XOR<MessageRequestNullableScalarRelationFilter, MessageRequestWhereInput> | null
@@ -27398,6 +27554,8 @@ export namespace Prisma {
   export type ConversationOrderByWithRelationInput = {
     id?: SortOrder
     createdAt?: SortOrder
+    lastMessageAt?: SortOrder
+    status?: SortOrder
     members?: ConversationMemberOrderByRelationAggregateInput
     messages?: MessageOrderByRelationAggregateInput
     request?: MessageRequestOrderByWithRelationInput
@@ -27409,6 +27567,8 @@ export namespace Prisma {
     OR?: ConversationWhereInput[]
     NOT?: ConversationWhereInput | ConversationWhereInput[]
     createdAt?: DateTimeFilter<"Conversation"> | Date | string
+    lastMessageAt?: DateTimeFilter<"Conversation"> | Date | string
+    status?: StringFilter<"Conversation"> | string
     members?: ConversationMemberListRelationFilter
     messages?: MessageListRelationFilter
     request?: XOR<MessageRequestNullableScalarRelationFilter, MessageRequestWhereInput> | null
@@ -27417,6 +27577,8 @@ export namespace Prisma {
   export type ConversationOrderByWithAggregationInput = {
     id?: SortOrder
     createdAt?: SortOrder
+    lastMessageAt?: SortOrder
+    status?: SortOrder
     _count?: ConversationCountOrderByAggregateInput
     _max?: ConversationMaxOrderByAggregateInput
     _min?: ConversationMinOrderByAggregateInput
@@ -27428,6 +27590,8 @@ export namespace Prisma {
     NOT?: ConversationScalarWhereWithAggregatesInput | ConversationScalarWhereWithAggregatesInput[]
     id?: UuidWithAggregatesFilter<"Conversation"> | string
     createdAt?: DateTimeWithAggregatesFilter<"Conversation"> | Date | string
+    lastMessageAt?: DateTimeWithAggregatesFilter<"Conversation"> | Date | string
+    status?: StringWithAggregatesFilter<"Conversation"> | string
   }
 
   export type ConversationMemberWhereInput = {
@@ -27437,8 +27601,12 @@ export namespace Prisma {
     conversationId?: UuidFilter<"ConversationMember"> | string
     userId?: UuidFilter<"ConversationMember"> | string
     joinedAt?: DateTimeFilter<"ConversationMember"> | Date | string
+    lastMessageAt?: DateTimeFilter<"ConversationMember"> | Date | string
+    lastReadAt?: DateTimeNullableFilter<"ConversationMember"> | Date | string | null
     mutedAt?: DateTimeNullableFilter<"ConversationMember"> | Date | string | null
     archivedAt?: DateTimeNullableFilter<"ConversationMember"> | Date | string | null
+    deletedAt?: DateTimeNullableFilter<"ConversationMember"> | Date | string | null
+    role?: StringFilter<"ConversationMember"> | string
     conversation?: XOR<ConversationScalarRelationFilter, ConversationWhereInput>
   }
 
@@ -27446,8 +27614,12 @@ export namespace Prisma {
     conversationId?: SortOrder
     userId?: SortOrder
     joinedAt?: SortOrder
+    lastMessageAt?: SortOrder
+    lastReadAt?: SortOrderInput | SortOrder
     mutedAt?: SortOrderInput | SortOrder
     archivedAt?: SortOrderInput | SortOrder
+    deletedAt?: SortOrderInput | SortOrder
+    role?: SortOrder
     conversation?: ConversationOrderByWithRelationInput
   }
 
@@ -27459,8 +27631,12 @@ export namespace Prisma {
     conversationId?: UuidFilter<"ConversationMember"> | string
     userId?: UuidFilter<"ConversationMember"> | string
     joinedAt?: DateTimeFilter<"ConversationMember"> | Date | string
+    lastMessageAt?: DateTimeFilter<"ConversationMember"> | Date | string
+    lastReadAt?: DateTimeNullableFilter<"ConversationMember"> | Date | string | null
     mutedAt?: DateTimeNullableFilter<"ConversationMember"> | Date | string | null
     archivedAt?: DateTimeNullableFilter<"ConversationMember"> | Date | string | null
+    deletedAt?: DateTimeNullableFilter<"ConversationMember"> | Date | string | null
+    role?: StringFilter<"ConversationMember"> | string
     conversation?: XOR<ConversationScalarRelationFilter, ConversationWhereInput>
   }, "conversationId_userId">
 
@@ -27468,8 +27644,12 @@ export namespace Prisma {
     conversationId?: SortOrder
     userId?: SortOrder
     joinedAt?: SortOrder
+    lastMessageAt?: SortOrder
+    lastReadAt?: SortOrderInput | SortOrder
     mutedAt?: SortOrderInput | SortOrder
     archivedAt?: SortOrderInput | SortOrder
+    deletedAt?: SortOrderInput | SortOrder
+    role?: SortOrder
     _count?: ConversationMemberCountOrderByAggregateInput
     _max?: ConversationMemberMaxOrderByAggregateInput
     _min?: ConversationMemberMinOrderByAggregateInput
@@ -27482,8 +27662,12 @@ export namespace Prisma {
     conversationId?: UuidWithAggregatesFilter<"ConversationMember"> | string
     userId?: UuidWithAggregatesFilter<"ConversationMember"> | string
     joinedAt?: DateTimeWithAggregatesFilter<"ConversationMember"> | Date | string
+    lastMessageAt?: DateTimeWithAggregatesFilter<"ConversationMember"> | Date | string
+    lastReadAt?: DateTimeNullableWithAggregatesFilter<"ConversationMember"> | Date | string | null
     mutedAt?: DateTimeNullableWithAggregatesFilter<"ConversationMember"> | Date | string | null
     archivedAt?: DateTimeNullableWithAggregatesFilter<"ConversationMember"> | Date | string | null
+    deletedAt?: DateTimeNullableWithAggregatesFilter<"ConversationMember"> | Date | string | null
+    role?: StringWithAggregatesFilter<"ConversationMember"> | string
   }
 
   export type MessageWhereInput = {
@@ -27493,6 +27677,7 @@ export namespace Prisma {
     id?: UuidFilter<"Message"> | string
     conversationId?: UuidFilter<"Message"> | string
     senderId?: UuidFilter<"Message"> | string
+    type?: StringFilter<"Message"> | string
     body?: StringNullableFilter<"Message"> | string | null
     createdAt?: DateTimeFilter<"Message"> | Date | string
     editedAt?: DateTimeNullableFilter<"Message"> | Date | string | null
@@ -27501,6 +27686,9 @@ export namespace Prisma {
     replyToMessageId?: UuidNullableFilter<"Message"> | string | null
     attachmentMediaId?: UuidNullableFilter<"Message"> | string | null
     attachmentType?: StringNullableFilter<"Message"> | string | null
+    mediaUrls?: JsonNullableFilter<"Message">
+    mediaMeta?: JsonNullableFilter<"Message">
+    sharedPostId?: UuidNullableFilter<"Message"> | string | null
     linkPreviewUrl?: StringNullableFilter<"Message"> | string | null
     linkPreviewTitle?: StringNullableFilter<"Message"> | string | null
     linkPreviewDescription?: StringNullableFilter<"Message"> | string | null
@@ -27520,6 +27708,7 @@ export namespace Prisma {
     id?: SortOrder
     conversationId?: SortOrder
     senderId?: SortOrder
+    type?: SortOrder
     body?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     editedAt?: SortOrderInput | SortOrder
@@ -27528,6 +27717,9 @@ export namespace Prisma {
     replyToMessageId?: SortOrderInput | SortOrder
     attachmentMediaId?: SortOrderInput | SortOrder
     attachmentType?: SortOrderInput | SortOrder
+    mediaUrls?: SortOrderInput | SortOrder
+    mediaMeta?: SortOrderInput | SortOrder
+    sharedPostId?: SortOrderInput | SortOrder
     linkPreviewUrl?: SortOrderInput | SortOrder
     linkPreviewTitle?: SortOrderInput | SortOrder
     linkPreviewDescription?: SortOrderInput | SortOrder
@@ -27550,6 +27742,7 @@ export namespace Prisma {
     NOT?: MessageWhereInput | MessageWhereInput[]
     conversationId?: UuidFilter<"Message"> | string
     senderId?: UuidFilter<"Message"> | string
+    type?: StringFilter<"Message"> | string
     body?: StringNullableFilter<"Message"> | string | null
     createdAt?: DateTimeFilter<"Message"> | Date | string
     editedAt?: DateTimeNullableFilter<"Message"> | Date | string | null
@@ -27558,6 +27751,9 @@ export namespace Prisma {
     replyToMessageId?: UuidNullableFilter<"Message"> | string | null
     attachmentMediaId?: UuidNullableFilter<"Message"> | string | null
     attachmentType?: StringNullableFilter<"Message"> | string | null
+    mediaUrls?: JsonNullableFilter<"Message">
+    mediaMeta?: JsonNullableFilter<"Message">
+    sharedPostId?: UuidNullableFilter<"Message"> | string | null
     linkPreviewUrl?: StringNullableFilter<"Message"> | string | null
     linkPreviewTitle?: StringNullableFilter<"Message"> | string | null
     linkPreviewDescription?: StringNullableFilter<"Message"> | string | null
@@ -27577,6 +27773,7 @@ export namespace Prisma {
     id?: SortOrder
     conversationId?: SortOrder
     senderId?: SortOrder
+    type?: SortOrder
     body?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     editedAt?: SortOrderInput | SortOrder
@@ -27585,6 +27782,9 @@ export namespace Prisma {
     replyToMessageId?: SortOrderInput | SortOrder
     attachmentMediaId?: SortOrderInput | SortOrder
     attachmentType?: SortOrderInput | SortOrder
+    mediaUrls?: SortOrderInput | SortOrder
+    mediaMeta?: SortOrderInput | SortOrder
+    sharedPostId?: SortOrderInput | SortOrder
     linkPreviewUrl?: SortOrderInput | SortOrder
     linkPreviewTitle?: SortOrderInput | SortOrder
     linkPreviewDescription?: SortOrderInput | SortOrder
@@ -27601,6 +27801,7 @@ export namespace Prisma {
     id?: UuidWithAggregatesFilter<"Message"> | string
     conversationId?: UuidWithAggregatesFilter<"Message"> | string
     senderId?: UuidWithAggregatesFilter<"Message"> | string
+    type?: StringWithAggregatesFilter<"Message"> | string
     body?: StringNullableWithAggregatesFilter<"Message"> | string | null
     createdAt?: DateTimeWithAggregatesFilter<"Message"> | Date | string
     editedAt?: DateTimeNullableWithAggregatesFilter<"Message"> | Date | string | null
@@ -27609,6 +27810,9 @@ export namespace Prisma {
     replyToMessageId?: UuidNullableWithAggregatesFilter<"Message"> | string | null
     attachmentMediaId?: UuidNullableWithAggregatesFilter<"Message"> | string | null
     attachmentType?: StringNullableWithAggregatesFilter<"Message"> | string | null
+    mediaUrls?: JsonNullableWithAggregatesFilter<"Message">
+    mediaMeta?: JsonNullableWithAggregatesFilter<"Message">
+    sharedPostId?: UuidNullableWithAggregatesFilter<"Message"> | string | null
     linkPreviewUrl?: StringNullableWithAggregatesFilter<"Message"> | string | null
     linkPreviewTitle?: StringNullableWithAggregatesFilter<"Message"> | string | null
     linkPreviewDescription?: StringNullableWithAggregatesFilter<"Message"> | string | null
@@ -28233,6 +28437,7 @@ export namespace Prisma {
     status?: StringFilter<"MessageRequest"> | string
     createdAt?: DateTimeFilter<"MessageRequest"> | Date | string
     respondedAt?: DateTimeNullableFilter<"MessageRequest"> | Date | string | null
+    declineCooldownUntil?: DateTimeNullableFilter<"MessageRequest"> | Date | string | null
     conversation?: XOR<ConversationScalarRelationFilter, ConversationWhereInput>
   }
 
@@ -28244,6 +28449,7 @@ export namespace Prisma {
     status?: SortOrder
     createdAt?: SortOrder
     respondedAt?: SortOrderInput | SortOrder
+    declineCooldownUntil?: SortOrderInput | SortOrder
     conversation?: ConversationOrderByWithRelationInput
   }
 
@@ -28258,6 +28464,7 @@ export namespace Prisma {
     status?: StringFilter<"MessageRequest"> | string
     createdAt?: DateTimeFilter<"MessageRequest"> | Date | string
     respondedAt?: DateTimeNullableFilter<"MessageRequest"> | Date | string | null
+    declineCooldownUntil?: DateTimeNullableFilter<"MessageRequest"> | Date | string | null
     conversation?: XOR<ConversationScalarRelationFilter, ConversationWhereInput>
   }, "id" | "conversationId">
 
@@ -28269,6 +28476,7 @@ export namespace Prisma {
     status?: SortOrder
     createdAt?: SortOrder
     respondedAt?: SortOrderInput | SortOrder
+    declineCooldownUntil?: SortOrderInput | SortOrder
     _count?: MessageRequestCountOrderByAggregateInput
     _max?: MessageRequestMaxOrderByAggregateInput
     _min?: MessageRequestMinOrderByAggregateInput
@@ -28285,6 +28493,7 @@ export namespace Prisma {
     status?: StringWithAggregatesFilter<"MessageRequest"> | string
     createdAt?: DateTimeWithAggregatesFilter<"MessageRequest"> | Date | string
     respondedAt?: DateTimeNullableWithAggregatesFilter<"MessageRequest"> | Date | string | null
+    declineCooldownUntil?: DateTimeNullableWithAggregatesFilter<"MessageRequest"> | Date | string | null
   }
 
   export type MessageRequestOperationWhereInput = {
@@ -28709,6 +28918,8 @@ export namespace Prisma {
   export type ConversationCreateInput = {
     id?: string
     createdAt?: Date | string
+    lastMessageAt?: Date | string
+    status?: string
     members?: ConversationMemberCreateNestedManyWithoutConversationInput
     messages?: MessageCreateNestedManyWithoutConversationInput
     request?: MessageRequestCreateNestedOneWithoutConversationInput
@@ -28717,6 +28928,8 @@ export namespace Prisma {
   export type ConversationUncheckedCreateInput = {
     id?: string
     createdAt?: Date | string
+    lastMessageAt?: Date | string
+    status?: string
     members?: ConversationMemberUncheckedCreateNestedManyWithoutConversationInput
     messages?: MessageUncheckedCreateNestedManyWithoutConversationInput
     request?: MessageRequestUncheckedCreateNestedOneWithoutConversationInput
@@ -28725,6 +28938,8 @@ export namespace Prisma {
   export type ConversationUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    lastMessageAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    status?: StringFieldUpdateOperationsInput | string
     members?: ConversationMemberUpdateManyWithoutConversationNestedInput
     messages?: MessageUpdateManyWithoutConversationNestedInput
     request?: MessageRequestUpdateOneWithoutConversationNestedInput
@@ -28733,6 +28948,8 @@ export namespace Prisma {
   export type ConversationUncheckedUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    lastMessageAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    status?: StringFieldUpdateOperationsInput | string
     members?: ConversationMemberUncheckedUpdateManyWithoutConversationNestedInput
     messages?: MessageUncheckedUpdateManyWithoutConversationNestedInput
     request?: MessageRequestUncheckedUpdateOneWithoutConversationNestedInput
@@ -28741,23 +28958,33 @@ export namespace Prisma {
   export type ConversationCreateManyInput = {
     id?: string
     createdAt?: Date | string
+    lastMessageAt?: Date | string
+    status?: string
   }
 
   export type ConversationUpdateManyMutationInput = {
     id?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    lastMessageAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    status?: StringFieldUpdateOperationsInput | string
   }
 
   export type ConversationUncheckedUpdateManyInput = {
     id?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    lastMessageAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    status?: StringFieldUpdateOperationsInput | string
   }
 
   export type ConversationMemberCreateInput = {
     userId: string
     joinedAt?: Date | string
+    lastMessageAt?: Date | string
+    lastReadAt?: Date | string | null
     mutedAt?: Date | string | null
     archivedAt?: Date | string | null
+    deletedAt?: Date | string | null
+    role?: string
     conversation: ConversationCreateNestedOneWithoutMembersInput
   }
 
@@ -28765,15 +28992,23 @@ export namespace Prisma {
     conversationId: string
     userId: string
     joinedAt?: Date | string
+    lastMessageAt?: Date | string
+    lastReadAt?: Date | string | null
     mutedAt?: Date | string | null
     archivedAt?: Date | string | null
+    deletedAt?: Date | string | null
+    role?: string
   }
 
   export type ConversationMemberUpdateInput = {
     userId?: StringFieldUpdateOperationsInput | string
     joinedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    lastMessageAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    lastReadAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     mutedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    role?: StringFieldUpdateOperationsInput | string
     conversation?: ConversationUpdateOneRequiredWithoutMembersNestedInput
   }
 
@@ -28781,36 +29016,53 @@ export namespace Prisma {
     conversationId?: StringFieldUpdateOperationsInput | string
     userId?: StringFieldUpdateOperationsInput | string
     joinedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    lastMessageAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    lastReadAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     mutedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    role?: StringFieldUpdateOperationsInput | string
   }
 
   export type ConversationMemberCreateManyInput = {
     conversationId: string
     userId: string
     joinedAt?: Date | string
+    lastMessageAt?: Date | string
+    lastReadAt?: Date | string | null
     mutedAt?: Date | string | null
     archivedAt?: Date | string | null
+    deletedAt?: Date | string | null
+    role?: string
   }
 
   export type ConversationMemberUpdateManyMutationInput = {
     userId?: StringFieldUpdateOperationsInput | string
     joinedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    lastMessageAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    lastReadAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     mutedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    role?: StringFieldUpdateOperationsInput | string
   }
 
   export type ConversationMemberUncheckedUpdateManyInput = {
     conversationId?: StringFieldUpdateOperationsInput | string
     userId?: StringFieldUpdateOperationsInput | string
     joinedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    lastMessageAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    lastReadAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     mutedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    role?: StringFieldUpdateOperationsInput | string
   }
 
   export type MessageCreateInput = {
     id?: string
     senderId: string
+    type?: string
     body?: string | null
     createdAt?: Date | string
     editedAt?: Date | string | null
@@ -28818,6 +29070,9 @@ export namespace Prisma {
     vanishAt?: Date | string | null
     attachmentMediaId?: string | null
     attachmentType?: string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: string | null
     linkPreviewUrl?: string | null
     linkPreviewTitle?: string | null
     linkPreviewDescription?: string | null
@@ -28836,6 +29091,7 @@ export namespace Prisma {
     id?: string
     conversationId: string
     senderId: string
+    type?: string
     body?: string | null
     createdAt?: Date | string
     editedAt?: Date | string | null
@@ -28844,6 +29100,9 @@ export namespace Prisma {
     replyToMessageId?: string | null
     attachmentMediaId?: string | null
     attachmentType?: string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: string | null
     linkPreviewUrl?: string | null
     linkPreviewTitle?: string | null
     linkPreviewDescription?: string | null
@@ -28859,6 +29118,7 @@ export namespace Prisma {
   export type MessageUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     senderId?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
     body?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -28866,6 +29126,9 @@ export namespace Prisma {
     vanishAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     attachmentMediaId?: NullableStringFieldUpdateOperationsInput | string | null
     attachmentType?: NullableStringFieldUpdateOperationsInput | string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewUrl?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewTitle?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewDescription?: NullableStringFieldUpdateOperationsInput | string | null
@@ -28884,6 +29147,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     conversationId?: StringFieldUpdateOperationsInput | string
     senderId?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
     body?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -28892,6 +29156,9 @@ export namespace Prisma {
     replyToMessageId?: NullableStringFieldUpdateOperationsInput | string | null
     attachmentMediaId?: NullableStringFieldUpdateOperationsInput | string | null
     attachmentType?: NullableStringFieldUpdateOperationsInput | string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewUrl?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewTitle?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewDescription?: NullableStringFieldUpdateOperationsInput | string | null
@@ -28908,6 +29175,7 @@ export namespace Prisma {
     id?: string
     conversationId: string
     senderId: string
+    type?: string
     body?: string | null
     createdAt?: Date | string
     editedAt?: Date | string | null
@@ -28916,6 +29184,9 @@ export namespace Prisma {
     replyToMessageId?: string | null
     attachmentMediaId?: string | null
     attachmentType?: string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: string | null
     linkPreviewUrl?: string | null
     linkPreviewTitle?: string | null
     linkPreviewDescription?: string | null
@@ -28925,6 +29196,7 @@ export namespace Prisma {
   export type MessageUpdateManyMutationInput = {
     id?: StringFieldUpdateOperationsInput | string
     senderId?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
     body?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -28932,6 +29204,9 @@ export namespace Prisma {
     vanishAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     attachmentMediaId?: NullableStringFieldUpdateOperationsInput | string | null
     attachmentType?: NullableStringFieldUpdateOperationsInput | string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewUrl?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewTitle?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewDescription?: NullableStringFieldUpdateOperationsInput | string | null
@@ -28941,6 +29216,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     conversationId?: StringFieldUpdateOperationsInput | string
     senderId?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
     body?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -28949,6 +29225,9 @@ export namespace Prisma {
     replyToMessageId?: NullableStringFieldUpdateOperationsInput | string | null
     attachmentMediaId?: NullableStringFieldUpdateOperationsInput | string | null
     attachmentType?: NullableStringFieldUpdateOperationsInput | string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewUrl?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewTitle?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewDescription?: NullableStringFieldUpdateOperationsInput | string | null
@@ -29574,6 +29853,7 @@ export namespace Prisma {
     status?: string
     createdAt?: Date | string
     respondedAt?: Date | string | null
+    declineCooldownUntil?: Date | string | null
     conversation: ConversationCreateNestedOneWithoutRequestInput
   }
 
@@ -29585,6 +29865,7 @@ export namespace Prisma {
     status?: string
     createdAt?: Date | string
     respondedAt?: Date | string | null
+    declineCooldownUntil?: Date | string | null
   }
 
   export type MessageRequestUpdateInput = {
@@ -29594,6 +29875,7 @@ export namespace Prisma {
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     respondedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    declineCooldownUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     conversation?: ConversationUpdateOneRequiredWithoutRequestNestedInput
   }
 
@@ -29605,6 +29887,7 @@ export namespace Prisma {
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     respondedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    declineCooldownUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
 
   export type MessageRequestCreateManyInput = {
@@ -29615,6 +29898,7 @@ export namespace Prisma {
     status?: string
     createdAt?: Date | string
     respondedAt?: Date | string | null
+    declineCooldownUntil?: Date | string | null
   }
 
   export type MessageRequestUpdateManyMutationInput = {
@@ -29624,6 +29908,7 @@ export namespace Prisma {
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     respondedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    declineCooldownUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
 
   export type MessageRequestUncheckedUpdateManyInput = {
@@ -29634,6 +29919,7 @@ export namespace Prisma {
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     respondedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    declineCooldownUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
 
   export type MessageRequestOperationCreateInput = {
@@ -30110,6 +30396,21 @@ export namespace Prisma {
     not?: NestedDateTimeFilter<$PrismaModel> | Date | string
   }
 
+  export type StringFilter<$PrismaModel = never> = {
+    equals?: string | StringFieldRefInput<$PrismaModel>
+    in?: string[] | ListStringFieldRefInput<$PrismaModel>
+    notIn?: string[] | ListStringFieldRefInput<$PrismaModel>
+    lt?: string | StringFieldRefInput<$PrismaModel>
+    lte?: string | StringFieldRefInput<$PrismaModel>
+    gt?: string | StringFieldRefInput<$PrismaModel>
+    gte?: string | StringFieldRefInput<$PrismaModel>
+    contains?: string | StringFieldRefInput<$PrismaModel>
+    startsWith?: string | StringFieldRefInput<$PrismaModel>
+    endsWith?: string | StringFieldRefInput<$PrismaModel>
+    mode?: QueryMode
+    not?: NestedStringFilter<$PrismaModel> | string
+  }
+
   export type ConversationMemberListRelationFilter = {
     every?: ConversationMemberWhereInput
     some?: ConversationMemberWhereInput
@@ -30138,16 +30439,22 @@ export namespace Prisma {
   export type ConversationCountOrderByAggregateInput = {
     id?: SortOrder
     createdAt?: SortOrder
+    lastMessageAt?: SortOrder
+    status?: SortOrder
   }
 
   export type ConversationMaxOrderByAggregateInput = {
     id?: SortOrder
     createdAt?: SortOrder
+    lastMessageAt?: SortOrder
+    status?: SortOrder
   }
 
   export type ConversationMinOrderByAggregateInput = {
     id?: SortOrder
     createdAt?: SortOrder
+    lastMessageAt?: SortOrder
+    status?: SortOrder
   }
 
   export type UuidWithAggregatesFilter<$PrismaModel = never> = {
@@ -30177,6 +30484,24 @@ export namespace Prisma {
     _count?: NestedIntFilter<$PrismaModel>
     _min?: NestedDateTimeFilter<$PrismaModel>
     _max?: NestedDateTimeFilter<$PrismaModel>
+  }
+
+  export type StringWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: string | StringFieldRefInput<$PrismaModel>
+    in?: string[] | ListStringFieldRefInput<$PrismaModel>
+    notIn?: string[] | ListStringFieldRefInput<$PrismaModel>
+    lt?: string | StringFieldRefInput<$PrismaModel>
+    lte?: string | StringFieldRefInput<$PrismaModel>
+    gt?: string | StringFieldRefInput<$PrismaModel>
+    gte?: string | StringFieldRefInput<$PrismaModel>
+    contains?: string | StringFieldRefInput<$PrismaModel>
+    startsWith?: string | StringFieldRefInput<$PrismaModel>
+    endsWith?: string | StringFieldRefInput<$PrismaModel>
+    mode?: QueryMode
+    not?: NestedStringWithAggregatesFilter<$PrismaModel> | string
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedStringFilter<$PrismaModel>
+    _max?: NestedStringFilter<$PrismaModel>
   }
 
   export type DateTimeNullableFilter<$PrismaModel = never> = {
@@ -30209,24 +30534,36 @@ export namespace Prisma {
     conversationId?: SortOrder
     userId?: SortOrder
     joinedAt?: SortOrder
+    lastMessageAt?: SortOrder
+    lastReadAt?: SortOrder
     mutedAt?: SortOrder
     archivedAt?: SortOrder
+    deletedAt?: SortOrder
+    role?: SortOrder
   }
 
   export type ConversationMemberMaxOrderByAggregateInput = {
     conversationId?: SortOrder
     userId?: SortOrder
     joinedAt?: SortOrder
+    lastMessageAt?: SortOrder
+    lastReadAt?: SortOrder
     mutedAt?: SortOrder
     archivedAt?: SortOrder
+    deletedAt?: SortOrder
+    role?: SortOrder
   }
 
   export type ConversationMemberMinOrderByAggregateInput = {
     conversationId?: SortOrder
     userId?: SortOrder
     joinedAt?: SortOrder
+    lastMessageAt?: SortOrder
+    lastReadAt?: SortOrder
     mutedAt?: SortOrder
     archivedAt?: SortOrder
+    deletedAt?: SortOrder
+    role?: SortOrder
   }
 
   export type DateTimeNullableWithAggregatesFilter<$PrismaModel = never> = {
@@ -30268,6 +30605,29 @@ export namespace Prisma {
     gte?: string | StringFieldRefInput<$PrismaModel>
     mode?: QueryMode
     not?: NestedUuidNullableFilter<$PrismaModel> | string | null
+  }
+  export type JsonNullableFilter<$PrismaModel = never> =
+    | PatchUndefined<
+        Either<Required<JsonNullableFilterBase<$PrismaModel>>, Exclude<keyof Required<JsonNullableFilterBase<$PrismaModel>>, 'path'>>,
+        Required<JsonNullableFilterBase<$PrismaModel>>
+      >
+    | OptionalFlat<Omit<Required<JsonNullableFilterBase<$PrismaModel>>, 'path'>>
+
+  export type JsonNullableFilterBase<$PrismaModel = never> = {
+    equals?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+    path?: string[]
+    mode?: QueryMode | EnumQueryModeFieldRefInput<$PrismaModel>
+    string_contains?: string | StringFieldRefInput<$PrismaModel>
+    string_starts_with?: string | StringFieldRefInput<$PrismaModel>
+    string_ends_with?: string | StringFieldRefInput<$PrismaModel>
+    array_starts_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_ends_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_contains?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    lt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    lte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
   }
 
   export type MessageReceiptListRelationFilter = {
@@ -30314,6 +30674,7 @@ export namespace Prisma {
     id?: SortOrder
     conversationId?: SortOrder
     senderId?: SortOrder
+    type?: SortOrder
     body?: SortOrder
     createdAt?: SortOrder
     editedAt?: SortOrder
@@ -30322,6 +30683,9 @@ export namespace Prisma {
     replyToMessageId?: SortOrder
     attachmentMediaId?: SortOrder
     attachmentType?: SortOrder
+    mediaUrls?: SortOrder
+    mediaMeta?: SortOrder
+    sharedPostId?: SortOrder
     linkPreviewUrl?: SortOrder
     linkPreviewTitle?: SortOrder
     linkPreviewDescription?: SortOrder
@@ -30332,6 +30696,7 @@ export namespace Prisma {
     id?: SortOrder
     conversationId?: SortOrder
     senderId?: SortOrder
+    type?: SortOrder
     body?: SortOrder
     createdAt?: SortOrder
     editedAt?: SortOrder
@@ -30340,6 +30705,7 @@ export namespace Prisma {
     replyToMessageId?: SortOrder
     attachmentMediaId?: SortOrder
     attachmentType?: SortOrder
+    sharedPostId?: SortOrder
     linkPreviewUrl?: SortOrder
     linkPreviewTitle?: SortOrder
     linkPreviewDescription?: SortOrder
@@ -30350,6 +30716,7 @@ export namespace Prisma {
     id?: SortOrder
     conversationId?: SortOrder
     senderId?: SortOrder
+    type?: SortOrder
     body?: SortOrder
     createdAt?: SortOrder
     editedAt?: SortOrder
@@ -30358,6 +30725,7 @@ export namespace Prisma {
     replyToMessageId?: SortOrder
     attachmentMediaId?: SortOrder
     attachmentType?: SortOrder
+    sharedPostId?: SortOrder
     linkPreviewUrl?: SortOrder
     linkPreviewTitle?: SortOrder
     linkPreviewDescription?: SortOrder
@@ -30395,6 +30763,32 @@ export namespace Prisma {
     _count?: NestedIntNullableFilter<$PrismaModel>
     _min?: NestedStringNullableFilter<$PrismaModel>
     _max?: NestedStringNullableFilter<$PrismaModel>
+  }
+  export type JsonNullableWithAggregatesFilter<$PrismaModel = never> =
+    | PatchUndefined<
+        Either<Required<JsonNullableWithAggregatesFilterBase<$PrismaModel>>, Exclude<keyof Required<JsonNullableWithAggregatesFilterBase<$PrismaModel>>, 'path'>>,
+        Required<JsonNullableWithAggregatesFilterBase<$PrismaModel>>
+      >
+    | OptionalFlat<Omit<Required<JsonNullableWithAggregatesFilterBase<$PrismaModel>>, 'path'>>
+
+  export type JsonNullableWithAggregatesFilterBase<$PrismaModel = never> = {
+    equals?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+    path?: string[]
+    mode?: QueryMode | EnumQueryModeFieldRefInput<$PrismaModel>
+    string_contains?: string | StringFieldRefInput<$PrismaModel>
+    string_starts_with?: string | StringFieldRefInput<$PrismaModel>
+    string_ends_with?: string | StringFieldRefInput<$PrismaModel>
+    array_starts_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_ends_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_contains?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    lt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    lte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedJsonNullableFilter<$PrismaModel>
+    _max?: NestedJsonNullableFilter<$PrismaModel>
   }
 
   export type MessagePayloadMessageIdCreatedAtCompoundUniqueInput = {
@@ -30451,21 +30845,6 @@ export namespace Prisma {
     readAt?: SortOrder
   }
 
-  export type StringFilter<$PrismaModel = never> = {
-    equals?: string | StringFieldRefInput<$PrismaModel>
-    in?: string[] | ListStringFieldRefInput<$PrismaModel>
-    notIn?: string[] | ListStringFieldRefInput<$PrismaModel>
-    lt?: string | StringFieldRefInput<$PrismaModel>
-    lte?: string | StringFieldRefInput<$PrismaModel>
-    gt?: string | StringFieldRefInput<$PrismaModel>
-    gte?: string | StringFieldRefInput<$PrismaModel>
-    contains?: string | StringFieldRefInput<$PrismaModel>
-    startsWith?: string | StringFieldRefInput<$PrismaModel>
-    endsWith?: string | StringFieldRefInput<$PrismaModel>
-    mode?: QueryMode
-    not?: NestedStringFilter<$PrismaModel> | string
-  }
-
   export type MessageReactionMessageIdUserIdEmojiCompoundUniqueInput = {
     messageId: string
     userId: string
@@ -30491,24 +30870,6 @@ export namespace Prisma {
     userId?: SortOrder
     emoji?: SortOrder
     createdAt?: SortOrder
-  }
-
-  export type StringWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: string | StringFieldRefInput<$PrismaModel>
-    in?: string[] | ListStringFieldRefInput<$PrismaModel>
-    notIn?: string[] | ListStringFieldRefInput<$PrismaModel>
-    lt?: string | StringFieldRefInput<$PrismaModel>
-    lte?: string | StringFieldRefInput<$PrismaModel>
-    gt?: string | StringFieldRefInput<$PrismaModel>
-    gte?: string | StringFieldRefInput<$PrismaModel>
-    contains?: string | StringFieldRefInput<$PrismaModel>
-    startsWith?: string | StringFieldRefInput<$PrismaModel>
-    endsWith?: string | StringFieldRefInput<$PrismaModel>
-    mode?: QueryMode
-    not?: NestedStringWithAggregatesFilter<$PrismaModel> | string
-    _count?: NestedIntFilter<$PrismaModel>
-    _min?: NestedStringFilter<$PrismaModel>
-    _max?: NestedStringFilter<$PrismaModel>
   }
 
   export type MessagePinCountOrderByAggregateInput = {
@@ -30763,6 +31124,7 @@ export namespace Prisma {
     status?: SortOrder
     createdAt?: SortOrder
     respondedAt?: SortOrder
+    declineCooldownUntil?: SortOrder
   }
 
   export type MessageRequestMaxOrderByAggregateInput = {
@@ -30773,6 +31135,7 @@ export namespace Prisma {
     status?: SortOrder
     createdAt?: SortOrder
     respondedAt?: SortOrder
+    declineCooldownUntil?: SortOrder
   }
 
   export type MessageRequestMinOrderByAggregateInput = {
@@ -30783,6 +31146,7 @@ export namespace Prisma {
     status?: SortOrder
     createdAt?: SortOrder
     respondedAt?: SortOrder
+    declineCooldownUntil?: SortOrder
   }
 
   export type MessageRequestOperationUserIdIdempotencyKeyCompoundUniqueInput = {
@@ -31697,6 +32061,20 @@ export namespace Prisma {
     not?: NestedDateTimeFilter<$PrismaModel> | Date | string
   }
 
+  export type NestedStringFilter<$PrismaModel = never> = {
+    equals?: string | StringFieldRefInput<$PrismaModel>
+    in?: string[] | ListStringFieldRefInput<$PrismaModel>
+    notIn?: string[] | ListStringFieldRefInput<$PrismaModel>
+    lt?: string | StringFieldRefInput<$PrismaModel>
+    lte?: string | StringFieldRefInput<$PrismaModel>
+    gt?: string | StringFieldRefInput<$PrismaModel>
+    gte?: string | StringFieldRefInput<$PrismaModel>
+    contains?: string | StringFieldRefInput<$PrismaModel>
+    startsWith?: string | StringFieldRefInput<$PrismaModel>
+    endsWith?: string | StringFieldRefInput<$PrismaModel>
+    not?: NestedStringFilter<$PrismaModel> | string
+  }
+
   export type NestedUuidWithAggregatesFilter<$PrismaModel = never> = {
     equals?: string | StringFieldRefInput<$PrismaModel>
     in?: string[] | ListStringFieldRefInput<$PrismaModel>
@@ -31722,20 +32100,6 @@ export namespace Prisma {
     not?: NestedIntFilter<$PrismaModel> | number
   }
 
-  export type NestedStringFilter<$PrismaModel = never> = {
-    equals?: string | StringFieldRefInput<$PrismaModel>
-    in?: string[] | ListStringFieldRefInput<$PrismaModel>
-    notIn?: string[] | ListStringFieldRefInput<$PrismaModel>
-    lt?: string | StringFieldRefInput<$PrismaModel>
-    lte?: string | StringFieldRefInput<$PrismaModel>
-    gt?: string | StringFieldRefInput<$PrismaModel>
-    gte?: string | StringFieldRefInput<$PrismaModel>
-    contains?: string | StringFieldRefInput<$PrismaModel>
-    startsWith?: string | StringFieldRefInput<$PrismaModel>
-    endsWith?: string | StringFieldRefInput<$PrismaModel>
-    not?: NestedStringFilter<$PrismaModel> | string
-  }
-
   export type NestedDateTimeWithAggregatesFilter<$PrismaModel = never> = {
     equals?: Date | string | DateTimeFieldRefInput<$PrismaModel>
     in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel>
@@ -31748,6 +32112,23 @@ export namespace Prisma {
     _count?: NestedIntFilter<$PrismaModel>
     _min?: NestedDateTimeFilter<$PrismaModel>
     _max?: NestedDateTimeFilter<$PrismaModel>
+  }
+
+  export type NestedStringWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: string | StringFieldRefInput<$PrismaModel>
+    in?: string[] | ListStringFieldRefInput<$PrismaModel>
+    notIn?: string[] | ListStringFieldRefInput<$PrismaModel>
+    lt?: string | StringFieldRefInput<$PrismaModel>
+    lte?: string | StringFieldRefInput<$PrismaModel>
+    gt?: string | StringFieldRefInput<$PrismaModel>
+    gte?: string | StringFieldRefInput<$PrismaModel>
+    contains?: string | StringFieldRefInput<$PrismaModel>
+    startsWith?: string | StringFieldRefInput<$PrismaModel>
+    endsWith?: string | StringFieldRefInput<$PrismaModel>
+    not?: NestedStringWithAggregatesFilter<$PrismaModel> | string
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedStringFilter<$PrismaModel>
+    _max?: NestedStringFilter<$PrismaModel>
   }
 
   export type NestedDateTimeNullableFilter<$PrismaModel = never> = {
@@ -31841,22 +32222,28 @@ export namespace Prisma {
     _min?: NestedStringNullableFilter<$PrismaModel>
     _max?: NestedStringNullableFilter<$PrismaModel>
   }
+  export type NestedJsonNullableFilter<$PrismaModel = never> =
+    | PatchUndefined<
+        Either<Required<NestedJsonNullableFilterBase<$PrismaModel>>, Exclude<keyof Required<NestedJsonNullableFilterBase<$PrismaModel>>, 'path'>>,
+        Required<NestedJsonNullableFilterBase<$PrismaModel>>
+      >
+    | OptionalFlat<Omit<Required<NestedJsonNullableFilterBase<$PrismaModel>>, 'path'>>
 
-  export type NestedStringWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: string | StringFieldRefInput<$PrismaModel>
-    in?: string[] | ListStringFieldRefInput<$PrismaModel>
-    notIn?: string[] | ListStringFieldRefInput<$PrismaModel>
-    lt?: string | StringFieldRefInput<$PrismaModel>
-    lte?: string | StringFieldRefInput<$PrismaModel>
-    gt?: string | StringFieldRefInput<$PrismaModel>
-    gte?: string | StringFieldRefInput<$PrismaModel>
-    contains?: string | StringFieldRefInput<$PrismaModel>
-    startsWith?: string | StringFieldRefInput<$PrismaModel>
-    endsWith?: string | StringFieldRefInput<$PrismaModel>
-    not?: NestedStringWithAggregatesFilter<$PrismaModel> | string
-    _count?: NestedIntFilter<$PrismaModel>
-    _min?: NestedStringFilter<$PrismaModel>
-    _max?: NestedStringFilter<$PrismaModel>
+  export type NestedJsonNullableFilterBase<$PrismaModel = never> = {
+    equals?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+    path?: string[]
+    mode?: QueryMode | EnumQueryModeFieldRefInput<$PrismaModel>
+    string_contains?: string | StringFieldRefInput<$PrismaModel>
+    string_starts_with?: string | StringFieldRefInput<$PrismaModel>
+    string_ends_with?: string | StringFieldRefInput<$PrismaModel>
+    array_starts_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_ends_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_contains?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    lt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    lte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
   }
 
   export type NestedIntWithAggregatesFilter<$PrismaModel = never> = {
@@ -31912,15 +32299,23 @@ export namespace Prisma {
   export type ConversationMemberCreateWithoutConversationInput = {
     userId: string
     joinedAt?: Date | string
+    lastMessageAt?: Date | string
+    lastReadAt?: Date | string | null
     mutedAt?: Date | string | null
     archivedAt?: Date | string | null
+    deletedAt?: Date | string | null
+    role?: string
   }
 
   export type ConversationMemberUncheckedCreateWithoutConversationInput = {
     userId: string
     joinedAt?: Date | string
+    lastMessageAt?: Date | string
+    lastReadAt?: Date | string | null
     mutedAt?: Date | string | null
     archivedAt?: Date | string | null
+    deletedAt?: Date | string | null
+    role?: string
   }
 
   export type ConversationMemberCreateOrConnectWithoutConversationInput = {
@@ -31936,6 +32331,7 @@ export namespace Prisma {
   export type MessageCreateWithoutConversationInput = {
     id?: string
     senderId: string
+    type?: string
     body?: string | null
     createdAt?: Date | string
     editedAt?: Date | string | null
@@ -31943,6 +32339,9 @@ export namespace Prisma {
     vanishAt?: Date | string | null
     attachmentMediaId?: string | null
     attachmentType?: string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: string | null
     linkPreviewUrl?: string | null
     linkPreviewTitle?: string | null
     linkPreviewDescription?: string | null
@@ -31959,6 +32358,7 @@ export namespace Prisma {
   export type MessageUncheckedCreateWithoutConversationInput = {
     id?: string
     senderId: string
+    type?: string
     body?: string | null
     createdAt?: Date | string
     editedAt?: Date | string | null
@@ -31967,6 +32367,9 @@ export namespace Prisma {
     replyToMessageId?: string | null
     attachmentMediaId?: string | null
     attachmentType?: string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: string | null
     linkPreviewUrl?: string | null
     linkPreviewTitle?: string | null
     linkPreviewDescription?: string | null
@@ -31996,6 +32399,7 @@ export namespace Prisma {
     status?: string
     createdAt?: Date | string
     respondedAt?: Date | string | null
+    declineCooldownUntil?: Date | string | null
   }
 
   export type MessageRequestUncheckedCreateWithoutConversationInput = {
@@ -32005,6 +32409,7 @@ export namespace Prisma {
     status?: string
     createdAt?: Date | string
     respondedAt?: Date | string | null
+    declineCooldownUntil?: Date | string | null
   }
 
   export type MessageRequestCreateOrConnectWithoutConversationInput = {
@@ -32035,8 +32440,12 @@ export namespace Prisma {
     conversationId?: UuidFilter<"ConversationMember"> | string
     userId?: UuidFilter<"ConversationMember"> | string
     joinedAt?: DateTimeFilter<"ConversationMember"> | Date | string
+    lastMessageAt?: DateTimeFilter<"ConversationMember"> | Date | string
+    lastReadAt?: DateTimeNullableFilter<"ConversationMember"> | Date | string | null
     mutedAt?: DateTimeNullableFilter<"ConversationMember"> | Date | string | null
     archivedAt?: DateTimeNullableFilter<"ConversationMember"> | Date | string | null
+    deletedAt?: DateTimeNullableFilter<"ConversationMember"> | Date | string | null
+    role?: StringFilter<"ConversationMember"> | string
   }
 
   export type MessageUpsertWithWhereUniqueWithoutConversationInput = {
@@ -32062,6 +32471,7 @@ export namespace Prisma {
     id?: UuidFilter<"Message"> | string
     conversationId?: UuidFilter<"Message"> | string
     senderId?: UuidFilter<"Message"> | string
+    type?: StringFilter<"Message"> | string
     body?: StringNullableFilter<"Message"> | string | null
     createdAt?: DateTimeFilter<"Message"> | Date | string
     editedAt?: DateTimeNullableFilter<"Message"> | Date | string | null
@@ -32070,6 +32480,9 @@ export namespace Prisma {
     replyToMessageId?: UuidNullableFilter<"Message"> | string | null
     attachmentMediaId?: UuidNullableFilter<"Message"> | string | null
     attachmentType?: StringNullableFilter<"Message"> | string | null
+    mediaUrls?: JsonNullableFilter<"Message">
+    mediaMeta?: JsonNullableFilter<"Message">
+    sharedPostId?: UuidNullableFilter<"Message"> | string | null
     linkPreviewUrl?: StringNullableFilter<"Message"> | string | null
     linkPreviewTitle?: StringNullableFilter<"Message"> | string | null
     linkPreviewDescription?: StringNullableFilter<"Message"> | string | null
@@ -32094,6 +32507,7 @@ export namespace Prisma {
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     respondedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    declineCooldownUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
 
   export type MessageRequestUncheckedUpdateWithoutConversationInput = {
@@ -32103,11 +32517,14 @@ export namespace Prisma {
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     respondedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    declineCooldownUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
 
   export type ConversationCreateWithoutMembersInput = {
     id?: string
     createdAt?: Date | string
+    lastMessageAt?: Date | string
+    status?: string
     messages?: MessageCreateNestedManyWithoutConversationInput
     request?: MessageRequestCreateNestedOneWithoutConversationInput
   }
@@ -32115,6 +32532,8 @@ export namespace Prisma {
   export type ConversationUncheckedCreateWithoutMembersInput = {
     id?: string
     createdAt?: Date | string
+    lastMessageAt?: Date | string
+    status?: string
     messages?: MessageUncheckedCreateNestedManyWithoutConversationInput
     request?: MessageRequestUncheckedCreateNestedOneWithoutConversationInput
   }
@@ -32138,6 +32557,8 @@ export namespace Prisma {
   export type ConversationUpdateWithoutMembersInput = {
     id?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    lastMessageAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    status?: StringFieldUpdateOperationsInput | string
     messages?: MessageUpdateManyWithoutConversationNestedInput
     request?: MessageRequestUpdateOneWithoutConversationNestedInput
   }
@@ -32145,6 +32566,8 @@ export namespace Prisma {
   export type ConversationUncheckedUpdateWithoutMembersInput = {
     id?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    lastMessageAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    status?: StringFieldUpdateOperationsInput | string
     messages?: MessageUncheckedUpdateManyWithoutConversationNestedInput
     request?: MessageRequestUncheckedUpdateOneWithoutConversationNestedInput
   }
@@ -32152,6 +32575,8 @@ export namespace Prisma {
   export type ConversationCreateWithoutMessagesInput = {
     id?: string
     createdAt?: Date | string
+    lastMessageAt?: Date | string
+    status?: string
     members?: ConversationMemberCreateNestedManyWithoutConversationInput
     request?: MessageRequestCreateNestedOneWithoutConversationInput
   }
@@ -32159,6 +32584,8 @@ export namespace Prisma {
   export type ConversationUncheckedCreateWithoutMessagesInput = {
     id?: string
     createdAt?: Date | string
+    lastMessageAt?: Date | string
+    status?: string
     members?: ConversationMemberUncheckedCreateNestedManyWithoutConversationInput
     request?: MessageRequestUncheckedCreateNestedOneWithoutConversationInput
   }
@@ -32250,6 +32677,7 @@ export namespace Prisma {
   export type MessageCreateWithoutRepliesInput = {
     id?: string
     senderId: string
+    type?: string
     body?: string | null
     createdAt?: Date | string
     editedAt?: Date | string | null
@@ -32257,6 +32685,9 @@ export namespace Prisma {
     vanishAt?: Date | string | null
     attachmentMediaId?: string | null
     attachmentType?: string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: string | null
     linkPreviewUrl?: string | null
     linkPreviewTitle?: string | null
     linkPreviewDescription?: string | null
@@ -32274,6 +32705,7 @@ export namespace Prisma {
     id?: string
     conversationId: string
     senderId: string
+    type?: string
     body?: string | null
     createdAt?: Date | string
     editedAt?: Date | string | null
@@ -32282,6 +32714,9 @@ export namespace Prisma {
     replyToMessageId?: string | null
     attachmentMediaId?: string | null
     attachmentType?: string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: string | null
     linkPreviewUrl?: string | null
     linkPreviewTitle?: string | null
     linkPreviewDescription?: string | null
@@ -32301,6 +32736,7 @@ export namespace Prisma {
   export type MessageCreateWithoutReplyToInput = {
     id?: string
     senderId: string
+    type?: string
     body?: string | null
     createdAt?: Date | string
     editedAt?: Date | string | null
@@ -32308,6 +32744,9 @@ export namespace Prisma {
     vanishAt?: Date | string | null
     attachmentMediaId?: string | null
     attachmentType?: string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: string | null
     linkPreviewUrl?: string | null
     linkPreviewTitle?: string | null
     linkPreviewDescription?: string | null
@@ -32325,6 +32764,7 @@ export namespace Prisma {
     id?: string
     conversationId: string
     senderId: string
+    type?: string
     body?: string | null
     createdAt?: Date | string
     editedAt?: Date | string | null
@@ -32332,6 +32772,9 @@ export namespace Prisma {
     vanishAt?: Date | string | null
     attachmentMediaId?: string | null
     attachmentType?: string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: string | null
     linkPreviewUrl?: string | null
     linkPreviewTitle?: string | null
     linkPreviewDescription?: string | null
@@ -32357,6 +32800,7 @@ export namespace Prisma {
   export type MessageCreateWithoutForwardsInput = {
     id?: string
     senderId: string
+    type?: string
     body?: string | null
     createdAt?: Date | string
     editedAt?: Date | string | null
@@ -32364,6 +32808,9 @@ export namespace Prisma {
     vanishAt?: Date | string | null
     attachmentMediaId?: string | null
     attachmentType?: string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: string | null
     linkPreviewUrl?: string | null
     linkPreviewTitle?: string | null
     linkPreviewDescription?: string | null
@@ -32381,6 +32828,7 @@ export namespace Prisma {
     id?: string
     conversationId: string
     senderId: string
+    type?: string
     body?: string | null
     createdAt?: Date | string
     editedAt?: Date | string | null
@@ -32389,6 +32837,9 @@ export namespace Prisma {
     replyToMessageId?: string | null
     attachmentMediaId?: string | null
     attachmentType?: string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: string | null
     linkPreviewUrl?: string | null
     linkPreviewTitle?: string | null
     linkPreviewDescription?: string | null
@@ -32408,6 +32859,7 @@ export namespace Prisma {
   export type MessageCreateWithoutForwardedFromInput = {
     id?: string
     senderId: string
+    type?: string
     body?: string | null
     createdAt?: Date | string
     editedAt?: Date | string | null
@@ -32415,6 +32867,9 @@ export namespace Prisma {
     vanishAt?: Date | string | null
     attachmentMediaId?: string | null
     attachmentType?: string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: string | null
     linkPreviewUrl?: string | null
     linkPreviewTitle?: string | null
     linkPreviewDescription?: string | null
@@ -32432,6 +32887,7 @@ export namespace Prisma {
     id?: string
     conversationId: string
     senderId: string
+    type?: string
     body?: string | null
     createdAt?: Date | string
     editedAt?: Date | string | null
@@ -32440,6 +32896,9 @@ export namespace Prisma {
     replyToMessageId?: string | null
     attachmentMediaId?: string | null
     attachmentType?: string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: string | null
     linkPreviewUrl?: string | null
     linkPreviewTitle?: string | null
     linkPreviewDescription?: string | null
@@ -32475,6 +32934,8 @@ export namespace Prisma {
   export type ConversationUpdateWithoutMessagesInput = {
     id?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    lastMessageAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    status?: StringFieldUpdateOperationsInput | string
     members?: ConversationMemberUpdateManyWithoutConversationNestedInput
     request?: MessageRequestUpdateOneWithoutConversationNestedInput
   }
@@ -32482,6 +32943,8 @@ export namespace Prisma {
   export type ConversationUncheckedUpdateWithoutMessagesInput = {
     id?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    lastMessageAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    status?: StringFieldUpdateOperationsInput | string
     members?: ConversationMemberUncheckedUpdateManyWithoutConversationNestedInput
     request?: MessageRequestUncheckedUpdateOneWithoutConversationNestedInput
   }
@@ -32598,6 +33061,7 @@ export namespace Prisma {
   export type MessageUpdateWithoutRepliesInput = {
     id?: StringFieldUpdateOperationsInput | string
     senderId?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
     body?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -32605,6 +33069,9 @@ export namespace Prisma {
     vanishAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     attachmentMediaId?: NullableStringFieldUpdateOperationsInput | string | null
     attachmentType?: NullableStringFieldUpdateOperationsInput | string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewUrl?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewTitle?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewDescription?: NullableStringFieldUpdateOperationsInput | string | null
@@ -32622,6 +33089,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     conversationId?: StringFieldUpdateOperationsInput | string
     senderId?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
     body?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -32630,6 +33098,9 @@ export namespace Prisma {
     replyToMessageId?: NullableStringFieldUpdateOperationsInput | string | null
     attachmentMediaId?: NullableStringFieldUpdateOperationsInput | string | null
     attachmentType?: NullableStringFieldUpdateOperationsInput | string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewUrl?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewTitle?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewDescription?: NullableStringFieldUpdateOperationsInput | string | null
@@ -32671,6 +33142,7 @@ export namespace Prisma {
   export type MessageUpdateWithoutForwardsInput = {
     id?: StringFieldUpdateOperationsInput | string
     senderId?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
     body?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -32678,6 +33150,9 @@ export namespace Prisma {
     vanishAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     attachmentMediaId?: NullableStringFieldUpdateOperationsInput | string | null
     attachmentType?: NullableStringFieldUpdateOperationsInput | string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewUrl?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewTitle?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewDescription?: NullableStringFieldUpdateOperationsInput | string | null
@@ -32695,6 +33170,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     conversationId?: StringFieldUpdateOperationsInput | string
     senderId?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
     body?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -32703,6 +33179,9 @@ export namespace Prisma {
     replyToMessageId?: NullableStringFieldUpdateOperationsInput | string | null
     attachmentMediaId?: NullableStringFieldUpdateOperationsInput | string | null
     attachmentType?: NullableStringFieldUpdateOperationsInput | string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewUrl?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewTitle?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewDescription?: NullableStringFieldUpdateOperationsInput | string | null
@@ -32733,6 +33212,7 @@ export namespace Prisma {
   export type MessageCreateWithoutReceiptsInput = {
     id?: string
     senderId: string
+    type?: string
     body?: string | null
     createdAt?: Date | string
     editedAt?: Date | string | null
@@ -32740,6 +33220,9 @@ export namespace Prisma {
     vanishAt?: Date | string | null
     attachmentMediaId?: string | null
     attachmentType?: string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: string | null
     linkPreviewUrl?: string | null
     linkPreviewTitle?: string | null
     linkPreviewDescription?: string | null
@@ -32757,6 +33240,7 @@ export namespace Prisma {
     id?: string
     conversationId: string
     senderId: string
+    type?: string
     body?: string | null
     createdAt?: Date | string
     editedAt?: Date | string | null
@@ -32765,6 +33249,9 @@ export namespace Prisma {
     replyToMessageId?: string | null
     attachmentMediaId?: string | null
     attachmentType?: string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: string | null
     linkPreviewUrl?: string | null
     linkPreviewTitle?: string | null
     linkPreviewDescription?: string | null
@@ -32795,6 +33282,7 @@ export namespace Prisma {
   export type MessageUpdateWithoutReceiptsInput = {
     id?: StringFieldUpdateOperationsInput | string
     senderId?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
     body?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -32802,6 +33290,9 @@ export namespace Prisma {
     vanishAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     attachmentMediaId?: NullableStringFieldUpdateOperationsInput | string | null
     attachmentType?: NullableStringFieldUpdateOperationsInput | string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewUrl?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewTitle?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewDescription?: NullableStringFieldUpdateOperationsInput | string | null
@@ -32819,6 +33310,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     conversationId?: StringFieldUpdateOperationsInput | string
     senderId?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
     body?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -32827,6 +33319,9 @@ export namespace Prisma {
     replyToMessageId?: NullableStringFieldUpdateOperationsInput | string | null
     attachmentMediaId?: NullableStringFieldUpdateOperationsInput | string | null
     attachmentType?: NullableStringFieldUpdateOperationsInput | string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewUrl?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewTitle?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewDescription?: NullableStringFieldUpdateOperationsInput | string | null
@@ -32841,6 +33336,7 @@ export namespace Prisma {
   export type MessageCreateWithoutReactionsInput = {
     id?: string
     senderId: string
+    type?: string
     body?: string | null
     createdAt?: Date | string
     editedAt?: Date | string | null
@@ -32848,6 +33344,9 @@ export namespace Prisma {
     vanishAt?: Date | string | null
     attachmentMediaId?: string | null
     attachmentType?: string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: string | null
     linkPreviewUrl?: string | null
     linkPreviewTitle?: string | null
     linkPreviewDescription?: string | null
@@ -32865,6 +33364,7 @@ export namespace Prisma {
     id?: string
     conversationId: string
     senderId: string
+    type?: string
     body?: string | null
     createdAt?: Date | string
     editedAt?: Date | string | null
@@ -32873,6 +33373,9 @@ export namespace Prisma {
     replyToMessageId?: string | null
     attachmentMediaId?: string | null
     attachmentType?: string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: string | null
     linkPreviewUrl?: string | null
     linkPreviewTitle?: string | null
     linkPreviewDescription?: string | null
@@ -32903,6 +33406,7 @@ export namespace Prisma {
   export type MessageUpdateWithoutReactionsInput = {
     id?: StringFieldUpdateOperationsInput | string
     senderId?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
     body?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -32910,6 +33414,9 @@ export namespace Prisma {
     vanishAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     attachmentMediaId?: NullableStringFieldUpdateOperationsInput | string | null
     attachmentType?: NullableStringFieldUpdateOperationsInput | string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewUrl?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewTitle?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewDescription?: NullableStringFieldUpdateOperationsInput | string | null
@@ -32927,6 +33434,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     conversationId?: StringFieldUpdateOperationsInput | string
     senderId?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
     body?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -32935,6 +33443,9 @@ export namespace Prisma {
     replyToMessageId?: NullableStringFieldUpdateOperationsInput | string | null
     attachmentMediaId?: NullableStringFieldUpdateOperationsInput | string | null
     attachmentType?: NullableStringFieldUpdateOperationsInput | string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewUrl?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewTitle?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewDescription?: NullableStringFieldUpdateOperationsInput | string | null
@@ -32949,6 +33460,7 @@ export namespace Prisma {
   export type MessageCreateWithoutPinInput = {
     id?: string
     senderId: string
+    type?: string
     body?: string | null
     createdAt?: Date | string
     editedAt?: Date | string | null
@@ -32956,6 +33468,9 @@ export namespace Prisma {
     vanishAt?: Date | string | null
     attachmentMediaId?: string | null
     attachmentType?: string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: string | null
     linkPreviewUrl?: string | null
     linkPreviewTitle?: string | null
     linkPreviewDescription?: string | null
@@ -32973,6 +33488,7 @@ export namespace Prisma {
     id?: string
     conversationId: string
     senderId: string
+    type?: string
     body?: string | null
     createdAt?: Date | string
     editedAt?: Date | string | null
@@ -32981,6 +33497,9 @@ export namespace Prisma {
     replyToMessageId?: string | null
     attachmentMediaId?: string | null
     attachmentType?: string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: string | null
     linkPreviewUrl?: string | null
     linkPreviewTitle?: string | null
     linkPreviewDescription?: string | null
@@ -33011,6 +33530,7 @@ export namespace Prisma {
   export type MessageUpdateWithoutPinInput = {
     id?: StringFieldUpdateOperationsInput | string
     senderId?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
     body?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -33018,6 +33538,9 @@ export namespace Prisma {
     vanishAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     attachmentMediaId?: NullableStringFieldUpdateOperationsInput | string | null
     attachmentType?: NullableStringFieldUpdateOperationsInput | string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewUrl?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewTitle?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewDescription?: NullableStringFieldUpdateOperationsInput | string | null
@@ -33035,6 +33558,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     conversationId?: StringFieldUpdateOperationsInput | string
     senderId?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
     body?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -33043,6 +33567,9 @@ export namespace Prisma {
     replyToMessageId?: NullableStringFieldUpdateOperationsInput | string | null
     attachmentMediaId?: NullableStringFieldUpdateOperationsInput | string | null
     attachmentType?: NullableStringFieldUpdateOperationsInput | string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewUrl?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewTitle?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewDescription?: NullableStringFieldUpdateOperationsInput | string | null
@@ -33057,6 +33584,7 @@ export namespace Prisma {
   export type MessageCreateWithoutStarsInput = {
     id?: string
     senderId: string
+    type?: string
     body?: string | null
     createdAt?: Date | string
     editedAt?: Date | string | null
@@ -33064,6 +33592,9 @@ export namespace Prisma {
     vanishAt?: Date | string | null
     attachmentMediaId?: string | null
     attachmentType?: string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: string | null
     linkPreviewUrl?: string | null
     linkPreviewTitle?: string | null
     linkPreviewDescription?: string | null
@@ -33081,6 +33612,7 @@ export namespace Prisma {
     id?: string
     conversationId: string
     senderId: string
+    type?: string
     body?: string | null
     createdAt?: Date | string
     editedAt?: Date | string | null
@@ -33089,6 +33621,9 @@ export namespace Prisma {
     replyToMessageId?: string | null
     attachmentMediaId?: string | null
     attachmentType?: string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: string | null
     linkPreviewUrl?: string | null
     linkPreviewTitle?: string | null
     linkPreviewDescription?: string | null
@@ -33119,6 +33654,7 @@ export namespace Prisma {
   export type MessageUpdateWithoutStarsInput = {
     id?: StringFieldUpdateOperationsInput | string
     senderId?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
     body?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -33126,6 +33662,9 @@ export namespace Prisma {
     vanishAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     attachmentMediaId?: NullableStringFieldUpdateOperationsInput | string | null
     attachmentType?: NullableStringFieldUpdateOperationsInput | string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewUrl?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewTitle?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewDescription?: NullableStringFieldUpdateOperationsInput | string | null
@@ -33143,6 +33682,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     conversationId?: StringFieldUpdateOperationsInput | string
     senderId?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
     body?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -33151,6 +33691,9 @@ export namespace Prisma {
     replyToMessageId?: NullableStringFieldUpdateOperationsInput | string | null
     attachmentMediaId?: NullableStringFieldUpdateOperationsInput | string | null
     attachmentType?: NullableStringFieldUpdateOperationsInput | string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewUrl?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewTitle?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewDescription?: NullableStringFieldUpdateOperationsInput | string | null
@@ -33165,6 +33708,8 @@ export namespace Prisma {
   export type ConversationCreateWithoutRequestInput = {
     id?: string
     createdAt?: Date | string
+    lastMessageAt?: Date | string
+    status?: string
     members?: ConversationMemberCreateNestedManyWithoutConversationInput
     messages?: MessageCreateNestedManyWithoutConversationInput
   }
@@ -33172,6 +33717,8 @@ export namespace Prisma {
   export type ConversationUncheckedCreateWithoutRequestInput = {
     id?: string
     createdAt?: Date | string
+    lastMessageAt?: Date | string
+    status?: string
     members?: ConversationMemberUncheckedCreateNestedManyWithoutConversationInput
     messages?: MessageUncheckedCreateNestedManyWithoutConversationInput
   }
@@ -33195,6 +33742,8 @@ export namespace Prisma {
   export type ConversationUpdateWithoutRequestInput = {
     id?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    lastMessageAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    status?: StringFieldUpdateOperationsInput | string
     members?: ConversationMemberUpdateManyWithoutConversationNestedInput
     messages?: MessageUpdateManyWithoutConversationNestedInput
   }
@@ -33202,6 +33751,8 @@ export namespace Prisma {
   export type ConversationUncheckedUpdateWithoutRequestInput = {
     id?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    lastMessageAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    status?: StringFieldUpdateOperationsInput | string
     members?: ConversationMemberUncheckedUpdateManyWithoutConversationNestedInput
     messages?: MessageUncheckedUpdateManyWithoutConversationNestedInput
   }
@@ -33336,13 +33887,18 @@ export namespace Prisma {
   export type ConversationMemberCreateManyConversationInput = {
     userId: string
     joinedAt?: Date | string
+    lastMessageAt?: Date | string
+    lastReadAt?: Date | string | null
     mutedAt?: Date | string | null
     archivedAt?: Date | string | null
+    deletedAt?: Date | string | null
+    role?: string
   }
 
   export type MessageCreateManyConversationInput = {
     id?: string
     senderId: string
+    type?: string
     body?: string | null
     createdAt?: Date | string
     editedAt?: Date | string | null
@@ -33351,6 +33907,9 @@ export namespace Prisma {
     replyToMessageId?: string | null
     attachmentMediaId?: string | null
     attachmentType?: string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: string | null
     linkPreviewUrl?: string | null
     linkPreviewTitle?: string | null
     linkPreviewDescription?: string | null
@@ -33360,27 +33919,40 @@ export namespace Prisma {
   export type ConversationMemberUpdateWithoutConversationInput = {
     userId?: StringFieldUpdateOperationsInput | string
     joinedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    lastMessageAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    lastReadAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     mutedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    role?: StringFieldUpdateOperationsInput | string
   }
 
   export type ConversationMemberUncheckedUpdateWithoutConversationInput = {
     userId?: StringFieldUpdateOperationsInput | string
     joinedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    lastMessageAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    lastReadAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     mutedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    role?: StringFieldUpdateOperationsInput | string
   }
 
   export type ConversationMemberUncheckedUpdateManyWithoutConversationInput = {
     userId?: StringFieldUpdateOperationsInput | string
     joinedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    lastMessageAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    lastReadAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     mutedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    role?: StringFieldUpdateOperationsInput | string
   }
 
   export type MessageUpdateWithoutConversationInput = {
     id?: StringFieldUpdateOperationsInput | string
     senderId?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
     body?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -33388,6 +33960,9 @@ export namespace Prisma {
     vanishAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     attachmentMediaId?: NullableStringFieldUpdateOperationsInput | string | null
     attachmentType?: NullableStringFieldUpdateOperationsInput | string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewUrl?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewTitle?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewDescription?: NullableStringFieldUpdateOperationsInput | string | null
@@ -33404,6 +33979,7 @@ export namespace Prisma {
   export type MessageUncheckedUpdateWithoutConversationInput = {
     id?: StringFieldUpdateOperationsInput | string
     senderId?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
     body?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -33412,6 +33988,9 @@ export namespace Prisma {
     replyToMessageId?: NullableStringFieldUpdateOperationsInput | string | null
     attachmentMediaId?: NullableStringFieldUpdateOperationsInput | string | null
     attachmentType?: NullableStringFieldUpdateOperationsInput | string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewUrl?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewTitle?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewDescription?: NullableStringFieldUpdateOperationsInput | string | null
@@ -33427,6 +34006,7 @@ export namespace Prisma {
   export type MessageUncheckedUpdateManyWithoutConversationInput = {
     id?: StringFieldUpdateOperationsInput | string
     senderId?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
     body?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -33435,6 +34015,9 @@ export namespace Prisma {
     replyToMessageId?: NullableStringFieldUpdateOperationsInput | string | null
     attachmentMediaId?: NullableStringFieldUpdateOperationsInput | string | null
     attachmentType?: NullableStringFieldUpdateOperationsInput | string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewUrl?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewTitle?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewDescription?: NullableStringFieldUpdateOperationsInput | string | null
@@ -33462,6 +34045,7 @@ export namespace Prisma {
     id?: string
     conversationId: string
     senderId: string
+    type?: string
     body?: string | null
     createdAt?: Date | string
     editedAt?: Date | string | null
@@ -33469,6 +34053,9 @@ export namespace Prisma {
     vanishAt?: Date | string | null
     attachmentMediaId?: string | null
     attachmentType?: string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: string | null
     linkPreviewUrl?: string | null
     linkPreviewTitle?: string | null
     linkPreviewDescription?: string | null
@@ -33479,6 +34066,7 @@ export namespace Prisma {
     id?: string
     conversationId: string
     senderId: string
+    type?: string
     body?: string | null
     createdAt?: Date | string
     editedAt?: Date | string | null
@@ -33487,6 +34075,9 @@ export namespace Prisma {
     replyToMessageId?: string | null
     attachmentMediaId?: string | null
     attachmentType?: string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: string | null
     linkPreviewUrl?: string | null
     linkPreviewTitle?: string | null
     linkPreviewDescription?: string | null
@@ -33546,6 +34137,7 @@ export namespace Prisma {
   export type MessageUpdateWithoutReplyToInput = {
     id?: StringFieldUpdateOperationsInput | string
     senderId?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
     body?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -33553,6 +34145,9 @@ export namespace Prisma {
     vanishAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     attachmentMediaId?: NullableStringFieldUpdateOperationsInput | string | null
     attachmentType?: NullableStringFieldUpdateOperationsInput | string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewUrl?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewTitle?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewDescription?: NullableStringFieldUpdateOperationsInput | string | null
@@ -33570,6 +34165,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     conversationId?: StringFieldUpdateOperationsInput | string
     senderId?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
     body?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -33577,6 +34173,9 @@ export namespace Prisma {
     vanishAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     attachmentMediaId?: NullableStringFieldUpdateOperationsInput | string | null
     attachmentType?: NullableStringFieldUpdateOperationsInput | string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewUrl?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewTitle?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewDescription?: NullableStringFieldUpdateOperationsInput | string | null
@@ -33593,6 +34192,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     conversationId?: StringFieldUpdateOperationsInput | string
     senderId?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
     body?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -33600,6 +34200,9 @@ export namespace Prisma {
     vanishAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     attachmentMediaId?: NullableStringFieldUpdateOperationsInput | string | null
     attachmentType?: NullableStringFieldUpdateOperationsInput | string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewUrl?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewTitle?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewDescription?: NullableStringFieldUpdateOperationsInput | string | null
@@ -33609,6 +34212,7 @@ export namespace Prisma {
   export type MessageUpdateWithoutForwardedFromInput = {
     id?: StringFieldUpdateOperationsInput | string
     senderId?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
     body?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -33616,6 +34220,9 @@ export namespace Prisma {
     vanishAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     attachmentMediaId?: NullableStringFieldUpdateOperationsInput | string | null
     attachmentType?: NullableStringFieldUpdateOperationsInput | string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewUrl?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewTitle?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewDescription?: NullableStringFieldUpdateOperationsInput | string | null
@@ -33633,6 +34240,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     conversationId?: StringFieldUpdateOperationsInput | string
     senderId?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
     body?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -33641,6 +34249,9 @@ export namespace Prisma {
     replyToMessageId?: NullableStringFieldUpdateOperationsInput | string | null
     attachmentMediaId?: NullableStringFieldUpdateOperationsInput | string | null
     attachmentType?: NullableStringFieldUpdateOperationsInput | string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewUrl?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewTitle?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewDescription?: NullableStringFieldUpdateOperationsInput | string | null
@@ -33656,6 +34267,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     conversationId?: StringFieldUpdateOperationsInput | string
     senderId?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
     body?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     editedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -33664,6 +34276,9 @@ export namespace Prisma {
     replyToMessageId?: NullableStringFieldUpdateOperationsInput | string | null
     attachmentMediaId?: NullableStringFieldUpdateOperationsInput | string | null
     attachmentType?: NullableStringFieldUpdateOperationsInput | string | null
+    mediaUrls?: NullableJsonNullValueInput | InputJsonValue
+    mediaMeta?: NullableJsonNullValueInput | InputJsonValue
+    sharedPostId?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewUrl?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewTitle?: NullableStringFieldUpdateOperationsInput | string | null
     linkPreviewDescription?: NullableStringFieldUpdateOperationsInput | string | null

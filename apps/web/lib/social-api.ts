@@ -1,6 +1,21 @@
 'use client';
 
 import type {
+  CallSignalRecord,
+  DmBlockedUserItem,
+  DmConversationDetail,
+  DmFolder,
+  DmFolderPage,
+  DmGifItem,
+  DmMediaAttachment,
+  DmMessageType,
+  DmMessageView,
+  DmReactionEntry,
+  DmReportReason,
+  DmSharedMediaEntry,
+  DmUploadInitResult,
+} from './dm-types';
+import type {
   CollectionRecord,
   CommentRecord,
   ConversationMessageRecord,
@@ -772,4 +787,93 @@ export const socialApi = {
     request('/v1/privacy/export', { method: 'POST', body: JSON.stringify({ idempotencyKey: idempotencyKey() }) }),
   requestAccountDeletion: (): Promise<{ id: string; status: string }> =>
     request('/v1/privacy/delete-account', { method: 'POST', body: JSON.stringify({ confirmPhrase: 'DELETE', idempotencyKey: idempotencyKey() }) }),
+  // Instagram-style Direct Messages, Calls & Privacy Controls
+  dmConversations: (folder: DmFolder, cursor?: string, limit = 20): Promise<DmFolderPage> =>
+    request(`/v1/conversations${qs({ folder, cursor, limit })}`),
+  dmConversationDetail: (conversationId: string): Promise<DmConversationDetail> =>
+    request(`/v1/conversations/${encodeURIComponent(conversationId)}`),
+  dmMessages: (conversationId: string, cursor?: string, limit = 30): Promise<Page<DmMessageView>> =>
+    request(`/v1/conversations/${encodeURIComponent(conversationId)}/messages${qs({ cursor, limit })}`),
+  dmSendDirect: (input: {
+    recipientId: string;
+    type: DmMessageType;
+    text?: string;
+    mediaUrls?: DmMediaAttachment[];
+    mediaMeta?: Record<string, unknown>;
+    sharedPostId?: string;
+    replyToMessageId?: string;
+  }): Promise<DmMessageView> =>
+    request('/v1/conversations/direct', {
+      method: 'POST',
+      body: JSON.stringify({ ...input, idempotencyKey: idempotencyKey() }),
+    }),
+  dmSendMessage: (
+    conversationId: string,
+    input: {
+      type: DmMessageType;
+      text?: string;
+      mediaUrls?: DmMediaAttachment[];
+      mediaMeta?: Record<string, unknown>;
+      sharedPostId?: string;
+      replyToMessageId?: string;
+    },
+  ): Promise<DmMessageView> =>
+    request(`/v1/conversations/${encodeURIComponent(conversationId)}/messages`, {
+      method: 'POST',
+      body: JSON.stringify({ ...input, idempotencyKey: idempotencyKey() }),
+    }),
+  dmMarkRead: (conversationId: string): Promise<{ readAt: string; seenEmitted: boolean }> =>
+    request(`/v1/conversations/${encodeURIComponent(conversationId)}/read`, { method: 'POST', body: '{}' }),
+  dmMarkUnread: (conversationId: string): Promise<void> =>
+    request(`/v1/conversations/${encodeURIComponent(conversationId)}/unread`, { method: 'POST', body: '{}' }),
+  dmAcceptRequest: (conversationId: string): Promise<{ accepted: true; systemMessage: DmMessageView }> =>
+    request(`/v1/conversations/${encodeURIComponent(conversationId)}/accept`, { method: 'POST', body: '{}' }),
+  dmDeleteConversation: (conversationId: string): Promise<{ declined: boolean }> =>
+    request(`/v1/conversations/${encodeURIComponent(conversationId)}`, { method: 'DELETE' }),
+  dmSharedMedia: (conversationId: string, cursor?: string, limit = 24): Promise<Page<DmSharedMediaEntry>> =>
+    request(`/v1/conversations/${encodeURIComponent(conversationId)}/media${qs({ cursor, limit })}`),
+  dmUnsendMessage: (messageId: string): Promise<{ id: string; conversationId: string; unsentAt: string }> =>
+    request(`/v1/messages/${encodeURIComponent(messageId)}/unsend`, { method: 'POST', body: '{}' }),
+  dmReactMessage: (messageId: string, emoji: string): Promise<{ messageId: string; reactions: DmReactionEntry[] }> =>
+    request(`/v1/messages/${encodeURIComponent(messageId)}/react`, {
+      method: 'POST',
+      body: JSON.stringify({ emoji, idempotencyKey: idempotencyKey() }),
+    }),
+  dmInitUpload: (input: {
+    filename: string;
+    contentType: string;
+    contentLength: number;
+    durationMs?: number;
+  }): Promise<DmUploadInitResult> =>
+    request('/v1/messages/upload', {
+      method: 'POST',
+      body: JSON.stringify({ ...input, idempotencyKey: idempotencyKey() }),
+    }),
+  dmSearchGifs: (q: string, limit = 18, signal?: AbortSignal): Promise<{ items: DmGifItem[]; configured: boolean }> =>
+    request(`/v1/gifs/search${qs({ q, limit })}`, signal ? { signal } : {}),
+  dmBlockUser: (userId: string): Promise<void> =>
+    request(`/v1/users/${encodeURIComponent(userId)}/block`, { method: 'POST', body: '{}' }),
+  dmUnblockUser: (userId: string): Promise<void> =>
+    request(`/v1/users/${encodeURIComponent(userId)}/block`, { method: 'DELETE' }),
+  dmBlockedUsers: (cursor?: string, limit = 25): Promise<Page<DmBlockedUserItem>> =>
+    request(`/v1/users/blocked${qs({ cursor, limit })}`),
+  dmReportUser: (input: {
+    targetUserId: string;
+    conversationId?: string;
+    reason: DmReportReason;
+    details?: string;
+  }): Promise<{ id: string }> =>
+    request('/v1/reports', {
+      method: 'POST',
+      body: JSON.stringify({ ...input, idempotencyKey: idempotencyKey() }),
+    }),
+  getActivityStatus: (): Promise<{ showActivityStatus: boolean; lastActiveAt: string | null }> =>
+    request('/v1/me/activity-status'),
+  setActivityStatus: (showActivityStatus: boolean): Promise<{ showActivityStatus: boolean }> =>
+    request('/v1/me/activity-status', {
+      method: 'POST',
+      body: JSON.stringify({ showActivityStatus }),
+    }),
+  getCallSignals: (callId: string, after?: string): Promise<{ items: CallSignalRecord[] }> =>
+    request(`/v1/calls/${encodeURIComponent(callId)}/signals${qs({ after })}`),
 };

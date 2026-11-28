@@ -27,12 +27,14 @@ import {
 import type { AccessVerifier } from '../access-verifier.js';
 import type { MessagingServiceClient } from '../messaging-client.js';
 import type { UserServiceClient } from '../user-client.js';
+import { signConversationListPayload, signMessagesPagePayload, type MediaUrlSigner } from './dm-sign.js';
 import { buildCursorQuery, registerProtectedGet, registerProtectedPost, requireNormalUser } from './helpers.js';
 
 type MessagingRouteDeps = {
   messagingClient?: MessagingServiceClient | undefined;
   userClient?: UserServiceClient | undefined;
   accessVerifier?: AccessVerifier | undefined;
+  mediaUrlSigner?: MediaUrlSigner | undefined;
 };
 
 const UNAVAILABLE = 'MESSAGING_SERVICE_UNAVAILABLE';
@@ -41,7 +43,7 @@ const interactionAllowed = (value: unknown): value is { allowed: boolean } =>
 
 export const registerMessagingRoutes = (
   app: FastifyInstance,
-  { messagingClient, userClient, accessVerifier }: MessagingRouteDeps
+  { messagingClient, userClient, accessVerifier, mediaUrlSigner }: MessagingRouteDeps
 ): void => {
   registerProtectedPost(app, '/v1/conversations', createConversationSchema, messagingClient, accessVerifier, UNAVAILABLE);
   registerProtectedPost(app, '/v1/messages', sendMessageSchema, messagingClient, accessVerifier, UNAVAILABLE);
@@ -82,34 +84,53 @@ export const registerMessagingRoutes = (
     }
   });
 
-  registerProtectedGet(
-    app,
+  app.get(
     '/v1/conversations',
-    messagingClient,
-    accessVerifier,
-    UNAVAILABLE,
-    (request) => {
+    { schema: { querystring: conversationListQuerySchema } },
+    async (request, reply) => {
+      if (!messagingClient?.get || !accessVerifier) {
+        return reply.code(503).send({ code: UNAVAILABLE, requestId: request.id });
+      }
+      const identity = await requireNormalUser(request, reply, accessVerifier);
+      if (!identity) return reply;
       const input = conversationListQuerySchema.parse(request.query);
       const query = new URLSearchParams({ limit: String(input.limit) });
       if (input.cursor) query.set('cursor', input.cursor);
+      if (input.folder) query.set('folder', input.folder);
       if (input.includeArchived !== undefined) query.set('includeArchived', String(input.includeArchived));
-      return `/v1/conversations?${query.toString()}`;
-    },
-    { querystring: conversationListQuerySchema }
+      try {
+        const result = await messagingClient.get(`/v1/conversations?${query.toString()}`, identity.userId, request.id);
+        const body = result.status >= 200 && result.status < 300 ? signConversationListPayload(result.body, mediaUrlSigner) : result.body;
+        return reply.code(result.status).send(body);
+      } catch {
+        return reply.code(503).send({ code: UNAVAILABLE, requestId: request.id });
+      }
+    }
   );
 
-  registerProtectedGet(
-    app,
+  app.get(
     '/v1/conversations/:conversationId/messages',
-    messagingClient,
-    accessVerifier,
-    UNAVAILABLE,
-    (request) => {
+    { schema: { params: conversationParamsSchema, querystring: conversationMessagesQuerySchema } },
+    async (request, reply) => {
+      if (!messagingClient?.get || !accessVerifier) {
+        return reply.code(503).send({ code: UNAVAILABLE, requestId: request.id });
+      }
+      const identity = await requireNormalUser(request, reply, accessVerifier);
+      if (!identity) return reply;
       const params = conversationParamsSchema.parse(request.params);
       const query = buildCursorQuery(conversationMessagesQuerySchema.parse(request.query));
-      return `/v1/conversations/${encodeURIComponent(params.conversationId)}/messages?${query}`;
-    },
-    { params: conversationParamsSchema, querystring: conversationMessagesQuerySchema }
+      try {
+        const result = await messagingClient.get(
+          `/v1/conversations/${encodeURIComponent(params.conversationId)}/messages?${query}`,
+          identity.userId,
+          request.id,
+        );
+        const body = result.status >= 200 && result.status < 300 ? signMessagesPagePayload(result.body, mediaUrlSigner) : result.body;
+        return reply.code(result.status).send(body);
+      } catch {
+        return reply.code(503).send({ code: UNAVAILABLE, requestId: request.id });
+      }
+    }
   );
 
   registerProtectedGet(

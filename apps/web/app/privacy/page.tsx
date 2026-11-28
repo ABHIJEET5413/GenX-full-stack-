@@ -1,7 +1,9 @@
 'use client';
 
+import Link from 'next/link';
 import { FormEvent, useEffect, useState } from 'react';
-import { Badge, Button, Card, Spinner, useToast } from '@genx/ui-kit';
+import { Avatar, Badge, Button, Card, Spinner, useToast } from '@genx/ui-kit';
+import type { DmBlockedUserItem } from '../../lib/dm-types';
 import { useAuth, useLocale } from '../../components/app-providers';
 import { AppShell } from '../../components/app-shell';
 import { formatApiError } from '../../lib/error-messages';
@@ -17,6 +19,10 @@ export default function PrivacyCenterPage() {
   const [allowStrangerDms, setAllowStrangerDms] = useState(true);
   const [isTeen, setIsTeen] = useState(false);
   const [locationStatus, setLocationStatus] = useState<LocationStatusResponse | null>(null);
+  const [showActivityStatus, setShowActivityStatus] = useState(true);
+  const [activityBusy, setActivityBusy] = useState(false);
+  const [blockedUsers, setBlockedUsers] = useState<DmBlockedUserItem[]>([]);
+  const [unblockingId, setUnblockingId] = useState<string | null>(null);
   const [locationBusy, setLocationBusy] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -30,13 +36,21 @@ export default function PrivacyCenterPage() {
         const locationPromise = isNormalAccount
           ? socialApi.getLocationStatus().catch(() => null)
           : Promise.resolve(null);
-        const [s, loc] = await Promise.all([privacyPromise, locationPromise]);
+        const activityPromise = isNormalAccount
+          ? socialApi.getActivityStatus().catch(() => null)
+          : Promise.resolve(null);
+        const blockedPromise = isNormalAccount
+          ? socialApi.dmBlockedUsers().catch(() => null)
+          : Promise.resolve(null);
+        const [s, loc, act, blk] = await Promise.all([privacyPromise, locationPromise, activityPromise, blockedPromise]);
         if (!active) return;
         setAgeYears(s.ageYears);
         setPrivateAccount(s.privateAccount);
         setAllowStrangerDms(s.allowStrangerDms);
         setIsTeen(s.isTeen);
         setLocationStatus(loc);
+        if (act) setShowActivityStatus(act.showActivityStatus);
+        if (blk) setBlockedUsers(blk.items);
       } catch {
         // Privacy settings fallback keeps safe client defaults until retry
       } finally {
@@ -170,6 +184,72 @@ export default function PrivacyCenterPage() {
                     {tr('safety.clearLocationBtn')}
                   </Button>
                 </div>
+              </div>
+            )}
+          </Card>
+        )}
+
+        {isNormalAccount && (
+          <Card variant="glass" padding={16}>
+            <h2>{tr('safety.activityStatusTitle')}</h2>
+            <p>{tr('safety.activityStatusDesc')}</p>
+            <label className={styles.row}>
+              <input
+                type="checkbox"
+                checked={showActivityStatus}
+                disabled={activityBusy}
+                onChange={(e) => {
+                  const next = e.target.checked;
+                  setActivityBusy(true);
+                  void socialApi
+                    .setActivityStatus(next)
+                    .then((res) => {
+                      setShowActivityStatus(res.showActivityStatus);
+                      addToast('success', tr('safety.activityStatusSaved'));
+                    })
+                    .catch((err) => addToast('error', formatApiError(err)))
+                    .finally(() => setActivityBusy(false));
+                }}
+              />
+              <span>{tr('safety.activityStatusLabel')}</span>
+            </label>
+          </Card>
+        )}
+
+        {isNormalAccount && (
+          <Card variant="glass" padding={16}>
+            <h2>{tr('safety.blockedUsersTitle')}</h2>
+            {blockedUsers.length === 0 ? (
+              <p style={{ margin: 0, color: 'var(--muted)' }}>{tr('safety.blockedUsersEmpty')}</p>
+            ) : (
+              <div className={styles.stack}>
+                {blockedUsers.map((entry) => (
+                  <div key={entry.id} className={styles.row} style={{ justifyContent: 'space-between' }}>
+                    <Link href={`/u/${entry.id}`} style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'inherit', textDecoration: 'none' }}>
+                      <Avatar {...(entry.avatarUrl ? { src: entry.avatarUrl } : {})} name={entry.name || entry.username} size="sm" />
+                      <span><strong>{entry.name || entry.username}</strong> <small style={{ color: 'var(--muted)' }}>@{entry.username}</small></span>
+                    </Link>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      disabled={unblockingId === entry.id}
+                      onClick={() => {
+                        setUnblockingId(entry.id);
+                        void socialApi
+                          .dmUnblockUser(entry.id)
+                          .then(() => {
+                            setBlockedUsers((prev) => prev.filter((u) => u.id !== entry.id));
+                            addToast('success', tr('safety.unblockSuccess'));
+                          })
+                          .catch((err) => addToast('error', formatApiError(err)))
+                          .finally(() => setUnblockingId(null));
+                      }}
+                    >
+                      {tr('safety.unblockAction')}
+                    </Button>
+                  </div>
+                ))}
               </div>
             )}
           </Card>

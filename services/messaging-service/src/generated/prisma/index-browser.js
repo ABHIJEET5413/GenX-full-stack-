@@ -123,21 +123,28 @@ exports.Prisma.TransactionIsolationLevel = makeStrictEnum({
 
 exports.Prisma.ConversationScalarFieldEnum = {
   id: 'id',
-  createdAt: 'createdAt'
+  createdAt: 'createdAt',
+  lastMessageAt: 'lastMessageAt',
+  status: 'status'
 };
 
 exports.Prisma.ConversationMemberScalarFieldEnum = {
   conversationId: 'conversationId',
   userId: 'userId',
   joinedAt: 'joinedAt',
+  lastMessageAt: 'lastMessageAt',
+  lastReadAt: 'lastReadAt',
   mutedAt: 'mutedAt',
-  archivedAt: 'archivedAt'
+  archivedAt: 'archivedAt',
+  deletedAt: 'deletedAt',
+  role: 'role'
 };
 
 exports.Prisma.MessageScalarFieldEnum = {
   id: 'id',
   conversationId: 'conversationId',
   senderId: 'senderId',
+  type: 'type',
   body: 'body',
   createdAt: 'createdAt',
   editedAt: 'editedAt',
@@ -146,6 +153,9 @@ exports.Prisma.MessageScalarFieldEnum = {
   replyToMessageId: 'replyToMessageId',
   attachmentMediaId: 'attachmentMediaId',
   attachmentType: 'attachmentType',
+  mediaUrls: 'mediaUrls',
+  mediaMeta: 'mediaMeta',
+  sharedPostId: 'sharedPostId',
   linkPreviewUrl: 'linkPreviewUrl',
   linkPreviewTitle: 'linkPreviewTitle',
   linkPreviewDescription: 'linkPreviewDescription',
@@ -247,7 +257,8 @@ exports.Prisma.MessageRequestScalarFieldEnum = {
   recipientId: 'recipientId',
   status: 'status',
   createdAt: 'createdAt',
-  respondedAt: 'respondedAt'
+  respondedAt: 'respondedAt',
+  declineCooldownUntil: 'declineCooldownUntil'
 };
 
 exports.Prisma.MessageRequestOperationScalarFieldEnum = {
@@ -317,6 +328,11 @@ exports.Prisma.OutboxEventScalarFieldEnum = {
 exports.Prisma.SortOrder = {
   asc: 'asc',
   desc: 'desc'
+};
+
+exports.Prisma.NullableJsonNullValueInput = {
+  DbNull: Prisma.DbNull,
+  JsonNull: Prisma.JsonNull
 };
 
 exports.Prisma.JsonNullValueInput = {

@@ -1,0 +1,80 @@
+.shellCard {
+  height: calc(100vh - 56px);
+  min-height: 520px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  background: var(--bg);
+}
+
+.emptyPane {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 32px;
+  gap: 12px;
+  background: var(--bg);
+}
+
+.emptyIcon {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+}
+
+.emptyTitle {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.emptySub {
+  margin: 0;
+  color: var(--muted);
+  max-width: 340px;
+  font-size: 0.92rem;
+}
+
+.desktopOnly {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+
+.inboxWrap {
+  display: flex;
+  height: 100%;
+}
+
+.chatWrap {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+
+@media (max-width: 899px) {
+  .shellCard {
+    height: calc(100vh - 136px);
+    min-height: 440px;
+  }
+
+  .mobileHidden {
+    display: none !important;
+  }
+
+  .inboxWrap {
+    width: 100%;
+  }
+}

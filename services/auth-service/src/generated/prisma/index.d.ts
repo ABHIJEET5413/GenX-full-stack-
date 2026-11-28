@@ -1710,6 +1710,8 @@ export namespace Prisma {
     lng: number | null
     locationUpdatedAt: Date | null
     showNearby: boolean | null
+    showActivityStatus: boolean | null
+    lastActiveAt: Date | null
     status: string | null
     createdAt: Date | null
     updatedAt: Date | null
@@ -1731,6 +1733,8 @@ export namespace Prisma {
     lng: number | null
     locationUpdatedAt: Date | null
     showNearby: boolean | null
+    showActivityStatus: boolean | null
+    lastActiveAt: Date | null
     status: string | null
     createdAt: Date | null
     updatedAt: Date | null
@@ -1752,6 +1756,8 @@ export namespace Prisma {
     lng: number
     locationUpdatedAt: number
     showNearby: number
+    showActivityStatus: number
+    lastActiveAt: number
     status: number
     createdAt: number
     updatedAt: number
@@ -1785,6 +1791,8 @@ export namespace Prisma {
     lng?: true
     locationUpdatedAt?: true
     showNearby?: true
+    showActivityStatus?: true
+    lastActiveAt?: true
     status?: true
     createdAt?: true
     updatedAt?: true
@@ -1806,6 +1814,8 @@ export namespace Prisma {
     lng?: true
     locationUpdatedAt?: true
     showNearby?: true
+    showActivityStatus?: true
+    lastActiveAt?: true
     status?: true
     createdAt?: true
     updatedAt?: true
@@ -1827,6 +1837,8 @@ export namespace Prisma {
     lng?: true
     locationUpdatedAt?: true
     showNearby?: true
+    showActivityStatus?: true
+    lastActiveAt?: true
     status?: true
     createdAt?: true
     updatedAt?: true
@@ -1935,6 +1947,8 @@ export namespace Prisma {
     lng: number | null
     locationUpdatedAt: Date | null
     showNearby: boolean
+    showActivityStatus: boolean
+    lastActiveAt: Date | null
     status: string
     createdAt: Date
     updatedAt: Date
@@ -1975,6 +1989,8 @@ export namespace Prisma {
     lng?: boolean
     locationUpdatedAt?: boolean
     showNearby?: boolean
+    showActivityStatus?: boolean
+    lastActiveAt?: boolean
     status?: boolean
     createdAt?: boolean
     updatedAt?: boolean
@@ -2004,6 +2020,8 @@ export namespace Prisma {
     lng?: boolean
     locationUpdatedAt?: boolean
     showNearby?: boolean
+    showActivityStatus?: boolean
+    lastActiveAt?: boolean
     status?: boolean
     createdAt?: boolean
     updatedAt?: boolean
@@ -2025,6 +2043,8 @@ export namespace Prisma {
     lng?: boolean
     locationUpdatedAt?: boolean
     showNearby?: boolean
+    showActivityStatus?: boolean
+    lastActiveAt?: boolean
     status?: boolean
     createdAt?: boolean
     updatedAt?: boolean
@@ -2046,12 +2066,14 @@ export namespace Prisma {
     lng?: boolean
     locationUpdatedAt?: boolean
     showNearby?: boolean
+    showActivityStatus?: boolean
+    lastActiveAt?: boolean
     status?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type UserOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "username" | "accountType" | "name" | "email" | "emailVerified" | "dob" | "birthDate" | "passwordHash" | "googleId" | "expiresAt" | "lat" | "lng" | "locationUpdatedAt" | "showNearby" | "status" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
+  export type UserOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "username" | "accountType" | "name" | "email" | "emailVerified" | "dob" | "birthDate" | "passwordHash" | "googleId" | "expiresAt" | "lat" | "lng" | "locationUpdatedAt" | "showNearby" | "showActivityStatus" | "lastActiveAt" | "status" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
   export type UserInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     passwordCredential?: boolean | User$passwordCredentialArgs<ExtArgs>
     sessions?: boolean | User$sessionsArgs<ExtArgs>
@@ -2092,6 +2114,8 @@ export namespace Prisma {
       lng: number | null
       locationUpdatedAt: Date | null
       showNearby: boolean
+      showActivityStatus: boolean
+      lastActiveAt: Date | null
       status: string
       createdAt: Date
       updatedAt: Date
@@ -2540,6 +2564,8 @@ export namespace Prisma {
     readonly lng: FieldRef<"User", 'Float'>
     readonly locationUpdatedAt: FieldRef<"User", 'DateTime'>
     readonly showNearby: FieldRef<"User", 'Boolean'>
+    readonly showActivityStatus: FieldRef<"User", 'Boolean'>
+    readonly lastActiveAt: FieldRef<"User", 'DateTime'>
     readonly status: FieldRef<"User", 'String'>
     readonly createdAt: FieldRef<"User", 'DateTime'>
     readonly updatedAt: FieldRef<"User", 'DateTime'>
@@ -11699,6 +11725,8 @@ export namespace Prisma {
     lng: 'lng',
     locationUpdatedAt: 'locationUpdatedAt',
     showNearby: 'showNearby',
+    showActivityStatus: 'showActivityStatus',
+    lastActiveAt: 'lastActiveAt',
     status: 'status',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
@@ -11959,6 +11987,8 @@ export namespace Prisma {
     lng?: FloatNullableFilter<"User"> | number | null
     locationUpdatedAt?: DateTimeNullableFilter<"User"> | Date | string | null
     showNearby?: BoolFilter<"User"> | boolean
+    showActivityStatus?: BoolFilter<"User"> | boolean
+    lastActiveAt?: DateTimeNullableFilter<"User"> | Date | string | null
     status?: StringFilter<"User"> | string
     createdAt?: DateTimeFilter<"User"> | Date | string
     updatedAt?: DateTimeFilter<"User"> | Date | string
@@ -11987,6 +12017,8 @@ export namespace Prisma {
     lng?: SortOrderInput | SortOrder
     locationUpdatedAt?: SortOrderInput | SortOrder
     showNearby?: SortOrder
+    showActivityStatus?: SortOrder
+    lastActiveAt?: SortOrderInput | SortOrder
     status?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -12018,6 +12050,8 @@ export namespace Prisma {
     lng?: FloatNullableFilter<"User"> | number | null
     locationUpdatedAt?: DateTimeNullableFilter<"User"> | Date | string | null
     showNearby?: BoolFilter<"User"> | boolean
+    showActivityStatus?: BoolFilter<"User"> | boolean
+    lastActiveAt?: DateTimeNullableFilter<"User"> | Date | string | null
     status?: StringFilter<"User"> | string
     createdAt?: DateTimeFilter<"User"> | Date | string
     updatedAt?: DateTimeFilter<"User"> | Date | string
@@ -12046,6 +12080,8 @@ export namespace Prisma {
     lng?: SortOrderInput | SortOrder
     locationUpdatedAt?: SortOrderInput | SortOrder
     showNearby?: SortOrder
+    showActivityStatus?: SortOrder
+    lastActiveAt?: SortOrderInput | SortOrder
     status?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -12075,6 +12111,8 @@ export namespace Prisma {
     lng?: FloatNullableWithAggregatesFilter<"User"> | number | null
     locationUpdatedAt?: DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
     showNearby?: BoolWithAggregatesFilter<"User"> | boolean
+    showActivityStatus?: BoolWithAggregatesFilter<"User"> | boolean
+    lastActiveAt?: DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
     status?: StringWithAggregatesFilter<"User"> | string
     createdAt?: DateTimeWithAggregatesFilter<"User"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"User"> | Date | string
@@ -12568,6 +12606,8 @@ export namespace Prisma {
     lng?: number | null
     locationUpdatedAt?: Date | string | null
     showNearby?: boolean
+    showActivityStatus?: boolean
+    lastActiveAt?: Date | string | null
     status?: string
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -12596,6 +12636,8 @@ export namespace Prisma {
     lng?: number | null
     locationUpdatedAt?: Date | string | null
     showNearby?: boolean
+    showActivityStatus?: boolean
+    lastActiveAt?: Date | string | null
     status?: string
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -12624,6 +12666,8 @@ export namespace Prisma {
     lng?: NullableFloatFieldUpdateOperationsInput | number | null
     locationUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     showNearby?: BoolFieldUpdateOperationsInput | boolean
+    showActivityStatus?: BoolFieldUpdateOperationsInput | boolean
+    lastActiveAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -12652,6 +12696,8 @@ export namespace Prisma {
     lng?: NullableFloatFieldUpdateOperationsInput | number | null
     locationUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     showNearby?: BoolFieldUpdateOperationsInput | boolean
+    showActivityStatus?: BoolFieldUpdateOperationsInput | boolean
+    lastActiveAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -12680,6 +12726,8 @@ export namespace Prisma {
     lng?: number | null
     locationUpdatedAt?: Date | string | null
     showNearby?: boolean
+    showActivityStatus?: boolean
+    lastActiveAt?: Date | string | null
     status?: string
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -12701,6 +12749,8 @@ export namespace Prisma {
     lng?: NullableFloatFieldUpdateOperationsInput | number | null
     locationUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     showNearby?: BoolFieldUpdateOperationsInput | boolean
+    showActivityStatus?: BoolFieldUpdateOperationsInput | boolean
+    lastActiveAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -12722,6 +12772,8 @@ export namespace Prisma {
     lng?: NullableFloatFieldUpdateOperationsInput | number | null
     locationUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     showNearby?: BoolFieldUpdateOperationsInput | boolean
+    showActivityStatus?: BoolFieldUpdateOperationsInput | boolean
+    lastActiveAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -13378,6 +13430,8 @@ export namespace Prisma {
     lng?: SortOrder
     locationUpdatedAt?: SortOrder
     showNearby?: SortOrder
+    showActivityStatus?: SortOrder
+    lastActiveAt?: SortOrder
     status?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -13404,6 +13458,8 @@ export namespace Prisma {
     lng?: SortOrder
     locationUpdatedAt?: SortOrder
     showNearby?: SortOrder
+    showActivityStatus?: SortOrder
+    lastActiveAt?: SortOrder
     status?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -13425,6 +13481,8 @@ export namespace Prisma {
     lng?: SortOrder
     locationUpdatedAt?: SortOrder
     showNearby?: SortOrder
+    showActivityStatus?: SortOrder
+    lastActiveAt?: SortOrder
     status?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -14967,6 +15025,8 @@ export namespace Prisma {
     lng?: number | null
     locationUpdatedAt?: Date | string | null
     showNearby?: boolean
+    showActivityStatus?: boolean
+    lastActiveAt?: Date | string | null
     status?: string
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -14994,6 +15054,8 @@ export namespace Prisma {
     lng?: number | null
     locationUpdatedAt?: Date | string | null
     showNearby?: boolean
+    showActivityStatus?: boolean
+    lastActiveAt?: Date | string | null
     status?: string
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -15037,6 +15099,8 @@ export namespace Prisma {
     lng?: NullableFloatFieldUpdateOperationsInput | number | null
     locationUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     showNearby?: BoolFieldUpdateOperationsInput | boolean
+    showActivityStatus?: BoolFieldUpdateOperationsInput | boolean
+    lastActiveAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -15064,6 +15128,8 @@ export namespace Prisma {
     lng?: NullableFloatFieldUpdateOperationsInput | number | null
     locationUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     showNearby?: BoolFieldUpdateOperationsInput | boolean
+    showActivityStatus?: BoolFieldUpdateOperationsInput | boolean
+    lastActiveAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -15091,6 +15157,8 @@ export namespace Prisma {
     lng?: number | null
     locationUpdatedAt?: Date | string | null
     showNearby?: boolean
+    showActivityStatus?: boolean
+    lastActiveAt?: Date | string | null
     status?: string
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -15118,6 +15186,8 @@ export namespace Prisma {
     lng?: number | null
     locationUpdatedAt?: Date | string | null
     showNearby?: boolean
+    showActivityStatus?: boolean
+    lastActiveAt?: Date | string | null
     status?: string
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -15161,6 +15231,8 @@ export namespace Prisma {
     lng?: NullableFloatFieldUpdateOperationsInput | number | null
     locationUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     showNearby?: BoolFieldUpdateOperationsInput | boolean
+    showActivityStatus?: BoolFieldUpdateOperationsInput | boolean
+    lastActiveAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -15188,6 +15260,8 @@ export namespace Prisma {
     lng?: NullableFloatFieldUpdateOperationsInput | number | null
     locationUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     showNearby?: BoolFieldUpdateOperationsInput | boolean
+    showActivityStatus?: BoolFieldUpdateOperationsInput | boolean
+    lastActiveAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -15215,6 +15289,8 @@ export namespace Prisma {
     lng?: number | null
     locationUpdatedAt?: Date | string | null
     showNearby?: boolean
+    showActivityStatus?: boolean
+    lastActiveAt?: Date | string | null
     status?: string
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -15242,6 +15318,8 @@ export namespace Prisma {
     lng?: number | null
     locationUpdatedAt?: Date | string | null
     showNearby?: boolean
+    showActivityStatus?: boolean
+    lastActiveAt?: Date | string | null
     status?: string
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -15285,6 +15363,8 @@ export namespace Prisma {
     lng?: NullableFloatFieldUpdateOperationsInput | number | null
     locationUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     showNearby?: BoolFieldUpdateOperationsInput | boolean
+    showActivityStatus?: BoolFieldUpdateOperationsInput | boolean
+    lastActiveAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -15312,6 +15392,8 @@ export namespace Prisma {
     lng?: NullableFloatFieldUpdateOperationsInput | number | null
     locationUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     showNearby?: BoolFieldUpdateOperationsInput | boolean
+    showActivityStatus?: BoolFieldUpdateOperationsInput | boolean
+    lastActiveAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -15339,6 +15421,8 @@ export namespace Prisma {
     lng?: number | null
     locationUpdatedAt?: Date | string | null
     showNearby?: boolean
+    showActivityStatus?: boolean
+    lastActiveAt?: Date | string | null
     status?: string
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -15366,6 +15450,8 @@ export namespace Prisma {
     lng?: number | null
     locationUpdatedAt?: Date | string | null
     showNearby?: boolean
+    showActivityStatus?: boolean
+    lastActiveAt?: Date | string | null
     status?: string
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -15409,6 +15495,8 @@ export namespace Prisma {
     lng?: NullableFloatFieldUpdateOperationsInput | number | null
     locationUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     showNearby?: BoolFieldUpdateOperationsInput | boolean
+    showActivityStatus?: BoolFieldUpdateOperationsInput | boolean
+    lastActiveAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -15436,6 +15524,8 @@ export namespace Prisma {
     lng?: NullableFloatFieldUpdateOperationsInput | number | null
     locationUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     showNearby?: BoolFieldUpdateOperationsInput | boolean
+    showActivityStatus?: BoolFieldUpdateOperationsInput | boolean
+    lastActiveAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -15463,6 +15553,8 @@ export namespace Prisma {
     lng?: number | null
     locationUpdatedAt?: Date | string | null
     showNearby?: boolean
+    showActivityStatus?: boolean
+    lastActiveAt?: Date | string | null
     status?: string
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -15490,6 +15582,8 @@ export namespace Prisma {
     lng?: number | null
     locationUpdatedAt?: Date | string | null
     showNearby?: boolean
+    showActivityStatus?: boolean
+    lastActiveAt?: Date | string | null
     status?: string
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -15533,6 +15627,8 @@ export namespace Prisma {
     lng?: NullableFloatFieldUpdateOperationsInput | number | null
     locationUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     showNearby?: BoolFieldUpdateOperationsInput | boolean
+    showActivityStatus?: BoolFieldUpdateOperationsInput | boolean
+    lastActiveAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -15560,6 +15656,8 @@ export namespace Prisma {
     lng?: NullableFloatFieldUpdateOperationsInput | number | null
     locationUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     showNearby?: BoolFieldUpdateOperationsInput | boolean
+    showActivityStatus?: BoolFieldUpdateOperationsInput | boolean
+    lastActiveAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -15587,6 +15685,8 @@ export namespace Prisma {
     lng?: number | null
     locationUpdatedAt?: Date | string | null
     showNearby?: boolean
+    showActivityStatus?: boolean
+    lastActiveAt?: Date | string | null
     status?: string
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -15614,6 +15714,8 @@ export namespace Prisma {
     lng?: number | null
     locationUpdatedAt?: Date | string | null
     showNearby?: boolean
+    showActivityStatus?: boolean
+    lastActiveAt?: Date | string | null
     status?: string
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -15657,6 +15759,8 @@ export namespace Prisma {
     lng?: NullableFloatFieldUpdateOperationsInput | number | null
     locationUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     showNearby?: BoolFieldUpdateOperationsInput | boolean
+    showActivityStatus?: BoolFieldUpdateOperationsInput | boolean
+    lastActiveAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -15684,6 +15788,8 @@ export namespace Prisma {
     lng?: NullableFloatFieldUpdateOperationsInput | number | null
     locationUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     showNearby?: BoolFieldUpdateOperationsInput | boolean
+    showActivityStatus?: BoolFieldUpdateOperationsInput | boolean
+    lastActiveAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -15711,6 +15817,8 @@ export namespace Prisma {
     lng?: number | null
     locationUpdatedAt?: Date | string | null
     showNearby?: boolean
+    showActivityStatus?: boolean
+    lastActiveAt?: Date | string | null
     status?: string
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -15738,6 +15846,8 @@ export namespace Prisma {
     lng?: number | null
     locationUpdatedAt?: Date | string | null
     showNearby?: boolean
+    showActivityStatus?: boolean
+    lastActiveAt?: Date | string | null
     status?: string
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -15781,6 +15891,8 @@ export namespace Prisma {
     lng?: NullableFloatFieldUpdateOperationsInput | number | null
     locationUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     showNearby?: BoolFieldUpdateOperationsInput | boolean
+    showActivityStatus?: BoolFieldUpdateOperationsInput | boolean
+    lastActiveAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -15808,6 +15920,8 @@ export namespace Prisma {
     lng?: NullableFloatFieldUpdateOperationsInput | number | null
     locationUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     showNearby?: BoolFieldUpdateOperationsInput | boolean
+    showActivityStatus?: BoolFieldUpdateOperationsInput | boolean
+    lastActiveAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string

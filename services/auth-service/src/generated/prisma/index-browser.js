@@ -137,6 +137,8 @@ exports.Prisma.UserScalarFieldEnum = {
   lng: 'lng',
   locationUpdatedAt: 'locationUpdatedAt',
   showNearby: 'showNearby',
+  showActivityStatus: 'showActivityStatus',
+  lastActiveAt: 'lastActiveAt',
   status: 'status',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'

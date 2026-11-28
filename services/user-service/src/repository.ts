@@ -7,6 +7,15 @@ export type FollowRequestAction = 'ACCEPT' | 'DECLINE';
 export type FollowRequestResult = { status: 'FOLLOWING' | 'DECLINED' };
 export type RelationshipEdge = { userId: string; status: RelationshipStatus; createdAt: Date };
 export type RelationshipPage = { items: RelationshipEdge[]; nextCursor?: string };
+export type BlockedUserItem = {
+  userId: string;
+  username: string;
+  name: string;
+  avatarObjectKey: string | null;
+  avatarUrl: string | null;
+  blockedAt: Date;
+};
+export type BlockedUsersPage = { items: BlockedUserItem[]; nextCursor?: string };
 export type RelationshipPreference = 'MUTE' | 'RESTRICT' | 'CLOSE_FRIEND';
 export type PreferenceEdge = { userId: string; preference: RelationshipPreference; createdAt: Date };
 export type PreferencePage = { items: PreferenceEdge[]; nextCursor?: string };
@@ -39,6 +48,7 @@ export interface UserRepository {
   isReady(): Promise<boolean>;
   unfollow?(sourceUserId: string, targetUserId: string, idempotencyKey: string): Promise<void>;
   unblock?(sourceUserId: string, targetUserId: string, idempotencyKey: string): Promise<void>;
+  listBlocked?(userId: string, cursor: string | undefined, limit: number): Promise<BlockedUsersPage>;
   removePreference?(sourceUserId: string, targetUserId: string, preference: RelationshipPreference, idempotencyKey: string): Promise<void>;
   listFollowRequests?(userId: string, cursor: string | undefined, limit: number): Promise<RelationshipPage>;
   respondFollowRequest?(userId: string, requesterId: string, action: FollowRequestAction, idempotencyKey: string): Promise<FollowRequestResult>;
@@ -66,6 +76,7 @@ export class UnavailableUserRepository implements UserRepository {
   async setPreference(): Promise<void> { throw new Error('USER_PERSISTENCE_UNAVAILABLE'); }
   async unfollow(): Promise<void> { throw new Error('USER_PERSISTENCE_UNAVAILABLE'); }
   async unblock(): Promise<void> { throw new Error('USER_PERSISTENCE_UNAVAILABLE'); }
+  async listBlocked(): Promise<BlockedUsersPage> { throw new Error('USER_PERSISTENCE_UNAVAILABLE'); }
   async removePreference(): Promise<void> { throw new Error('USER_PERSISTENCE_UNAVAILABLE'); }
   async listFollowRequests(): Promise<RelationshipPage> { throw new Error('USER_PERSISTENCE_UNAVAILABLE'); }
   async respondFollowRequest(): Promise<FollowRequestResult> { throw new Error('USER_PERSISTENCE_UNAVAILABLE'); }

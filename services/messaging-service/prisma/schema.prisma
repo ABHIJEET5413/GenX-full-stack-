@@ -9,28 +9,38 @@ datasource db {
 }
 
 model Conversation {
-  id        String               @id @default(uuid()) @db.Uuid
-  createdAt DateTime             @default(now())
-  members   ConversationMember[]
-  messages  Message[]
-  request   MessageRequest?
+  id            String               @id @default(uuid()) @db.Uuid
+  createdAt     DateTime             @default(now())
+  lastMessageAt DateTime             @default(now())
+  status        String               @default("ACTIVE") @db.VarChar(16)
+  members       ConversationMember[]
+  messages      Message[]
+  request       MessageRequest?
+  @@index([status, lastMessageAt, id])
 }
 
 model ConversationMember {
   conversationId String       @db.Uuid
   userId         String       @db.Uuid
   joinedAt       DateTime     @default(now())
+  lastMessageAt  DateTime     @default(now())
+  lastReadAt     DateTime?
   mutedAt        DateTime?
   archivedAt     DateTime?
+  deletedAt      DateTime?
+  role           String       @default("MEMBER") @db.VarChar(16)
   conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   @@id([conversationId, userId])
   @@index([userId, joinedAt])
+  @@index([userId, lastMessageAt])
+  @@index([userId, deletedAt, archivedAt])
 }
 
 model Message {
   id                     String            @id @default(uuid()) @db.Uuid
   conversationId         String            @db.Uuid
   senderId               String            @db.Uuid
+  type                   String            @default("TEXT") @db.VarChar(24)
   body                   String?
   createdAt              DateTime          @default(now())
   editedAt               DateTime?
@@ -39,6 +49,9 @@ model Message {
   replyToMessageId       String?           @db.Uuid
   attachmentMediaId      String?           @db.Uuid
   attachmentType         String?           @db.VarChar(24)
+  mediaUrls              Json?
+  mediaMeta              Json?
+  sharedPostId           String?           @db.Uuid
   linkPreviewUrl         String?
   linkPreviewTitle       String?
   linkPreviewDescription String?
@@ -167,14 +180,15 @@ model MessageStarOperation {
 }
 
 model MessageRequest {
-  id             String       @id @default(uuid()) @db.Uuid
-  conversationId String       @unique @db.Uuid
-  requesterId    String       @db.Uuid
-  recipientId    String       @db.Uuid
-  status         String       @db.VarChar(16) @default("PENDING")
-  createdAt      DateTime     @default(now())
-  respondedAt    DateTime?
-  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  id                   String       @id @default(uuid()) @db.Uuid
+  conversationId       String       @unique @db.Uuid
+  requesterId          String       @db.Uuid
+  recipientId          String       @db.Uuid
+  status               String       @db.VarChar(16) @default("PENDING")
+  createdAt            DateTime     @default(now())
+  respondedAt          DateTime?
+  declineCooldownUntil DateTime?
+  conversation         Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   @@index([recipientId, status, createdAt, id])
   @@index([requesterId, createdAt])
 }

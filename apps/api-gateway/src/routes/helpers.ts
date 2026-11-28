@@ -7,6 +7,7 @@ import type { ServiceResult } from '../http-utils.js';
 export type ServiceForwardClient = {
   request(path: string, userId: string, requestId: string, body: unknown): Promise<ServiceResult>;
   get?(path: string, userId: string, requestId: string, extraHeaders?: Record<string, string>): Promise<ServiceResult>;
+  delete?(path: string, userId: string, requestId: string): Promise<ServiceResult>;
 };
 
 export const buildCursorQuery = (input: { cursor?: string | undefined; limit: number }): string => {

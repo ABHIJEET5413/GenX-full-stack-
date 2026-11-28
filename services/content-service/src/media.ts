@@ -15,7 +15,10 @@ export interface MultipartRepository extends MediaRepository { createMultipartUp
 
 export class MediaService {
   constructor(private readonly repository: MediaRepository, private readonly storage: ObjectStorageSigner) {}
-  async createUpload(ownerId: string, input: CreateUpload): Promise<UploadInstruction> {
+  async createUpload(
+    ownerId: string,
+    input: { filename: string; contentType: string; contentLength: number; idempotencyKey?: string },
+  ): Promise<UploadInstruction> {
     const mediaId = randomUUID();
     const safeName = input.filename.replace(/[^a-zA-Z0-9._-]/g, '_');
     const objectKey = `media/${ownerId}/${mediaId}/${safeName}`;
