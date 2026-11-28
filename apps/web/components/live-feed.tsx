@@ -1,10 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { Button, Card, Spinner, useToast } from '@genx/ui-kit';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Button, Spinner, useToast } from '@genx/ui-kit';
 import { formatApiError, isOfflineError } from '../lib/error-messages';
-import { socialApi, type CollectionRecord, type FeedPost } from '../lib/social-api';
+import { socialApi } from '../lib/social-api';
+import type { CollectionRecord, FeedPost } from '../lib/social-types';
 import { useAuth, useLocale } from './app-providers';
 import { AppShell } from './app-shell';
 import { PostCard } from './post-card';
@@ -19,55 +20,91 @@ export function LiveFeed() {
   const { user, authStatus } = useAuth();
   const { addToast } = useToast();
   const isAnonymous = user?.accountType === 'ANONYMOUS';
+
   const [posts, setPosts] = useState<FeedPost[]>([]);
+  const [nextCursor, setNextCursor] = useState<string | undefined>(undefined);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [collections, setCollections] = useState<CollectionRecord[]>([]);
   const [status, setStatus] = useState<FeedStatus>('loading');
-  const [message, setMessage] = useState('');
-  const [actionError, setActionError] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
 
-  const load = async (): Promise<void> => {
+  const loadInitial = useCallback(async (): Promise<void> => {
     if (authStatus !== 'authenticated') return;
     setStatus('loading');
-    setMessage('');
+    setErrorMessage('');
     try {
       const [page, colPage] = await Promise.all([
-        socialApi.feed(),
-        isAnonymous ? Promise.resolve({ items: [] as CollectionRecord[] }) : socialApi.listCollections().catch(() => ({ items: [] as CollectionRecord[] })),
+        socialApi.feed(undefined, 10),
+        isAnonymous
+          ? Promise.resolve({ items: [] as CollectionRecord[] })
+          : socialApi.listCollections().catch(() => ({ items: [] as CollectionRecord[] })),
       ]);
       setPosts(page.items);
+      setNextCursor(page.nextCursor);
       setCollections(colPage.items);
       setStatus(page.items.length ? 'ready' : 'empty');
     } catch (error) {
       setStatus(isOfflineError(error) ? 'offline' : 'error');
-      setMessage(formatApiError(error));
+      setErrorMessage(formatApiError(error));
     }
-  };
+  }, [authStatus, isAnonymous]);
+
+  const loadMore = useCallback(async () => {
+    if (!nextCursor || loadingMore || status !== 'ready') return;
+    setLoadingMore(true);
+    try {
+      const page = await socialApi.feed(nextCursor, 10);
+      setPosts((prev) => {
+        const seen = new Set(prev.map((p) => p.id));
+        return [...prev, ...page.items.filter((p) => !seen.has(p.id))];
+      });
+      setNextCursor(page.nextCursor);
+    } catch {
+      // Preserve loaded feed rows when pagination fetch fails
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [nextCursor, loadingMore, status]);
 
   useEffect(() => {
-    void load();
-  }, [authStatus, isAnonymous]);
+    void loadInitial();
+  }, [loadInitial]);
 
   useEffect(() => {
     const onPublished = (event: Event) => {
       const detail = (event as CustomEvent<{ kind?: string; scheduled?: boolean }>).detail;
       if (detail?.kind === 'POST' && !detail.scheduled) {
-        void load();
+        void loadInitial();
       }
     };
     window.addEventListener(CONTENT_PUBLISHED_EVENT, onPublished);
     return () => window.removeEventListener(CONTENT_PUBLISHED_EVENT, onPublished);
-  }, [authStatus, isAnonymous]);
+  }, [loadInitial]);
 
-  const handleAction = async (operation: () => Promise<void>, successMessage?: string): Promise<boolean> => {
-    setActionError('');
+  useEffect(() => {
+    const node = sentinelRef.current;
+    if (!node || !nextCursor || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) void loadMore();
+      },
+      { rootMargin: '240px' },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [nextCursor, loadMore]);
+
+  const handleAction = async (
+    operation: () => Promise<void>,
+    successMessage?: string,
+  ): Promise<boolean> => {
     try {
       await operation();
       if (successMessage) addToast('success', successMessage);
       return true;
     } catch (error) {
-      const detail = formatApiError(error);
-      setActionError(detail);
-      addToast('error', detail);
+      addToast('error', formatApiError(error));
       return false;
     }
   };
@@ -79,84 +116,92 @@ export function LiveFeed() {
       addToast('success', `Collection "${created.name}" created.`);
       return created;
     } catch (error) {
-      const detail = formatApiError(error);
-      addToast('error', detail);
+      addToast('error', formatApiError(error));
       return null;
     }
   };
 
+  const handlePostRemoved = (postId: string) => {
+    setPosts((prev) => {
+      const next = prev.filter((p) => p.id !== postId);
+      if (next.length === 0) setStatus('empty');
+      return next;
+    });
+  };
+
   return (
     <AppShell>
-      <section className={styles.intro}>
-        <div>
-          <p className={styles.eyebrow}>YOUR PEOPLE, YOUR SPACE</p>
-          <h1>
-            Find your <em>people.</em>
-          </h1>
-        </div>
-        <Button type="button" variant="secondary" onClick={() => void load()} disabled={status === 'loading'}>
-          {tr('feed.refresh')}
-        </Button>
-      </section>
-
-      {!isAnonymous ? (
-        <StoryTray />
-      ) : (
-        <Card variant="flat" padding={16} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-          <span>🔒 {tr('guest.lockedPrompt')} — posting, stories, likes, and comments require a full account.</span>
-          <Link href="/complete-account" style={{ textDecoration: 'none' }}>
-            <Button size="sm">{tr('guest.completeButton')}</Button>
-          </Link>
-        </Card>
-      )}
-
-      {actionError && (
-        <p className={styles.error} role="alert">
-          {actionError}
-        </p>
-      )}
-
-      <section className={styles.feed} aria-live="polite" aria-busy={status === 'loading'}>
-        {status === 'loading' && (
-          <Card variant="flat" padding={28} className={styles.state} role="status">
-            <Spinner size="md" />
-            <p>Loading your feed…</p>
-          </Card>
+      <div className={styles.feedShell}>
+        {!isAnonymous ? (
+          <StoryTray />
+        ) : (
+          <div className={styles.guestNotice}>
+            <span>🔒 {tr('guest.lockedPrompt')}</span>
+            <Link href="/complete-account" style={{ textDecoration: 'none' }}>
+              <Button size="sm">{tr('guest.completeButton')}</Button>
+            </Link>
+          </div>
         )}
 
-        {(status === 'error' || status === 'offline') && (
-          <Card variant="flat" padding={28} className={styles.state} role="alert">
-            <p>{status === 'offline' ? tr('feed.offline') : message}</p>
-            <div className={styles.stateActions}>
-              <Button type="button" onClick={() => void load()}>
-                Try again
-              </Button>
-              {message.includes('Sign in') && (
-                <Link href="/login" className={styles.signInLink}>
-                  {tr('auth.signIn')}
-                </Link>
-              )}
+        <section
+          className={styles.feedList}
+          aria-label={tr('feed.heading')}
+          aria-live="polite"
+          aria-busy={status === 'loading'}
+        >
+          {status === 'loading' &&
+            [0, 1].map((idx) => (
+              <div key={idx} className={styles.skeletonPost} role="status" aria-label={tr('feed.loadingFeed')}>
+                <div className={styles.skeletonHeader}>
+                  <div className={styles.skeletonAvatar} />
+                  <div className={styles.skeletonTextShort} />
+                </div>
+                <div className={styles.skeletonMedia} />
+                <div className={styles.skeletonLine} />
+              </div>
+            ))}
+
+          {(status === 'error' || status === 'offline') && (
+            <div className={styles.stateBox} role="alert">
+              <p style={{ margin: 0 }}>{status === 'offline' ? tr('feed.offline') : errorMessage}</p>
+              <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+                <button type="button" className={styles.retryBtn} onClick={() => void loadInitial()}>
+                  {tr('feed.retry')}
+                </button>
+                {errorMessage.includes('Sign in') && (
+                  <Link href="/login" className={styles.signInLink}>
+                    {tr('auth.signIn')}
+                  </Link>
+                )}
+              </div>
             </div>
-          </Card>
-        )}
+          )}
 
-        {status === 'empty' && (
-          <Card variant="flat" padding={28} className={styles.state}>
-            <p>{tr('feed.empty')}. Follow people or publish your first post.</p>
-          </Card>
-        )}
+          {status === 'empty' && (
+            <div className={styles.stateBox}>
+              <p style={{ margin: 0 }}>{tr('feed.empty')}</p>
+            </div>
+          )}
 
-        {status === 'ready' &&
-          posts.map((post) => (
-            <PostCard
-              key={post.id}
-              post={post}
-              collections={collections}
-              onCreateCollection={handleCreateCollection}
-              onAction={handleAction}
-            />
-          ))}
-      </section>
+          {status === 'ready' &&
+            posts.map((post) => (
+              <PostCard
+                key={post.id}
+                post={post}
+                collections={collections}
+                onCreateCollection={handleCreateCollection}
+                onAction={handleAction}
+                onDeleted={handlePostRemoved}
+              />
+            ))}
+        </section>
+
+        {status === 'ready' && nextCursor && (
+          <div ref={sentinelRef} className={styles.scrollFooter}>
+            {loadingMore && <Spinner size="sm" />}
+          </div>
+        )}
+      </div>
     </AppShell>
   );
 }

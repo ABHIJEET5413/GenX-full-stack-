@@ -1,222 +1,302 @@
 'use client';
 
 import Link from 'next/link';
-import { FormEvent, useState } from 'react';
-import { Avatar, Badge, Button, Card, useToast } from '@genx/ui-kit';
-import { shortUserId } from '../lib/error-messages';
-import { socialApi, type CollectionRecord, type FeedPost } from '../lib/social-api';
+import { useEffect, useState } from 'react';
+import { useToast } from '@genx/ui-kit';
+import { formatLikeCount, normalizeFeedAuthor } from '../lib/feed-format';
+import {
+  hydrateFeedPostExtras,
+  resolveCommentsWithAuthors,
+  type HydratedComment,
+} from '../lib/feed-hydration';
+import { socialApi } from '../lib/social-api';
+import type { CollectionRecord, FeedPost, ProfileV2View } from '../lib/social-types';
 import { useAuth, useLocale } from './app-providers';
-import { MediaCarousel } from './media-carousel';
-import styles from './live-feed.module.css';
+import { PostActions } from './post-card/post-actions';
+import { PostCaption } from './post-card/post-caption';
+import { PostComments } from './post-card/post-comments';
+import { PostHeader } from './post-card/post-header';
+import { PostMedia } from './post-card/post-media';
+import { PostMenuModal } from './post-card/post-menu-modal';
+import styles from './post-card/post-card.module.css';
 
 interface PostCardProps {
   post: FeedPost;
   collections: CollectionRecord[];
   onCreateCollection: (name: string) => Promise<CollectionRecord | null>;
   onAction: (operation: () => Promise<void>, successMessage?: string) => Promise<boolean>;
+  onDeleted?: (postId: string) => void;
 }
 
-export function PostCard({ post, collections, onCreateCollection, onAction }: PostCardProps) {
+export function PostCard({
+  post,
+  collections,
+  onCreateCollection,
+  onAction,
+  onDeleted,
+}: PostCardProps) {
   const { tr } = useLocale();
   const { user } = useAuth();
   const { addToast } = useToast();
+
   const isAnonymousView = user?.accountType === 'ANONYMOUS' || !post.authorId;
-  const [comment, setComment] = useState('');
-  const [sent, setSent] = useState(false);
+  const isOwnPost = Boolean(!isAnonymousView && user?.id && post.authorId === user.id);
+
+  const [authorProfile, setAuthorProfile] = useState<ProfileV2View | null>(null);
   const [liked, setLiked] = useState(Boolean(post.isLikedByMe));
+  const [likeCount, setLikeCount] = useState<number>(post.likeCount ?? 0);
   const [saved, setSaved] = useState(Boolean(post.isSavedByMe));
-  const [archived, setArchived] = useState(false);
-  const [pinned, setPinned] = useState(false);
-  const [selectedCollectionId, setSelectedCollectionId] = useState('');
-  const [newCollectionName, setNewCollectionName] = useState('');
-  const [showNewCollection, setShowNewCollection] = useState(false);
+  const [pinned, setPinned] = useState(Boolean(post.pinnedAt));
+  const [archived, setArchived] = useState(post.status === 'ARCHIVED');
+  const [commentCount, setCommentCount] = useState<number>(post.commentCount ?? 0);
+  const [previewComments, setPreviewComments] = useState<HydratedComment[]>([]);
+  const [likeBusy, setLikeBusy] = useState(false);
+  const [commentSubmitting, setCommentSubmitting] = useState(false);
+  const [menuBusy, setMenuBusy] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [collectionsOpen, setCollectionsOpen] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
-  const submitComment = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
-    event.preventDefault();
-    if (!comment.trim()) return;
-    const ok = await onAction(async () => {
-      await socialApi.comment(post.id, comment.trim());
-      setComment('');
-      setSent(true);
-    }, 'Comment posted.');
-    if (ok) setSent(true);
-  };
+  useEffect(() => {
+    let active = true;
+    void hydrateFeedPostExtras(post, isAnonymousView).then((extras) => {
+      if (!active) return;
+      if (extras.authorProfile) setAuthorProfile(extras.authorProfile);
+      if (extras.detail) {
+        setLikeCount(extras.detail.likeCount ?? 0);
+        setCommentCount(extras.detail.commentCount ?? 0);
+        if (typeof extras.detail.isLikedByMe === 'boolean') setLiked(extras.detail.isLikedByMe);
+        if (typeof extras.detail.isSavedByMe === 'boolean') setSaved(extras.detail.isSavedByMe);
+        setPinned(Boolean(extras.detail.pinnedAt));
+        setArchived(extras.detail.status === 'ARCHIVED');
+      }
+      if (extras.comments.length > 0) setPreviewComments(extras.comments);
+    });
+    return () => {
+      active = false;
+    };
+  }, [post.id, post.authorId, isAnonymousView]);
 
-  const toggleArchive = async () => {
-    const next = !archived;
-    const ok = await onAction(
-      () => (next ? socialApi.archive(post.id) : socialApi.unarchive(post.id)),
-      next ? 'Post archived.' : 'Post unarchived.',
-    );
-    if (ok) setArchived(next);
-  };
+  const resolvedAuthor = normalizeFeedAuthor(
+    post.authorId,
+    isAnonymousView
+      ? post.author
+      : {
+          name: authorProfile?.name ?? post.author?.name ?? '',
+          username: authorProfile?.username ?? post.author?.username ?? (isOwnPost ? (user?.username ?? '') : ''),
+          avatarUrl: authorProfile?.avatarSmallUrl ?? authorProfile?.avatarUrl ?? post.author?.avatarUrl ?? (isOwnPost ? (user?.avatarSmallUrl ?? user?.avatarUrl ?? null) : null),
+          verifiedBadge: Boolean(post.author?.verifiedBadge),
+          activeStoryId: authorProfile?.activeStoryId ?? post.author?.activeStoryId ?? null,
+        },
+    tr('guest.anonymousAuthor'),
+  );
 
-  const togglePin = async () => {
-    const next = !pinned;
-    const ok = await onAction(
-      () => (next ? socialApi.pin(post.id) : socialApi.unpin(post.id)),
-      next ? 'Post pinned.' : 'Post unpinned.',
-    );
-    if (ok) setPinned(next);
-  };
-
-  const saveToCollection = async () => {
-    const targetId = selectedCollectionId || collections[0]?.id;
-    if (!targetId) {
-      addToast('warning', 'Create or choose a collection first.');
-      setShowNewCollection(true);
-      return;
+  const toggleLike = async (onlyLike = false) => {
+    if (isAnonymousView || likeBusy) return;
+    if (onlyLike && liked) return;
+    const next = onlyLike ? true : !liked;
+    const delta = next ? 1 : -1;
+    setLikeBusy(true);
+    setLiked(next);
+    setLikeCount((c) => Math.max(0, c + delta));
+    try {
+      const ok = await onAction(() => (next ? socialApi.like(post.id) : socialApi.unlike(post.id)));
+      if (!ok) {
+        setLiked(!next);
+        setLikeCount((c) => Math.max(0, c - delta));
+      }
+    } finally {
+      setLikeBusy(false);
     }
-    await onAction(() => socialApi.addCollectionItem(targetId, post.id), 'Saved to collection.');
   };
 
-  const handleCreateCollection = async () => {
-    if (!newCollectionName.trim()) return;
-    const created = await onCreateCollection(newCollectionName.trim());
-    if (created) {
-      setSelectedCollectionId(created.id);
-      setNewCollectionName('');
-      setShowNewCollection(false);
+  const toggleSave = async () => {
+    if (isAnonymousView) return;
+    const next = !saved;
+    setSaved(next);
+    const ok = await onAction(
+      () => (next ? socialApi.savePost(post.id) : socialApi.unsavePost(post.id)),
+      next ? tr('profileV2.savedToast') : tr('profileV2.unsavedToast'),
+    );
+    if (!ok) setSaved(!next);
+  };
+
+  const handleShare = async () => {
+    const shareUrl =
+      typeof window !== 'undefined' ? `${window.location.origin}/post/${post.id}` : `/post/${post.id}`;
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+      }
+      addToast('success', tr('feed.linkCopied'));
+    } catch {
+      addToast('success', shareUrl);
+    }
+  };
+
+  const handleCommentSubmit = async (body: string): Promise<boolean> => {
+    setCommentSubmitting(true);
+    try {
+      let ok = false;
+      await onAction(async () => {
+        const created = await socialApi.comment(post.id, body);
+        const [hydrated] = await resolveCommentsWithAuthors([created], false);
+        const fallbackItem: HydratedComment = hydrated ?? {
+          ...created,
+          resolvedUsername: user?.username || 'you',
+        };
+        setPreviewComments((prev) => [...prev.slice(-1), fallbackItem]);
+        setCommentCount((c) => c + 1);
+        ok = true;
+      });
+      return ok;
+    } finally {
+      setCommentSubmitting(false);
+    }
+  };
+
+  const handleTogglePin = async () => {
+    const next = !pinned;
+    setMenuBusy(true);
+    try {
+      const ok = await onAction(
+        () => (next ? socialApi.pin(post.id) : socialApi.unpin(post.id)),
+        next ? tr('feed.pinnedBadge') : tr('feed.unpin'),
+      );
+      if (ok) setPinned(next);
+    } finally {
+      setMenuBusy(false);
+    }
+  };
+
+  const handleToggleArchive = async () => {
+    const next = !archived;
+    setMenuBusy(true);
+    try {
+      const ok = await onAction(
+        () => (next ? socialApi.archive(post.id) : socialApi.unarchive(post.id)),
+        next ? tr('profileV2.archivedToast') : tr('archivePage.restoredToast'),
+      );
+      if (ok) {
+        setArchived(next);
+        if (next) onDeleted?.(post.id);
+      }
+    } finally {
+      setMenuBusy(false);
+    }
+  };
+
+  const handleDeletePost = async () => {
+    setMenuBusy(true);
+    try {
+      const ok = await onAction(() => socialApi.deletePost(post.id), tr('profileV2.deletedToast'));
+      if (ok) {
+        setConfirmDeleteOpen(false);
+        onDeleted?.(post.id);
+      }
+    } finally {
+      setMenuBusy(false);
+    }
+  };
+
+  const handlePickCollection = async (collectionId: string) => {
+    setMenuBusy(true);
+    try {
+      const ok = await onAction(
+        () => socialApi.addCollectionItem(collectionId, post.id),
+        tr('feed.savedToCollection'),
+      );
+      if (ok) setCollectionsOpen(false);
+    } finally {
+      setMenuBusy(false);
     }
   };
 
   return (
-    <Card variant="flat" padding={20} className={styles.post} role="article">
-      <header className={styles.postHeader}>
-        <Avatar name={post.authorId && !isAnonymousView ? post.authorId.slice(0, 2).toUpperCase() : 'GU'} size="sm" />
-        <div className={styles.postMeta}>
-          {post.authorId && !isAnonymousView ? (
-            <Link href={`/u/${post.authorId}`} className={styles.authorLink}>
-              <strong>{shortUserId(post.authorId)}</strong>
-            </Link>
-          ) : (
-            <strong>{post.author?.name ?? tr('guest.anonymousAuthor')}</strong>
-          )}
-          <Link href={`/post/${post.id}`} className={styles.timeLink}>
-            <small>{new Date(post.createdAt).toLocaleString()}</small>
+    <article className={styles.card}>
+      <PostHeader
+        postId={post.id}
+        location={post.location}
+        createdAt={post.createdAt}
+        author={resolvedAuthor}
+        pinned={pinned}
+        archived={archived}
+        showMenu={!isAnonymousView}
+        menuOpen={menuOpen}
+        onOpenMenu={() => setMenuOpen(true)}
+      />
+
+      <PostMedia
+        media={post.media}
+        onDoubleTapLike={isAnonymousView ? undefined : () => void toggleLike(true)}
+      />
+
+      {!isAnonymousView ? (
+        <>
+          <PostActions
+            postId={post.id}
+            liked={liked}
+            saved={saved}
+            likeBusy={likeBusy}
+            onToggleLike={() => void toggleLike(false)}
+            onToggleSave={() => void toggleSave()}
+            onShare={() => void handleShare()}
+            onOpenCollections={() => setCollectionsOpen(true)}
+          />
+
+          <div className={styles.likesRow}>
+            {likeCount > 0 ? (
+              <span>{formatLikeCount(likeCount)}</span>
+            ) : (
+              <span className={styles.likesZero}>{tr('feed.beFirstToLike')}</span>
+            )}
+          </div>
+
+          <PostCaption caption={post.caption} author={resolvedAuthor} />
+
+          <PostComments
+            postId={post.id}
+            createdAt={post.createdAt}
+            commentCount={commentCount}
+            previewComments={previewComments}
+            canComment
+            submitting={commentSubmitting}
+            onSubmitComment={handleCommentSubmit}
+          />
+        </>
+      ) : (
+        <div style={{ padding: '10px 4px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13 }}>
+          {likeCount > 0 && <span style={{ fontWeight: 600 }}>{formatLikeCount(likeCount)}</span>}
+          <Link href="/complete-account" style={{ color: 'var(--accent)', textDecoration: 'none', marginLeft: 'auto' }}>
+            🔒 {tr('guest.lockedPrompt')}
           </Link>
         </div>
-        <div className={styles.badges}>
-          {pinned && <Badge variant="accent">Pinned</Badge>}
-          {archived && <Badge variant="warning">Archived</Badge>}
-        </div>
-      </header>
-
-      <MediaCarousel media={post.media} />
-
-      <p className={styles.caption}>{post.caption || <em>Media post</em>}</p>
-
-      {isAnonymousView ? (
-        <div className={styles.actions}>
-          <Link href={`/post/${post.id}`} className={styles.detailLink}>View post →</Link>
-          <Link href="/complete-account" className={styles.detailLink}>🔒 {tr('guest.lockedPrompt')}</Link>
-        </div>
-      ) : (
-        <>
-          <div className={styles.actions}>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                const next = !liked;
-                void onAction(() => (next ? socialApi.like(post.id) : socialApi.unlike(post.id)), next ? 'Liked post.' : 'Unliked post.').then((ok) => {
-                  if (ok) setLiked(next);
-                });
-              }}
-            >
-              {liked ? `♥ ${tr('feed.like')}` : tr('feed.like')}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              aria-pressed={saved}
-              aria-label={saved ? 'Remove from saved' : tr('feed.save')}
-              onClick={() => {
-                const next = !saved;
-                setSaved(next);
-                void onAction(
-                  () => (next ? socialApi.savePost(post.id) : socialApi.unsavePost(post.id)),
-                  next ? 'Saved.' : 'Removed from saved.',
-                ).then((ok) => {
-                  if (!ok) setSaved(!next);
-                });
-              }}
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill={saved ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" style={{ verticalAlign: 'middle', marginRight: 4 }} aria-hidden="true">
-                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
-              </svg>
-              {saved ? 'Saved' : tr('feed.save')}
-            </Button>
-            <Button type="button" variant="ghost" size="sm" onClick={() => void togglePin()}>
-              {pinned ? 'Unpin' : tr('feed.pin')}
-            </Button>
-            <Button type="button" variant="ghost" size="sm" onClick={() => void toggleArchive()}>
-              {archived ? 'Unarchive' : tr('feed.archive')}
-            </Button>
-            <Link href={`/post/${post.id}`} className={styles.detailLink}>
-              Thread →
-            </Link>
-          </div>
-
-          <div className={styles.collectionBar}>
-            <select
-              aria-label={`Collection for post ${post.id}`}
-              className={styles.select}
-              value={selectedCollectionId || collections[0]?.id || ''}
-              onChange={(event) => setSelectedCollectionId(event.target.value)}
-            >
-              {collections.length === 0 && <option value="">No collections yet</option>}
-              {collections.map((collection) => (
-                <option key={collection.id} value={collection.id}>
-                  {collection.name}
-                </option>
-              ))}
-            </select>
-            <Button type="button" variant="secondary" size="sm" onClick={() => void saveToCollection()}>
-              Save to collection
-            </Button>
-            <Button type="button" variant="ghost" size="sm" onClick={() => setShowNewCollection((v) => !v)}>
-              + New
-            </Button>
-          </div>
-
-          {showNewCollection && (
-            <div className={styles.newCollectionRow}>
-              <input
-                aria-label="New collection name"
-                className={styles.input}
-                value={newCollectionName}
-                onChange={(event) => setNewCollectionName(event.target.value)}
-                maxLength={80}
-                placeholder="Collection name"
-              />
-              <Button type="button" size="sm" onClick={() => void handleCreateCollection()}>
-                Create
-              </Button>
-            </div>
-          )}
-
-          <form className={styles.comment} onSubmit={submitComment}>
-            <label className={styles.srOnly} htmlFor={`comment-${post.id}`}>
-              Add a comment
-            </label>
-            <input
-              id={`comment-${post.id}`}
-              className={styles.input}
-              value={comment}
-              onChange={(event) => setComment(event.target.value)}
-              maxLength={2000}
-              placeholder="Add a comment…"
-            />
-            <Button type="submit" size="sm">
-              {tr('feed.postComment')}
-            </Button>
-          </form>
-          {sent && <small className={styles.sent}>Comment posted.</small>}
-        </>
       )}
-    </Card>
+
+      {!isAnonymousView && (
+        <PostMenuModal
+          menuOpen={menuOpen}
+          collectionsOpen={collectionsOpen}
+          confirmDeleteOpen={confirmDeleteOpen}
+          isOwnPost={isOwnPost}
+          pinned={pinned}
+          archived={archived}
+          profileHref={resolvedAuthor.handleHref}
+          collections={collections}
+          busy={menuBusy}
+          onCloseMenu={() => setMenuOpen(false)}
+          onCloseCollections={() => setCollectionsOpen(false)}
+          onOpenCollections={() => setCollectionsOpen(true)}
+          onCloseDeleteConfirm={() => setConfirmDeleteOpen(false)}
+          onOpenDeleteConfirm={() => setConfirmDeleteOpen(true)}
+          onTogglePin={() => void handleTogglePin()}
+          onToggleArchive={() => void handleToggleArchive()}
+          onDeletePost={() => void handleDeletePost()}
+          onCopyLink={() => void handleShare()}
+          onPickCollection={handlePickCollection}
+          onCreateCollection={onCreateCollection}
+        />
+      )}
+    </article>
   );
 }

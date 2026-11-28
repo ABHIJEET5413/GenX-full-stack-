@@ -8,6 +8,10 @@ export type MediaAttachment = {
 
 export type PublicAuthor = {
   name: string;
+  username?: string;
+  avatarUrl?: string | null;
+  verifiedBadge?: boolean;
+  activeStoryId?: string | null;
 };
 
 export type FeedPost = {
@@ -17,6 +21,10 @@ export type FeedPost = {
   kind?: string;
   caption: string | null;
   location: string | null;
+  likeCount?: number;
+  commentCount?: number;
+  pinnedAt?: string | null;
+  status?: string;
   isLikedByMe?: boolean;
   isSavedByMe?: boolean;
   createdAt: string;
