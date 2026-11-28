@@ -16,7 +16,7 @@ export interface AuthServiceClient {
   get?(path: string, userId: string, requestId: string): Promise<AuthServiceResult>;
   authenticatedPost?(path: string, userId: string, requestId: string, body?: unknown): Promise<AuthServiceResult>;
   forward?(input: {
-    method: 'GET' | 'POST';
+    method: 'GET' | 'POST' | 'DELETE';
     path: string;
     requestId: string;
     body?: unknown;
@@ -64,7 +64,7 @@ export class HttpAuthServiceClient implements AuthServiceClient {
   }
 
   async forward(input: {
-    method: 'GET' | 'POST';
+    method: 'GET' | 'POST' | 'DELETE';
     path: string;
     requestId: string;
     body?: unknown;

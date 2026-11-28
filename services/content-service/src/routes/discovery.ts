@@ -1,5 +1,12 @@
 import type { FastifyInstance } from 'fastify';
-import { createReelSchema, exploreQuerySchema, hashtagParamsSchema, markSeenSchema, reelListQuerySchema, reelViewSchema } from '@genx/shared-types';
+import {
+  createReelSchema,
+  exploreQuerySchema,
+  exploreTrendingQuerySchema,
+  hashtagParamsSchema,
+  reelListQuerySchema,
+  reelViewSchema,
+} from '@genx/shared-types';
 import { InvalidReelMediaError, type DiscoveryRepository } from '../discovery.js';
 import { IdempotencyConflictError, MediaNotReadyError, type PostSummary } from '../repository.js';
 
@@ -65,14 +72,29 @@ export const registerDiscoveryRoutes = (app: FastifyInstance, discovery?: Discov
     }
   });
 
-  app.post('/v1/explore/seen', { schema: { body: markSeenSchema } }, async (request, reply) => {
+  const handleTrending = async (
+    request: { headers: Record<string, string | string[] | undefined>; query: unknown },
+    reply: { code: (s: number) => { send: (b: unknown) => unknown } },
+  ) => {
     const viewerId = userIdFrom(request.headers['x-genx-user-id']);
     if (!viewerId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
-    if (!discovery) return unavailable(reply);
-    const body = markSeenSchema.parse(request.body);
-    try { await discovery.markSeen(viewerId, body.postIds); return reply.code(204).send(); }
-    catch { return reply.code(503).send({ code: 'CONTENT_PERSISTENCE_UNAVAILABLE' }); }
-  });
+    if (!discovery?.listExploreTrending) return unavailable(reply);
+    const query = exploreTrendingQuerySchema.parse(request.query);
+    const isAnonymous = request.headers['x-genx-account-type'] === 'ANONYMOUS';
+    try {
+      return await discovery.listExploreTrending(
+        viewerId,
+        { type: query.type, window: query.window, limit: query.limit, cursor: query.cursor, isAnonymous },
+        mediaUrls,
+      );
+    } catch (error: unknown) {
+      if (error instanceof Error && error.message === 'INVALID_CURSOR') return reply.code(400).send({ code: 'INVALID_CURSOR' });
+      return reply.code(503).send({ code: 'CONTENT_PERSISTENCE_UNAVAILABLE' });
+    }
+  };
+
+  app.get('/v1/explore/trending', { schema: { querystring: exploreTrendingQuerySchema } }, handleTrending);
+  app.get('/explore/trending', { schema: { querystring: exploreTrendingQuerySchema } }, handleTrending);
 
   app.get('/v1/hashtags/trending', async (request, reply) => {
     const viewerId = userIdFrom(request.headers['x-genx-user-id']);

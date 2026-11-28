@@ -12,18 +12,20 @@ import {
   createReelSchema,
   createUploadSchema,
   REEL_MAX_SIZE_BYTES,
+  exploreNearbyQuerySchema,
   exploreQuerySchema,
+  exploreTrendingQuerySchema,
   followRequestRespondSchema,
   forwardMessageSchema,
   hashtagParamsSchema,
   highlightItemActionSchema,
   highlightListQuerySchema,
   linkPreviewRequestSchema,
+  locationVisibilitySchema,
   authAnonymousSchema,
   authCompleteAccountSchema,
   authLoginV2Schema,
   authSignupSchema,
-  markSeenSchema,
   messageStarSchema,
   preferenceListQuerySchema,
   presenceQuerySchema,
@@ -44,6 +46,7 @@ import {
   storyReactionSchema,
   storyReplySchema,
   storyViewActionSchema,
+  updateLocationSchema,
   verificationRequestSchema,
 } from './index.js';
 
@@ -298,8 +301,15 @@ describe('@genx/shared-types Wave 1 & Stories prep schemas', () => {
     ).toBe(false);
 
     expect(exploreQuerySchema.parse({ topic: 'music', limit: '30' })).toEqual({ topic: 'music', limit: 30 });
-    expect(markSeenSchema.parse({ postIds: [UUID_1, UUID_2] })).toEqual({ postIds: [UUID_1, UUID_2] });
-    expect(markSeenSchema.safeParse({ postIds: [] }).success).toBe(false);
+    expect(exploreTrendingQuerySchema.parse({ type: 'VIDEOS', window: 'DAY' })).toEqual({
+      type: 'videos',
+      window: 'day',
+      limit: 18,
+    });
+    expect(exploreNearbyQuerySchema.parse({})).toEqual({ limit: 6 });
+    expect(updateLocationSchema.safeParse({ lat: 28.6139, lng: 77.209 }).success).toBe(true);
+    expect(updateLocationSchema.safeParse({ lat: 95, lng: 0 }).success).toBe(false);
+    expect(locationVisibilitySchema.parse({ showNearby: false })).toEqual({ showNearby: false });
 
     expect(hashtagParamsSchema.parse({ tag: '  GenX_2026 ' })).toEqual({ tag: 'genx_2026' });
     expect(hashtagParamsSchema.safeParse({ tag: 'bad-tag!' }).success).toBe(false);

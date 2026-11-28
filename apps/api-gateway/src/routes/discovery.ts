@@ -3,11 +3,12 @@ import {
   autocompleteQuerySchema,
   createHighlightSchema,
   createReelSchema,
+  exploreNearbyQuerySchema,
   exploreQuerySchema,
+  exploreTrendingQuerySchema,
   hashtagParamsSchema,
   highlightItemActionSchema,
   highlightListQuerySchema,
-  markSeenSchema,
   reelListQuerySchema,
   reelViewSchema,
   searchQuerySchema,
@@ -22,6 +23,7 @@ import {
   storyViewActionSchema,
 } from '@genx/shared-types';
 import type { AccessVerifier } from '../access-verifier.js';
+import type { AuthServiceClient } from '../auth-client.js';
 import type { ContentServiceClient } from '../content-client.js';
 import { InMemoryRateLimiter } from '../rate-limit.js';
 import type { SearchServiceClient } from '../search-client.js';
@@ -34,11 +36,15 @@ import {
   requirePublicPostViewer,
 } from './helpers.js';
 
+type MediaUrlSigner = { createDownload(objectKey: string): string };
+
 type DiscoveryRouteDeps = {
   contentClient?: ContentServiceClient | undefined;
   userClient?: UserServiceClient | undefined;
   searchClient?: SearchServiceClient | undefined;
+  authClient?: AuthServiceClient | undefined;
   accessVerifier?: AccessVerifier | undefined;
+  mediaUrlSigner?: MediaUrlSigner | undefined;
 };
 
 const CONTENT_UNAVAILABLE = 'CONTENT_SERVICE_UNAVAILABLE';
@@ -77,7 +83,7 @@ const storyContextHeaders = async (
 
 export const registerDiscoveryRoutes = (
   app: FastifyInstance,
-  { contentClient, userClient, searchClient, accessVerifier }: DiscoveryRouteDeps
+  { contentClient, userClient, searchClient, authClient, accessVerifier, mediaUrlSigner }: DiscoveryRouteDeps
 ): void => {
   app.get('/v1/stories/feed', { schema: { querystring: storyFeedQuerySchema } }, async (request, reply) => {
     if (!contentClient || !accessVerifier) return reply.code(503).send({ code: CONTENT_UNAVAILABLE, requestId: request.id });
@@ -178,7 +184,89 @@ export const registerDiscoveryRoutes = (
     { querystring: exploreQuerySchema },
     { allowAnonymous: true }
   );
-  registerProtectedPost(app, '/v1/explore/seen', markSeenSchema, contentClient, accessVerifier, CONTENT_UNAVAILABLE);
+  const buildTrendingPath = (req: { query: unknown }): string => {
+    const q = exploreTrendingQuerySchema.parse(req.query);
+    const search = new URLSearchParams({ type: q.type, window: q.window, limit: String(q.limit) });
+    if (q.cursor) search.set('cursor', q.cursor);
+    return `/v1/explore/trending?${search.toString()}`;
+  };
+
+  registerProtectedGet(
+    app,
+    '/v1/explore/trending',
+    contentClient,
+    accessVerifier,
+    CONTENT_UNAVAILABLE,
+    buildTrendingPath,
+    { querystring: exploreTrendingQuerySchema },
+    { allowAnonymous: true }
+  );
+  registerProtectedGet(
+    app,
+    '/explore/trending',
+    contentClient,
+    accessVerifier,
+    CONTENT_UNAVAILABLE,
+    buildTrendingPath,
+    { querystring: exploreTrendingQuerySchema },
+    { allowAnonymous: true }
+  );
+
+  const nearbyLimiter = new InMemoryRateLimiter();
+  const registerNearbyGet = (routePath: string) => {
+    app.get(routePath, { schema: { querystring: exploreNearbyQuerySchema } }, async (request, reply) => {
+      if (!authClient || !accessVerifier) {
+        return reply.code(503).send({ code: 'AUTH_SERVICE_UNAVAILABLE', requestId: request.id });
+      }
+      const identity = await requireNormalUser(request, reply, accessVerifier);
+      if (!identity) return reply;
+
+      const limitResult = nearbyLimiter.consume(`${identity.userId}:nearby`, 30, 60_000);
+      if (!limitResult.allowed) {
+        return reply
+          .code(429)
+          .header('retry-after', String(limitResult.retryAfterSeconds))
+          .send({
+            code: 'RATE_LIMITED',
+            message: 'Too many nearby requests. Please wait a moment.',
+            retryAfterSeconds: limitResult.retryAfterSeconds,
+            requestId: request.id,
+          });
+      }
+
+      const q = exploreNearbyQuerySchema.parse(request.query);
+      const upstreamPath = `/v1/explore/nearby?limit=${String(q.limit)}`;
+      try {
+        const result = authClient.get
+          ? await authClient.get(upstreamPath, identity.userId, request.id)
+          : await authClient.forward?.({
+              method: 'GET',
+              path: upstreamPath,
+              requestId: request.id,
+              headers: { 'x-genx-user-id': identity.userId },
+            });
+        if (!result) return reply.code(503).send({ code: 'AUTH_SERVICE_UNAVAILABLE', requestId: request.id });
+        if (result.status === 200 && result.body && typeof result.body === 'object' && Array.isArray((result.body as { items?: unknown }).items)) {
+          const payload = result.body as { items: Array<Record<string, unknown>> };
+          payload.items = payload.items.map((item) => {
+            const { avatarObjectKey, ...rest } = item;
+            const resolvedAvatar =
+              typeof rest.avatarUrl === 'string' && rest.avatarUrl
+                ? rest.avatarUrl
+                : typeof avatarObjectKey === 'string' && mediaUrlSigner
+                  ? mediaUrlSigner.createDownload(avatarObjectKey)
+                  : null;
+            return { ...rest, avatarUrl: resolvedAvatar };
+          });
+        }
+        return reply.code(result.status).send(result.body);
+      } catch {
+        return reply.code(503).send({ code: 'AUTH_SERVICE_UNAVAILABLE', requestId: request.id });
+      }
+    });
+  };
+  registerNearbyGet('/v1/explore/nearby');
+  registerNearbyGet('/explore/nearby');
   registerProtectedGet(app, '/v1/hashtags/trending', contentClient, accessVerifier, CONTENT_UNAVAILABLE, () => '/v1/hashtags/trending', undefined, { allowAnonymous: true });
   registerProtectedGet(
     app,

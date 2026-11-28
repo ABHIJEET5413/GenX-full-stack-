@@ -210,4 +210,39 @@ describe('web gateway and socialApi clients', () => {
       }),
     );
   });
+
+  it('socialApi exploreTrending, exploreNearby, and location privacy endpoints target /v1 routes cleanly', async () => {
+    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify({ items: [] }), { status: 200 })));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await socialApi.exploreTrending('videos', 'day', 'cur-1', 18);
+    await socialApi.exploreNearby(30);
+    await socialApi.getLocationStatus();
+    await socialApi.updateLocation(28.6139, 77.209);
+    await socialApi.updateLocationVisibility(false);
+    await socialApi.clearLocation();
+
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      'http://localhost:4000/v1/explore/trending?type=videos&window=day&cursor=cur-1&limit=18',
+      expect.any(Object),
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(2, 'http://localhost:4000/v1/explore/nearby?limit=30', expect.any(Object));
+    expect(fetchMock).toHaveBeenNthCalledWith(3, 'http://localhost:4000/v1/me/location', expect.any(Object));
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      4,
+      'http://localhost:4000/v1/me/location',
+      expect.objectContaining({ method: 'POST', body: JSON.stringify({ lat: 28.6139, lng: 77.209 }) }),
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      5,
+      'http://localhost:4000/v1/me/location/visibility',
+      expect.objectContaining({ method: 'POST', body: JSON.stringify({ showNearby: false }) }),
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      6,
+      'http://localhost:4000/v1/me/location',
+      expect.objectContaining({ method: 'DELETE' }),
+    );
+  });
 });

@@ -3,6 +3,12 @@ import { PrismaClient, type Prisma } from './generated/prisma/index.js';
 import type { createReelSchema, reelViewSchema } from '@genx/shared-types';
 import { IdempotencyConflictError, MediaNotReadyError, type PostPage, type PostSummary } from './repository.js';
 import type { RedisCommandClient } from './redis-feed-cache.js';
+import {
+  ExploreTrendingService,
+  type ExploreTrendingPage,
+  type ExploreTrendingQuery,
+  type MediaUrlSigner,
+} from './explore-trending.js';
 
 export type CreateReel = z.infer<typeof createReelSchema>;
 export type ReelViewInput = z.infer<typeof reelViewSchema>;
@@ -10,6 +16,7 @@ export type ReelSummary = PostSummary & { kind: 'REEL'; durationMs: number | nul
 export type ReelPage = { items: ReelSummary[]; nextCursor?: string };
 export type TrendingHashtag = { tag: string; score: number };
 export class InvalidReelMediaError extends Error { constructor() { super('Reels only support MP4 video files'); } }
+export type { ExploreTrendingItem, ExploreTrendingPage, ExploreTrendingQuery } from './explore-trending.js';
 
 const TAG_PATTERN = /(?:^|\s)#([a-zA-Z0-9_]{1,50})\b/g;
 const MENTION_PATTERN = /(?:^|\s)@([a-zA-Z0-9._]{3,30})\b/g;
@@ -23,57 +30,6 @@ export const extractHashtagsAndMentions = (caption?: string | null): { tags: str
   return { tags: [...tags].slice(0, 20), mentions: [...mentions].slice(0, 20) };
 };
 
-export interface SeenContentFilter {
-  markSeen(viewerId: string, postIds: string[]): Promise<void>;
-  hasSeen(viewerId: string, postId: string): Promise<boolean>;
-  filterUnseen<T extends { id: string }>(viewerId: string, items: T[]): Promise<T[]>;
-}
-
-const fnv1a = (input: string, seed: number): number => {
-  let hash = 2166136261 ^ seed;
-  for (let i = 0; i < input.length; i += 1) {
-    hash ^= input.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return hash >>> 0;
-};
-
-export class RedisBloomSeenFilter implements SeenContentFilter {
-  private readonly bits = 8192;
-  private readonly hashes = 3;
-  constructor(private readonly client: RedisCommandClient) {}
-
-  private offsets(postId: string): number[] {
-    const h1 = fnv1a(postId, 0x9e3779b1);
-    const h2 = fnv1a(postId, 0x85ebca6b);
-    return Array.from({ length: this.hashes }, (_, idx) => (h1 + idx * h2) % this.bits);
-  }
-
-  async markSeen(viewerId: string, postIds: string[]): Promise<void> {
-    const key = `seen:bloom:${viewerId}`;
-    for (const postId of postIds) {
-      for (const bit of this.offsets(postId)) {
-        await this.client.command(['SETBIT', key, String(bit), '1']);
-      }
-    }
-    await this.client.command(['EXPIRE', key, String(7 * 86_400)]);
-  }
-
-  async hasSeen(viewerId: string, postId: string): Promise<boolean> {
-    const key = `seen:bloom:${viewerId}`;
-    for (const bit of this.offsets(postId)) {
-      const value = await this.client.command(['GETBIT', key, String(bit)]);
-      if (value !== '1') return false;
-    }
-    return true;
-  }
-
-  async filterUnseen<T extends { id: string }>(viewerId: string, items: T[]): Promise<T[]> {
-    const checks = await Promise.all(items.map(async (item) => ({ item, seen: await this.hasSeen(viewerId, item.id) })));
-    return checks.filter((c) => !c.seen).map((c) => c.item);
-  }
-}
-
 export interface DiscoveryRepository {
   createReel(authorId: string, input: CreateReel): Promise<{ id: string; authorId: string; createdAt: Date; durationMs: number | null; audioTrack: string | null; status?: string; scheduledAt?: Date | null }>;
   listReels(cursor: string | undefined, limit: number): Promise<ReelPage>;
@@ -81,7 +37,8 @@ export interface DiscoveryRepository {
   listByHashtag(tag: string, cursor: string | undefined, limit: number): Promise<PostPage>;
   listTrendingHashtags(limit: number): Promise<TrendingHashtag[]>;
   listExplore(viewerId: string, topic: string | undefined, cursor: string | undefined, limit: number): Promise<PostPage>;
-  markSeen(viewerId: string, postIds: string[]): Promise<void>;
+  listExploreTrending?(viewerId: string, query: ExploreTrendingQuery, signer?: MediaUrlSigner): Promise<ExploreTrendingPage>;
+  invalidateTrendingCache?(): void;
 }
 
 const decodeCursor = (cursor: string): { createdAt: Date; id: string } => {
@@ -95,11 +52,14 @@ const decodeCursor = (cursor: string): { createdAt: Date; id: string } => {
 };
 
 export class PrismaDiscoveryRepository implements DiscoveryRepository {
+  private readonly trending: ExploreTrendingService;
+
   constructor(
     private readonly prisma: PrismaClient,
-    private readonly redis?: RedisCommandClient,
-    private readonly seenFilter?: SeenContentFilter,
-  ) {}
+    private readonly redis?: RedisCommandClient | null,
+  ) {
+    this.trending = new ExploreTrendingService(prisma);
+  }
 
   async createReel(authorId: string, input: CreateReel): Promise<{ id: string; authorId: string; createdAt: Date; durationMs: number | null; audioTrack: string | null; status?: string; scheduledAt?: Date | null }> {
     const extracted = extractHashtagsAndMentions(input.caption);
@@ -201,17 +161,27 @@ export class PrismaDiscoveryRepository implements DiscoveryRepository {
     if (topic) return this.listByHashtag(topic, cursor, limit);
     const key = cursor ? decodeCursor(cursor) : undefined;
     const rows = await this.prisma.post.findMany({
-      where: { status: 'PUBLISHED', ...(key ? { OR: [{ createdAt: { lt: key.createdAt } }, { createdAt: key.createdAt, id: { lt: key.id } }] } : {}) },
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: Math.min(limit * 3 + 1, 120),
+      where: {
+        kind: 'POST',
+        status: 'PUBLISHED',
+        authorId: { not: viewerId },
+        OR: [{ scheduledAt: null }, { scheduledAt: { lte: new Date() } }],
+        ...(key ? { AND: [{ OR: [{ createdAt: { lt: key.createdAt } }, { createdAt: key.createdAt, id: { lt: key.id } }] }] } : {}),
+      },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: Math.min(limit + 1, 100),
       select: { id: true, authorId: true, caption: true, location: true, createdAt: true, media: { orderBy: { ordinal: 'asc' }, select: { altText: true, media: { select: { objectKey: true, contentType: true } } } } },
     });
     const mapped = rows.map((r) => ({ ...r, media: r.media.map((m) => ({ ...m.media, altText: m.altText })) }));
-    const filtered = this.seenFilter ? await this.seenFilter.filterUnseen(viewerId, mapped).catch(() => mapped) : mapped;
-    const page = filtered.slice(0, limit); const last = page.at(-1);
-    return { items: page, ...(filtered.length > limit && last ? { nextCursor: Buffer.from(JSON.stringify([last.createdAt.toISOString(), last.id])).toString('base64url') } : {}) };
+    const page = mapped.slice(0, limit); const last = page.at(-1);
+    return { items: page, ...(mapped.length > limit && last ? { nextCursor: Buffer.from(JSON.stringify([last.createdAt.toISOString(), last.id])).toString('base64url') } : {}) };
   }
 
-  async markSeen(viewerId: string, postIds: string[]): Promise<void> {
-    if (this.seenFilter) await this.seenFilter.markSeen(viewerId, postIds);
+  async listExploreTrending(viewerId: string, query: ExploreTrendingQuery, signer?: MediaUrlSigner): Promise<ExploreTrendingPage> {
+    return this.trending.listTrending(viewerId, query, signer);
+  }
+
+  invalidateTrendingCache(): void {
+    this.trending.invalidateCache();
   }
 }

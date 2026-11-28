@@ -49,7 +49,7 @@ export const buildApp = ({ repository, media, multipart, completion, feed, media
   const app = Fastify({ logger: true, genReqId: () => crypto.randomUUID() }).withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler); app.setSerializerCompiler(serializerCompiler);
 
-  const anonymousPublicPrefixes = ['/v1/feed', '/v1/explore', '/v1/reels', '/v1/hashtags', '/v1/posts/', '/health/'];
+  const anonymousPublicPrefixes = ['/v1/feed', '/v1/explore', '/explore/trending', '/v1/reels', '/v1/hashtags', '/v1/posts/', '/health/'];
   app.addHook('onRequest', async (request, reply) => {
     if (request.headers['x-genx-account-type'] !== 'ANONYMOUS') return;
     const path = request.url.split('?')[0] ?? '';
@@ -98,7 +98,11 @@ export const buildApp = ({ repository, media, multipart, completion, feed, media
   app.post('/v1/posts', { schema: { body: createPostSchema } }, async (request, reply) => {
     const authorId = userIdFrom(request.headers['x-genx-user-id']);
     if (!authorId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
-    try { return reply.code(201).send(await repository.publish(authorId, createPostSchema.parse(request.body))); }
+    try {
+      const created = await repository.publish(authorId, createPostSchema.parse(request.body));
+      discovery?.invalidateTrendingCache?.();
+      return reply.code(201).send(created);
+    }
     catch (error: unknown) {
       if (error instanceof MediaNotReadyError) return reply.code(409).send({ code: 'MEDIA_NOT_READY' });
       if (error instanceof IdempotencyConflictError) return reply.code(409).send({ code: 'IDEMPOTENCY_CONFLICT' });
@@ -148,7 +152,11 @@ export const buildApp = ({ repository, media, multipart, completion, feed, media
   app.post('/v1/comments', { schema: { body: createCommentSchema } }, async (request, reply) => {
     const authorId = userIdFrom(request.headers['x-genx-user-id']);
     if (!authorId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
-    try { return reply.code(201).send(await repository.createComment(authorId, createCommentSchema.parse(request.body))); }
+    try {
+      const created = await repository.createComment(authorId, createCommentSchema.parse(request.body));
+      discovery?.invalidateTrendingCache?.();
+      return reply.code(201).send(created);
+    }
     catch (error: unknown) {
       if (error instanceof PostNotFoundError) return reply.code(404).send({ code: 'POST_NOT_FOUND' });
       if (error instanceof ParentCommentInvalidError) return reply.code(422).send({ code: 'INVALID_PARENT_COMMENT' });
@@ -169,7 +177,11 @@ export const buildApp = ({ repository, media, multipart, completion, feed, media
       if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
       if (!action) return reply.code(503).send({ code: 'CONTENT_PERSISTENCE_UNAVAILABLE' });
       const input = postActionSchema.parse(request.body);
-      try { await action(userId, input.postId, input.idempotencyKey); return reply.code(204).send(); }
+      try {
+        await action(userId, input.postId, input.idempotencyKey);
+        if (path === '/v1/posts/like' || path === '/v1/posts/save') discovery?.invalidateTrendingCache?.();
+        return reply.code(204).send();
+      }
       catch (error: unknown) {
         if (error instanceof PostNotFoundError) return reply.code(404).send({ code: 'POST_NOT_FOUND' });
         if (error instanceof IdempotencyConflictError) return reply.code(409).send({ code: 'IDEMPOTENCY_CONFLICT' });

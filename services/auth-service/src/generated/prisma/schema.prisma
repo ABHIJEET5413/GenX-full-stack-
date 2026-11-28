@@ -25,6 +25,10 @@ model User {
   passwordHash       String?
   googleId           String?             @unique
   expiresAt          DateTime?
+  lat                Float?
+  lng                Float?
+  locationUpdatedAt  DateTime?
+  showNearby         Boolean             @default(false)
   status             String              @default("PENDING_VERIFICATION")
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
@@ -37,6 +41,7 @@ model User {
   emailOtps          EmailOtp[]
 
   @@index([expiresAt])
+  @@index([showNearby, lat, lng, locationUpdatedAt])
 }
 
 model EmailOtp {

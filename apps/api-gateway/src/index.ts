@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { loadEnv, optionalString, port } from '@genx/config';
+import { booleanFlag, loadEnv, optionalString, port, S3DownloadUrlSigner } from '@genx/config';
 import { createLogger } from '@genx/logger';
 import { buildGateway } from './app.js';
 import { HttpAuthServiceClient } from './auth-client.js';
@@ -26,7 +26,13 @@ const env = loadEnv(
     COMMUNITY_SERVICE_URL: z.string().url().default('http://localhost:3011'),
     RECOMMENDATION_SERVICE_URL: z.string().url().default('http://localhost:3012'),
     TRUST_ADMIN_SERVICE_URL: z.string().url().default('http://localhost:3013'),
-    AUTH_JWT_SECRET: optionalString()
+    AUTH_JWT_SECRET: optionalString(),
+    ENABLE_OBJECT_STORAGE: booleanFlag(),
+    OBJECT_STORAGE_ENDPOINT: optionalString(),
+    OBJECT_STORAGE_BUCKET: optionalString(),
+    OBJECT_STORAGE_ACCESS_KEY: optionalString(),
+    OBJECT_STORAGE_SECRET_KEY: optionalString(),
+    OBJECT_STORAGE_REGION: optionalString(),
   })
 );
 
@@ -38,6 +44,21 @@ const upstreamTimeoutMs = (url: string): number => {
     return 5_000;
   }
 };
+
+const mediaUrlSigner =
+  env.ENABLE_OBJECT_STORAGE &&
+  env.OBJECT_STORAGE_ENDPOINT &&
+  env.OBJECT_STORAGE_BUCKET &&
+  env.OBJECT_STORAGE_ACCESS_KEY &&
+  env.OBJECT_STORAGE_SECRET_KEY
+    ? new S3DownloadUrlSigner({
+        endpoint: env.OBJECT_STORAGE_ENDPOINT,
+        bucket: env.OBJECT_STORAGE_BUCKET,
+        accessKeyId: env.OBJECT_STORAGE_ACCESS_KEY,
+        secretAccessKey: env.OBJECT_STORAGE_SECRET_KEY,
+        region: env.OBJECT_STORAGE_REGION ?? 'us-east-1',
+      })
+    : undefined;
 
 const logger = createLogger({ service: 'api-gateway' });
 const app = buildGateway({
@@ -54,7 +75,8 @@ const app = buildGateway({
   communityClient: new BaseHttpServiceClient(env.COMMUNITY_SERVICE_URL, upstreamTimeoutMs(env.COMMUNITY_SERVICE_URL)),
   recommendationClient: new BaseHttpServiceClient(env.RECOMMENDATION_SERVICE_URL, upstreamTimeoutMs(env.RECOMMENDATION_SERVICE_URL)),
   trustClient: new BaseHttpServiceClient(env.TRUST_ADMIN_SERVICE_URL, upstreamTimeoutMs(env.TRUST_ADMIN_SERVICE_URL)),
-  ...(env.AUTH_JWT_SECRET ? { accessVerifier: new AccessVerifier(env.AUTH_JWT_SECRET) } : {})
+  ...(env.AUTH_JWT_SECRET ? { accessVerifier: new AccessVerifier(env.AUTH_JWT_SECRET) } : {}),
+  ...(mediaUrlSigner ? { mediaUrlSigner } : {}),
 });
 
 const stop = async () => {

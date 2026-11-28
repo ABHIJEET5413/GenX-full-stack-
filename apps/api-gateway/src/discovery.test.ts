@@ -55,6 +55,9 @@ describe('gateway Phase 06 discovery routes', () => {
     expect((await app.inject({ method: 'POST', url: `/v1/stories/${targetId}/view`, headers: { authorization: `Bearer ${token}` }, payload: { idempotencyKey } })).statusCode).toBe(201);
     expect((await app.inject({ method: 'POST', url: '/v1/reels', headers: { authorization: `Bearer ${token}` }, payload: { idempotencyKey, mediaId: targetId, durationMs: 12000 } })).statusCode).toBe(201);
     expect((await app.inject({ method: 'GET', url: '/v1/explore?topic=neon&limit=10', headers: { authorization: `Bearer ${token}` } })).statusCode).toBe(200);
+    expect((await app.inject({ method: 'GET', url: '/v1/explore/trending?type=photos&window=day&limit=18', headers: { authorization: `Bearer ${token}` } })).statusCode).toBe(200);
+    expect((await app.inject({ method: 'GET', url: '/explore/trending', headers: { authorization: `Bearer ${token}` } })).statusCode).toBe(200);
+    expect((await app.inject({ method: 'POST', url: '/v1/explore/seen', headers: { authorization: `Bearer ${token}` }, payload: { postIds: [targetId] } })).statusCode).toBe(404);
     expect((await app.inject({ method: 'GET', url: '/v1/hashtags/trending', headers: { authorization: `Bearer ${token}` } })).statusCode).toBe(200);
     expect((await app.inject({ method: 'GET', url: '/v1/search/autocomplete?q=zara&type=USERS&limit=5', headers: { authorization: `Bearer ${token}` } })).statusCode).toBe(200);
     expect((await app.inject({ method: 'GET', url: '/v1/search?q=tokyo&type=ALL&limit=10', headers: { authorization: `Bearer ${token}` } })).statusCode).toBe(200);
@@ -88,6 +91,83 @@ describe('gateway Phase 06 discovery routes', () => {
     expect(throttled.statusCode).toBe(429);
     expect(throttled.json().code).toBe('RATE_LIMITED');
     expect(throttled.headers['retry-after']).toBeDefined();
+    await app.close();
+  });
+
+  it('routes nearby & location endpoints, signs avatars, rejects guests, and rate-limits updates', async () => {
+    const token = await signToken();
+    const guestToken = await new SignJWT({
+      sid: 'guest-sid',
+      teen: false,
+      acct: 'ANONYMOUS',
+      eat: new Date(Date.now() + 3_600_000).toISOString(),
+    })
+      .setProtectedHeader({ alg: 'HS256' })
+      .setSubject(targetId)
+      .setExpirationTime('15m')
+      .sign(new TextEncoder().encode(secret));
+    const authCalls: string[] = [];
+
+    const app = buildGateway({
+      authClient: {
+        ...authClient,
+        get: async (path) => {
+          authCalls.push(`GET:${path}`);
+          if (path.startsWith('/v1/explore/nearby')) {
+            return {
+              status: 200,
+              body: {
+                under18: false,
+                hasLocation: true,
+                showNearby: true,
+                items: [{
+                  id: targetId,
+                  username: 'zara',
+                  name: 'Zara',
+                  avatarUrl: null,
+                  avatarObjectKey: 'avatars/zara.png',
+                  mutualCount: 2,
+                  distanceLabel: 'Within 5 km',
+                  verifiedBadge: true,
+                  isFollowing: false,
+                }],
+              },
+            };
+          }
+          return { status: 200, body: { showNearby: true, hasLocation: true, locationUpdatedAt: null, isUnder18: false } };
+        },
+        authenticatedPost: async (path) => {
+          authCalls.push(`POST:${path}`);
+          return { status: 200, body: { enabled: true, showNearby: true, hasLocation: true, locationUpdatedAt: new Date().toISOString() } };
+        },
+        delete: async (path) => {
+          authCalls.push(`DELETE:${path}`);
+          return { status: 200, body: { cleared: true, showNearby: false, hasLocation: false } };
+        },
+      },
+      mediaUrlSigner: { createDownload: (key) => `https://cdn.example/${key}` },
+      accessVerifier: new AccessVerifier(secret),
+    });
+
+    expect((await app.inject({ method: 'GET', url: '/v1/explore/nearby', headers: { authorization: `Bearer ${guestToken}` } })).statusCode).toBe(403);
+    expect((await app.inject({ method: 'POST', url: '/v1/me/location', headers: { authorization: `Bearer ${guestToken}` }, payload: { lat: 28.61, lng: 77.2 } })).statusCode).toBe(403);
+
+    const nearby = await app.inject({ method: 'GET', url: '/explore/nearby?limit=10', headers: { authorization: `Bearer ${token}` } });
+    expect(nearby.statusCode).toBe(200);
+    expect(nearby.json().items[0].avatarUrl).toBe('https://cdn.example/avatars/zara.png');
+    expect(nearby.json().items[0].avatarObjectKey).toBeUndefined();
+
+    expect((await app.inject({ method: 'GET', url: '/v1/me/location', headers: { authorization: `Bearer ${token}` } })).statusCode).toBe(200);
+    expect((await app.inject({ method: 'POST', url: '/v1/me/location/visibility', headers: { authorization: `Bearer ${token}` }, payload: { showNearby: false } })).statusCode).toBe(200);
+    expect((await app.inject({ method: 'DELETE', url: '/me/location', headers: { authorization: `Bearer ${token}` } })).statusCode).toBe(200);
+
+    for (let i = 0; i < 6; i += 1) {
+      expect((await app.inject({ method: 'POST', url: '/v1/me/location', headers: { authorization: `Bearer ${token}` }, payload: { lat: 28.61, lng: 77.21 } })).statusCode).toBe(200);
+    }
+    expect((await app.inject({ method: 'POST', url: '/me/location', headers: { authorization: `Bearer ${token}` }, payload: { lat: 28.61, lng: 77.21 } })).statusCode).toBe(429);
+
+    expect(authCalls).toContain('GET:/v1/explore/nearby?limit=10');
+    expect(authCalls).toContain('DELETE:/v1/me/location');
     await app.close();
   });
 });

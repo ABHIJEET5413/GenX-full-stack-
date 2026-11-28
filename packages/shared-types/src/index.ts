@@ -161,7 +161,32 @@ export const createReelSchema = z.object({
 export const reelListQuerySchema = z.object({ ...cursorQueryFields }).strict();
 export const reelViewSchema = z.object({ reelId: z.string().uuid(), watchDurationMs: z.number().int().min(0).max(600_000), idempotencyKey: z.string().uuid() }).strict();
 export const exploreQuerySchema = z.object({ topic: z.string().trim().max(50).optional(), ...cursorQueryFields }).strict();
-export const markSeenSchema = z.object({ postIds: z.array(z.string().uuid()).min(1).max(100) }).strict();
+export const exploreTrendingTypeSchema = z
+  .string()
+  .trim()
+  .transform((value) => value.toLowerCase())
+  .pipe(z.enum(['all', 'photos', 'videos']));
+export const exploreTrendingWindowSchema = z
+  .string()
+  .trim()
+  .transform((value) => value.toLowerCase())
+  .pipe(z.enum(['day', 'week']));
+export const exploreTrendingQuerySchema = z.object({
+  type: exploreTrendingTypeSchema.default('all'),
+  window: exploreTrendingWindowSchema.default('week'),
+  cursor: z.string().min(1).max(256).optional(),
+  limit: z.coerce.number().int().min(1).max(30).default(18),
+}).strict();
+export const exploreNearbyQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(30).default(6),
+}).strict();
+export const updateLocationSchema = z.object({
+  lat: z.number().finite().min(-90).max(90),
+  lng: z.number().finite().min(-180).max(180),
+}).strict();
+export const locationVisibilitySchema = z.object({
+  showNearby: z.boolean(),
+}).strict();
 export const hashtagParamsSchema = z.object({ tag: hashtagSchema }).strict();
 
 // Search Phase 06

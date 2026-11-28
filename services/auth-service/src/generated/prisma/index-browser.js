@@ -133,6 +133,10 @@ exports.Prisma.UserScalarFieldEnum = {
   passwordHash: 'passwordHash',
   googleId: 'googleId',
   expiresAt: 'expiresAt',
+  lat: 'lat',
+  lng: 'lng',
+  locationUpdatedAt: 'locationUpdatedAt',
+  showNearby: 'showNearby',
   status: 'status',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'

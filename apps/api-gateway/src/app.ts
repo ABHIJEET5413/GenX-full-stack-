@@ -37,6 +37,7 @@ export type Dependencies = {
   recommendationClient?: ServiceForwardClient | undefined;
   trustClient?: ServiceForwardClient | undefined;
   accessVerifier?: AccessVerifier | undefined;
+  mediaUrlSigner?: { createDownload(objectKey: string): string } | undefined;
 };
 
 export const buildGateway = ({
@@ -53,7 +54,8 @@ export const buildGateway = ({
   communityClient,
   recommendationClient,
   trustClient,
-  accessVerifier
+  accessVerifier,
+  mediaUrlSigner
 }: Dependencies): FastifyInstance => {
   const app = Fastify({ logger: true, genReqId: () => correlationId() }).withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler);
@@ -108,7 +110,7 @@ export const buildGateway = ({
   registerAuthRoutes(app, { authClient, accessVerifier });
   registerUserRoutes(app, { userClient, accessVerifier });
   registerContentRoutes(app, { contentClient, accessVerifier });
-  registerDiscoveryRoutes(app, { contentClient, userClient, searchClient, accessVerifier });
+  registerDiscoveryRoutes(app, { contentClient, userClient, searchClient, authClient, accessVerifier, mediaUrlSigner });
   registerMediaRealtimeRoutes(app, { callClient, liveClient, watchClient, accessVerifier });
   registerPlayMatchmakingRoutes(app, { gameClient, matchmakingClient, accessVerifier });
   registerCommunityRoutes(app, { communityClient, accessVerifier });

@@ -1678,8 +1678,20 @@ export namespace Prisma {
 
   export type AggregateUser = {
     _count: UserCountAggregateOutputType | null
+    _avg: UserAvgAggregateOutputType | null
+    _sum: UserSumAggregateOutputType | null
     _min: UserMinAggregateOutputType | null
     _max: UserMaxAggregateOutputType | null
+  }
+
+  export type UserAvgAggregateOutputType = {
+    lat: number | null
+    lng: number | null
+  }
+
+  export type UserSumAggregateOutputType = {
+    lat: number | null
+    lng: number | null
   }
 
   export type UserMinAggregateOutputType = {
@@ -1694,6 +1706,10 @@ export namespace Prisma {
     passwordHash: string | null
     googleId: string | null
     expiresAt: Date | null
+    lat: number | null
+    lng: number | null
+    locationUpdatedAt: Date | null
+    showNearby: boolean | null
     status: string | null
     createdAt: Date | null
     updatedAt: Date | null
@@ -1711,6 +1727,10 @@ export namespace Prisma {
     passwordHash: string | null
     googleId: string | null
     expiresAt: Date | null
+    lat: number | null
+    lng: number | null
+    locationUpdatedAt: Date | null
+    showNearby: boolean | null
     status: string | null
     createdAt: Date | null
     updatedAt: Date | null
@@ -1728,12 +1748,26 @@ export namespace Prisma {
     passwordHash: number
     googleId: number
     expiresAt: number
+    lat: number
+    lng: number
+    locationUpdatedAt: number
+    showNearby: number
     status: number
     createdAt: number
     updatedAt: number
     _all: number
   }
 
+
+  export type UserAvgAggregateInputType = {
+    lat?: true
+    lng?: true
+  }
+
+  export type UserSumAggregateInputType = {
+    lat?: true
+    lng?: true
+  }
 
   export type UserMinAggregateInputType = {
     id?: true
@@ -1747,6 +1781,10 @@ export namespace Prisma {
     passwordHash?: true
     googleId?: true
     expiresAt?: true
+    lat?: true
+    lng?: true
+    locationUpdatedAt?: true
+    showNearby?: true
     status?: true
     createdAt?: true
     updatedAt?: true
@@ -1764,6 +1802,10 @@ export namespace Prisma {
     passwordHash?: true
     googleId?: true
     expiresAt?: true
+    lat?: true
+    lng?: true
+    locationUpdatedAt?: true
+    showNearby?: true
     status?: true
     createdAt?: true
     updatedAt?: true
@@ -1781,6 +1823,10 @@ export namespace Prisma {
     passwordHash?: true
     googleId?: true
     expiresAt?: true
+    lat?: true
+    lng?: true
+    locationUpdatedAt?: true
+    showNearby?: true
     status?: true
     createdAt?: true
     updatedAt?: true
@@ -1825,6 +1871,18 @@ export namespace Prisma {
     /**
      * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
      * 
+     * Select which fields to average
+    **/
+    _avg?: UserAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: UserSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
      * Select which fields to find the minimum value
     **/
     _min?: UserMinAggregateInputType
@@ -1855,6 +1913,8 @@ export namespace Prisma {
     take?: number
     skip?: number
     _count?: UserCountAggregateInputType | true
+    _avg?: UserAvgAggregateInputType
+    _sum?: UserSumAggregateInputType
     _min?: UserMinAggregateInputType
     _max?: UserMaxAggregateInputType
   }
@@ -1871,10 +1931,16 @@ export namespace Prisma {
     passwordHash: string | null
     googleId: string | null
     expiresAt: Date | null
+    lat: number | null
+    lng: number | null
+    locationUpdatedAt: Date | null
+    showNearby: boolean
     status: string
     createdAt: Date
     updatedAt: Date
     _count: UserCountAggregateOutputType | null
+    _avg: UserAvgAggregateOutputType | null
+    _sum: UserSumAggregateOutputType | null
     _min: UserMinAggregateOutputType | null
     _max: UserMaxAggregateOutputType | null
   }
@@ -1905,6 +1971,10 @@ export namespace Prisma {
     passwordHash?: boolean
     googleId?: boolean
     expiresAt?: boolean
+    lat?: boolean
+    lng?: boolean
+    locationUpdatedAt?: boolean
+    showNearby?: boolean
     status?: boolean
     createdAt?: boolean
     updatedAt?: boolean
@@ -1930,6 +2000,10 @@ export namespace Prisma {
     passwordHash?: boolean
     googleId?: boolean
     expiresAt?: boolean
+    lat?: boolean
+    lng?: boolean
+    locationUpdatedAt?: boolean
+    showNearby?: boolean
     status?: boolean
     createdAt?: boolean
     updatedAt?: boolean
@@ -1947,6 +2021,10 @@ export namespace Prisma {
     passwordHash?: boolean
     googleId?: boolean
     expiresAt?: boolean
+    lat?: boolean
+    lng?: boolean
+    locationUpdatedAt?: boolean
+    showNearby?: boolean
     status?: boolean
     createdAt?: boolean
     updatedAt?: boolean
@@ -1964,12 +2042,16 @@ export namespace Prisma {
     passwordHash?: boolean
     googleId?: boolean
     expiresAt?: boolean
+    lat?: boolean
+    lng?: boolean
+    locationUpdatedAt?: boolean
+    showNearby?: boolean
     status?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type UserOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "username" | "accountType" | "name" | "email" | "emailVerified" | "dob" | "birthDate" | "passwordHash" | "googleId" | "expiresAt" | "status" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
+  export type UserOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "username" | "accountType" | "name" | "email" | "emailVerified" | "dob" | "birthDate" | "passwordHash" | "googleId" | "expiresAt" | "lat" | "lng" | "locationUpdatedAt" | "showNearby" | "status" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
   export type UserInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     passwordCredential?: boolean | User$passwordCredentialArgs<ExtArgs>
     sessions?: boolean | User$sessionsArgs<ExtArgs>
@@ -2006,6 +2088,10 @@ export namespace Prisma {
       passwordHash: string | null
       googleId: string | null
       expiresAt: Date | null
+      lat: number | null
+      lng: number | null
+      locationUpdatedAt: Date | null
+      showNearby: boolean
       status: string
       createdAt: Date
       updatedAt: Date
@@ -2450,6 +2536,10 @@ export namespace Prisma {
     readonly passwordHash: FieldRef<"User", 'String'>
     readonly googleId: FieldRef<"User", 'String'>
     readonly expiresAt: FieldRef<"User", 'DateTime'>
+    readonly lat: FieldRef<"User", 'Float'>
+    readonly lng: FieldRef<"User", 'Float'>
+    readonly locationUpdatedAt: FieldRef<"User", 'DateTime'>
+    readonly showNearby: FieldRef<"User", 'Boolean'>
     readonly status: FieldRef<"User", 'String'>
     readonly createdAt: FieldRef<"User", 'DateTime'>
     readonly updatedAt: FieldRef<"User", 'DateTime'>
@@ -11605,6 +11695,10 @@ export namespace Prisma {
     passwordHash: 'passwordHash',
     googleId: 'googleId',
     expiresAt: 'expiresAt',
+    lat: 'lat',
+    lng: 'lng',
+    locationUpdatedAt: 'locationUpdatedAt',
+    showNearby: 'showNearby',
     status: 'status',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
@@ -11802,6 +11896,20 @@ export namespace Prisma {
 
 
   /**
+   * Reference to a field of type 'Float'
+   */
+  export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
+    
+
+
+  /**
+   * Reference to a field of type 'Float[]'
+   */
+  export type ListFloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float[]'>
+    
+
+
+  /**
    * Reference to a field of type 'Int'
    */
   export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
@@ -11827,20 +11935,6 @@ export namespace Prisma {
    */
   export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QueryMode'>
     
-
-
-  /**
-   * Reference to a field of type 'Float'
-   */
-  export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
-    
-
-
-  /**
-   * Reference to a field of type 'Float[]'
-   */
-  export type ListFloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float[]'>
-    
   /**
    * Deep Input Types
    */
@@ -11861,6 +11955,10 @@ export namespace Prisma {
     passwordHash?: StringNullableFilter<"User"> | string | null
     googleId?: StringNullableFilter<"User"> | string | null
     expiresAt?: DateTimeNullableFilter<"User"> | Date | string | null
+    lat?: FloatNullableFilter<"User"> | number | null
+    lng?: FloatNullableFilter<"User"> | number | null
+    locationUpdatedAt?: DateTimeNullableFilter<"User"> | Date | string | null
+    showNearby?: BoolFilter<"User"> | boolean
     status?: StringFilter<"User"> | string
     createdAt?: DateTimeFilter<"User"> | Date | string
     updatedAt?: DateTimeFilter<"User"> | Date | string
@@ -11885,6 +11983,10 @@ export namespace Prisma {
     passwordHash?: SortOrderInput | SortOrder
     googleId?: SortOrderInput | SortOrder
     expiresAt?: SortOrderInput | SortOrder
+    lat?: SortOrderInput | SortOrder
+    lng?: SortOrderInput | SortOrder
+    locationUpdatedAt?: SortOrderInput | SortOrder
+    showNearby?: SortOrder
     status?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -11912,6 +12014,10 @@ export namespace Prisma {
     birthDate?: DateTimeNullableFilter<"User"> | Date | string | null
     passwordHash?: StringNullableFilter<"User"> | string | null
     expiresAt?: DateTimeNullableFilter<"User"> | Date | string | null
+    lat?: FloatNullableFilter<"User"> | number | null
+    lng?: FloatNullableFilter<"User"> | number | null
+    locationUpdatedAt?: DateTimeNullableFilter<"User"> | Date | string | null
+    showNearby?: BoolFilter<"User"> | boolean
     status?: StringFilter<"User"> | string
     createdAt?: DateTimeFilter<"User"> | Date | string
     updatedAt?: DateTimeFilter<"User"> | Date | string
@@ -11936,12 +12042,18 @@ export namespace Prisma {
     passwordHash?: SortOrderInput | SortOrder
     googleId?: SortOrderInput | SortOrder
     expiresAt?: SortOrderInput | SortOrder
+    lat?: SortOrderInput | SortOrder
+    lng?: SortOrderInput | SortOrder
+    locationUpdatedAt?: SortOrderInput | SortOrder
+    showNearby?: SortOrder
     status?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: UserCountOrderByAggregateInput
+    _avg?: UserAvgOrderByAggregateInput
     _max?: UserMaxOrderByAggregateInput
     _min?: UserMinOrderByAggregateInput
+    _sum?: UserSumOrderByAggregateInput
   }
 
   export type UserScalarWhereWithAggregatesInput = {
@@ -11959,6 +12071,10 @@ export namespace Prisma {
     passwordHash?: StringNullableWithAggregatesFilter<"User"> | string | null
     googleId?: StringNullableWithAggregatesFilter<"User"> | string | null
     expiresAt?: DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
+    lat?: FloatNullableWithAggregatesFilter<"User"> | number | null
+    lng?: FloatNullableWithAggregatesFilter<"User"> | number | null
+    locationUpdatedAt?: DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
+    showNearby?: BoolWithAggregatesFilter<"User"> | boolean
     status?: StringWithAggregatesFilter<"User"> | string
     createdAt?: DateTimeWithAggregatesFilter<"User"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"User"> | Date | string
@@ -12448,6 +12564,10 @@ export namespace Prisma {
     passwordHash?: string | null
     googleId?: string | null
     expiresAt?: Date | string | null
+    lat?: number | null
+    lng?: number | null
+    locationUpdatedAt?: Date | string | null
+    showNearby?: boolean
     status?: string
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -12472,6 +12592,10 @@ export namespace Prisma {
     passwordHash?: string | null
     googleId?: string | null
     expiresAt?: Date | string | null
+    lat?: number | null
+    lng?: number | null
+    locationUpdatedAt?: Date | string | null
+    showNearby?: boolean
     status?: string
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -12496,6 +12620,10 @@ export namespace Prisma {
     passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
     googleId?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lat?: NullableFloatFieldUpdateOperationsInput | number | null
+    lng?: NullableFloatFieldUpdateOperationsInput | number | null
+    locationUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    showNearby?: BoolFieldUpdateOperationsInput | boolean
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -12520,6 +12648,10 @@ export namespace Prisma {
     passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
     googleId?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lat?: NullableFloatFieldUpdateOperationsInput | number | null
+    lng?: NullableFloatFieldUpdateOperationsInput | number | null
+    locationUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    showNearby?: BoolFieldUpdateOperationsInput | boolean
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -12544,6 +12676,10 @@ export namespace Prisma {
     passwordHash?: string | null
     googleId?: string | null
     expiresAt?: Date | string | null
+    lat?: number | null
+    lng?: number | null
+    locationUpdatedAt?: Date | string | null
+    showNearby?: boolean
     status?: string
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -12561,6 +12697,10 @@ export namespace Prisma {
     passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
     googleId?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lat?: NullableFloatFieldUpdateOperationsInput | number | null
+    lng?: NullableFloatFieldUpdateOperationsInput | number | null
+    locationUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    showNearby?: BoolFieldUpdateOperationsInput | boolean
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -12578,6 +12718,10 @@ export namespace Prisma {
     passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
     googleId?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lat?: NullableFloatFieldUpdateOperationsInput | number | null
+    lng?: NullableFloatFieldUpdateOperationsInput | number | null
+    locationUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    showNearby?: BoolFieldUpdateOperationsInput | boolean
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -13131,6 +13275,17 @@ export namespace Prisma {
     not?: NestedDateTimeNullableFilter<$PrismaModel> | Date | string | null
   }
 
+  export type FloatNullableFilter<$PrismaModel = never> = {
+    equals?: number | FloatFieldRefInput<$PrismaModel> | null
+    in?: number[] | ListFloatFieldRefInput<$PrismaModel> | null
+    notIn?: number[] | ListFloatFieldRefInput<$PrismaModel> | null
+    lt?: number | FloatFieldRefInput<$PrismaModel>
+    lte?: number | FloatFieldRefInput<$PrismaModel>
+    gt?: number | FloatFieldRefInput<$PrismaModel>
+    gte?: number | FloatFieldRefInput<$PrismaModel>
+    not?: NestedFloatNullableFilter<$PrismaModel> | number | null
+  }
+
   export type DateTimeFilter<$PrismaModel = never> = {
     equals?: Date | string | DateTimeFieldRefInput<$PrismaModel>
     in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel>
@@ -13219,9 +13374,18 @@ export namespace Prisma {
     passwordHash?: SortOrder
     googleId?: SortOrder
     expiresAt?: SortOrder
+    lat?: SortOrder
+    lng?: SortOrder
+    locationUpdatedAt?: SortOrder
+    showNearby?: SortOrder
     status?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
+  }
+
+  export type UserAvgOrderByAggregateInput = {
+    lat?: SortOrder
+    lng?: SortOrder
   }
 
   export type UserMaxOrderByAggregateInput = {
@@ -13236,6 +13400,10 @@ export namespace Prisma {
     passwordHash?: SortOrder
     googleId?: SortOrder
     expiresAt?: SortOrder
+    lat?: SortOrder
+    lng?: SortOrder
+    locationUpdatedAt?: SortOrder
+    showNearby?: SortOrder
     status?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -13253,9 +13421,18 @@ export namespace Prisma {
     passwordHash?: SortOrder
     googleId?: SortOrder
     expiresAt?: SortOrder
+    lat?: SortOrder
+    lng?: SortOrder
+    locationUpdatedAt?: SortOrder
+    showNearby?: SortOrder
     status?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
+  }
+
+  export type UserSumOrderByAggregateInput = {
+    lat?: SortOrder
+    lng?: SortOrder
   }
 
   export type UuidWithAggregatesFilter<$PrismaModel = never> = {
@@ -13339,6 +13516,22 @@ export namespace Prisma {
     _count?: NestedIntNullableFilter<$PrismaModel>
     _min?: NestedDateTimeNullableFilter<$PrismaModel>
     _max?: NestedDateTimeNullableFilter<$PrismaModel>
+  }
+
+  export type FloatNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: number | FloatFieldRefInput<$PrismaModel> | null
+    in?: number[] | ListFloatFieldRefInput<$PrismaModel> | null
+    notIn?: number[] | ListFloatFieldRefInput<$PrismaModel> | null
+    lt?: number | FloatFieldRefInput<$PrismaModel>
+    lte?: number | FloatFieldRefInput<$PrismaModel>
+    gt?: number | FloatFieldRefInput<$PrismaModel>
+    gte?: number | FloatFieldRefInput<$PrismaModel>
+    not?: NestedFloatNullableWithAggregatesFilter<$PrismaModel> | number | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _avg?: NestedFloatNullableFilter<$PrismaModel>
+    _sum?: NestedFloatNullableFilter<$PrismaModel>
+    _min?: NestedFloatNullableFilter<$PrismaModel>
+    _max?: NestedFloatNullableFilter<$PrismaModel>
   }
 
   export type DateTimeWithAggregatesFilter<$PrismaModel = never> = {
@@ -13811,6 +14004,14 @@ export namespace Prisma {
     set?: Date | string | null
   }
 
+  export type NullableFloatFieldUpdateOperationsInput = {
+    set?: number | null
+    increment?: number
+    decrement?: number
+    multiply?: number
+    divide?: number
+  }
+
   export type DateTimeFieldUpdateOperationsInput = {
     set?: Date | string
   }
@@ -14165,6 +14366,17 @@ export namespace Prisma {
     not?: NestedDateTimeNullableFilter<$PrismaModel> | Date | string | null
   }
 
+  export type NestedFloatNullableFilter<$PrismaModel = never> = {
+    equals?: number | FloatFieldRefInput<$PrismaModel> | null
+    in?: number[] | ListFloatFieldRefInput<$PrismaModel> | null
+    notIn?: number[] | ListFloatFieldRefInput<$PrismaModel> | null
+    lt?: number | FloatFieldRefInput<$PrismaModel>
+    lte?: number | FloatFieldRefInput<$PrismaModel>
+    gt?: number | FloatFieldRefInput<$PrismaModel>
+    gte?: number | FloatFieldRefInput<$PrismaModel>
+    not?: NestedFloatNullableFilter<$PrismaModel> | number | null
+  }
+
   export type NestedDateTimeFilter<$PrismaModel = never> = {
     equals?: Date | string | DateTimeFieldRefInput<$PrismaModel>
     in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel>
@@ -14276,6 +14488,22 @@ export namespace Prisma {
     _count?: NestedIntNullableFilter<$PrismaModel>
     _min?: NestedDateTimeNullableFilter<$PrismaModel>
     _max?: NestedDateTimeNullableFilter<$PrismaModel>
+  }
+
+  export type NestedFloatNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: number | FloatFieldRefInput<$PrismaModel> | null
+    in?: number[] | ListFloatFieldRefInput<$PrismaModel> | null
+    notIn?: number[] | ListFloatFieldRefInput<$PrismaModel> | null
+    lt?: number | FloatFieldRefInput<$PrismaModel>
+    lte?: number | FloatFieldRefInput<$PrismaModel>
+    gt?: number | FloatFieldRefInput<$PrismaModel>
+    gte?: number | FloatFieldRefInput<$PrismaModel>
+    not?: NestedFloatNullableWithAggregatesFilter<$PrismaModel> | number | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _avg?: NestedFloatNullableFilter<$PrismaModel>
+    _sum?: NestedFloatNullableFilter<$PrismaModel>
+    _min?: NestedFloatNullableFilter<$PrismaModel>
+    _max?: NestedFloatNullableFilter<$PrismaModel>
   }
 
   export type NestedDateTimeWithAggregatesFilter<$PrismaModel = never> = {
@@ -14735,6 +14963,10 @@ export namespace Prisma {
     passwordHash?: string | null
     googleId?: string | null
     expiresAt?: Date | string | null
+    lat?: number | null
+    lng?: number | null
+    locationUpdatedAt?: Date | string | null
+    showNearby?: boolean
     status?: string
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -14758,6 +14990,10 @@ export namespace Prisma {
     passwordHash?: string | null
     googleId?: string | null
     expiresAt?: Date | string | null
+    lat?: number | null
+    lng?: number | null
+    locationUpdatedAt?: Date | string | null
+    showNearby?: boolean
     status?: string
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -14797,6 +15033,10 @@ export namespace Prisma {
     passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
     googleId?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lat?: NullableFloatFieldUpdateOperationsInput | number | null
+    lng?: NullableFloatFieldUpdateOperationsInput | number | null
+    locationUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    showNearby?: BoolFieldUpdateOperationsInput | boolean
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -14820,6 +15060,10 @@ export namespace Prisma {
     passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
     googleId?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lat?: NullableFloatFieldUpdateOperationsInput | number | null
+    lng?: NullableFloatFieldUpdateOperationsInput | number | null
+    locationUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    showNearby?: BoolFieldUpdateOperationsInput | boolean
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -14843,6 +15087,10 @@ export namespace Prisma {
     passwordHash?: string | null
     googleId?: string | null
     expiresAt?: Date | string | null
+    lat?: number | null
+    lng?: number | null
+    locationUpdatedAt?: Date | string | null
+    showNearby?: boolean
     status?: string
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -14866,6 +15114,10 @@ export namespace Prisma {
     passwordHash?: string | null
     googleId?: string | null
     expiresAt?: Date | string | null
+    lat?: number | null
+    lng?: number | null
+    locationUpdatedAt?: Date | string | null
+    showNearby?: boolean
     status?: string
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -14905,6 +15157,10 @@ export namespace Prisma {
     passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
     googleId?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lat?: NullableFloatFieldUpdateOperationsInput | number | null
+    lng?: NullableFloatFieldUpdateOperationsInput | number | null
+    locationUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    showNearby?: BoolFieldUpdateOperationsInput | boolean
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -14928,6 +15184,10 @@ export namespace Prisma {
     passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
     googleId?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lat?: NullableFloatFieldUpdateOperationsInput | number | null
+    lng?: NullableFloatFieldUpdateOperationsInput | number | null
+    locationUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    showNearby?: BoolFieldUpdateOperationsInput | boolean
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -14951,6 +15211,10 @@ export namespace Prisma {
     passwordHash?: string | null
     googleId?: string | null
     expiresAt?: Date | string | null
+    lat?: number | null
+    lng?: number | null
+    locationUpdatedAt?: Date | string | null
+    showNearby?: boolean
     status?: string
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -14974,6 +15238,10 @@ export namespace Prisma {
     passwordHash?: string | null
     googleId?: string | null
     expiresAt?: Date | string | null
+    lat?: number | null
+    lng?: number | null
+    locationUpdatedAt?: Date | string | null
+    showNearby?: boolean
     status?: string
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -15013,6 +15281,10 @@ export namespace Prisma {
     passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
     googleId?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lat?: NullableFloatFieldUpdateOperationsInput | number | null
+    lng?: NullableFloatFieldUpdateOperationsInput | number | null
+    locationUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    showNearby?: BoolFieldUpdateOperationsInput | boolean
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -15036,6 +15308,10 @@ export namespace Prisma {
     passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
     googleId?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lat?: NullableFloatFieldUpdateOperationsInput | number | null
+    lng?: NullableFloatFieldUpdateOperationsInput | number | null
+    locationUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    showNearby?: BoolFieldUpdateOperationsInput | boolean
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -15059,6 +15335,10 @@ export namespace Prisma {
     passwordHash?: string | null
     googleId?: string | null
     expiresAt?: Date | string | null
+    lat?: number | null
+    lng?: number | null
+    locationUpdatedAt?: Date | string | null
+    showNearby?: boolean
     status?: string
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -15082,6 +15362,10 @@ export namespace Prisma {
     passwordHash?: string | null
     googleId?: string | null
     expiresAt?: Date | string | null
+    lat?: number | null
+    lng?: number | null
+    locationUpdatedAt?: Date | string | null
+    showNearby?: boolean
     status?: string
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -15121,6 +15405,10 @@ export namespace Prisma {
     passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
     googleId?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lat?: NullableFloatFieldUpdateOperationsInput | number | null
+    lng?: NullableFloatFieldUpdateOperationsInput | number | null
+    locationUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    showNearby?: BoolFieldUpdateOperationsInput | boolean
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -15144,6 +15432,10 @@ export namespace Prisma {
     passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
     googleId?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lat?: NullableFloatFieldUpdateOperationsInput | number | null
+    lng?: NullableFloatFieldUpdateOperationsInput | number | null
+    locationUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    showNearby?: BoolFieldUpdateOperationsInput | boolean
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -15167,6 +15459,10 @@ export namespace Prisma {
     passwordHash?: string | null
     googleId?: string | null
     expiresAt?: Date | string | null
+    lat?: number | null
+    lng?: number | null
+    locationUpdatedAt?: Date | string | null
+    showNearby?: boolean
     status?: string
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -15190,6 +15486,10 @@ export namespace Prisma {
     passwordHash?: string | null
     googleId?: string | null
     expiresAt?: Date | string | null
+    lat?: number | null
+    lng?: number | null
+    locationUpdatedAt?: Date | string | null
+    showNearby?: boolean
     status?: string
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -15229,6 +15529,10 @@ export namespace Prisma {
     passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
     googleId?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lat?: NullableFloatFieldUpdateOperationsInput | number | null
+    lng?: NullableFloatFieldUpdateOperationsInput | number | null
+    locationUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    showNearby?: BoolFieldUpdateOperationsInput | boolean
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -15252,6 +15556,10 @@ export namespace Prisma {
     passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
     googleId?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lat?: NullableFloatFieldUpdateOperationsInput | number | null
+    lng?: NullableFloatFieldUpdateOperationsInput | number | null
+    locationUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    showNearby?: BoolFieldUpdateOperationsInput | boolean
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -15275,6 +15583,10 @@ export namespace Prisma {
     passwordHash?: string | null
     googleId?: string | null
     expiresAt?: Date | string | null
+    lat?: number | null
+    lng?: number | null
+    locationUpdatedAt?: Date | string | null
+    showNearby?: boolean
     status?: string
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -15298,6 +15610,10 @@ export namespace Prisma {
     passwordHash?: string | null
     googleId?: string | null
     expiresAt?: Date | string | null
+    lat?: number | null
+    lng?: number | null
+    locationUpdatedAt?: Date | string | null
+    showNearby?: boolean
     status?: string
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -15337,6 +15653,10 @@ export namespace Prisma {
     passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
     googleId?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lat?: NullableFloatFieldUpdateOperationsInput | number | null
+    lng?: NullableFloatFieldUpdateOperationsInput | number | null
+    locationUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    showNearby?: BoolFieldUpdateOperationsInput | boolean
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -15360,6 +15680,10 @@ export namespace Prisma {
     passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
     googleId?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lat?: NullableFloatFieldUpdateOperationsInput | number | null
+    lng?: NullableFloatFieldUpdateOperationsInput | number | null
+    locationUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    showNearby?: BoolFieldUpdateOperationsInput | boolean
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -15383,6 +15707,10 @@ export namespace Prisma {
     passwordHash?: string | null
     googleId?: string | null
     expiresAt?: Date | string | null
+    lat?: number | null
+    lng?: number | null
+    locationUpdatedAt?: Date | string | null
+    showNearby?: boolean
     status?: string
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -15406,6 +15734,10 @@ export namespace Prisma {
     passwordHash?: string | null
     googleId?: string | null
     expiresAt?: Date | string | null
+    lat?: number | null
+    lng?: number | null
+    locationUpdatedAt?: Date | string | null
+    showNearby?: boolean
     status?: string
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -15445,6 +15777,10 @@ export namespace Prisma {
     passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
     googleId?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lat?: NullableFloatFieldUpdateOperationsInput | number | null
+    lng?: NullableFloatFieldUpdateOperationsInput | number | null
+    locationUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    showNearby?: BoolFieldUpdateOperationsInput | boolean
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -15468,6 +15804,10 @@ export namespace Prisma {
     passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
     googleId?: NullableStringFieldUpdateOperationsInput | string | null
     expiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lat?: NullableFloatFieldUpdateOperationsInput | number | null
+    lng?: NullableFloatFieldUpdateOperationsInput | number | null
+    locationUpdatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    showNearby?: BoolFieldUpdateOperationsInput | boolean
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string

@@ -4,6 +4,8 @@ import { startAnonymousCleanupScheduler } from './cleanup-job.js';
 import { readConfig } from './config.js';
 import { PrismaAuthRepository } from './prisma-repository.js';
 import { UnavailableAuthRepository } from './repository.js';
+import { InMemoryRateLimiter } from './rate-limit.js';
+import { LocationNearbyService } from './location-nearby.js';
 import { SessionService } from './session-service.js';
 import { TokenService } from './tokens.js';
 import { TotpService } from './totp.js';
@@ -14,12 +16,16 @@ const jwtSecret = config.AUTH_JWT_SECRET ?? config.JWT_SECRET;
 
 const prisma = databaseUrl ? new PrismaClient({ datasourceUrl: databaseUrl }) : undefined;
 const repository = prisma ? new PrismaAuthRepository(prisma) : new UnavailableAuthRepository();
+const rateLimiter = new InMemoryRateLimiter();
+const locationService = prisma ? new LocationNearbyService(prisma, rateLimiter) : undefined;
 const tokens = jwtSecret ? new TokenService(jwtSecret) : undefined;
 const sessions = tokens ? new SessionService(repository, tokens) : undefined;
 const totp = jwtSecret ? new TotpService(jwtSecret) : undefined;
 
 const app = buildApp({
   repository,
+  rateLimiter,
+  ...(locationService ? { locationService } : {}),
   publicUrl: config.AUTH_PUBLIC_URL,
   secureCookies: config.NODE_ENV === 'production',
   ...(config.AUTH_COOKIE_SAMESITE ? { sameSite: config.AUTH_COOKIE_SAMESITE } : {}),

@@ -12,6 +12,8 @@ import { SessionService, type SessionPair } from './session-service.js';
 import { clearRefreshCookie, readRefreshCookie, serializeRefreshCookie, TokenService } from './tokens.js';
 import { TotpService } from './totp.js';
 import { InMemoryRateLimiter, type RateLimiter } from './rate-limit.js';
+import type { LocationNearbyService } from './location-nearby.js';
+import { registerLocationNearbyRoutes } from './routes-location.js';
 import { registerV2AuthRoutes } from './routes-v2.js';
 
 type Dependencies = {
@@ -20,6 +22,7 @@ type Dependencies = {
   tokens?: TokenService;
   totp?: TotpService;
   rateLimiter?: RateLimiter;
+  locationService?: LocationNearbyService;
   publicUrl?: string;
   secureCookies?: boolean;
   sameSite?: 'lax' | 'strict' | 'none';
@@ -55,6 +58,7 @@ export const buildApp = ({
   tokens,
   totp,
   rateLimiter,
+  locationService,
   secureCookies = false,
   sameSite,
   cronSecret,
@@ -169,6 +173,11 @@ export const buildApp = ({
     ...(tokens ? { tokens } : {}),
     ...(totp ? { totp } : {}),
     ...(effectiveCronSecret ? { cronSecret: effectiveCronSecret } : {}),
+  });
+
+  registerLocationNearbyRoutes(app, {
+    ...(locationService ? { locationService } : {}),
+    ...(tokens ? { tokens } : {}),
   });
 
   return app;

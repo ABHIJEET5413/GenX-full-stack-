@@ -54,3 +54,5 @@ export function booleanFlag() {
     .default('false')
     .transform((v) => v === 'true');
 }
+
+export { S3DownloadUrlSigner, type MediaUrlSignerConfig } from './s3-presign.js';

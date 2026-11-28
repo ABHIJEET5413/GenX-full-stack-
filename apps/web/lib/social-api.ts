@@ -129,6 +129,14 @@ const qs = (params: Record<string, string | number | boolean | undefined>): stri
 };
 
 export type UploadItem = { file: File; altText?: string };
+export type * from './explore-types';
+import type {
+  ExploreTrendingItem,
+  ExploreTrendingType,
+  ExploreTrendingWindow,
+  LocationStatusResponse,
+  NearbySuggestionsResponse,
+} from './explore-types';
 
 export const socialApi = {
   feed: (cursor?: string, limit = 20): Promise<Page<FeedPost>> =>
@@ -584,8 +592,23 @@ export const socialApi = {
     }),
   explore: (topic?: string, cursor?: string, limit = 24): Promise<Page<FeedPost>> =>
     request<Page<FeedPost>>(`/v1/explore${qs({ topic, cursor, limit })}`),
-  markExploreSeen: (postIds: string[]): Promise<void> =>
-    request('/v1/explore/seen', { method: 'POST', body: JSON.stringify({ postIds }) }),
+  exploreTrending: (
+    type: ExploreTrendingType = 'all',
+    window: ExploreTrendingWindow = 'week',
+    cursor?: string,
+    limit = 18,
+  ): Promise<Page<ExploreTrendingItem>> =>
+    request<Page<ExploreTrendingItem>>(`/v1/explore/trending${qs({ type, window, cursor, limit })}`),
+  exploreNearby: (limit = 30): Promise<NearbySuggestionsResponse> =>
+    request<NearbySuggestionsResponse>(`/v1/explore/nearby${qs({ limit })}`),
+  getLocationStatus: (): Promise<LocationStatusResponse> =>
+    request<LocationStatusResponse>('/v1/me/location'),
+  updateLocation: (lat: number, lng: number): Promise<{ enabled: boolean; showNearby: boolean; hasLocation: boolean; locationUpdatedAt: string }> =>
+    request('/v1/me/location', { method: 'POST', body: JSON.stringify({ lat, lng }) }),
+  updateLocationVisibility: (showNearby: boolean): Promise<LocationStatusResponse> =>
+    request('/v1/me/location/visibility', { method: 'POST', body: JSON.stringify({ showNearby }) }),
+  clearLocation: (): Promise<{ cleared: boolean; showNearby: false; hasLocation: false }> =>
+    request('/v1/me/location', { method: 'DELETE' }),
   trendingHashtags: (): Promise<{ items: TrendingHashtag[] }> =>
     request<{ items: TrendingHashtag[] }>('/v1/hashtags/trending'),
   postsByHashtag: (tag: string, cursor?: string, limit = 20): Promise<Page<FeedPost>> =>

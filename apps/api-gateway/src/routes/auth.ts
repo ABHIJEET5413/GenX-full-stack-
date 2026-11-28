@@ -5,13 +5,16 @@ import {
   authCompleteAccountSchema,
   authLoginV2Schema,
   authSignupSchema,
+  locationVisibilitySchema,
   loginRequestSchema,
   registerRequestSchema,
   sessionParamsSchema,
   totpVerifySchema,
+  updateLocationSchema,
 } from '@genx/shared-types';
 import type { AccessVerifier } from '../access-verifier.js';
 import type { AuthServiceClient, AuthServiceResult } from '../auth-client.js';
+import { InMemoryRateLimiter } from '../rate-limit.js';
 import { requireNormalUser } from './helpers.js';
 
 type AuthRouteDeps = {
@@ -170,4 +173,83 @@ export const registerAuthRoutes = (app: FastifyInstance, { authClient, accessVer
   forwardAuthRoute('POST', '/auth/cron/cleanup-anonymous');
   forwardAuthRoute('POST', '/auth/login', authLoginV2Schema);
   forwardAuthRoute('POST', '/auth/refresh');
+
+  const locationLimiter = new InMemoryRateLimiter();
+  const handleLocationGet = async (request: FastifyRequest, reply: FastifyReply) => {
+    if (!accessVerifier) return reply.code(503).send({ code: 'AUTH_SERVICE_UNAVAILABLE', requestId: request.id });
+    const identity = await requireNormalUser(request, reply, accessVerifier);
+    if (!identity) return reply;
+    try {
+      const result = authClient.get
+        ? await authClient.get('/v1/me/location', identity.userId, request.id)
+        : await authClient.forward?.({ method: 'GET', path: '/v1/me/location', requestId: request.id, headers: { 'x-genx-user-id': identity.userId } });
+      if (!result) return reply.code(503).send({ code: 'AUTH_SERVICE_UNAVAILABLE', requestId: request.id });
+      return reply.code(result.status).send(result.body);
+    } catch {
+      return reply.code(503).send({ code: 'AUTH_SERVICE_UNAVAILABLE', requestId: request.id });
+    }
+  };
+  app.get('/v1/me/location', handleLocationGet);
+  app.get('/me/location', handleLocationGet);
+
+  const handleLocationUpdate = async (request: FastifyRequest, reply: FastifyReply) => {
+    if (!accessVerifier) return reply.code(503).send({ code: 'AUTH_SERVICE_UNAVAILABLE', requestId: request.id });
+    const identity = await requireNormalUser(request, reply, accessVerifier);
+    if (!identity) return reply;
+    const rate = locationLimiter.consume(`${identity.userId}:loc`, 6, 3_600_000);
+    if (!rate.allowed) {
+      return reply.code(429).header('retry-after', String(rate.retryAfterSeconds)).send({
+        code: 'RATE_LIMITED',
+        message: 'Location update limit reached. Please try again later.',
+        requestId: request.id,
+      });
+    }
+    const body = updateLocationSchema.parse(request.body);
+    try {
+      const result = authClient.authenticatedPost
+        ? await authClient.authenticatedPost('/v1/me/location', identity.userId, request.id, body)
+        : await authClient.forward?.({ method: 'POST', path: '/v1/me/location', requestId: request.id, body, headers: { 'x-genx-user-id': identity.userId } });
+      if (!result) return reply.code(503).send({ code: 'AUTH_SERVICE_UNAVAILABLE', requestId: request.id });
+      return reply.code(result.status).send(result.body);
+    } catch {
+      return reply.code(503).send({ code: 'AUTH_SERVICE_UNAVAILABLE', requestId: request.id });
+    }
+  };
+  app.post('/v1/me/location', { schema: { body: updateLocationSchema } }, handleLocationUpdate);
+  app.post('/me/location', { schema: { body: updateLocationSchema } }, handleLocationUpdate);
+
+  const handleVisibility = async (request: FastifyRequest, reply: FastifyReply) => {
+    if (!accessVerifier) return reply.code(503).send({ code: 'AUTH_SERVICE_UNAVAILABLE', requestId: request.id });
+    const identity = await requireNormalUser(request, reply, accessVerifier);
+    if (!identity) return reply;
+    const body = locationVisibilitySchema.parse(request.body);
+    try {
+      const result = authClient.authenticatedPost
+        ? await authClient.authenticatedPost('/v1/me/location/visibility', identity.userId, request.id, body)
+        : await authClient.forward?.({ method: 'POST', path: '/v1/me/location/visibility', requestId: request.id, body, headers: { 'x-genx-user-id': identity.userId } });
+      if (!result) return reply.code(503).send({ code: 'AUTH_SERVICE_UNAVAILABLE', requestId: request.id });
+      return reply.code(result.status).send(result.body);
+    } catch {
+      return reply.code(503).send({ code: 'AUTH_SERVICE_UNAVAILABLE', requestId: request.id });
+    }
+  };
+  app.post('/v1/me/location/visibility', { schema: { body: locationVisibilitySchema } }, handleVisibility);
+  app.post('/me/location/visibility', { schema: { body: locationVisibilitySchema } }, handleVisibility);
+
+  const handleLocationDelete = async (request: FastifyRequest, reply: FastifyReply) => {
+    if (!accessVerifier) return reply.code(503).send({ code: 'AUTH_SERVICE_UNAVAILABLE', requestId: request.id });
+    const identity = await requireNormalUser(request, reply, accessVerifier);
+    if (!identity) return reply;
+    try {
+      const result = authClient.delete
+        ? await authClient.delete('/v1/me/location', identity.userId, request.id)
+        : await authClient.forward?.({ method: 'DELETE', path: '/v1/me/location', requestId: request.id, headers: { 'x-genx-user-id': identity.userId } });
+      if (!result) return reply.code(503).send({ code: 'AUTH_SERVICE_UNAVAILABLE', requestId: request.id });
+      return reply.code(result.status).send(result.body);
+    } catch {
+      return reply.code(503).send({ code: 'AUTH_SERVICE_UNAVAILABLE', requestId: request.id });
+    }
+  };
+  app.delete('/v1/me/location', handleLocationDelete);
+  app.delete('/me/location', handleLocationDelete);
 };
