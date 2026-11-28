@@ -16,12 +16,16 @@ model CallSession {
   status          String            @db.VarChar(16) @default("INITIATED")
   livekitRoomName String?
   startedAt       DateTime?
+  answeredAt      DateTime?         @db.Timestamptz
   endedAt         DateTime?
+  endReason       String?           @db.VarChar(24)
+  lastHeartbeatAt DateTime?         @db.Timestamptz
   createdAt       DateTime          @default(now())
   participants    CallParticipant[]
   signals         CallSignal[]
 
   @@index([initiatorId, createdAt, id])
+  @@index([status, createdAt])
   @@index([createdAt, id])
 }
 

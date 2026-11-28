@@ -238,6 +238,7 @@ model Notification {
   conversationId String?                @db.Uuid
   actorId        String                 @db.Uuid
   count          Int                    @default(1)
+  metadata       Json?
   latestEventAt  DateTime
   readAt         DateTime?
   deliveries     NotificationDelivery[]

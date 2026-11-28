@@ -23,6 +23,21 @@ describe('TurnCredentialService (Anti-requirement #6: STUN-only WebRTC forbidden
     expect(cfg.ttlSeconds).toBe(3600);
   });
 
+  it('uses static TURN_URL, TURN_USERNAME, TURN_CREDENTIAL when provided', () => {
+    const service = new TurnCredentialService(
+      ['turn:localhost:3478'],
+      'unused-fallback-secret-length-ok',
+      ['stun:stun.l.google.com:19302'],
+      3600,
+      undefined,
+      { urls: ['turn:global.relay.metered.ca:80', 'turns:global.relay.metered.ca:443?transport=tcp'], username: 'staticUser', credential: 'staticPass' },
+    );
+    const cfg = service.issueFor('user-1');
+    const turnEntry = cfg.iceServers.find((s) => s.username === 'staticUser');
+    expect(turnEntry?.credential).toBe('staticPass');
+    expect(turnEntry?.urls).toContain('turns:global.relay.metered.ca:443?transport=tcp');
+  });
+
   it('rejects constructing without TURN URLs', () => {
     expect(() => new TurnCredentialService([], 'test-coturn-shared-secret-key')).toThrow('TURN_URL_REQUIRED');
   });

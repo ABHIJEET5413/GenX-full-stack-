@@ -1,9 +1,9 @@
 import Fastify from 'fastify';
 import { serializerCompiler, validatorCompiler, type ZodTypeProvider } from '@fastify/type-provider-zod';
-import { callHistoryQuerySchema, callParamsSchema, callSignalSchema, createCallSchema, respondCallSchema } from '@genx/shared-types';
+import { callBeaconEndSchema, callHistoryQuerySchema, callParamsSchema, callSignalSchema, createCallSchema, respondCallSchema } from '@genx/shared-types';
 import { createLogger } from '@genx/logger';
 import type { LiveKitTokenService } from './livekit.js';
-import { CallAccessError, CallNotFoundError, type CallRepository } from './repository.js';
+import { CallAccessError, CallBusyError, CallNotFoundError, type CallRepository } from './repository.js';
 import type { TurnCredentialService } from './turn.js';
 
 const caller = (value: string | string[] | undefined): string | undefined =>
@@ -37,7 +37,10 @@ export const buildApp = ({
     const userId = caller(request.headers['x-genx-user-id']);
     if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
     try { return reply.code(201).send(await repository.createCall(userId, createCallSchema.parse(request.body))); }
-    catch { return reply.code(503).send({ code: 'CALL_PERSISTENCE_UNAVAILABLE' }); }
+    catch (err: unknown) {
+      if (err instanceof CallBusyError) return reply.code(409).send({ code: err.reason, message: err.message });
+      return reply.code(503).send({ code: 'CALL_PERSISTENCE_UNAVAILABLE' });
+    }
   });
 
   app.get('/v1/calls', { schema: { querystring: callHistoryQuerySchema } }, async (request, reply) => {
@@ -57,6 +60,47 @@ export const buildApp = ({
     const params = callParamsSchema.parse(request.params);
     try { return reply.code(200).send(await repository.respond(userId, params.callId, respondCallSchema.parse(request.body))); }
     catch (err: unknown) {
+      if (err instanceof CallNotFoundError) return reply.code(404).send({ code: 'CALL_NOT_FOUND' });
+      if (err instanceof CallAccessError) return reply.code(403).send({ code: 'CALL_ACCESS_DENIED' });
+      return reply.code(503).send({ code: 'CALL_PERSISTENCE_UNAVAILABLE' });
+    }
+  });
+
+  app.post('/v1/calls/:callId/heartbeat', { schema: { params: callParamsSchema } }, async (request, reply) => {
+    const userId = caller(request.headers['x-genx-user-id']);
+    if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
+    if (!repository.heartbeat) return reply.code(204).send();
+    const params = callParamsSchema.parse(request.params);
+    try {
+      await repository.heartbeat(userId, params.callId);
+      return reply.code(204).send();
+    } catch (err: unknown) {
+      if (err instanceof CallAccessError) return reply.code(403).send({ code: 'CALL_ACCESS_DENIED' });
+      return reply.code(503).send({ code: 'CALL_PERSISTENCE_UNAVAILABLE' });
+    }
+  });
+
+  app.post('/v1/calls/:callId/beacon-end', { schema: { params: callParamsSchema } }, async (request, reply) => {
+    const userId = caller(request.headers['x-genx-user-id']);
+    if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
+    const params = callParamsSchema.parse(request.params);
+    let reason: string | undefined;
+    try {
+      const raw = typeof request.body === 'string' ? JSON.parse(request.body) : request.body;
+      reason = callBeaconEndSchema.safeParse(raw).data?.reason;
+    } catch {
+      reason = undefined;
+    }
+    try {
+      const updated = repository.beaconEnd
+        ? await repository.beaconEnd(userId, params.callId, reason)
+        : await repository.respond(userId, params.callId, {
+            action: 'END',
+            reason: (reason as 'COMPLETED' | 'DISCONNECTED' | 'FAILED') ?? 'DISCONNECTED',
+            idempotencyKey: crypto.randomUUID(),
+          });
+      return reply.code(200).send(updated);
+    } catch (err: unknown) {
       if (err instanceof CallNotFoundError) return reply.code(404).send({ code: 'CALL_NOT_FOUND' });
       if (err instanceof CallAccessError) return reply.code(403).send({ code: 'CALL_ACCESS_DENIED' });
       return reply.code(503).send({ code: 'CALL_PERSISTENCE_UNAVAILABLE' });

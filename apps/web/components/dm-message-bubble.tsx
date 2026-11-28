@@ -2,9 +2,10 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { formatDayTimeDivider, splitSafeLinks } from '../lib/dm-format';
+import { formatCallDuration, formatDayTimeDivider, parseCallRecord, splitSafeLinks } from '../lib/dm-format';
 import type { DmMessageView, DmPeerSummary } from '../lib/dm-types';
 import { useLocale } from './app-providers';
+import { PhoneIcon, VideoIcon } from './call-icons';
 import s from './dm-message-bubble.module.css';
 
 const QUICK_REACTIONS = ['❤️', '😂', '😮', '😢', '🙏', '👍'];
@@ -21,6 +22,7 @@ export function DmMessageBubble({
   onUnsend,
   onRetry,
   onOpenImage,
+  onCallBack,
 }: {
   msg: DmMessageView;
   isMine: boolean;
@@ -33,11 +35,39 @@ export function DmMessageBubble({
   onUnsend: (messageId: string) => void;
   onRetry?: (msg: DmMessageView) => void;
   onOpenImage: (url: string) => void;
+  onCallBack?: (mode: 'AUDIO' | 'VIDEO') => void;
 }) {
   const { tr } = useLocale();
   const [showReactBar, setShowReactBar] = useState(false);
 
   if (msg.type === 'SYSTEM') {
+    const callRec = parseCallRecord(msg.body ?? msg.text, msg.mediaMeta);
+    if (callRec) {
+      const missed = callRec.endReason === 'MISSED' || callRec.endReason === 'CANCELED';
+      const label = missed
+        ? callRec.mode === 'VIDEO'
+          ? tr('calls.missedVideo')
+          : tr('calls.missedVoice')
+        : callRec.endReason === 'DECLINED'
+          ? tr('calls.declinedCall')
+          : `${callRec.mode === 'VIDEO' ? tr('calls.videoCall') : tr('calls.voiceCall')}${callRec.durationSec > 0 ? ` · ${formatCallDuration(callRec.durationSec)}` : ''}`;
+      return (
+        <>
+          {showTimeDivider && <div className={s.timeDivider}>{formatDayTimeDivider(msg.createdAt)}</div>}
+          <div className={s.callRecordPill}>
+            <span className={`${s.callRecordIcon} ${missed ? s.callRecordMissed : ''}`}>
+              {callRec.mode === 'VIDEO' ? <VideoIcon width={15} height={15} /> : <PhoneIcon width={15} height={15} />}
+            </span>
+            <span>{label}</span>
+            {onCallBack && (
+              <button type="button" className={s.callBackBtn} onClick={() => onCallBack(callRec.mode)}>
+                {tr('calls.callBack')}
+              </button>
+            )}
+          </div>
+        </>
+      );
+    }
     return (
       <>
         {showTimeDivider && <div className={s.timeDivider}>{formatDayTimeDivider(msg.createdAt)}</div>}

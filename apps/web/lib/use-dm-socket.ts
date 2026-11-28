@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { io, type Socket } from 'socket.io-client';
+import type { Socket } from 'socket.io-client';
+import { retainSharedSocket, subscribeSharedSocket } from './dm-socket-bus';
 import type { DmConversationStatus, DmMessageView, DmReactionEntry } from './dm-types';
 
 export type DmSocketHandlers = {
@@ -12,16 +13,6 @@ export type DmSocketHandlers = {
   onRequestAccepted?: (payload: { conversationId: string; acceptedBy: string; systemMessage: DmMessageView }) => void;
   onTyping?: (payload: { conversationId: string; userId: string; active: boolean }) => void;
   onPresence?: (payload: { userId: string; online: boolean; lastActiveAt: string }) => void;
-};
-
-const resolveSocketOrigin = (): string => {
-  const configured = process.env.NEXT_PUBLIC_GATEWAY_URL;
-  if (configured) return configured;
-  if (typeof window === 'undefined') return 'http://localhost:4000';
-  if (window.location.port === '3000') {
-    return `${window.location.protocol}//${window.location.hostname}:4000`;
-  }
-  return window.location.origin;
 };
 
 export function useDmSocket(
@@ -43,88 +34,94 @@ export function useDmSocket(
       setConnected(false);
       return;
     }
-
-    const token = typeof window !== 'undefined' ? sessionStorage.getItem('genx.accessToken') : null;
-    const socket = io(resolveSocketOrigin(), {
-      withCredentials: true,
-      ...(token ? { auth: { token } } : {}),
-      transports: ['websocket', 'polling'],
-      reconnectionAttempts: 10,
-      reconnectionDelay: 1_500,
-    });
-    socketRef.current = socket;
-
-    socket.on('connect', () => {
-      setConnected(true);
-      if (activeConvRef.current) {
+    const release = retainSharedSocket(userId);
+    const unsub = subscribeSharedSocket((socket) => {
+      socketRef.current = socket;
+      if (!socket) {
+        setConnected(false);
+        return;
+      }
+      setConnected(socket.connected);
+      if (socket.connected && activeConvRef.current) {
         socket.emit('conversation:join', { conversationId: activeConvRef.current }, () => undefined);
       }
-    });
 
-    socket.on('disconnect', () => {
-      setConnected(false);
-    });
+      const onConnect = () => {
+        setConnected(true);
+        if (activeConvRef.current) {
+          socket.emit('conversation:join', { conversationId: activeConvRef.current }, () => undefined);
+        }
+      };
+      const onDisconnect = () => setConnected(false);
+      const onMessage = (msg: DmMessageView & { conversationStatus?: DmConversationStatus }) => {
+        handlersRef.current.onMessage?.({
+          conversationId: msg.conversationId,
+          conversationStatus: msg.conversationStatus ?? 'ACTIVE',
+          message: msg,
+        });
+      };
+      const onUnsend = (payload: { messageId: string; conversationId: string; unsentAt: string }) => handlersRef.current.onUnsend?.(payload);
+      const onReaction = (payload: { messageId: string; conversationId: string; reactions: DmReactionEntry[] }) => handlersRef.current.onReaction?.(payload);
+      const onRead = (payload: { conversationId: string; userId: string; readAt: string }) => handlersRef.current.onRead?.(payload);
+      const onAccepted = (payload: { conversationId: string; acceptedBy: string; systemMessage: DmMessageView }) => handlersRef.current.onRequestAccepted?.(payload);
+      const onTypingStart = (payload: { conversationId: string; userId: string }) => handlersRef.current.onTyping?.({ conversationId: payload.conversationId, userId: payload.userId, active: true });
+      const onTypingStop = (payload: { conversationId: string; userId: string }) => handlersRef.current.onTyping?.({ conversationId: payload.conversationId, userId: payload.userId, active: false });
+      const onPresence = (payload: { userId: string; status: string; updatedAt: string }) => {
+        handlersRef.current.onPresence?.({
+          userId: payload.userId,
+          online: payload.status === 'ONLINE',
+          lastActiveAt: payload.updatedAt,
+        });
+      };
 
-    socket.on('message:new', (msg: DmMessageView & { conversationStatus?: DmConversationStatus }) => {
-      handlersRef.current.onMessage?.({
-        conversationId: msg.conversationId,
-        conversationStatus: msg.conversationStatus ?? 'ACTIVE',
-        message: msg,
-      });
-    });
-    socket.on('message:unsent', (payload) => handlersRef.current.onUnsend?.(payload));
-    socket.on('message:reaction', (payload) => handlersRef.current.onReaction?.(payload));
-    socket.on('conversation:read', (payload) => handlersRef.current.onRead?.(payload));
-    socket.on('conversation:accepted', (payload) => handlersRef.current.onRequestAccepted?.(payload));
-    socket.on('typing:start', (payload: { conversationId: string; userId: string }) => {
-      handlersRef.current.onTyping?.({ conversationId: payload.conversationId, userId: payload.userId, active: true });
-    });
-    socket.on('typing:stop', (payload: { conversationId: string; userId: string }) => {
-      handlersRef.current.onTyping?.({ conversationId: payload.conversationId, userId: payload.userId, active: false });
-    });
-    socket.on('presence:update', (payload: { userId: string; status: string; updatedAt: string }) => {
-      handlersRef.current.onPresence?.({
-        userId: payload.userId,
-        online: payload.status === 'ONLINE',
-        lastActiveAt: payload.updatedAt,
-      });
+      socket.on('connect', onConnect);
+      socket.on('disconnect', onDisconnect);
+      socket.on('message:new', onMessage);
+      socket.on('message:unsent', onUnsend);
+      socket.on('message:reaction', onReaction);
+      socket.on('conversation:read', onRead);
+      socket.on('conversation:accepted', onAccepted);
+      socket.on('typing:start', onTypingStart);
+      socket.on('typing:stop', onTypingStop);
+      socket.on('presence:update', onPresence);
+
+      return () => {
+        socket.off('connect', onConnect);
+        socket.off('disconnect', onDisconnect);
+        socket.off('message:new', onMessage);
+        socket.off('message:unsent', onUnsend);
+        socket.off('message:reaction', onReaction);
+        socket.off('conversation:read', onRead);
+        socket.off('conversation:accepted', onAccepted);
+        socket.off('typing:start', onTypingStart);
+        socket.off('typing:stop', onTypingStop);
+        socket.off('presence:update', onPresence);
+      };
     });
 
     return () => {
-      socket.disconnect();
-      socketRef.current = null;
+      unsub();
+      release();
       setConnected(false);
     };
   }, [enabled, userId]);
 
   useEffect(() => {
-    const socket = socketRef.current;
-    if (!socket || !socket.connected || !userId || !activeConversationId) return;
-    socket.emit('conversation:join', { conversationId: activeConversationId }, () => undefined);
-  }, [activeConversationId, userId]);
+    if (connected && activeConversationId && socketRef.current) {
+      socketRef.current.emit('conversation:join', { conversationId: activeConversationId }, () => undefined);
+    }
+  }, [connected, activeConversationId]);
 
-  const emitTypingStart = useCallback(
-    (conversationId: string) => {
-      const socket = socketRef.current;
-      if (!socket || !socket.connected || !userId) return;
-      const now = Date.now();
-      const prev = lastTypingEmitRef.current[conversationId] ?? 0;
-      if (now - prev < 1_200) return;
-      lastTypingEmitRef.current[conversationId] = now;
-      socket.emit('typing:start', { conversationId });
-    },
-    [userId],
-  );
+  const emitTypingStart = useCallback((conversationId: string) => {
+    const now = Date.now();
+    if (now - (lastTypingEmitRef.current[conversationId] ?? 0) < 1_500) return;
+    lastTypingEmitRef.current[conversationId] = now;
+    socketRef.current?.emit('typing:start', { conversationId });
+  }, []);
 
-  const emitTypingStop = useCallback(
-    (conversationId: string) => {
-      const socket = socketRef.current;
-      if (!socket || !socket.connected || !userId) return;
-      delete lastTypingEmitRef.current[conversationId];
-      socket.emit('typing:stop', { conversationId });
-    },
-    [userId],
-  );
+  const emitTypingStop = useCallback((conversationId: string) => {
+    socketRef.current?.emit('typing:stop', { conversationId });
+  }, []);
 
   return { connected, emitTypingStart, emitTypingStop };
 }

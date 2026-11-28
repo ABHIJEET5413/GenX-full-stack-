@@ -3,7 +3,18 @@ import type { markNotificationReadSchema, notificationListQuerySchema } from '@g
 
 export type NotificationListQuery = z.infer<typeof notificationListQuerySchema>;
 export type MarkNotificationRead = z.infer<typeof markNotificationReadSchema>;
-export type NotificationRecord = { id: string; recipientId: string; groupKey: string; type: string; conversationId: string | null; actorId: string; count: number; latestEventAt: Date; readAt: Date | null };
+export type NotificationRecord = {
+  id: string;
+  recipientId: string;
+  groupKey: string;
+  type: string;
+  conversationId: string | null;
+  actorId: string;
+  count: number;
+  metadata?: unknown;
+  latestEventAt: Date;
+  readAt: Date | null;
+};
 export type NotificationPage = { items: NotificationRecord[]; nextCursor?: string };
 
 export interface NotificationInbox {

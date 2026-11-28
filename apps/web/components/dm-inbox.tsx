@@ -50,6 +50,23 @@ export function DmInbox({
   const { tr } = useLocale();
   const [filterText, setFilterText] = useState('');
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
+  const [notifPerm, setNotifPerm] = useState<NotificationPermission | 'unsupported'>('unsupported');
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && 'Notification' in window) {
+      setNotifPerm(Notification.permission);
+    }
+  }, []);
+
+  const requestNotifications = async () => {
+    if (typeof window === 'undefined' || !('Notification' in window)) return;
+    try {
+      const next = await Notification.requestPermission();
+      setNotifPerm(next);
+    } catch {
+      // ignore permission prompt error
+    }
+  };
 
   useEffect(() => {
     if (!menuOpenId) return;
@@ -88,6 +105,17 @@ export function DmInbox({
           <span>@{myUsername}</span>
         </button>
         <div className={s.headerActions}>
+          {notifPerm === 'default' && (
+            <button
+              type="button"
+              className={s.iconBtn}
+              onClick={() => void requestNotifications()}
+              aria-label={tr('calls.notifyCta')}
+              title={tr('calls.notifyCta')}
+            >
+              🔔
+            </button>
+          )}
           <button
             type="button"
             className={s.iconBtn}

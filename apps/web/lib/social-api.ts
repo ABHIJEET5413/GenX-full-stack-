@@ -656,12 +656,27 @@ export const socialApi = {
       method: 'POST',
       body: JSON.stringify({ participantIds, mode, idempotencyKey: idempotencyKey() }),
     }),
-  respondCall: (callId: string, action: 'ACCEPT' | 'DECLINE' | 'END'): Promise<CallSessionRecord> =>
+  respondCall: (callId: string, action: 'ACCEPT' | 'DECLINE' | 'END' | 'CANCEL', reason?: string): Promise<CallSessionRecord> =>
     request<CallSessionRecord>(`/v1/calls/${encodeURIComponent(callId)}/respond`, {
       method: 'POST',
-      body: JSON.stringify({ action, idempotencyKey: idempotencyKey() }),
+      body: JSON.stringify({ action, ...(reason ? { reason } : {}), idempotencyKey: idempotencyKey() }),
     }),
-  sendCallSignal: (callId: string, kind: 'OFFER' | 'ANSWER' | 'ICE_CANDIDATE' | 'SCREEN_SHARE', payload: Record<string, unknown>): Promise<void> =>
+  heartbeatCall: (callId: string): Promise<{ ok: boolean }> =>
+    request<{ ok: boolean }>(`/v1/calls/${encodeURIComponent(callId)}/heartbeat`, { method: 'POST', body: '{}' }),
+  beaconEndCall: (callId: string, reason = 'DISCONNECTED'): boolean => {
+    if (typeof navigator === 'undefined' || typeof navigator.sendBeacon !== 'function') return false;
+    try {
+      const payload = new Blob([JSON.stringify({ reason })], { type: 'application/json' });
+      return navigator.sendBeacon(`${baseUrl()}/v1/calls/${encodeURIComponent(callId)}/beacon-end`, payload);
+    } catch {
+      return false;
+    }
+  },
+  sendCallSignal: (
+    callId: string,
+    kind: 'OFFER' | 'ANSWER' | 'ICE_CANDIDATE' | 'SCREEN_SHARE' | 'CAMERA_STATE',
+    payload: Record<string, unknown>,
+  ): Promise<void> =>
     request(`/v1/calls/${encodeURIComponent(callId)}/signal`, {
       method: 'POST',
       body: JSON.stringify({ kind, payload }),

@@ -1,0 +1,481 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 115;
+  display: grid;
+  place-items: center;
+  background: rgba(5, 7, 12, 0.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  padding: 18px;
+}
+
+.videoPanel {
+  position: relative;
+  width: min(960px, 94vw);
+  height: min(600px, 84vh);
+  border-radius: 24px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--line));
+  background: #0a0c12;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65), 0 0 40px color-mix(in srgb, var(--accent) 14%, transparent);
+  color: #ffffff;
+}
+
+.videoPanel:fullscreen {
+  width: 100vw;
+  height: 100vh;
+  border-radius: 0;
+  border: 0;
+}
+
+.audioCard {
+  position: relative;
+  width: min(430px, 92vw);
+  border-radius: 26px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line));
+  background: linear-gradient(160deg, color-mix(in srgb, var(--surface) 92%, var(--accent) 8%), var(--surface));
+  box-shadow: 0 28px 75px rgba(0, 0, 0, 0.55);
+  padding: 20px 22px 24px;
+  display: grid;
+  gap: 24px;
+  color: var(--ink);
+}
+
+.stageVideo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.mirrored {
+  transform: scaleX(-1);
+}
+
+.stageFallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--accent) 26%, #141824), #090b10 78%);
+  text-align: center;
+  padding: 24px;
+}
+
+.fallbackInner {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+
+.fallbackTitle {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.fallbackSub {
+  font-size: 0.9rem;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.topBar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px 26px;
+  background: linear-gradient(to bottom, rgba(7, 9, 14, 0.82), rgba(7, 9, 14, 0));
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+
+.audioTopBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.chromeHidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.peerHeader {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.peerMeta {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.peerTitle {
+  font-weight: 700;
+  font-size: 0.98rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.statusRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.8);
+  font-variant-numeric: tabular-nums;
+}
+
+.audioCard .statusRow {
+  color: var(--muted);
+}
+
+.topActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.qualityBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(15, 18, 26, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.audioCard .qualityBadge {
+  background: var(--bg);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+.bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 11px;
+}
+
+.bar {
+  width: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.audioCard .bar {
+  background: color-mix(in srgb, var(--muted) 35%, transparent);
+}
+
+.barGood {
+  background: var(--success);
+}
+
+.barFair {
+  background: var(--warning);
+}
+
+.barPoor {
+  background: var(--error);
+}
+
+.topIconBtn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(15, 18, 26, 0.65);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.audioCard .topIconBtn {
+  border-color: var(--line);
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.selfPip {
+  position: absolute;
+  z-index: 8;
+  width: 180px;
+  height: 120px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 2px solid color-mix(in srgb, var(--accent) 60%, rgba(255, 255, 255, 0.3));
+  background: #141824;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.52);
+  cursor: pointer;
+  touch-action: none;
+  transition: left 180ms ease, top 180ms ease;
+}
+
+.pipDragging {
+  transition: none;
+  cursor: grabbing;
+}
+
+.pipVideo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.pipFallback {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  font-size: 0.74rem;
+  color: rgba(255, 255, 255, 0.78);
+  gap: 4px;
+}
+
+.pipTag {
+  position: absolute;
+  bottom: 6px;
+  left: 8px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(8, 10, 15, 0.68);
+  color: #ffffff;
+}
+
+.controlsWrap {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9;
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+
+.controlPill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: rgba(14, 17, 25, 0.76);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.audioCard .controlPill {
+  position: static;
+  transform: none;
+  background: color-mix(in srgb, var(--bg) 82%, var(--surface));
+  border-color: var(--line);
+}
+
+.ctrlBtn {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 140ms ease, transform 120ms ease, border-color 140ms ease;
+}
+
+.audioCard .ctrlBtn {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.ctrlBtn:hover {
+  transform: translateY(-1px);
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.ctrlBtnDanger {
+  background: color-mix(in srgb, var(--error) 28%, rgba(20, 12, 16, 0.88));
+  border-color: color-mix(in srgb, var(--error) 65%, transparent);
+  color: #ff99a4;
+}
+
+.ctrlBtnActive {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--gx-accent-ink, #0b0e05);
+}
+
+.endBtn {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--error);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--error) 45%, transparent);
+}
+
+.endBtn:hover {
+  filter: brightness(1.08);
+}
+
+.audioCenter {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+  padding: 18px 8px;
+}
+
+.audioRings {
+  position: relative;
+  width: 128px;
+  height: 128px;
+  display: grid;
+  place-items: center;
+}
+
+.audioRingsActive::before,
+.audioRingsActive::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  animation: audioPulse 2.2s ease-out infinite;
+  pointer-events: none;
+}
+
+.audioRingsActive::after {
+  animation-delay: 1.1s;
+}
+
+@keyframes audioPulse {
+  0% {
+    opacity: 0.72;
+    transform: scale(0.78);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.22);
+  }
+}
+
+.audioAvatar {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--accent);
+}
+
+.overlayScrim {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(7, 9, 14, 0.76);
+  backdrop-filter: blur(10px);
+}
+
+.promptCard {
+  max-width: 360px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  padding: 22px;
+  display: grid;
+  gap: 12px;
+  text-align: center;
+}
+
+.speakerMenu {
+  position: absolute;
+  bottom: 78px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 11;
+  min-width: 220px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+  padding: 6px;
+  display: grid;
+  gap: 4px;
+}
+
+.speakerOption {
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.speakerOptionActive {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+@media (max-width: 768px) {
+  .backdrop {
+    padding: 0;
+  }
+
+  .videoPanel {
+    width: 100vw;
+    height: 100dvh;
+    border-radius: 0;
+    border: 0;
+  }
+
+  .selfPip {
+    width: 112px;
+    height: 156px;
+  }
+
+  .controlPill {
+    gap: 10px;
+    padding: 8px 12px;
+  }
+}

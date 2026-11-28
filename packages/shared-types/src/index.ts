@@ -230,11 +230,12 @@ export const createCallSchema = z.object({
   idempotencyKey: z.string().uuid(),
 }).strict();
 export const respondCallSchema = z.object({
-  action: z.enum(['ACCEPT', 'DECLINE', 'END']),
+  action: z.enum(['ACCEPT', 'DECLINE', 'END', 'CANCEL']),
+  reason: z.enum(['COMPLETED', 'DECLINED', 'MISSED', 'CANCELED', 'BUSY', 'FAILED', 'DISCONNECTED']).optional(),
   idempotencyKey: z.string().uuid(),
 }).strict();
 export const callSignalSchema = z.object({
-  kind: z.enum(['OFFER', 'ANSWER', 'ICE_CANDIDATE', 'SCREEN_SHARE']),
+  kind: z.enum(['OFFER', 'ANSWER', 'ICE_CANDIDATE', 'SCREEN_SHARE', 'CAMERA_STATE']),
   payload: z.record(z.string(), z.unknown()),
 }).strict();
 export const callHistoryQuerySchema = z.object({ ...cursorQueryFields }).strict();
@@ -522,3 +523,4 @@ export const authCompleteAccountSchema = z
   });
 
 export * from './messaging.js';
+export * from './calls.js';

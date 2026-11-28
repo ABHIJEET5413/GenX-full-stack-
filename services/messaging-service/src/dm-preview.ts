@@ -54,6 +54,31 @@ export const formatInboxPreview = (
   if (msg.type === 'SYSTEM' && msg.body === 'REQUEST_ACCEPTED') {
     return 'Request accepted';
   }
+  if (msg.type === 'SYSTEM' && msg.body?.startsWith('CALL_RECORD:')) {
+    try {
+      const parsed = JSON.parse(msg.body.slice('CALL_RECORD:'.length)) as {
+        mode?: string;
+        endReason?: string;
+        durationSec?: number;
+      };
+      const isVideo = parsed.mode === 'VIDEO';
+      if (parsed.endReason === 'MISSED' || parsed.endReason === 'CANCELED') {
+        return isVideo ? 'Missed video call' : 'Missed voice call';
+      }
+      if (parsed.endReason === 'DECLINED') {
+        return isVideo ? 'Declined video call' : 'Declined voice call';
+      }
+      const sec = typeof parsed.durationSec === 'number' && parsed.durationSec > 0 ? Math.round(parsed.durationSec) : 0;
+      if (sec > 0) {
+        const mins = Math.floor(sec / 60);
+        const rem = String(sec % 60).padStart(2, '0');
+        return `${isVideo ? 'Video call' : 'Voice call'} · ${mins}:${rem}`;
+      }
+      return isVideo ? 'Video call' : 'Voice call';
+    } catch {
+      return 'Call';
+    }
+  }
   const prefix = msg.senderId === viewerId ? 'You: ' : '';
   switch (msg.type) {
     case 'IMAGE':

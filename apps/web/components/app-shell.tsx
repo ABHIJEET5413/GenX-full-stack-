@@ -6,6 +6,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Card, Spinner, type Theme, useTheme, useToast } from '@genx/ui-kit';
 import { useAuth, useLocale } from './app-providers';
 import { AuthGate } from './auth-gate';
+import { useCallPip } from './call-pip-provider';
 import { GuestBanner } from './guest-banner';
 import { LockedFeatureNotice } from './locked-feature-notice';
 import { SidebarSearch } from './sidebar-search';
@@ -59,6 +60,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { locale, toggleLocale, tr } = useLocale();
   const { addToast } = useToast();
   const { authStatus, user, signOut } = useAuth();
+  const { unreadNotificationCount } = useCallPip();
   const [uploadOpen, setUploadOpen] = useState(false);
   const [offline, setOffline] = useState(false);
 
@@ -137,6 +139,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                 >
                   <span className={styles.navIcon} aria-hidden="true">{item.icon}</span>
                   <span>{tr(item.labelKey)}</span>
+                  {item.href === '/notifications' && unreadNotificationCount > 0 && (
+                    <span className={styles.navBadge}>{unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}</span>
+                  )}
                 </Link>
               );
             })}

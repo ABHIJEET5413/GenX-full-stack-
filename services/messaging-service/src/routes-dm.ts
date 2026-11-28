@@ -9,6 +9,8 @@ import {
 } from '@genx/shared-types';
 import type { DmReadService } from './dm-read-queries.js';
 import type { DmMutationService, SentDmEventPayload } from './dm-service.js';
+import type { DmCallCoordinator } from './call-realtime.js';
+import { z } from 'zod';
 import {
   BlockedInteractionError,
   DmRateLimitError,
@@ -58,9 +60,18 @@ const handleDmError = (error: unknown, reply: FastifyReply) => {
 
 export const registerDmRoutes = (
   app: FastifyInstance,
-  deps: { dmReader?: DmReadService | undefined; dmMutations?: DmMutationService | undefined; hooks?: DmRealtimeHooks },
+  deps: { dmReader?: DmReadService | undefined; dmMutations?: DmMutationService | undefined; hooks?: DmRealtimeHooks; callCoordinator?: DmCallCoordinator | undefined },
 ): void => {
-  const { dmReader, dmMutations, hooks } = deps;
+  const { dmReader, dmMutations, hooks, callCoordinator } = deps;
+
+  const callSyncSchema = z.object({ callId: z.string().uuid(), actorId: z.string().uuid().optional() }).strict();
+  app.post('/internal/calls/sync', { schema: { body: callSyncSchema } }, async (request, reply) => {
+    const actor = caller(request.headers['x-genx-user-id']);
+    if (!actor) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
+    if (!callCoordinator) return reply.code(200).send({ ok: false });
+    const body = callSyncSchema.parse(request.body);
+    return reply.code(200).send(await callCoordinator.syncExternalEvent(body.callId, body.actorId ?? actor));
+  });
 
   app.get('/v1/conversations/:conversationId', { schema: { params: conversationParamsSchema } }, async (request, reply) => {
     const userId = caller(request.headers['x-genx-user-id']);

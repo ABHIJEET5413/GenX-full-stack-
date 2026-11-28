@@ -117,7 +117,7 @@ export const buildGateway = ({
   registerUserRoutes(app, { userClient, accessVerifier });
   registerContentRoutes(app, { contentClient, accessVerifier });
   registerDiscoveryRoutes(app, { contentClient, userClient, searchClient, authClient, accessVerifier, mediaUrlSigner });
-  registerMediaRealtimeRoutes(app, { callClient, liveClient, watchClient, userClient, accessVerifier });
+  registerMediaRealtimeRoutes(app, { callClient, liveClient, watchClient, userClient, messagingClient, accessVerifier });
   registerPlayMatchmakingRoutes(app, { gameClient, matchmakingClient, accessVerifier });
   registerCommunityRoutes(app, { communityClient, accessVerifier });
   registerCreatorRecommendationRoutes(app, { recommendationClient, accessVerifier });

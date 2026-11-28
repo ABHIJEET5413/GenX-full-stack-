@@ -21909,6 +21909,7 @@ export namespace Prisma {
     conversationId: number
     actorId: number
     count: number
+    metadata: number
     latestEventAt: number
     readAt: number
     _all: number
@@ -21955,6 +21956,7 @@ export namespace Prisma {
     conversationId?: true
     actorId?: true
     count?: true
+    metadata?: true
     latestEventAt?: true
     readAt?: true
     _all?: true
@@ -22054,6 +22056,7 @@ export namespace Prisma {
     conversationId: string | null
     actorId: string
     count: number
+    metadata: JsonValue | null
     latestEventAt: Date
     readAt: Date | null
     _count: NotificationCountAggregateOutputType | null
@@ -22085,6 +22088,7 @@ export namespace Prisma {
     conversationId?: boolean
     actorId?: boolean
     count?: boolean
+    metadata?: boolean
     latestEventAt?: boolean
     readAt?: boolean
     deliveries?: boolean | Notification$deliveriesArgs<ExtArgs>
@@ -22099,6 +22103,7 @@ export namespace Prisma {
     conversationId?: boolean
     actorId?: boolean
     count?: boolean
+    metadata?: boolean
     latestEventAt?: boolean
     readAt?: boolean
   }, ExtArgs["result"]["notification"]>
@@ -22111,6 +22116,7 @@ export namespace Prisma {
     conversationId?: boolean
     actorId?: boolean
     count?: boolean
+    metadata?: boolean
     latestEventAt?: boolean
     readAt?: boolean
   }, ExtArgs["result"]["notification"]>
@@ -22123,11 +22129,12 @@ export namespace Prisma {
     conversationId?: boolean
     actorId?: boolean
     count?: boolean
+    metadata?: boolean
     latestEventAt?: boolean
     readAt?: boolean
   }
 
-  export type NotificationOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "recipientId" | "groupKey" | "type" | "conversationId" | "actorId" | "count" | "latestEventAt" | "readAt", ExtArgs["result"]["notification"]>
+  export type NotificationOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "recipientId" | "groupKey" | "type" | "conversationId" | "actorId" | "count" | "metadata" | "latestEventAt" | "readAt", ExtArgs["result"]["notification"]>
   export type NotificationInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     deliveries?: boolean | Notification$deliveriesArgs<ExtArgs>
     _count?: boolean | NotificationCountOutputTypeDefaultArgs<ExtArgs>
@@ -22148,6 +22155,7 @@ export namespace Prisma {
       conversationId: string | null
       actorId: string
       count: number
+      metadata: Prisma.JsonValue | null
       latestEventAt: Date
       readAt: Date | null
     }, ExtArgs["result"]["notification"]>
@@ -22581,6 +22589,7 @@ export namespace Prisma {
     readonly conversationId: FieldRef<"Notification", 'String'>
     readonly actorId: FieldRef<"Notification", 'String'>
     readonly count: FieldRef<"Notification", 'Int'>
+    readonly metadata: FieldRef<"Notification", 'Json'>
     readonly latestEventAt: FieldRef<"Notification", 'DateTime'>
     readonly readAt: FieldRef<"Notification", 'DateTime'>
   }
@@ -27358,6 +27367,7 @@ export namespace Prisma {
     conversationId: 'conversationId',
     actorId: 'actorId',
     count: 'count',
+    metadata: 'metadata',
     latestEventAt: 'latestEventAt',
     readAt: 'readAt'
   };
@@ -28618,6 +28628,7 @@ export namespace Prisma {
     conversationId?: UuidNullableFilter<"Notification"> | string | null
     actorId?: UuidFilter<"Notification"> | string
     count?: IntFilter<"Notification"> | number
+    metadata?: JsonNullableFilter<"Notification">
     latestEventAt?: DateTimeFilter<"Notification"> | Date | string
     readAt?: DateTimeNullableFilter<"Notification"> | Date | string | null
     deliveries?: NotificationDeliveryListRelationFilter
@@ -28631,6 +28642,7 @@ export namespace Prisma {
     conversationId?: SortOrderInput | SortOrder
     actorId?: SortOrder
     count?: SortOrder
+    metadata?: SortOrderInput | SortOrder
     latestEventAt?: SortOrder
     readAt?: SortOrderInput | SortOrder
     deliveries?: NotificationDeliveryOrderByRelationAggregateInput
@@ -28648,6 +28660,7 @@ export namespace Prisma {
     conversationId?: UuidNullableFilter<"Notification"> | string | null
     actorId?: UuidFilter<"Notification"> | string
     count?: IntFilter<"Notification"> | number
+    metadata?: JsonNullableFilter<"Notification">
     latestEventAt?: DateTimeFilter<"Notification"> | Date | string
     readAt?: DateTimeNullableFilter<"Notification"> | Date | string | null
     deliveries?: NotificationDeliveryListRelationFilter
@@ -28661,6 +28674,7 @@ export namespace Prisma {
     conversationId?: SortOrderInput | SortOrder
     actorId?: SortOrder
     count?: SortOrder
+    metadata?: SortOrderInput | SortOrder
     latestEventAt?: SortOrder
     readAt?: SortOrderInput | SortOrder
     _count?: NotificationCountOrderByAggregateInput
@@ -28681,6 +28695,7 @@ export namespace Prisma {
     conversationId?: UuidNullableWithAggregatesFilter<"Notification"> | string | null
     actorId?: UuidWithAggregatesFilter<"Notification"> | string
     count?: IntWithAggregatesFilter<"Notification"> | number
+    metadata?: JsonNullableWithAggregatesFilter<"Notification">
     latestEventAt?: DateTimeWithAggregatesFilter<"Notification"> | Date | string
     readAt?: DateTimeNullableWithAggregatesFilter<"Notification"> | Date | string | null
   }
@@ -30049,6 +30064,7 @@ export namespace Prisma {
     conversationId?: string | null
     actorId: string
     count?: number
+    metadata?: NullableJsonNullValueInput | InputJsonValue
     latestEventAt: Date | string
     readAt?: Date | string | null
     deliveries?: NotificationDeliveryCreateNestedManyWithoutNotificationInput
@@ -30062,6 +30078,7 @@ export namespace Prisma {
     conversationId?: string | null
     actorId: string
     count?: number
+    metadata?: NullableJsonNullValueInput | InputJsonValue
     latestEventAt: Date | string
     readAt?: Date | string | null
     deliveries?: NotificationDeliveryUncheckedCreateNestedManyWithoutNotificationInput
@@ -30075,6 +30092,7 @@ export namespace Prisma {
     conversationId?: NullableStringFieldUpdateOperationsInput | string | null
     actorId?: StringFieldUpdateOperationsInput | string
     count?: IntFieldUpdateOperationsInput | number
+    metadata?: NullableJsonNullValueInput | InputJsonValue
     latestEventAt?: DateTimeFieldUpdateOperationsInput | Date | string
     readAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     deliveries?: NotificationDeliveryUpdateManyWithoutNotificationNestedInput
@@ -30088,6 +30106,7 @@ export namespace Prisma {
     conversationId?: NullableStringFieldUpdateOperationsInput | string | null
     actorId?: StringFieldUpdateOperationsInput | string
     count?: IntFieldUpdateOperationsInput | number
+    metadata?: NullableJsonNullValueInput | InputJsonValue
     latestEventAt?: DateTimeFieldUpdateOperationsInput | Date | string
     readAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     deliveries?: NotificationDeliveryUncheckedUpdateManyWithoutNotificationNestedInput
@@ -30101,6 +30120,7 @@ export namespace Prisma {
     conversationId?: string | null
     actorId: string
     count?: number
+    metadata?: NullableJsonNullValueInput | InputJsonValue
     latestEventAt: Date | string
     readAt?: Date | string | null
   }
@@ -30113,6 +30133,7 @@ export namespace Prisma {
     conversationId?: NullableStringFieldUpdateOperationsInput | string | null
     actorId?: StringFieldUpdateOperationsInput | string
     count?: IntFieldUpdateOperationsInput | number
+    metadata?: NullableJsonNullValueInput | InputJsonValue
     latestEventAt?: DateTimeFieldUpdateOperationsInput | Date | string
     readAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
@@ -30125,6 +30146,7 @@ export namespace Prisma {
     conversationId?: NullableStringFieldUpdateOperationsInput | string | null
     actorId?: StringFieldUpdateOperationsInput | string
     count?: IntFieldUpdateOperationsInput | number
+    metadata?: NullableJsonNullValueInput | InputJsonValue
     latestEventAt?: DateTimeFieldUpdateOperationsInput | Date | string
     readAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
@@ -31244,6 +31266,7 @@ export namespace Prisma {
     conversationId?: SortOrder
     actorId?: SortOrder
     count?: SortOrder
+    metadata?: SortOrder
     latestEventAt?: SortOrder
     readAt?: SortOrder
   }
@@ -33828,6 +33851,7 @@ export namespace Prisma {
     conversationId?: string | null
     actorId: string
     count?: number
+    metadata?: NullableJsonNullValueInput | InputJsonValue
     latestEventAt: Date | string
     readAt?: Date | string | null
   }
@@ -33840,6 +33864,7 @@ export namespace Prisma {
     conversationId?: string | null
     actorId: string
     count?: number
+    metadata?: NullableJsonNullValueInput | InputJsonValue
     latestEventAt: Date | string
     readAt?: Date | string | null
   }
@@ -33868,6 +33893,7 @@ export namespace Prisma {
     conversationId?: NullableStringFieldUpdateOperationsInput | string | null
     actorId?: StringFieldUpdateOperationsInput | string
     count?: IntFieldUpdateOperationsInput | number
+    metadata?: NullableJsonNullValueInput | InputJsonValue
     latestEventAt?: DateTimeFieldUpdateOperationsInput | Date | string
     readAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
@@ -33880,6 +33906,7 @@ export namespace Prisma {
     conversationId?: NullableStringFieldUpdateOperationsInput | string | null
     actorId?: StringFieldUpdateOperationsInput | string
     count?: IntFieldUpdateOperationsInput | number
+    metadata?: NullableJsonNullValueInput | InputJsonValue
     latestEventAt?: DateTimeFieldUpdateOperationsInput | Date | string
     readAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }

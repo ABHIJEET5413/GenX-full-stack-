@@ -125,25 +125,33 @@ export default function CallsPage() {
             <p>No calls recorded yet.</p>
           ) : (
             <ul className={styles.list}>
-              {history.map((c) => (
-                <li key={c.id} className={styles.row}>
-                  <div>
-                    <strong>{c.mode} Call</strong>
-                    <small style={{ display: 'block', color: 'var(--muted)' }}>
-                      {new Date(c.createdAt).toLocaleString()} · {c.participants.length} participants
-                    </small>
-                  </div>
-                  <div className={styles.controls}>
-                    <Badge variant={c.status === 'ACTIVE' ? 'success' : 'default'}>{c.status}</Badge>
-                    {c.status === 'RINGING' && (
-                      <>
-                        <Button type="button" size="sm" onClick={() => void socialApi.respondCall(c.id, 'ACCEPT').then((s) => { setCallSession(s); void load(); })}>Accept</Button>
-                        <Button type="button" size="sm" variant="ghost" onClick={() => void socialApi.respondCall(c.id, 'DECLINE').then(() => load())}>Decline</Button>
-                      </>
-                    )}
-                  </div>
-                </li>
-              ))}
+              {history.map((c) => {
+                const durSec = c.answeredAt && c.endedAt
+                  ? Math.max(0, Math.round((Date.parse(c.endedAt) - Date.parse(c.answeredAt)) / 1000))
+                  : 0;
+                const mins = Math.floor(durSec / 60);
+                const rem = String(durSec % 60).padStart(2, '0');
+                return (
+                  <li key={c.id} className={styles.row}>
+                    <div>
+                      <strong>{c.mode} Call {c.endReason ? `(${c.endReason})` : ''}</strong>
+                      <small style={{ display: 'block', color: 'var(--muted)' }}>
+                        {new Date(c.createdAt).toLocaleString()} · {c.participants.length} participants
+                        {durSec > 0 ? ` · ${mins}:${rem}` : ''}
+                      </small>
+                    </div>
+                    <div className={styles.controls}>
+                      <Badge variant={c.status === 'ACTIVE' ? 'success' : 'default'}>{c.status}</Badge>
+                      {c.status === 'RINGING' && (
+                        <>
+                          <Button type="button" size="sm" onClick={() => void socialApi.respondCall(c.id, 'ACCEPT').then((s) => { setCallSession(s); void load(); })}>Accept</Button>
+                          <Button type="button" size="sm" variant="ghost" onClick={() => void socialApi.respondCall(c.id, 'DECLINE').then(() => load())}>Decline</Button>
+                        </>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </Card>

@@ -286,6 +286,7 @@ exports.Prisma.NotificationScalarFieldEnum = {
   conversationId: 'conversationId',
   actorId: 'actorId',
   count: 'count',
+  metadata: 'metadata',
   latestEventAt: 'latestEventAt',
   readAt: 'readAt'
 };

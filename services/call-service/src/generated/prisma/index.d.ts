@@ -1282,7 +1282,10 @@ export namespace Prisma {
     status: string | null
     livekitRoomName: string | null
     startedAt: Date | null
+    answeredAt: Date | null
     endedAt: Date | null
+    endReason: string | null
+    lastHeartbeatAt: Date | null
     createdAt: Date | null
   }
 
@@ -1294,7 +1297,10 @@ export namespace Prisma {
     status: string | null
     livekitRoomName: string | null
     startedAt: Date | null
+    answeredAt: Date | null
     endedAt: Date | null
+    endReason: string | null
+    lastHeartbeatAt: Date | null
     createdAt: Date | null
   }
 
@@ -1306,7 +1312,10 @@ export namespace Prisma {
     status: number
     livekitRoomName: number
     startedAt: number
+    answeredAt: number
     endedAt: number
+    endReason: number
+    lastHeartbeatAt: number
     createdAt: number
     _all: number
   }
@@ -1320,7 +1329,10 @@ export namespace Prisma {
     status?: true
     livekitRoomName?: true
     startedAt?: true
+    answeredAt?: true
     endedAt?: true
+    endReason?: true
+    lastHeartbeatAt?: true
     createdAt?: true
   }
 
@@ -1332,7 +1344,10 @@ export namespace Prisma {
     status?: true
     livekitRoomName?: true
     startedAt?: true
+    answeredAt?: true
     endedAt?: true
+    endReason?: true
+    lastHeartbeatAt?: true
     createdAt?: true
   }
 
@@ -1344,7 +1359,10 @@ export namespace Prisma {
     status?: true
     livekitRoomName?: true
     startedAt?: true
+    answeredAt?: true
     endedAt?: true
+    endReason?: true
+    lastHeartbeatAt?: true
     createdAt?: true
     _all?: true
   }
@@ -1429,7 +1447,10 @@ export namespace Prisma {
     status: string
     livekitRoomName: string | null
     startedAt: Date | null
+    answeredAt: Date | null
     endedAt: Date | null
+    endReason: string | null
+    lastHeartbeatAt: Date | null
     createdAt: Date
     _count: CallSessionCountAggregateOutputType | null
     _min: CallSessionMinAggregateOutputType | null
@@ -1458,7 +1479,10 @@ export namespace Prisma {
     status?: boolean
     livekitRoomName?: boolean
     startedAt?: boolean
+    answeredAt?: boolean
     endedAt?: boolean
+    endReason?: boolean
+    lastHeartbeatAt?: boolean
     createdAt?: boolean
     participants?: boolean | CallSession$participantsArgs<ExtArgs>
     signals?: boolean | CallSession$signalsArgs<ExtArgs>
@@ -1473,7 +1497,10 @@ export namespace Prisma {
     status?: boolean
     livekitRoomName?: boolean
     startedAt?: boolean
+    answeredAt?: boolean
     endedAt?: boolean
+    endReason?: boolean
+    lastHeartbeatAt?: boolean
     createdAt?: boolean
   }, ExtArgs["result"]["callSession"]>
 
@@ -1485,7 +1512,10 @@ export namespace Prisma {
     status?: boolean
     livekitRoomName?: boolean
     startedAt?: boolean
+    answeredAt?: boolean
     endedAt?: boolean
+    endReason?: boolean
+    lastHeartbeatAt?: boolean
     createdAt?: boolean
   }, ExtArgs["result"]["callSession"]>
 
@@ -1497,11 +1527,14 @@ export namespace Prisma {
     status?: boolean
     livekitRoomName?: boolean
     startedAt?: boolean
+    answeredAt?: boolean
     endedAt?: boolean
+    endReason?: boolean
+    lastHeartbeatAt?: boolean
     createdAt?: boolean
   }
 
-  export type CallSessionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "initiatorId" | "conversationId" | "mode" | "status" | "livekitRoomName" | "startedAt" | "endedAt" | "createdAt", ExtArgs["result"]["callSession"]>
+  export type CallSessionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "initiatorId" | "conversationId" | "mode" | "status" | "livekitRoomName" | "startedAt" | "answeredAt" | "endedAt" | "endReason" | "lastHeartbeatAt" | "createdAt", ExtArgs["result"]["callSession"]>
   export type CallSessionInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     participants?: boolean | CallSession$participantsArgs<ExtArgs>
     signals?: boolean | CallSession$signalsArgs<ExtArgs>
@@ -1524,7 +1557,10 @@ export namespace Prisma {
       status: string
       livekitRoomName: string | null
       startedAt: Date | null
+      answeredAt: Date | null
       endedAt: Date | null
+      endReason: string | null
+      lastHeartbeatAt: Date | null
       createdAt: Date
     }, ExtArgs["result"]["callSession"]>
     composites: {}
@@ -1958,7 +1994,10 @@ export namespace Prisma {
     readonly status: FieldRef<"CallSession", 'String'>
     readonly livekitRoomName: FieldRef<"CallSession", 'String'>
     readonly startedAt: FieldRef<"CallSession", 'DateTime'>
+    readonly answeredAt: FieldRef<"CallSession", 'DateTime'>
     readonly endedAt: FieldRef<"CallSession", 'DateTime'>
+    readonly endReason: FieldRef<"CallSession", 'String'>
+    readonly lastHeartbeatAt: FieldRef<"CallSession", 'DateTime'>
     readonly createdAt: FieldRef<"CallSession", 'DateTime'>
   }
     
@@ -6573,7 +6612,10 @@ export namespace Prisma {
     status: 'status',
     livekitRoomName: 'livekitRoomName',
     startedAt: 'startedAt',
+    answeredAt: 'answeredAt',
     endedAt: 'endedAt',
+    endReason: 'endReason',
+    lastHeartbeatAt: 'lastHeartbeatAt',
     createdAt: 'createdAt'
   };
 
@@ -6742,7 +6784,10 @@ export namespace Prisma {
     status?: StringFilter<"CallSession"> | string
     livekitRoomName?: StringNullableFilter<"CallSession"> | string | null
     startedAt?: DateTimeNullableFilter<"CallSession"> | Date | string | null
+    answeredAt?: DateTimeNullableFilter<"CallSession"> | Date | string | null
     endedAt?: DateTimeNullableFilter<"CallSession"> | Date | string | null
+    endReason?: StringNullableFilter<"CallSession"> | string | null
+    lastHeartbeatAt?: DateTimeNullableFilter<"CallSession"> | Date | string | null
     createdAt?: DateTimeFilter<"CallSession"> | Date | string
     participants?: CallParticipantListRelationFilter
     signals?: CallSignalListRelationFilter
@@ -6756,7 +6801,10 @@ export namespace Prisma {
     status?: SortOrder
     livekitRoomName?: SortOrderInput | SortOrder
     startedAt?: SortOrderInput | SortOrder
+    answeredAt?: SortOrderInput | SortOrder
     endedAt?: SortOrderInput | SortOrder
+    endReason?: SortOrderInput | SortOrder
+    lastHeartbeatAt?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     participants?: CallParticipantOrderByRelationAggregateInput
     signals?: CallSignalOrderByRelationAggregateInput
@@ -6773,7 +6821,10 @@ export namespace Prisma {
     status?: StringFilter<"CallSession"> | string
     livekitRoomName?: StringNullableFilter<"CallSession"> | string | null
     startedAt?: DateTimeNullableFilter<"CallSession"> | Date | string | null
+    answeredAt?: DateTimeNullableFilter<"CallSession"> | Date | string | null
     endedAt?: DateTimeNullableFilter<"CallSession"> | Date | string | null
+    endReason?: StringNullableFilter<"CallSession"> | string | null
+    lastHeartbeatAt?: DateTimeNullableFilter<"CallSession"> | Date | string | null
     createdAt?: DateTimeFilter<"CallSession"> | Date | string
     participants?: CallParticipantListRelationFilter
     signals?: CallSignalListRelationFilter
@@ -6787,7 +6838,10 @@ export namespace Prisma {
     status?: SortOrder
     livekitRoomName?: SortOrderInput | SortOrder
     startedAt?: SortOrderInput | SortOrder
+    answeredAt?: SortOrderInput | SortOrder
     endedAt?: SortOrderInput | SortOrder
+    endReason?: SortOrderInput | SortOrder
+    lastHeartbeatAt?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     _count?: CallSessionCountOrderByAggregateInput
     _max?: CallSessionMaxOrderByAggregateInput
@@ -6805,7 +6859,10 @@ export namespace Prisma {
     status?: StringWithAggregatesFilter<"CallSession"> | string
     livekitRoomName?: StringNullableWithAggregatesFilter<"CallSession"> | string | null
     startedAt?: DateTimeNullableWithAggregatesFilter<"CallSession"> | Date | string | null
+    answeredAt?: DateTimeNullableWithAggregatesFilter<"CallSession"> | Date | string | null
     endedAt?: DateTimeNullableWithAggregatesFilter<"CallSession"> | Date | string | null
+    endReason?: StringNullableWithAggregatesFilter<"CallSession"> | string | null
+    lastHeartbeatAt?: DateTimeNullableWithAggregatesFilter<"CallSession"> | Date | string | null
     createdAt?: DateTimeWithAggregatesFilter<"CallSession"> | Date | string
   }
 
@@ -7048,7 +7105,10 @@ export namespace Prisma {
     status?: string
     livekitRoomName?: string | null
     startedAt?: Date | string | null
+    answeredAt?: Date | string | null
     endedAt?: Date | string | null
+    endReason?: string | null
+    lastHeartbeatAt?: Date | string | null
     createdAt?: Date | string
     participants?: CallParticipantCreateNestedManyWithoutCallInput
     signals?: CallSignalCreateNestedManyWithoutCallInput
@@ -7062,7 +7122,10 @@ export namespace Prisma {
     status?: string
     livekitRoomName?: string | null
     startedAt?: Date | string | null
+    answeredAt?: Date | string | null
     endedAt?: Date | string | null
+    endReason?: string | null
+    lastHeartbeatAt?: Date | string | null
     createdAt?: Date | string
     participants?: CallParticipantUncheckedCreateNestedManyWithoutCallInput
     signals?: CallSignalUncheckedCreateNestedManyWithoutCallInput
@@ -7076,7 +7139,10 @@ export namespace Prisma {
     status?: StringFieldUpdateOperationsInput | string
     livekitRoomName?: NullableStringFieldUpdateOperationsInput | string | null
     startedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    answeredAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     endedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    endReason?: NullableStringFieldUpdateOperationsInput | string | null
+    lastHeartbeatAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     participants?: CallParticipantUpdateManyWithoutCallNestedInput
     signals?: CallSignalUpdateManyWithoutCallNestedInput
@@ -7090,7 +7156,10 @@ export namespace Prisma {
     status?: StringFieldUpdateOperationsInput | string
     livekitRoomName?: NullableStringFieldUpdateOperationsInput | string | null
     startedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    answeredAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     endedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    endReason?: NullableStringFieldUpdateOperationsInput | string | null
+    lastHeartbeatAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     participants?: CallParticipantUncheckedUpdateManyWithoutCallNestedInput
     signals?: CallSignalUncheckedUpdateManyWithoutCallNestedInput
@@ -7104,7 +7173,10 @@ export namespace Prisma {
     status?: string
     livekitRoomName?: string | null
     startedAt?: Date | string | null
+    answeredAt?: Date | string | null
     endedAt?: Date | string | null
+    endReason?: string | null
+    lastHeartbeatAt?: Date | string | null
     createdAt?: Date | string
   }
 
@@ -7116,7 +7188,10 @@ export namespace Prisma {
     status?: StringFieldUpdateOperationsInput | string
     livekitRoomName?: NullableStringFieldUpdateOperationsInput | string | null
     startedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    answeredAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     endedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    endReason?: NullableStringFieldUpdateOperationsInput | string | null
+    lastHeartbeatAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -7128,7 +7203,10 @@ export namespace Prisma {
     status?: StringFieldUpdateOperationsInput | string
     livekitRoomName?: NullableStringFieldUpdateOperationsInput | string | null
     startedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    answeredAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     endedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    endReason?: NullableStringFieldUpdateOperationsInput | string | null
+    lastHeartbeatAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -7484,7 +7562,10 @@ export namespace Prisma {
     status?: SortOrder
     livekitRoomName?: SortOrder
     startedAt?: SortOrder
+    answeredAt?: SortOrder
     endedAt?: SortOrder
+    endReason?: SortOrder
+    lastHeartbeatAt?: SortOrder
     createdAt?: SortOrder
   }
 
@@ -7496,7 +7577,10 @@ export namespace Prisma {
     status?: SortOrder
     livekitRoomName?: SortOrder
     startedAt?: SortOrder
+    answeredAt?: SortOrder
     endedAt?: SortOrder
+    endReason?: SortOrder
+    lastHeartbeatAt?: SortOrder
     createdAt?: SortOrder
   }
 
@@ -7508,7 +7592,10 @@ export namespace Prisma {
     status?: SortOrder
     livekitRoomName?: SortOrder
     startedAt?: SortOrder
+    answeredAt?: SortOrder
     endedAt?: SortOrder
+    endReason?: SortOrder
+    lastHeartbeatAt?: SortOrder
     createdAt?: SortOrder
   }
 
@@ -8219,7 +8306,10 @@ export namespace Prisma {
     status?: string
     livekitRoomName?: string | null
     startedAt?: Date | string | null
+    answeredAt?: Date | string | null
     endedAt?: Date | string | null
+    endReason?: string | null
+    lastHeartbeatAt?: Date | string | null
     createdAt?: Date | string
     signals?: CallSignalCreateNestedManyWithoutCallInput
   }
@@ -8232,7 +8322,10 @@ export namespace Prisma {
     status?: string
     livekitRoomName?: string | null
     startedAt?: Date | string | null
+    answeredAt?: Date | string | null
     endedAt?: Date | string | null
+    endReason?: string | null
+    lastHeartbeatAt?: Date | string | null
     createdAt?: Date | string
     signals?: CallSignalUncheckedCreateNestedManyWithoutCallInput
   }
@@ -8261,7 +8354,10 @@ export namespace Prisma {
     status?: StringFieldUpdateOperationsInput | string
     livekitRoomName?: NullableStringFieldUpdateOperationsInput | string | null
     startedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    answeredAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     endedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    endReason?: NullableStringFieldUpdateOperationsInput | string | null
+    lastHeartbeatAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     signals?: CallSignalUpdateManyWithoutCallNestedInput
   }
@@ -8274,7 +8370,10 @@ export namespace Prisma {
     status?: StringFieldUpdateOperationsInput | string
     livekitRoomName?: NullableStringFieldUpdateOperationsInput | string | null
     startedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    answeredAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     endedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    endReason?: NullableStringFieldUpdateOperationsInput | string | null
+    lastHeartbeatAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     signals?: CallSignalUncheckedUpdateManyWithoutCallNestedInput
   }
@@ -8287,7 +8386,10 @@ export namespace Prisma {
     status?: string
     livekitRoomName?: string | null
     startedAt?: Date | string | null
+    answeredAt?: Date | string | null
     endedAt?: Date | string | null
+    endReason?: string | null
+    lastHeartbeatAt?: Date | string | null
     createdAt?: Date | string
     participants?: CallParticipantCreateNestedManyWithoutCallInput
   }
@@ -8300,7 +8402,10 @@ export namespace Prisma {
     status?: string
     livekitRoomName?: string | null
     startedAt?: Date | string | null
+    answeredAt?: Date | string | null
     endedAt?: Date | string | null
+    endReason?: string | null
+    lastHeartbeatAt?: Date | string | null
     createdAt?: Date | string
     participants?: CallParticipantUncheckedCreateNestedManyWithoutCallInput
   }
@@ -8329,7 +8434,10 @@ export namespace Prisma {
     status?: StringFieldUpdateOperationsInput | string
     livekitRoomName?: NullableStringFieldUpdateOperationsInput | string | null
     startedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    answeredAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     endedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    endReason?: NullableStringFieldUpdateOperationsInput | string | null
+    lastHeartbeatAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     participants?: CallParticipantUpdateManyWithoutCallNestedInput
   }
@@ -8342,7 +8450,10 @@ export namespace Prisma {
     status?: StringFieldUpdateOperationsInput | string
     livekitRoomName?: NullableStringFieldUpdateOperationsInput | string | null
     startedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    answeredAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     endedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    endReason?: NullableStringFieldUpdateOperationsInput | string | null
+    lastHeartbeatAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     participants?: CallParticipantUncheckedUpdateManyWithoutCallNestedInput
   }

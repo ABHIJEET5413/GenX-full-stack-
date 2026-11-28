@@ -5,11 +5,10 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, useToast } from '@genx/ui-kit';
 import type { DmConversationDetail, DmConversationListItem, DmFolder, DmMessageView, DmPeerSummary } from '../lib/dm-types';
-import { socialApi, type CallSessionRecord } from '../lib/social-api';
+import { socialApi } from '../lib/social-api';
 import { useDmSocket } from '../lib/use-dm-socket';
 import { useAuth, useLocale } from './app-providers';
 import { AppShell } from './app-shell';
-import { DmCallModal } from './dm-call-modal';
 import type { ComposedDmPayload } from './dm-composer';
 import { DmInbox } from './dm-inbox';
 import { DmNewMessageModal, type SelectedDmUser } from './dm-new-message-modal';
@@ -48,7 +47,6 @@ export function DmShell({
   const [composeOpen, setComposeOpen] = useState(false);
   const [draftPeer, setDraftPeer] = useState<DmPeerSummary | null>(null);
   const [typingMap, setTypingMap] = useState<Record<string, boolean>>({});
-  const [incomingCall, setIncomingCall] = useState<CallSessionRecord | null>(null);
 
   const typingTimersRef = useRef<Record<string, number>>({});
   const realConversationId = conversationId && conversationId !== 'new' ? conversationId : null;
@@ -214,21 +212,6 @@ export function DmShell({
       );
     },
   });
-
-  useEffect(() => {
-    if (!isNormal) return;
-    const poll = async () => {
-      try {
-        const res = await socialApi.callHistory(undefined, 5);
-        const ringing = res.items.find((c) => c.status === 'RINGING' && c.initiatorId !== myUserId);
-        setIncomingCall(ringing ?? null);
-      } catch {
-        // Ignore transient poll errors.
-      }
-    };
-    const id = window.setInterval(() => void poll(), 8_000);
-    return () => window.clearInterval(id);
-  }, [isNormal, myUserId]);
 
   const sendPayload = async (payload: ComposedDmPayload, replaceTempId?: string) => {
     if (!myUserId) return;
@@ -434,14 +417,6 @@ export function DmShell({
         recentPeers={recentPeers}
         onClose={() => setComposeOpen(false)}
         onStartChat={handleStartChat}
-      />
-
-      <DmCallModal
-        myUserId={myUserId}
-        peerName={activeDetail?.peer.name ?? draftPeer?.name ?? 'Call'}
-        peerAvatarUrl={activeDetail?.peer.avatarUrl ?? draftPeer?.avatarUrl ?? null}
-        incomingCall={incomingCall}
-        onDismissIncoming={() => setIncomingCall(null)}
       />
     </AppShell>
   );

@@ -16,6 +16,45 @@
   border: 1px solid var(--line);
 }
 
+.callRecordPill {
+  align-self: center;
+  margin: 10px 0;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.82rem;
+  color: var(--ink);
+}
+
+.callRecordIcon {
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+}
+
+.callRecordMissed {
+  color: var(--error);
+}
+
+.callBackBtn {
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line));
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.callBackBtn:hover {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
 .row {
   display: flex;
   align-items: flex-end;

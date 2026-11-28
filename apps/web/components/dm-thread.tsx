@@ -5,7 +5,6 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type DragEve
 import { Avatar, Button, Spinner, useToast } from '@genx/ui-kit';
 import { formatActivityLine } from '../lib/dm-format';
 import type { DmConversationDetail, DmMessageView, DmPeerSummary } from '../lib/dm-types';
-import { socialApi } from '../lib/social-api';
 import { useLocale } from './app-providers';
 import { useCallPip } from './call-pip-provider';
 import { DmComposer, type ComposedDmPayload } from './dm-composer';
@@ -64,7 +63,7 @@ export function DmThread({
 }) {
   const { tr } = useLocale();
   const { addToast } = useToast();
-  const { setCallSession } = useCallPip();
+  const { startDmCall, activeCallConversationId, activeCallStatusLabel, setMinimized, activeCall } = useCallPip();
 
   const [infoOpen, setInfoOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
@@ -128,13 +127,23 @@ export function DmThread({
   };
 
   const handleStartCall = async (mode: 'AUDIO' | 'VIDEO') => {
-    if (!peer || isPending) return;
-    try {
-      const session = await socialApi.startCall([peer.id], mode);
-      setCallSession(session);
-    } catch {
-      addToast('error', 'Unable to start call right now.');
+    if (!peer || isPending || !conversationId) {
+      if (!conversationId && peer && !isPending) {
+        addToast('info', tr('calls.startFailed'));
+      }
+      return;
     }
+    await startDmCall({
+      calleeId: peer.id,
+      conversationId,
+      type: mode === 'VIDEO' ? 'video' : 'audio',
+      peer: {
+        id: peer.id,
+        username: peer.username,
+        name: peer.name,
+        avatarUrl: peer.avatarUrl,
+      },
+    });
   };
 
   const handleDrop = (e: DragEvent<HTMLDivElement>) => {
@@ -233,6 +242,17 @@ export function DmThread({
           </div>
         </header>
 
+        {conversationId && activeCallConversationId === conversationId && activeCall && (
+          <div className={s.activeCallBar}>
+            <span>📞 {activeCallStatusLabel}</span>
+            {activeCall.minimized && (
+              <button type="button" className={s.olderBtn} onClick={() => setMinimized(false)}>
+                {tr('calls.expand')}
+              </button>
+            )}
+          </div>
+        )}
+
         <div ref={scrollRef} className={s.scrollArea} onScroll={handleScroll}>
           {hasMoreOlder && (
             <div className={s.olderWrap}>
@@ -272,6 +292,7 @@ export function DmThread({
                     onUnsend={(id) => void onUnsendMessage(id)}
                     onRetry={(m) => void onRetryMessage(m)}
                     onOpenImage={(url) => setLightboxUrl(url)}
+                    onCallBack={(mode) => void handleStartCall(mode)}
                   />
                   {showSeen && idx === lastOwnSentIndex && <span className={s.seenRow}>{tr('messages.seenLabel')}</span>}
                 </div>

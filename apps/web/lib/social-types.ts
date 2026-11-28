@@ -178,6 +178,14 @@ export type NotificationRecord = {
   conversationId: string | null;
   actorId: string;
   count: number;
+  metadata?: {
+    callId?: string;
+    mode?: 'AUDIO' | 'VIDEO';
+    status?: 'RINGING' | 'ANSWERED' | 'MISSED' | 'DECLINED' | 'CANCELED';
+    callerName?: string;
+    callerUsername?: string;
+    conversationId?: string;
+  } | null;
   latestEventAt: string;
   readAt: string | null;
 };
@@ -293,6 +301,65 @@ export type SearchAutocompleteResponse = {
 export type IceServerConfig = { urls: string[]; username?: string; credential?: string };
 export type IceConfiguration = { iceServers: IceServerConfig[]; ttlSeconds: number; expiresAt: string };
 export type CallMode = 'AUDIO' | 'VIDEO' | 'GROUP';
+export type CallQualityLevel = 'good' | 'fair' | 'poor';
+
+export type CallPeerInfo = {
+  id: string;
+  username: string;
+  name: string;
+  avatarObjectKey?: string | null;
+  avatarUrl: string | null;
+};
+
+export type IncomingCallSocketEvent = {
+  callId: string;
+  conversationId: string | null;
+  callerId: string;
+  calleeId: string;
+  type: 'audio' | 'video';
+  mode: 'AUDIO' | 'VIDEO';
+  state: 'RINGING';
+  caller: CallPeerInfo;
+  startedAt: string;
+  expiresInMs: number;
+};
+
+export type CallAcceptedSocketEvent = {
+  callId: string;
+  conversationId: string | null;
+  callerId: string;
+  calleeId: string;
+  acceptedBy: string;
+  type: 'audio' | 'video';
+  mode: 'AUDIO' | 'VIDEO';
+  state: 'ACTIVE';
+  answeredAt: string;
+};
+
+export type CallEndedSocketEvent = {
+  callId: string;
+  conversationId: string | null;
+  callerId: string;
+  calleeId: string;
+  endedBy: string;
+  type: 'audio' | 'video';
+  mode: 'AUDIO' | 'VIDEO';
+  state: 'ENDED';
+  endReason: string;
+  durationSec: number;
+  endedAt: string;
+  callerName: string;
+  calleeName: string;
+};
+
+export type CallSignalSocketEvent = {
+  callId: string;
+  senderId: string;
+  kind: 'OFFER' | 'ANSWER' | 'ICE_CANDIDATE' | 'SCREEN_SHARE' | 'CAMERA_STATE';
+  payload: Record<string, unknown>;
+  createdAt: string;
+};
+
 export type CallSessionRecord = {
   id: string;
   initiatorId: string;
@@ -301,7 +368,9 @@ export type CallSessionRecord = {
   status: string;
   livekitRoomName: string | null;
   startedAt: string | null;
+  answeredAt?: string | null;
   endedAt: string | null;
+  endReason?: string | null;
   createdAt: string;
   participants: Array<{ userId: string; state: string; joinedAt: string | null; leftAt: string | null }>;
 };

@@ -129,7 +129,10 @@ exports.Prisma.CallSessionScalarFieldEnum = {
   status: 'status',
   livekitRoomName: 'livekitRoomName',
   startedAt: 'startedAt',
+  answeredAt: 'answeredAt',
   endedAt: 'endedAt',
+  endReason: 'endReason',
+  lastHeartbeatAt: 'lastHeartbeatAt',
   createdAt: 'createdAt'
 };
 

@@ -12,6 +12,12 @@ export type IceConfiguration = {
   expiresAt: string;
 };
 
+export type StaticTurnConfig = {
+  urls: string[];
+  username: string;
+  credential: string;
+};
+
 export class TurnCredentialService {
   constructor(
     private readonly turnUrls: string[],
@@ -19,19 +25,28 @@ export class TurnCredentialService {
     private readonly stunUrls: string[] = ['stun:stun.l.google.com:19302'],
     private readonly ttlSeconds = 3600,
     private readonly now: () => Date = () => new Date(),
+    private readonly staticTurn?: StaticTurnConfig,
   ) {
-    if (turnUrls.length === 0) throw new Error('TURN_URL_REQUIRED');
-    if (sharedSecret.length < 16) throw new Error('TURN_SECRET_TOO_SHORT');
+    if (turnUrls.length === 0 && !staticTurn) throw new Error('TURN_URL_REQUIRED');
+    if (!staticTurn && sharedSecret.length < 16) throw new Error('TURN_SECRET_TOO_SHORT');
   }
 
   issueFor(userId: string): IceConfiguration {
     const expiryUnix = Math.floor(this.now().getTime() / 1000) + this.ttlSeconds;
-    const username = `${expiryUnix}:${userId}`;
-    const credential = createHmac('sha1', this.sharedSecret).update(username).digest('base64');
-
     const iceServers: IceServerConfig[] = [];
     if (this.stunUrls.length > 0) iceServers.push({ urls: this.stunUrls });
-    iceServers.push({ urls: this.turnUrls, username, credential });
+
+    if (this.staticTurn && this.staticTurn.urls.length > 0) {
+      iceServers.push({
+        urls: this.staticTurn.urls,
+        username: this.staticTurn.username,
+        credential: this.staticTurn.credential,
+      });
+    } else {
+      const username = `${expiryUnix}:${userId}`;
+      const credential = createHmac('sha1', this.sharedSecret).update(username).digest('base64');
+      iceServers.push({ urls: this.turnUrls, username, credential });
+    }
 
     return {
       iceServers,

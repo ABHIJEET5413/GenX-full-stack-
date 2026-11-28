@@ -7,6 +7,8 @@ import { PrismaNotificationInbox } from './prisma-notification-inbox.js';
 import { DmPresenceHelper } from './dm-presence.js';
 import { DmReadService } from './dm-read-queries.js';
 import { DmMutationService } from './dm-service.js';
+import { PrismaCallStateStore } from './call-state-store.js';
+import { DmCallCoordinator } from './call-realtime.js';
 import { RedisPresenceStore, type PresenceRecord } from './presence.js';
 import {
   attachRealtimeGateway,
@@ -47,6 +49,7 @@ if (presenceRedis) {
 const dmReader = prisma ? new DmReadService(prisma, presenceStore) : undefined;
 const dmMutations = prisma && dmReader ? new DmMutationService(prisma, dmReader) : undefined;
 const dmPresence = prisma && dmReader ? new DmPresenceHelper(prisma, dmReader) : undefined;
+const callCoordinator = prisma && dmReader ? new DmCallCoordinator(new PrismaCallStateStore(prisma, dmReader)) : undefined;
 
 let publishMessage: ((message: MessageRecord) => void) | undefined;
 let publishPresence: ((record: PresenceRecord) => void) | undefined;
@@ -57,6 +60,7 @@ const app = buildApp({
   ...(prisma ? { inbox: new PrismaNotificationInbox(prisma) } : {}),
   ...(dmReader ? { dmReader } : {}),
   ...(dmMutations ? { dmMutations } : {}),
+  ...(callCoordinator ? { callCoordinator } : {}),
   dmHooks: {
     onDmSent: (payload) => { if (ioRef) broadcastDmSent(ioRef, payload); },
     onDmUnsent: (payload) => { if (ioRef) broadcastDmUnsent(ioRef, payload); },
@@ -77,7 +81,7 @@ const realtime =
         repository,
         process.env.AUTH_JWT_SECRET,
         process.env.WEB_ORIGIN ?? process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000',
-        { presenceStore, dmPresence },
+        { presenceStore, dmPresence, callCoordinator },
       )
     : undefined;
 ioRef = realtime;
@@ -98,6 +102,7 @@ if (realtime && redisUrl) {
 }
 
 const stop = async () => {
+  callCoordinator?.dispose();
   await realtime?.close();
   await app.close();
   await presenceRedis?.quit().catch(() => presenceRedis.disconnect());

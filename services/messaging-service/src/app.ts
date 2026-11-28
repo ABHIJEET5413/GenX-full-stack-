@@ -35,6 +35,7 @@ import {
 import type { NotificationInbox } from './notification-inbox.js';
 import type { DmReadService } from './dm-read-queries.js';
 import type { DmMutationService } from './dm-service.js';
+import type { DmCallCoordinator } from './call-realtime.js';
 import { BlockedInteractionError } from './dm-types.js';
 import { registerDmRoutes, type DmRealtimeHooks } from './routes-dm.js';
 import type { PresenceRecord, PresenceStore, PresenceVisibilityCheck } from './presence.js';
@@ -56,6 +57,7 @@ export type AppDependencies = {
   dmReader?: DmReadService | undefined;
   dmMutations?: DmMutationService | undefined;
   dmHooks?: DmRealtimeHooks | undefined;
+  callCoordinator?: DmCallCoordinator | undefined;
   onMessageSent?: ((message: MessageRecord) => void) | undefined;
   linkPreviewFetcher?: LinkPreviewFetcher | undefined;
   presenceStore?: PresenceStore | undefined;
@@ -72,6 +74,7 @@ export const buildApp = ({
   dmReader,
   dmMutations,
   dmHooks,
+  callCoordinator,
   onMessageSent,
   linkPreviewFetcher,
   presenceStore,
@@ -137,7 +140,7 @@ export const buildApp = ({
     }
   });
 
-  registerDmRoutes(app, { dmReader, dmMutations, ...(dmHooks ? { hooks: dmHooks } : {}) });
+  registerDmRoutes(app, { dmReader, dmMutations, ...(dmHooks ? { hooks: dmHooks } : {}), ...(callCoordinator ? { callCoordinator } : {}) });
 
   app.post('/v1/message-requests', { schema: { body: createMessageRequestSchema } }, async (request, reply) => {
     const requesterId = caller(request.headers['x-genx-user-id']);

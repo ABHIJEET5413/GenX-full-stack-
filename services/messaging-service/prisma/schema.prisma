@@ -218,10 +218,11 @@ model Notification {
   groupKey      String
   type          String    @db.VarChar(32)
   conversationId String?  @db.Uuid
-  actorId       String    @db.Uuid
-  count         Int       @default(1)
-  latestEventAt DateTime
-  readAt        DateTime?
+  actorId        String    @db.Uuid
+  count          Int       @default(1)
+  metadata       Json?
+  latestEventAt  DateTime
+  readAt         DateTime?
   deliveries    NotificationDelivery[]
   @@unique([recipientId, groupKey])
   @@index([recipientId, latestEventAt, id])

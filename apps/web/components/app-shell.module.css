@@ -221,6 +221,21 @@
   color: var(--accent);
 }
 
+.navBadge {
+  margin-left: auto;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--gx-accent-ink, #0b0e05);
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .spacesSection {
   margin-top: 2px;
   padding-top: 12px;

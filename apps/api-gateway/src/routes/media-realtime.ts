@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import {
+  callBeaconEndSchema,
   callHistoryQuerySchema,
   callParamsSchema,
   callSignalSchema,
@@ -15,6 +16,7 @@ import {
 } from '@genx/shared-types';
 import type { AccessVerifier } from '../access-verifier.js';
 import type { ServiceResult } from '../http-utils.js';
+import type { MessagingServiceClient } from '../messaging-client.js';
 import { buildCursorQuery, registerProtectedGet, registerProtectedPost, requireNormalUser, type ServiceForwardClient } from './helpers.js';
 
 export type MediaRealtimeClients = {
@@ -22,7 +24,18 @@ export type MediaRealtimeClients = {
   liveClient?: ServiceForwardClient | undefined;
   watchClient?: ServiceForwardClient | undefined;
   userClient?: ServiceForwardClient | undefined;
+  messagingClient?: MessagingServiceClient | undefined;
   accessVerifier?: AccessVerifier | undefined;
+};
+
+const syncMessagingCall = async (
+  messagingClient: MessagingServiceClient | undefined,
+  callId: string | undefined,
+  userId: string,
+  requestId: string,
+): Promise<void> => {
+  if (!messagingClient || !callId) return;
+  await messagingClient.request('/internal/calls/sync', userId, requestId, { callId, actorId: userId }).catch(() => undefined);
 };
 
 const postDynamic = (
@@ -47,7 +60,7 @@ const postDynamic = (
 
 export const registerMediaRealtimeRoutes = (
   app: FastifyInstance,
-  { callClient, liveClient, watchClient, userClient, accessVerifier }: MediaRealtimeClients,
+  { callClient, liveClient, watchClient, userClient, messagingClient, accessVerifier }: MediaRealtimeClients,
 ): void => {
   const CALL_DOWN = 'CALL_SERVICE_UNAVAILABLE';
   const LIVE_DOWN = 'LIVE_SERVICE_UNAVAILABLE';
@@ -77,6 +90,9 @@ export const registerMediaRealtimeRoutes = (
     }
     try {
       const result = await callClient.request('/v1/calls', identity.userId, request.id, input);
+      if (result.status >= 200 && result.status < 300 && typeof result.body === 'object' && result.body !== null && typeof (result.body as { id?: unknown }).id === 'string') {
+        void syncMessagingCall(messagingClient, (result.body as { id: string }).id, identity.userId, request.id);
+      }
       return reply.code(result.status).send(result.body);
     } catch {
       return reply.code(503).send({ code: CALL_DOWN, requestId: request.id });
@@ -91,7 +107,53 @@ export const registerMediaRealtimeRoutes = (
     (req) => `/v1/calls?${buildCursorQuery(callHistoryQuerySchema.parse(req.query))}`,
     { querystring: callHistoryQuerySchema },
   );
-  postDynamic(app, '/v1/calls/:callId/respond', callClient, accessVerifier, CALL_DOWN, (req) => `/v1/calls/${encodeURIComponent(callParamsSchema.parse(req.params).callId)}/respond`, { params: callParamsSchema, body: respondCallSchema });
+  app.post('/v1/calls/:callId/respond', { schema: { params: callParamsSchema, body: respondCallSchema } }, async (request, reply) => {
+    if (!callClient || !accessVerifier) return reply.code(503).send({ code: CALL_DOWN, requestId: request.id });
+    const identity = await requireNormalUser(request, reply, accessVerifier);
+    if (!identity) return reply;
+    const { callId } = callParamsSchema.parse(request.params);
+    try {
+      const result = await callClient.request(`/v1/calls/${encodeURIComponent(callId)}/respond`, identity.userId, request.id, request.body);
+      if (result.status >= 200 && result.status < 300) {
+        await syncMessagingCall(messagingClient, callId, identity.userId, request.id);
+      }
+      return reply.code(result.status).send(result.body);
+    } catch {
+      return reply.code(503).send({ code: CALL_DOWN, requestId: request.id });
+    }
+  });
+  postDynamic(app, '/v1/calls/:callId/heartbeat', callClient, accessVerifier, CALL_DOWN, (req) => `/v1/calls/${encodeURIComponent(callParamsSchema.parse(req.params).callId)}/heartbeat`, { params: callParamsSchema });
+  app.post('/v1/calls/:callId/beacon-end', { schema: { params: callParamsSchema } }, async (request, reply) => {
+    if (!callClient || !accessVerifier) return reply.code(503).send({ code: CALL_DOWN, requestId: request.id });
+    const identity = await requireNormalUser(request, reply, accessVerifier);
+    if (!identity) return reply;
+    const { callId } = callParamsSchema.parse(request.params);
+    let parsedBody: unknown = {};
+    if (typeof request.body === 'string' && request.body.trim().length > 0) {
+      try {
+        parsedBody = JSON.parse(request.body);
+      } catch {
+        parsedBody = {};
+      }
+    } else if (typeof request.body === 'object' && request.body !== null) {
+      parsedBody = request.body;
+    }
+    const safeBody = callBeaconEndSchema.safeParse(parsedBody);
+    try {
+      const result = await callClient.request(
+        `/v1/calls/${encodeURIComponent(callId)}/beacon-end`,
+        identity.userId,
+        request.id,
+        safeBody.success ? safeBody.data : {},
+      );
+      if (result.status >= 200 && result.status < 300) {
+        await syncMessagingCall(messagingClient, callId, identity.userId, request.id);
+      }
+      return reply.code(result.status).send(result.body);
+    } catch {
+      return reply.code(503).send({ code: CALL_DOWN, requestId: request.id });
+    }
+  });
   postDynamic(app, '/v1/calls/:callId/signal', callClient, accessVerifier, CALL_DOWN, (req) => `/v1/calls/${encodeURIComponent(callParamsSchema.parse(req.params).callId)}/signal`, { params: callParamsSchema, body: callSignalSchema });
   registerProtectedGet(
     app,
