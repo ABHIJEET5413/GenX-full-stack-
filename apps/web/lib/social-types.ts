@@ -1,9 +1,32 @@
 export type Page<T> = { items: T[]; nextCursor?: string };
 
+export type PostTaggedUser = {
+  userId?: string;
+  username: string;
+  x: number;
+  y: number;
+};
+
+export type PostMediaMetaItem = {
+  mediaId: string;
+  aspectRatio?: string;
+  filterName?: string;
+  coverFrameMs?: number;
+  trimStartMs?: number;
+  trimEndMs?: number;
+  taggedUsers?: PostTaggedUser[];
+};
+
 export type MediaAttachment = {
   url?: string;
   contentType: string;
   altText: string | null;
+  aspectRatio?: string | null;
+  filterName?: string | null;
+  coverFrameMs?: number | null;
+  trimStartMs?: number | null;
+  trimEndMs?: number | null;
+  taggedUsers?: PostTaggedUser[] | null;
 };
 
 export type PublicAuthor = {
@@ -31,6 +54,8 @@ export type FeedPost = {
   shareCount?: number;
   pinnedAt?: string | null;
   status?: string;
+  hideLikeCount?: boolean;
+  commentsDisabled?: boolean;
   isLikedByMe?: boolean;
   likedByMe?: boolean;
   isSavedByMe?: boolean;
@@ -335,8 +360,30 @@ export type CreatePostInput = {
   location?: string;
   tags?: string[];
   mediaAltText?: Array<{ mediaId: string; altText: string }>;
+  hideLikeCount?: boolean;
+  commentsDisabled?: boolean;
+  mediaMeta?: PostMediaMetaItem[];
   scheduledAt?: string;
 };
+
+export type UpdatePostInput = {
+  caption?: string | null;
+  location?: string | null;
+  hideLikeCount?: boolean;
+  commentsDisabled?: boolean;
+};
+
+export type UpdatedPostResponse = {
+  id: string;
+  authorId: string;
+  caption: string | null;
+  location: string | null;
+  hideLikeCount: boolean;
+  commentsDisabled: boolean;
+  updatedAt: string;
+};
+
+export type SafetyReportCategory = 'HARASSMENT' | 'SPAM' | 'IMPERSONATION' | 'CSAM' | 'SELF_HARM' | 'OTHER';
 
 export type CreateReelInput = {
   mediaId: string;

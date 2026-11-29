@@ -4029,6 +4029,8 @@ export namespace Prisma {
     audioTrack: string | null
     hlsManifestKey: string | null
     status: string | null
+    hideLikeCount: boolean | null
+    commentsDisabled: boolean | null
     pinnedAt: Date | null
     archivedAt: Date | null
     scheduledAt: Date | null
@@ -4050,6 +4052,8 @@ export namespace Prisma {
     audioTrack: string | null
     hlsManifestKey: string | null
     status: string | null
+    hideLikeCount: boolean | null
+    commentsDisabled: boolean | null
     pinnedAt: Date | null
     archivedAt: Date | null
     scheduledAt: Date | null
@@ -4071,6 +4075,8 @@ export namespace Prisma {
     audioTrack: number
     hlsManifestKey: number
     status: number
+    hideLikeCount: number
+    commentsDisabled: number
     pinnedAt: number
     archivedAt: number
     scheduledAt: number
@@ -4110,6 +4116,8 @@ export namespace Prisma {
     audioTrack?: true
     hlsManifestKey?: true
     status?: true
+    hideLikeCount?: true
+    commentsDisabled?: true
     pinnedAt?: true
     archivedAt?: true
     scheduledAt?: true
@@ -4131,6 +4139,8 @@ export namespace Prisma {
     audioTrack?: true
     hlsManifestKey?: true
     status?: true
+    hideLikeCount?: true
+    commentsDisabled?: true
     pinnedAt?: true
     archivedAt?: true
     scheduledAt?: true
@@ -4152,6 +4162,8 @@ export namespace Prisma {
     audioTrack?: true
     hlsManifestKey?: true
     status?: true
+    hideLikeCount?: true
+    commentsDisabled?: true
     pinnedAt?: true
     archivedAt?: true
     scheduledAt?: true
@@ -4260,6 +4272,8 @@ export namespace Prisma {
     audioTrack: string | null
     hlsManifestKey: string | null
     status: string
+    hideLikeCount: boolean
+    commentsDisabled: boolean
     pinnedAt: Date | null
     archivedAt: Date | null
     scheduledAt: Date | null
@@ -4300,6 +4314,8 @@ export namespace Prisma {
     audioTrack?: boolean
     hlsManifestKey?: boolean
     status?: boolean
+    hideLikeCount?: boolean
+    commentsDisabled?: boolean
     pinnedAt?: boolean
     archivedAt?: boolean
     scheduledAt?: boolean
@@ -4330,6 +4346,8 @@ export namespace Prisma {
     audioTrack?: boolean
     hlsManifestKey?: boolean
     status?: boolean
+    hideLikeCount?: boolean
+    commentsDisabled?: boolean
     pinnedAt?: boolean
     archivedAt?: boolean
     scheduledAt?: boolean
@@ -4351,6 +4369,8 @@ export namespace Prisma {
     audioTrack?: boolean
     hlsManifestKey?: boolean
     status?: boolean
+    hideLikeCount?: boolean
+    commentsDisabled?: boolean
     pinnedAt?: boolean
     archivedAt?: boolean
     scheduledAt?: boolean
@@ -4372,6 +4392,8 @@ export namespace Prisma {
     audioTrack?: boolean
     hlsManifestKey?: boolean
     status?: boolean
+    hideLikeCount?: boolean
+    commentsDisabled?: boolean
     pinnedAt?: boolean
     archivedAt?: boolean
     scheduledAt?: boolean
@@ -4383,7 +4405,7 @@ export namespace Prisma {
     updatedAt?: boolean
   }
 
-  export type PostOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "authorId" | "kind" | "caption" | "location" | "durationMs" | "audioTrack" | "hlsManifestKey" | "status" | "pinnedAt" | "archivedAt" | "scheduledAt" | "version" | "commentCount" | "likeCount" | "shareCount" | "createdAt" | "updatedAt", ExtArgs["result"]["post"]>
+  export type PostOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "authorId" | "kind" | "caption" | "location" | "durationMs" | "audioTrack" | "hlsManifestKey" | "status" | "hideLikeCount" | "commentsDisabled" | "pinnedAt" | "archivedAt" | "scheduledAt" | "version" | "commentCount" | "likeCount" | "shareCount" | "createdAt" | "updatedAt", ExtArgs["result"]["post"]>
   export type PostInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     media?: boolean | Post$mediaArgs<ExtArgs>
     likes?: boolean | Post$likesArgs<ExtArgs>
@@ -4420,6 +4442,8 @@ export namespace Prisma {
       audioTrack: string | null
       hlsManifestKey: string | null
       status: string
+      hideLikeCount: boolean
+      commentsDisabled: boolean
       pinnedAt: Date | null
       archivedAt: Date | null
       scheduledAt: Date | null
@@ -4869,6 +4893,8 @@ export namespace Prisma {
     readonly audioTrack: FieldRef<"Post", 'String'>
     readonly hlsManifestKey: FieldRef<"Post", 'String'>
     readonly status: FieldRef<"Post", 'String'>
+    readonly hideLikeCount: FieldRef<"Post", 'Boolean'>
+    readonly commentsDisabled: FieldRef<"Post", 'Boolean'>
     readonly pinnedAt: FieldRef<"Post", 'DateTime'>
     readonly archivedAt: FieldRef<"Post", 'DateTime'>
     readonly scheduledAt: FieldRef<"Post", 'DateTime'>
@@ -31238,10 +31264,16 @@ export namespace Prisma {
 
   export type PostMediaAvgAggregateOutputType = {
     ordinal: number | null
+    coverFrameMs: number | null
+    trimStartMs: number | null
+    trimEndMs: number | null
   }
 
   export type PostMediaSumAggregateOutputType = {
     ordinal: number | null
+    coverFrameMs: number | null
+    trimStartMs: number | null
+    trimEndMs: number | null
   }
 
   export type PostMediaMinAggregateOutputType = {
@@ -31249,6 +31281,11 @@ export namespace Prisma {
     mediaId: string | null
     ordinal: number | null
     altText: string | null
+    aspectRatio: string | null
+    filterName: string | null
+    coverFrameMs: number | null
+    trimStartMs: number | null
+    trimEndMs: number | null
   }
 
   export type PostMediaMaxAggregateOutputType = {
@@ -31256,6 +31293,11 @@ export namespace Prisma {
     mediaId: string | null
     ordinal: number | null
     altText: string | null
+    aspectRatio: string | null
+    filterName: string | null
+    coverFrameMs: number | null
+    trimStartMs: number | null
+    trimEndMs: number | null
   }
 
   export type PostMediaCountAggregateOutputType = {
@@ -31263,16 +31305,28 @@ export namespace Prisma {
     mediaId: number
     ordinal: number
     altText: number
+    aspectRatio: number
+    filterName: number
+    coverFrameMs: number
+    trimStartMs: number
+    trimEndMs: number
+    taggedUsers: number
     _all: number
   }
 
 
   export type PostMediaAvgAggregateInputType = {
     ordinal?: true
+    coverFrameMs?: true
+    trimStartMs?: true
+    trimEndMs?: true
   }
 
   export type PostMediaSumAggregateInputType = {
     ordinal?: true
+    coverFrameMs?: true
+    trimStartMs?: true
+    trimEndMs?: true
   }
 
   export type PostMediaMinAggregateInputType = {
@@ -31280,6 +31334,11 @@ export namespace Prisma {
     mediaId?: true
     ordinal?: true
     altText?: true
+    aspectRatio?: true
+    filterName?: true
+    coverFrameMs?: true
+    trimStartMs?: true
+    trimEndMs?: true
   }
 
   export type PostMediaMaxAggregateInputType = {
@@ -31287,6 +31346,11 @@ export namespace Prisma {
     mediaId?: true
     ordinal?: true
     altText?: true
+    aspectRatio?: true
+    filterName?: true
+    coverFrameMs?: true
+    trimStartMs?: true
+    trimEndMs?: true
   }
 
   export type PostMediaCountAggregateInputType = {
@@ -31294,6 +31358,12 @@ export namespace Prisma {
     mediaId?: true
     ordinal?: true
     altText?: true
+    aspectRatio?: true
+    filterName?: true
+    coverFrameMs?: true
+    trimStartMs?: true
+    trimEndMs?: true
+    taggedUsers?: true
     _all?: true
   }
 
@@ -31388,6 +31458,12 @@ export namespace Prisma {
     mediaId: string
     ordinal: number
     altText: string | null
+    aspectRatio: string | null
+    filterName: string | null
+    coverFrameMs: number | null
+    trimStartMs: number | null
+    trimEndMs: number | null
+    taggedUsers: JsonValue | null
     _count: PostMediaCountAggregateOutputType | null
     _avg: PostMediaAvgAggregateOutputType | null
     _sum: PostMediaSumAggregateOutputType | null
@@ -31414,6 +31490,12 @@ export namespace Prisma {
     mediaId?: boolean
     ordinal?: boolean
     altText?: boolean
+    aspectRatio?: boolean
+    filterName?: boolean
+    coverFrameMs?: boolean
+    trimStartMs?: boolean
+    trimEndMs?: boolean
+    taggedUsers?: boolean
     post?: boolean | PostDefaultArgs<ExtArgs>
     media?: boolean | MediaAssetDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["postMedia"]>
@@ -31423,6 +31505,12 @@ export namespace Prisma {
     mediaId?: boolean
     ordinal?: boolean
     altText?: boolean
+    aspectRatio?: boolean
+    filterName?: boolean
+    coverFrameMs?: boolean
+    trimStartMs?: boolean
+    trimEndMs?: boolean
+    taggedUsers?: boolean
     post?: boolean | PostDefaultArgs<ExtArgs>
     media?: boolean | MediaAssetDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["postMedia"]>
@@ -31432,6 +31520,12 @@ export namespace Prisma {
     mediaId?: boolean
     ordinal?: boolean
     altText?: boolean
+    aspectRatio?: boolean
+    filterName?: boolean
+    coverFrameMs?: boolean
+    trimStartMs?: boolean
+    trimEndMs?: boolean
+    taggedUsers?: boolean
     post?: boolean | PostDefaultArgs<ExtArgs>
     media?: boolean | MediaAssetDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["postMedia"]>
@@ -31441,9 +31535,15 @@ export namespace Prisma {
     mediaId?: boolean
     ordinal?: boolean
     altText?: boolean
+    aspectRatio?: boolean
+    filterName?: boolean
+    coverFrameMs?: boolean
+    trimStartMs?: boolean
+    trimEndMs?: boolean
+    taggedUsers?: boolean
   }
 
-  export type PostMediaOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"postId" | "mediaId" | "ordinal" | "altText", ExtArgs["result"]["postMedia"]>
+  export type PostMediaOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"postId" | "mediaId" | "ordinal" | "altText" | "aspectRatio" | "filterName" | "coverFrameMs" | "trimStartMs" | "trimEndMs" | "taggedUsers", ExtArgs["result"]["postMedia"]>
   export type PostMediaInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     post?: boolean | PostDefaultArgs<ExtArgs>
     media?: boolean | MediaAssetDefaultArgs<ExtArgs>
@@ -31468,6 +31568,12 @@ export namespace Prisma {
       mediaId: string
       ordinal: number
       altText: string | null
+      aspectRatio: string | null
+      filterName: string | null
+      coverFrameMs: number | null
+      trimStartMs: number | null
+      trimEndMs: number | null
+      taggedUsers: Prisma.JsonValue | null
     }, ExtArgs["result"]["postMedia"]>
     composites: {}
   }
@@ -31897,6 +32003,12 @@ export namespace Prisma {
     readonly mediaId: FieldRef<"PostMedia", 'String'>
     readonly ordinal: FieldRef<"PostMedia", 'Int'>
     readonly altText: FieldRef<"PostMedia", 'String'>
+    readonly aspectRatio: FieldRef<"PostMedia", 'String'>
+    readonly filterName: FieldRef<"PostMedia", 'String'>
+    readonly coverFrameMs: FieldRef<"PostMedia", 'Int'>
+    readonly trimStartMs: FieldRef<"PostMedia", 'Int'>
+    readonly trimEndMs: FieldRef<"PostMedia", 'Int'>
+    readonly taggedUsers: FieldRef<"PostMedia", 'Json'>
   }
     
 
@@ -37426,6 +37538,8 @@ export namespace Prisma {
     audioTrack: 'audioTrack',
     hlsManifestKey: 'hlsManifestKey',
     status: 'status',
+    hideLikeCount: 'hideLikeCount',
+    commentsDisabled: 'commentsDisabled',
     pinnedAt: 'pinnedAt',
     archivedAt: 'archivedAt',
     scheduledAt: 'scheduledAt',
@@ -37696,7 +37810,13 @@ export namespace Prisma {
     postId: 'postId',
     mediaId: 'mediaId',
     ordinal: 'ordinal',
-    altText: 'altText'
+    altText: 'altText',
+    aspectRatio: 'aspectRatio',
+    filterName: 'filterName',
+    coverFrameMs: 'coverFrameMs',
+    trimStartMs: 'trimStartMs',
+    trimEndMs: 'trimEndMs',
+    taggedUsers: 'taggedUsers'
   };
 
   export type PostMediaScalarFieldEnum = (typeof PostMediaScalarFieldEnum)[keyof typeof PostMediaScalarFieldEnum]
@@ -37770,6 +37890,14 @@ export namespace Prisma {
   export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
 
 
+  export const NullableJsonNullValueInput: {
+    DbNull: typeof DbNull,
+    JsonNull: typeof JsonNull
+  };
+
+  export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
+
+
   export const QueryMode: {
     default: 'default',
     insensitive: 'insensitive'
@@ -37829,6 +37957,13 @@ export namespace Prisma {
 
 
   /**
+   * Reference to a field of type 'Boolean'
+   */
+  export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
+    
+
+
+  /**
    * Reference to a field of type 'DateTime'
    */
   export type DateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime'>
@@ -37853,13 +37988,6 @@ export namespace Prisma {
    * Reference to a field of type 'QueryMode'
    */
   export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QueryMode'>
-    
-
-
-  /**
-   * Reference to a field of type 'Boolean'
-   */
-  export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
     
 
 
@@ -37893,6 +38021,8 @@ export namespace Prisma {
     audioTrack?: StringNullableFilter<"Post"> | string | null
     hlsManifestKey?: StringNullableFilter<"Post"> | string | null
     status?: StringFilter<"Post"> | string
+    hideLikeCount?: BoolFilter<"Post"> | boolean
+    commentsDisabled?: BoolFilter<"Post"> | boolean
     pinnedAt?: DateTimeNullableFilter<"Post"> | Date | string | null
     archivedAt?: DateTimeNullableFilter<"Post"> | Date | string | null
     scheduledAt?: DateTimeNullableFilter<"Post"> | Date | string | null
@@ -37922,6 +38052,8 @@ export namespace Prisma {
     audioTrack?: SortOrderInput | SortOrder
     hlsManifestKey?: SortOrderInput | SortOrder
     status?: SortOrder
+    hideLikeCount?: SortOrder
+    commentsDisabled?: SortOrder
     pinnedAt?: SortOrderInput | SortOrder
     archivedAt?: SortOrderInput | SortOrder
     scheduledAt?: SortOrderInput | SortOrder
@@ -37954,6 +38086,8 @@ export namespace Prisma {
     audioTrack?: StringNullableFilter<"Post"> | string | null
     hlsManifestKey?: StringNullableFilter<"Post"> | string | null
     status?: StringFilter<"Post"> | string
+    hideLikeCount?: BoolFilter<"Post"> | boolean
+    commentsDisabled?: BoolFilter<"Post"> | boolean
     pinnedAt?: DateTimeNullableFilter<"Post"> | Date | string | null
     archivedAt?: DateTimeNullableFilter<"Post"> | Date | string | null
     scheduledAt?: DateTimeNullableFilter<"Post"> | Date | string | null
@@ -37983,6 +38117,8 @@ export namespace Prisma {
     audioTrack?: SortOrderInput | SortOrder
     hlsManifestKey?: SortOrderInput | SortOrder
     status?: SortOrder
+    hideLikeCount?: SortOrder
+    commentsDisabled?: SortOrder
     pinnedAt?: SortOrderInput | SortOrder
     archivedAt?: SortOrderInput | SortOrder
     scheduledAt?: SortOrderInput | SortOrder
@@ -38012,6 +38148,8 @@ export namespace Prisma {
     audioTrack?: StringNullableWithAggregatesFilter<"Post"> | string | null
     hlsManifestKey?: StringNullableWithAggregatesFilter<"Post"> | string | null
     status?: StringWithAggregatesFilter<"Post"> | string
+    hideLikeCount?: BoolWithAggregatesFilter<"Post"> | boolean
+    commentsDisabled?: BoolWithAggregatesFilter<"Post"> | boolean
     pinnedAt?: DateTimeNullableWithAggregatesFilter<"Post"> | Date | string | null
     archivedAt?: DateTimeNullableWithAggregatesFilter<"Post"> | Date | string | null
     scheduledAt?: DateTimeNullableWithAggregatesFilter<"Post"> | Date | string | null
@@ -39366,6 +39504,12 @@ export namespace Prisma {
     mediaId?: UuidFilter<"PostMedia"> | string
     ordinal?: IntFilter<"PostMedia"> | number
     altText?: StringNullableFilter<"PostMedia"> | string | null
+    aspectRatio?: StringNullableFilter<"PostMedia"> | string | null
+    filterName?: StringNullableFilter<"PostMedia"> | string | null
+    coverFrameMs?: IntNullableFilter<"PostMedia"> | number | null
+    trimStartMs?: IntNullableFilter<"PostMedia"> | number | null
+    trimEndMs?: IntNullableFilter<"PostMedia"> | number | null
+    taggedUsers?: JsonNullableFilter<"PostMedia">
     post?: XOR<PostScalarRelationFilter, PostWhereInput>
     media?: XOR<MediaAssetScalarRelationFilter, MediaAssetWhereInput>
   }
@@ -39375,6 +39519,12 @@ export namespace Prisma {
     mediaId?: SortOrder
     ordinal?: SortOrder
     altText?: SortOrderInput | SortOrder
+    aspectRatio?: SortOrderInput | SortOrder
+    filterName?: SortOrderInput | SortOrder
+    coverFrameMs?: SortOrderInput | SortOrder
+    trimStartMs?: SortOrderInput | SortOrder
+    trimEndMs?: SortOrderInput | SortOrder
+    taggedUsers?: SortOrderInput | SortOrder
     post?: PostOrderByWithRelationInput
     media?: MediaAssetOrderByWithRelationInput
   }
@@ -39389,6 +39539,12 @@ export namespace Prisma {
     mediaId?: UuidFilter<"PostMedia"> | string
     ordinal?: IntFilter<"PostMedia"> | number
     altText?: StringNullableFilter<"PostMedia"> | string | null
+    aspectRatio?: StringNullableFilter<"PostMedia"> | string | null
+    filterName?: StringNullableFilter<"PostMedia"> | string | null
+    coverFrameMs?: IntNullableFilter<"PostMedia"> | number | null
+    trimStartMs?: IntNullableFilter<"PostMedia"> | number | null
+    trimEndMs?: IntNullableFilter<"PostMedia"> | number | null
+    taggedUsers?: JsonNullableFilter<"PostMedia">
     post?: XOR<PostScalarRelationFilter, PostWhereInput>
     media?: XOR<MediaAssetScalarRelationFilter, MediaAssetWhereInput>
   }, "postId_mediaId" | "postId_ordinal">
@@ -39398,6 +39554,12 @@ export namespace Prisma {
     mediaId?: SortOrder
     ordinal?: SortOrder
     altText?: SortOrderInput | SortOrder
+    aspectRatio?: SortOrderInput | SortOrder
+    filterName?: SortOrderInput | SortOrder
+    coverFrameMs?: SortOrderInput | SortOrder
+    trimStartMs?: SortOrderInput | SortOrder
+    trimEndMs?: SortOrderInput | SortOrder
+    taggedUsers?: SortOrderInput | SortOrder
     _count?: PostMediaCountOrderByAggregateInput
     _avg?: PostMediaAvgOrderByAggregateInput
     _max?: PostMediaMaxOrderByAggregateInput
@@ -39413,6 +39575,12 @@ export namespace Prisma {
     mediaId?: UuidWithAggregatesFilter<"PostMedia"> | string
     ordinal?: IntWithAggregatesFilter<"PostMedia"> | number
     altText?: StringNullableWithAggregatesFilter<"PostMedia"> | string | null
+    aspectRatio?: StringNullableWithAggregatesFilter<"PostMedia"> | string | null
+    filterName?: StringNullableWithAggregatesFilter<"PostMedia"> | string | null
+    coverFrameMs?: IntNullableWithAggregatesFilter<"PostMedia"> | number | null
+    trimStartMs?: IntNullableWithAggregatesFilter<"PostMedia"> | number | null
+    trimEndMs?: IntNullableWithAggregatesFilter<"PostMedia"> | number | null
+    taggedUsers?: JsonNullableWithAggregatesFilter<"PostMedia">
   }
 
   export type OutboxEventWhereInput = {
@@ -39686,6 +39854,8 @@ export namespace Prisma {
     audioTrack?: string | null
     hlsManifestKey?: string | null
     status?: string
+    hideLikeCount?: boolean
+    commentsDisabled?: boolean
     pinnedAt?: Date | string | null
     archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
@@ -39715,6 +39885,8 @@ export namespace Prisma {
     audioTrack?: string | null
     hlsManifestKey?: string | null
     status?: string
+    hideLikeCount?: boolean
+    commentsDisabled?: boolean
     pinnedAt?: Date | string | null
     archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
@@ -39744,6 +39916,8 @@ export namespace Prisma {
     audioTrack?: NullableStringFieldUpdateOperationsInput | string | null
     hlsManifestKey?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
+    hideLikeCount?: BoolFieldUpdateOperationsInput | boolean
+    commentsDisabled?: BoolFieldUpdateOperationsInput | boolean
     pinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -39773,6 +39947,8 @@ export namespace Prisma {
     audioTrack?: NullableStringFieldUpdateOperationsInput | string | null
     hlsManifestKey?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
+    hideLikeCount?: BoolFieldUpdateOperationsInput | boolean
+    commentsDisabled?: BoolFieldUpdateOperationsInput | boolean
     pinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -39802,6 +39978,8 @@ export namespace Prisma {
     audioTrack?: string | null
     hlsManifestKey?: string | null
     status?: string
+    hideLikeCount?: boolean
+    commentsDisabled?: boolean
     pinnedAt?: Date | string | null
     archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
@@ -39823,6 +40001,8 @@ export namespace Prisma {
     audioTrack?: NullableStringFieldUpdateOperationsInput | string | null
     hlsManifestKey?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
+    hideLikeCount?: BoolFieldUpdateOperationsInput | boolean
+    commentsDisabled?: BoolFieldUpdateOperationsInput | boolean
     pinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -39844,6 +40024,8 @@ export namespace Prisma {
     audioTrack?: NullableStringFieldUpdateOperationsInput | string | null
     hlsManifestKey?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
+    hideLikeCount?: BoolFieldUpdateOperationsInput | boolean
+    commentsDisabled?: BoolFieldUpdateOperationsInput | boolean
     pinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -41164,6 +41346,12 @@ export namespace Prisma {
   export type PostMediaCreateInput = {
     ordinal: number
     altText?: string | null
+    aspectRatio?: string | null
+    filterName?: string | null
+    coverFrameMs?: number | null
+    trimStartMs?: number | null
+    trimEndMs?: number | null
+    taggedUsers?: NullableJsonNullValueInput | InputJsonValue
     post: PostCreateNestedOneWithoutMediaInput
     media: MediaAssetCreateNestedOneWithoutPostsInput
   }
@@ -41173,11 +41361,23 @@ export namespace Prisma {
     mediaId: string
     ordinal: number
     altText?: string | null
+    aspectRatio?: string | null
+    filterName?: string | null
+    coverFrameMs?: number | null
+    trimStartMs?: number | null
+    trimEndMs?: number | null
+    taggedUsers?: NullableJsonNullValueInput | InputJsonValue
   }
 
   export type PostMediaUpdateInput = {
     ordinal?: IntFieldUpdateOperationsInput | number
     altText?: NullableStringFieldUpdateOperationsInput | string | null
+    aspectRatio?: NullableStringFieldUpdateOperationsInput | string | null
+    filterName?: NullableStringFieldUpdateOperationsInput | string | null
+    coverFrameMs?: NullableIntFieldUpdateOperationsInput | number | null
+    trimStartMs?: NullableIntFieldUpdateOperationsInput | number | null
+    trimEndMs?: NullableIntFieldUpdateOperationsInput | number | null
+    taggedUsers?: NullableJsonNullValueInput | InputJsonValue
     post?: PostUpdateOneRequiredWithoutMediaNestedInput
     media?: MediaAssetUpdateOneRequiredWithoutPostsNestedInput
   }
@@ -41187,6 +41387,12 @@ export namespace Prisma {
     mediaId?: StringFieldUpdateOperationsInput | string
     ordinal?: IntFieldUpdateOperationsInput | number
     altText?: NullableStringFieldUpdateOperationsInput | string | null
+    aspectRatio?: NullableStringFieldUpdateOperationsInput | string | null
+    filterName?: NullableStringFieldUpdateOperationsInput | string | null
+    coverFrameMs?: NullableIntFieldUpdateOperationsInput | number | null
+    trimStartMs?: NullableIntFieldUpdateOperationsInput | number | null
+    trimEndMs?: NullableIntFieldUpdateOperationsInput | number | null
+    taggedUsers?: NullableJsonNullValueInput | InputJsonValue
   }
 
   export type PostMediaCreateManyInput = {
@@ -41194,11 +41400,23 @@ export namespace Prisma {
     mediaId: string
     ordinal: number
     altText?: string | null
+    aspectRatio?: string | null
+    filterName?: string | null
+    coverFrameMs?: number | null
+    trimStartMs?: number | null
+    trimEndMs?: number | null
+    taggedUsers?: NullableJsonNullValueInput | InputJsonValue
   }
 
   export type PostMediaUpdateManyMutationInput = {
     ordinal?: IntFieldUpdateOperationsInput | number
     altText?: NullableStringFieldUpdateOperationsInput | string | null
+    aspectRatio?: NullableStringFieldUpdateOperationsInput | string | null
+    filterName?: NullableStringFieldUpdateOperationsInput | string | null
+    coverFrameMs?: NullableIntFieldUpdateOperationsInput | number | null
+    trimStartMs?: NullableIntFieldUpdateOperationsInput | number | null
+    trimEndMs?: NullableIntFieldUpdateOperationsInput | number | null
+    taggedUsers?: NullableJsonNullValueInput | InputJsonValue
   }
 
   export type PostMediaUncheckedUpdateManyInput = {
@@ -41206,6 +41424,12 @@ export namespace Prisma {
     mediaId?: StringFieldUpdateOperationsInput | string
     ordinal?: IntFieldUpdateOperationsInput | number
     altText?: NullableStringFieldUpdateOperationsInput | string | null
+    aspectRatio?: NullableStringFieldUpdateOperationsInput | string | null
+    filterName?: NullableStringFieldUpdateOperationsInput | string | null
+    coverFrameMs?: NullableIntFieldUpdateOperationsInput | number | null
+    trimStartMs?: NullableIntFieldUpdateOperationsInput | number | null
+    trimEndMs?: NullableIntFieldUpdateOperationsInput | number | null
+    taggedUsers?: NullableJsonNullValueInput | InputJsonValue
   }
 
   export type OutboxEventCreateInput = {
@@ -41529,6 +41753,11 @@ export namespace Prisma {
     not?: NestedIntNullableFilter<$PrismaModel> | number | null
   }
 
+  export type BoolFilter<$PrismaModel = never> = {
+    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
+    not?: NestedBoolFilter<$PrismaModel> | boolean
+  }
+
   export type DateTimeNullableFilter<$PrismaModel = never> = {
     equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
     in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
@@ -41657,6 +41886,8 @@ export namespace Prisma {
     audioTrack?: SortOrder
     hlsManifestKey?: SortOrder
     status?: SortOrder
+    hideLikeCount?: SortOrder
+    commentsDisabled?: SortOrder
     pinnedAt?: SortOrder
     archivedAt?: SortOrder
     scheduledAt?: SortOrder
@@ -41686,6 +41917,8 @@ export namespace Prisma {
     audioTrack?: SortOrder
     hlsManifestKey?: SortOrder
     status?: SortOrder
+    hideLikeCount?: SortOrder
+    commentsDisabled?: SortOrder
     pinnedAt?: SortOrder
     archivedAt?: SortOrder
     scheduledAt?: SortOrder
@@ -41707,6 +41940,8 @@ export namespace Prisma {
     audioTrack?: SortOrder
     hlsManifestKey?: SortOrder
     status?: SortOrder
+    hideLikeCount?: SortOrder
+    commentsDisabled?: SortOrder
     pinnedAt?: SortOrder
     archivedAt?: SortOrder
     scheduledAt?: SortOrder
@@ -41791,6 +42026,14 @@ export namespace Prisma {
     _sum?: NestedIntNullableFilter<$PrismaModel>
     _min?: NestedIntNullableFilter<$PrismaModel>
     _max?: NestedIntNullableFilter<$PrismaModel>
+  }
+
+  export type BoolWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
+    not?: NestedBoolWithAggregatesFilter<$PrismaModel> | boolean
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedBoolFilter<$PrismaModel>
+    _max?: NestedBoolFilter<$PrismaModel>
   }
 
   export type DateTimeNullableWithAggregatesFilter<$PrismaModel = never> = {
@@ -42755,6 +42998,29 @@ export namespace Prisma {
   export type MultipartUploadSumOrderByAggregateInput = {
     partSize?: SortOrder
   }
+  export type JsonNullableFilter<$PrismaModel = never> =
+    | PatchUndefined<
+        Either<Required<JsonNullableFilterBase<$PrismaModel>>, Exclude<keyof Required<JsonNullableFilterBase<$PrismaModel>>, 'path'>>,
+        Required<JsonNullableFilterBase<$PrismaModel>>
+      >
+    | OptionalFlat<Omit<Required<JsonNullableFilterBase<$PrismaModel>>, 'path'>>
+
+  export type JsonNullableFilterBase<$PrismaModel = never> = {
+    equals?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+    path?: string[]
+    mode?: QueryMode | EnumQueryModeFieldRefInput<$PrismaModel>
+    string_contains?: string | StringFieldRefInput<$PrismaModel>
+    string_starts_with?: string | StringFieldRefInput<$PrismaModel>
+    string_ends_with?: string | StringFieldRefInput<$PrismaModel>
+    array_starts_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_ends_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_contains?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    lt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    lte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+  }
 
   export type PostMediaPostIdOrdinalCompoundUniqueInput = {
     postId: string
@@ -42771,10 +43037,19 @@ export namespace Prisma {
     mediaId?: SortOrder
     ordinal?: SortOrder
     altText?: SortOrder
+    aspectRatio?: SortOrder
+    filterName?: SortOrder
+    coverFrameMs?: SortOrder
+    trimStartMs?: SortOrder
+    trimEndMs?: SortOrder
+    taggedUsers?: SortOrder
   }
 
   export type PostMediaAvgOrderByAggregateInput = {
     ordinal?: SortOrder
+    coverFrameMs?: SortOrder
+    trimStartMs?: SortOrder
+    trimEndMs?: SortOrder
   }
 
   export type PostMediaMaxOrderByAggregateInput = {
@@ -42782,6 +43057,11 @@ export namespace Prisma {
     mediaId?: SortOrder
     ordinal?: SortOrder
     altText?: SortOrder
+    aspectRatio?: SortOrder
+    filterName?: SortOrder
+    coverFrameMs?: SortOrder
+    trimStartMs?: SortOrder
+    trimEndMs?: SortOrder
   }
 
   export type PostMediaMinOrderByAggregateInput = {
@@ -42789,10 +43069,44 @@ export namespace Prisma {
     mediaId?: SortOrder
     ordinal?: SortOrder
     altText?: SortOrder
+    aspectRatio?: SortOrder
+    filterName?: SortOrder
+    coverFrameMs?: SortOrder
+    trimStartMs?: SortOrder
+    trimEndMs?: SortOrder
   }
 
   export type PostMediaSumOrderByAggregateInput = {
     ordinal?: SortOrder
+    coverFrameMs?: SortOrder
+    trimStartMs?: SortOrder
+    trimEndMs?: SortOrder
+  }
+  export type JsonNullableWithAggregatesFilter<$PrismaModel = never> =
+    | PatchUndefined<
+        Either<Required<JsonNullableWithAggregatesFilterBase<$PrismaModel>>, Exclude<keyof Required<JsonNullableWithAggregatesFilterBase<$PrismaModel>>, 'path'>>,
+        Required<JsonNullableWithAggregatesFilterBase<$PrismaModel>>
+      >
+    | OptionalFlat<Omit<Required<JsonNullableWithAggregatesFilterBase<$PrismaModel>>, 'path'>>
+
+  export type JsonNullableWithAggregatesFilterBase<$PrismaModel = never> = {
+    equals?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+    path?: string[]
+    mode?: QueryMode | EnumQueryModeFieldRefInput<$PrismaModel>
+    string_contains?: string | StringFieldRefInput<$PrismaModel>
+    string_starts_with?: string | StringFieldRefInput<$PrismaModel>
+    string_ends_with?: string | StringFieldRefInput<$PrismaModel>
+    array_starts_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_ends_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_contains?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    lt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    lte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedJsonNullableFilter<$PrismaModel>
+    _max?: NestedJsonNullableFilter<$PrismaModel>
   }
 
   export type OutboxEventCountOrderByAggregateInput = {
@@ -42835,11 +43149,6 @@ export namespace Prisma {
     processedAt?: SortOrder
   }
 
-  export type BoolFilter<$PrismaModel = never> = {
-    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
-    not?: NestedBoolFilter<$PrismaModel> | boolean
-  }
-
   export type CollectionCountOrderByAggregateInput = {
     id?: SortOrder
     ownerId?: SortOrder
@@ -42865,14 +43174,6 @@ export namespace Prisma {
     isPrivate?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
-  }
-
-  export type BoolWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
-    not?: NestedBoolWithAggregatesFilter<$PrismaModel> | boolean
-    _count?: NestedIntFilter<$PrismaModel>
-    _min?: NestedBoolFilter<$PrismaModel>
-    _max?: NestedBoolFilter<$PrismaModel>
   }
 
   export type CollectionScalarRelationFilter = {
@@ -43061,6 +43362,10 @@ export namespace Prisma {
     decrement?: number
     multiply?: number
     divide?: number
+  }
+
+  export type BoolFieldUpdateOperationsInput = {
+    set?: boolean
   }
 
   export type NullableDateTimeFieldUpdateOperationsInput = {
@@ -44359,10 +44664,6 @@ export namespace Prisma {
     connect?: CollectionItemWhereUniqueInput | CollectionItemWhereUniqueInput[]
   }
 
-  export type BoolFieldUpdateOperationsInput = {
-    set?: boolean
-  }
-
   export type CollectionItemUpdateManyWithoutCollectionNestedInput = {
     create?: XOR<CollectionItemCreateWithoutCollectionInput, CollectionItemUncheckedCreateWithoutCollectionInput> | CollectionItemCreateWithoutCollectionInput[] | CollectionItemUncheckedCreateWithoutCollectionInput[]
     connectOrCreate?: CollectionItemCreateOrConnectWithoutCollectionInput | CollectionItemCreateOrConnectWithoutCollectionInput[]
@@ -44467,6 +44768,11 @@ export namespace Prisma {
     gt?: number | IntFieldRefInput<$PrismaModel>
     gte?: number | IntFieldRefInput<$PrismaModel>
     not?: NestedIntNullableFilter<$PrismaModel> | number | null
+  }
+
+  export type NestedBoolFilter<$PrismaModel = never> = {
+    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
+    not?: NestedBoolFilter<$PrismaModel> | boolean
   }
 
   export type NestedDateTimeNullableFilter<$PrismaModel = never> = {
@@ -44577,6 +44883,14 @@ export namespace Prisma {
     not?: NestedFloatNullableFilter<$PrismaModel> | number | null
   }
 
+  export type NestedBoolWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
+    not?: NestedBoolWithAggregatesFilter<$PrismaModel> | boolean
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedBoolFilter<$PrismaModel>
+    _max?: NestedBoolFilter<$PrismaModel>
+  }
+
   export type NestedDateTimeNullableWithAggregatesFilter<$PrismaModel = never> = {
     equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
     in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
@@ -44679,23 +44993,39 @@ export namespace Prisma {
     gte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
     not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
   }
+  export type NestedJsonNullableFilter<$PrismaModel = never> =
+    | PatchUndefined<
+        Either<Required<NestedJsonNullableFilterBase<$PrismaModel>>, Exclude<keyof Required<NestedJsonNullableFilterBase<$PrismaModel>>, 'path'>>,
+        Required<NestedJsonNullableFilterBase<$PrismaModel>>
+      >
+    | OptionalFlat<Omit<Required<NestedJsonNullableFilterBase<$PrismaModel>>, 'path'>>
 
-  export type NestedBoolFilter<$PrismaModel = never> = {
-    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
-    not?: NestedBoolFilter<$PrismaModel> | boolean
-  }
-
-  export type NestedBoolWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
-    not?: NestedBoolWithAggregatesFilter<$PrismaModel> | boolean
-    _count?: NestedIntFilter<$PrismaModel>
-    _min?: NestedBoolFilter<$PrismaModel>
-    _max?: NestedBoolFilter<$PrismaModel>
+  export type NestedJsonNullableFilterBase<$PrismaModel = never> = {
+    equals?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+    path?: string[]
+    mode?: QueryMode | EnumQueryModeFieldRefInput<$PrismaModel>
+    string_contains?: string | StringFieldRefInput<$PrismaModel>
+    string_starts_with?: string | StringFieldRefInput<$PrismaModel>
+    string_ends_with?: string | StringFieldRefInput<$PrismaModel>
+    array_starts_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_ends_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_contains?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    lt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    lte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
   }
 
   export type PostMediaCreateWithoutPostInput = {
     ordinal: number
     altText?: string | null
+    aspectRatio?: string | null
+    filterName?: string | null
+    coverFrameMs?: number | null
+    trimStartMs?: number | null
+    trimEndMs?: number | null
+    taggedUsers?: NullableJsonNullValueInput | InputJsonValue
     media: MediaAssetCreateNestedOneWithoutPostsInput
   }
 
@@ -44703,6 +45033,12 @@ export namespace Prisma {
     mediaId: string
     ordinal: number
     altText?: string | null
+    aspectRatio?: string | null
+    filterName?: string | null
+    coverFrameMs?: number | null
+    trimStartMs?: number | null
+    trimEndMs?: number | null
+    taggedUsers?: NullableJsonNullValueInput | InputJsonValue
   }
 
   export type PostMediaCreateOrConnectWithoutPostInput = {
@@ -44901,6 +45237,12 @@ export namespace Prisma {
     mediaId?: UuidFilter<"PostMedia"> | string
     ordinal?: IntFilter<"PostMedia"> | number
     altText?: StringNullableFilter<"PostMedia"> | string | null
+    aspectRatio?: StringNullableFilter<"PostMedia"> | string | null
+    filterName?: StringNullableFilter<"PostMedia"> | string | null
+    coverFrameMs?: IntNullableFilter<"PostMedia"> | number | null
+    trimStartMs?: IntNullableFilter<"PostMedia"> | number | null
+    trimEndMs?: IntNullableFilter<"PostMedia"> | number | null
+    taggedUsers?: JsonNullableFilter<"PostMedia">
   }
 
   export type PostLikeUpsertWithWhereUniqueWithoutPostInput = {
@@ -45096,6 +45438,8 @@ export namespace Prisma {
     audioTrack?: string | null
     hlsManifestKey?: string | null
     status?: string
+    hideLikeCount?: boolean
+    commentsDisabled?: boolean
     pinnedAt?: Date | string | null
     archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
@@ -45124,6 +45468,8 @@ export namespace Prisma {
     audioTrack?: string | null
     hlsManifestKey?: string | null
     status?: string
+    hideLikeCount?: boolean
+    commentsDisabled?: boolean
     pinnedAt?: Date | string | null
     archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
@@ -45168,6 +45514,8 @@ export namespace Prisma {
     audioTrack?: NullableStringFieldUpdateOperationsInput | string | null
     hlsManifestKey?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
+    hideLikeCount?: BoolFieldUpdateOperationsInput | boolean
+    commentsDisabled?: BoolFieldUpdateOperationsInput | boolean
     pinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -45196,6 +45544,8 @@ export namespace Prisma {
     audioTrack?: NullableStringFieldUpdateOperationsInput | string | null
     hlsManifestKey?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
+    hideLikeCount?: BoolFieldUpdateOperationsInput | boolean
+    commentsDisabled?: BoolFieldUpdateOperationsInput | boolean
     pinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -45224,6 +45574,8 @@ export namespace Prisma {
     audioTrack?: string | null
     hlsManifestKey?: string | null
     status?: string
+    hideLikeCount?: boolean
+    commentsDisabled?: boolean
     pinnedAt?: Date | string | null
     archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
@@ -45252,6 +45604,8 @@ export namespace Prisma {
     audioTrack?: string | null
     hlsManifestKey?: string | null
     status?: string
+    hideLikeCount?: boolean
+    commentsDisabled?: boolean
     pinnedAt?: Date | string | null
     archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
@@ -45296,6 +45650,8 @@ export namespace Prisma {
     audioTrack?: NullableStringFieldUpdateOperationsInput | string | null
     hlsManifestKey?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
+    hideLikeCount?: BoolFieldUpdateOperationsInput | boolean
+    commentsDisabled?: BoolFieldUpdateOperationsInput | boolean
     pinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -45324,6 +45680,8 @@ export namespace Prisma {
     audioTrack?: NullableStringFieldUpdateOperationsInput | string | null
     hlsManifestKey?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
+    hideLikeCount?: BoolFieldUpdateOperationsInput | boolean
+    commentsDisabled?: BoolFieldUpdateOperationsInput | boolean
     pinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -45352,6 +45710,8 @@ export namespace Prisma {
     audioTrack?: string | null
     hlsManifestKey?: string | null
     status?: string
+    hideLikeCount?: boolean
+    commentsDisabled?: boolean
     pinnedAt?: Date | string | null
     archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
@@ -45380,6 +45740,8 @@ export namespace Prisma {
     audioTrack?: string | null
     hlsManifestKey?: string | null
     status?: string
+    hideLikeCount?: boolean
+    commentsDisabled?: boolean
     pinnedAt?: Date | string | null
     archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
@@ -45424,6 +45786,8 @@ export namespace Prisma {
     audioTrack?: NullableStringFieldUpdateOperationsInput | string | null
     hlsManifestKey?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
+    hideLikeCount?: BoolFieldUpdateOperationsInput | boolean
+    commentsDisabled?: BoolFieldUpdateOperationsInput | boolean
     pinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -45452,6 +45816,8 @@ export namespace Prisma {
     audioTrack?: NullableStringFieldUpdateOperationsInput | string | null
     hlsManifestKey?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
+    hideLikeCount?: BoolFieldUpdateOperationsInput | boolean
+    commentsDisabled?: BoolFieldUpdateOperationsInput | boolean
     pinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -45480,6 +45846,8 @@ export namespace Prisma {
     audioTrack?: string | null
     hlsManifestKey?: string | null
     status?: string
+    hideLikeCount?: boolean
+    commentsDisabled?: boolean
     pinnedAt?: Date | string | null
     archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
@@ -45508,6 +45876,8 @@ export namespace Prisma {
     audioTrack?: string | null
     hlsManifestKey?: string | null
     status?: string
+    hideLikeCount?: boolean
+    commentsDisabled?: boolean
     pinnedAt?: Date | string | null
     archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
@@ -45667,6 +46037,8 @@ export namespace Prisma {
     audioTrack?: NullableStringFieldUpdateOperationsInput | string | null
     hlsManifestKey?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
+    hideLikeCount?: BoolFieldUpdateOperationsInput | boolean
+    commentsDisabled?: BoolFieldUpdateOperationsInput | boolean
     pinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -45695,6 +46067,8 @@ export namespace Prisma {
     audioTrack?: NullableStringFieldUpdateOperationsInput | string | null
     hlsManifestKey?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
+    hideLikeCount?: BoolFieldUpdateOperationsInput | boolean
+    commentsDisabled?: BoolFieldUpdateOperationsInput | boolean
     pinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -45982,6 +46356,8 @@ export namespace Prisma {
     audioTrack?: string | null
     hlsManifestKey?: string | null
     status?: string
+    hideLikeCount?: boolean
+    commentsDisabled?: boolean
     pinnedAt?: Date | string | null
     archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
@@ -46010,6 +46386,8 @@ export namespace Prisma {
     audioTrack?: string | null
     hlsManifestKey?: string | null
     status?: string
+    hideLikeCount?: boolean
+    commentsDisabled?: boolean
     pinnedAt?: Date | string | null
     archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
@@ -46054,6 +46432,8 @@ export namespace Prisma {
     audioTrack?: NullableStringFieldUpdateOperationsInput | string | null
     hlsManifestKey?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
+    hideLikeCount?: BoolFieldUpdateOperationsInput | boolean
+    commentsDisabled?: BoolFieldUpdateOperationsInput | boolean
     pinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -46082,6 +46462,8 @@ export namespace Prisma {
     audioTrack?: NullableStringFieldUpdateOperationsInput | string | null
     hlsManifestKey?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
+    hideLikeCount?: BoolFieldUpdateOperationsInput | boolean
+    commentsDisabled?: BoolFieldUpdateOperationsInput | boolean
     pinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -46110,6 +46492,8 @@ export namespace Prisma {
     audioTrack?: string | null
     hlsManifestKey?: string | null
     status?: string
+    hideLikeCount?: boolean
+    commentsDisabled?: boolean
     pinnedAt?: Date | string | null
     archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
@@ -46138,6 +46522,8 @@ export namespace Prisma {
     audioTrack?: string | null
     hlsManifestKey?: string | null
     status?: string
+    hideLikeCount?: boolean
+    commentsDisabled?: boolean
     pinnedAt?: Date | string | null
     archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
@@ -46182,6 +46568,8 @@ export namespace Prisma {
     audioTrack?: NullableStringFieldUpdateOperationsInput | string | null
     hlsManifestKey?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
+    hideLikeCount?: BoolFieldUpdateOperationsInput | boolean
+    commentsDisabled?: BoolFieldUpdateOperationsInput | boolean
     pinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -46210,6 +46598,8 @@ export namespace Prisma {
     audioTrack?: NullableStringFieldUpdateOperationsInput | string | null
     hlsManifestKey?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
+    hideLikeCount?: BoolFieldUpdateOperationsInput | boolean
+    commentsDisabled?: BoolFieldUpdateOperationsInput | boolean
     pinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -46252,6 +46642,12 @@ export namespace Prisma {
   export type PostMediaCreateWithoutMediaInput = {
     ordinal: number
     altText?: string | null
+    aspectRatio?: string | null
+    filterName?: string | null
+    coverFrameMs?: number | null
+    trimStartMs?: number | null
+    trimEndMs?: number | null
+    taggedUsers?: NullableJsonNullValueInput | InputJsonValue
     post: PostCreateNestedOneWithoutMediaInput
   }
 
@@ -46259,6 +46655,12 @@ export namespace Prisma {
     postId: string
     ordinal: number
     altText?: string | null
+    aspectRatio?: string | null
+    filterName?: string | null
+    coverFrameMs?: number | null
+    trimStartMs?: number | null
+    trimEndMs?: number | null
+    taggedUsers?: NullableJsonNullValueInput | InputJsonValue
   }
 
   export type PostMediaCreateOrConnectWithoutMediaInput = {
@@ -47785,6 +48187,8 @@ export namespace Prisma {
     audioTrack?: string | null
     hlsManifestKey?: string | null
     status?: string
+    hideLikeCount?: boolean
+    commentsDisabled?: boolean
     pinnedAt?: Date | string | null
     archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
@@ -47813,6 +48217,8 @@ export namespace Prisma {
     audioTrack?: string | null
     hlsManifestKey?: string | null
     status?: string
+    hideLikeCount?: boolean
+    commentsDisabled?: boolean
     pinnedAt?: Date | string | null
     archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
@@ -47884,6 +48290,8 @@ export namespace Prisma {
     audioTrack?: NullableStringFieldUpdateOperationsInput | string | null
     hlsManifestKey?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
+    hideLikeCount?: BoolFieldUpdateOperationsInput | boolean
+    commentsDisabled?: BoolFieldUpdateOperationsInput | boolean
     pinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -47912,6 +48320,8 @@ export namespace Prisma {
     audioTrack?: NullableStringFieldUpdateOperationsInput | string | null
     hlsManifestKey?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
+    hideLikeCount?: BoolFieldUpdateOperationsInput | boolean
+    commentsDisabled?: BoolFieldUpdateOperationsInput | boolean
     pinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -48032,6 +48442,8 @@ export namespace Prisma {
     audioTrack?: string | null
     hlsManifestKey?: string | null
     status?: string
+    hideLikeCount?: boolean
+    commentsDisabled?: boolean
     pinnedAt?: Date | string | null
     archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
@@ -48060,6 +48472,8 @@ export namespace Prisma {
     audioTrack?: string | null
     hlsManifestKey?: string | null
     status?: string
+    hideLikeCount?: boolean
+    commentsDisabled?: boolean
     pinnedAt?: Date | string | null
     archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
@@ -48133,6 +48547,8 @@ export namespace Prisma {
     audioTrack?: NullableStringFieldUpdateOperationsInput | string | null
     hlsManifestKey?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
+    hideLikeCount?: BoolFieldUpdateOperationsInput | boolean
+    commentsDisabled?: BoolFieldUpdateOperationsInput | boolean
     pinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -48161,6 +48577,8 @@ export namespace Prisma {
     audioTrack?: NullableStringFieldUpdateOperationsInput | string | null
     hlsManifestKey?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
+    hideLikeCount?: BoolFieldUpdateOperationsInput | boolean
+    commentsDisabled?: BoolFieldUpdateOperationsInput | boolean
     pinnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -48183,6 +48601,12 @@ export namespace Prisma {
     mediaId: string
     ordinal: number
     altText?: string | null
+    aspectRatio?: string | null
+    filterName?: string | null
+    coverFrameMs?: number | null
+    trimStartMs?: number | null
+    trimEndMs?: number | null
+    taggedUsers?: NullableJsonNullValueInput | InputJsonValue
   }
 
   export type PostLikeCreateManyPostInput = {
@@ -48231,6 +48655,12 @@ export namespace Prisma {
   export type PostMediaUpdateWithoutPostInput = {
     ordinal?: IntFieldUpdateOperationsInput | number
     altText?: NullableStringFieldUpdateOperationsInput | string | null
+    aspectRatio?: NullableStringFieldUpdateOperationsInput | string | null
+    filterName?: NullableStringFieldUpdateOperationsInput | string | null
+    coverFrameMs?: NullableIntFieldUpdateOperationsInput | number | null
+    trimStartMs?: NullableIntFieldUpdateOperationsInput | number | null
+    trimEndMs?: NullableIntFieldUpdateOperationsInput | number | null
+    taggedUsers?: NullableJsonNullValueInput | InputJsonValue
     media?: MediaAssetUpdateOneRequiredWithoutPostsNestedInput
   }
 
@@ -48238,12 +48668,24 @@ export namespace Prisma {
     mediaId?: StringFieldUpdateOperationsInput | string
     ordinal?: IntFieldUpdateOperationsInput | number
     altText?: NullableStringFieldUpdateOperationsInput | string | null
+    aspectRatio?: NullableStringFieldUpdateOperationsInput | string | null
+    filterName?: NullableStringFieldUpdateOperationsInput | string | null
+    coverFrameMs?: NullableIntFieldUpdateOperationsInput | number | null
+    trimStartMs?: NullableIntFieldUpdateOperationsInput | number | null
+    trimEndMs?: NullableIntFieldUpdateOperationsInput | number | null
+    taggedUsers?: NullableJsonNullValueInput | InputJsonValue
   }
 
   export type PostMediaUncheckedUpdateManyWithoutPostInput = {
     mediaId?: StringFieldUpdateOperationsInput | string
     ordinal?: IntFieldUpdateOperationsInput | number
     altText?: NullableStringFieldUpdateOperationsInput | string | null
+    aspectRatio?: NullableStringFieldUpdateOperationsInput | string | null
+    filterName?: NullableStringFieldUpdateOperationsInput | string | null
+    coverFrameMs?: NullableIntFieldUpdateOperationsInput | number | null
+    trimStartMs?: NullableIntFieldUpdateOperationsInput | number | null
+    trimEndMs?: NullableIntFieldUpdateOperationsInput | number | null
+    taggedUsers?: NullableJsonNullValueInput | InputJsonValue
   }
 
   export type PostLikeUpdateWithoutPostInput = {
@@ -48479,6 +48921,12 @@ export namespace Prisma {
     postId: string
     ordinal: number
     altText?: string | null
+    aspectRatio?: string | null
+    filterName?: string | null
+    coverFrameMs?: number | null
+    trimStartMs?: number | null
+    trimEndMs?: number | null
+    taggedUsers?: NullableJsonNullValueInput | InputJsonValue
   }
 
   export type StoryMediaCreateManyMediaInput = {
@@ -48489,6 +48937,12 @@ export namespace Prisma {
   export type PostMediaUpdateWithoutMediaInput = {
     ordinal?: IntFieldUpdateOperationsInput | number
     altText?: NullableStringFieldUpdateOperationsInput | string | null
+    aspectRatio?: NullableStringFieldUpdateOperationsInput | string | null
+    filterName?: NullableStringFieldUpdateOperationsInput | string | null
+    coverFrameMs?: NullableIntFieldUpdateOperationsInput | number | null
+    trimStartMs?: NullableIntFieldUpdateOperationsInput | number | null
+    trimEndMs?: NullableIntFieldUpdateOperationsInput | number | null
+    taggedUsers?: NullableJsonNullValueInput | InputJsonValue
     post?: PostUpdateOneRequiredWithoutMediaNestedInput
   }
 
@@ -48496,12 +48950,24 @@ export namespace Prisma {
     postId?: StringFieldUpdateOperationsInput | string
     ordinal?: IntFieldUpdateOperationsInput | number
     altText?: NullableStringFieldUpdateOperationsInput | string | null
+    aspectRatio?: NullableStringFieldUpdateOperationsInput | string | null
+    filterName?: NullableStringFieldUpdateOperationsInput | string | null
+    coverFrameMs?: NullableIntFieldUpdateOperationsInput | number | null
+    trimStartMs?: NullableIntFieldUpdateOperationsInput | number | null
+    trimEndMs?: NullableIntFieldUpdateOperationsInput | number | null
+    taggedUsers?: NullableJsonNullValueInput | InputJsonValue
   }
 
   export type PostMediaUncheckedUpdateManyWithoutMediaInput = {
     postId?: StringFieldUpdateOperationsInput | string
     ordinal?: IntFieldUpdateOperationsInput | number
     altText?: NullableStringFieldUpdateOperationsInput | string | null
+    aspectRatio?: NullableStringFieldUpdateOperationsInput | string | null
+    filterName?: NullableStringFieldUpdateOperationsInput | string | null
+    coverFrameMs?: NullableIntFieldUpdateOperationsInput | number | null
+    trimStartMs?: NullableIntFieldUpdateOperationsInput | number | null
+    trimEndMs?: NullableIntFieldUpdateOperationsInput | number | null
+    taggedUsers?: NullableJsonNullValueInput | InputJsonValue
   }
 
   export type StoryMediaUpdateWithoutMediaInput = {

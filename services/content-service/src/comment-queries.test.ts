@@ -3,9 +3,11 @@ import type { PrismaClient } from './generated/prisma/index.js';
 import {
   CommentForbiddenError,
   CommentRateLimitError,
+  CommentsDisabledError,
   createCommentV2,
   deleteCommentV2,
   InMemoryCommentLimiter,
+  listPostCommentsV2,
   setCommentLikeV2,
 } from './comment-queries.js';
 
@@ -134,5 +136,54 @@ describe('comments v2 domain logic', () => {
     await expect(setCommentLikeV2(prisma, AUTHOR, ROOT_ID, true)).resolves.toMatchObject({ liked: true, likeCount: 1 });
     await expect(setCommentLikeV2(prisma, AUTHOR, ROOT_ID, true)).resolves.toMatchObject({ liked: true, likeCount: 1 });
     await expect(setCommentLikeV2(prisma, AUTHOR, ROOT_ID, false)).resolves.toMatchObject({ liked: false, likeCount: 0 });
+  });
+
+  it('rejects comments when commentsDisabled is true and batches preview replies without N+1 queries', async () => {
+    const limiter = new InMemoryCommentLimiter();
+    const txDisabled = {
+      comment: { findUnique: async () => null },
+      post: { findUnique: async () => ({ id: POST_ID, authorId: POST_OWNER, status: 'PUBLISHED', commentsDisabled: true }) },
+    };
+    const prismaDisabled = {
+      $queryRawUnsafe: async () => [],
+      post: { findUnique: async () => ({ id: POST_ID, authorId: AUTHOR, status: 'PUBLISHED' }) },
+      $transaction: async (cb: (client: typeof txDisabled) => Promise<unknown>) => cb(txDisabled),
+    } as unknown as PrismaClient;
+
+    await expect(createCommentV2(prismaDisabled, AUTHOR, { postId: POST_ID, body: 'blocked' }, undefined, limiter)).rejects.toBeInstanceOf(
+      CommentsDisabledError,
+    );
+
+    let findManyCalls = 0;
+    const now = new Date();
+    const prismaList = {
+      $queryRawUnsafe: async () => [],
+      post: { findUnique: async () => ({ id: POST_ID, authorId: AUTHOR, status: 'PUBLISHED' }) },
+      story: { findMany: async () => [] },
+      commentLike: { findMany: async () => [] },
+      comment: {
+        findMany: async () => {
+          findManyCalls += 1;
+          if (findManyCalls === 1) {
+            return [
+              { id: ROOT_ID, postId: POST_ID, authorId: AUTHOR, parentCommentId: null, body: 'top 1', likeCount: 0, createdAt: now, _count: { likes: 0 } },
+              { id: REPLY_ID, postId: POST_ID, authorId: AUTHOR, parentCommentId: null, body: 'top 2', likeCount: 0, createdAt: now, _count: { likes: 0 } },
+            ];
+          }
+          return [
+            { id: '123e4567-e89b-12d3-a456-426614174071', postId: POST_ID, authorId: AUTHOR, parentCommentId: ROOT_ID, body: 'r1', likeCount: 0, createdAt: now, _count: { likes: 0 } },
+            { id: '123e4567-e89b-12d3-a456-426614174072', postId: POST_ID, authorId: AUTHOR, parentCommentId: ROOT_ID, body: 'r2', likeCount: 0, createdAt: now, _count: { likes: 0 } },
+            { id: '123e4567-e89b-12d3-a456-426614174073', postId: POST_ID, authorId: AUTHOR, parentCommentId: ROOT_ID, body: 'r3-trimmed', likeCount: 0, createdAt: now, _count: { likes: 0 } },
+          ];
+        },
+        groupBy: async () => [{ parentCommentId: ROOT_ID, _count: { _all: 3 } }],
+      },
+    } as unknown as PrismaClient;
+
+    const listed = await listPostCommentsV2(prismaList, POST_ID, AUTHOR, { limit: 20 });
+    expect(findManyCalls).toBe(2);
+    expect(listed.items[0]?.replies).toHaveLength(2);
+    expect(listed.items[0]?.replyCount).toBe(3);
+    expect(listed.items[1]?.replies).toHaveLength(0);
   });
 });

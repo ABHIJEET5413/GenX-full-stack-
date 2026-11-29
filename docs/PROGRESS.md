@@ -1,24 +1,29 @@
 # GenX Rebuild Progress
 
-- **Current Phase:** Phase 2 — Design System, Living Gallery & Sample Home Preview (**Awaiting User Approval**)
+- **Current Phase:** Phase 3.1 — Upload Studio & Shared Post Viewer (**Completed & Verified**) -> Starting **Phase 3.2 (Home)**
 - **Active Branch:** `feat/ig-parity-rebuild` (branched from `refactor/slim-codebase`)
 - **Last Updated:** 2026-11-29
 
 ## Completed
 - **Phase 0 / Cleanup (`refactor/slim-codebase`):** Removed build leftovers, binary bloat, 4 dead workspace packages, 7 orphaned web files, phantom IaC, and deduplicated backend rate limiters into `@genx/resilience`.
 - **Phase 1 — Research & Parity Audit:**
-  - Created [docs/IG_PARITY.md](./IG_PARITY.md) covering all 7 sections (Home, Explore, Reels, Messages, Notifications, Profile, Upload) with P0/P1/P2 tags, verified code statuses, and dependency-ordered build plan.
+  - Created [docs/IG_PARITY.md](./IG_PARITY.md) covering all 7 sections with P0/P1/P2 tags, verified statuses, and dependency-ordered build plan.
   - Created architecture decision records: [ADR 0002](./ADR/0002-design-system-and-ui-architecture.md), [ADR 0003](./ADR/0003-client-data-layer-and-virtualization.md), [ADR 0004](./ADR/0004-scale-to-100k-backend-architecture.md).
-- **Phase 2 — Design System & Visual Preview:**
-  - Upgraded `@genx/ui-kit` tokens (`Obsidian` dark default, `Alabaster` light, plus `neon`, `cyberpunk`, `system`), motion curves, elevation, and typography (`Plus Jakarta Sans`, `Instrument Serif`, `JetBrains Mono` via `next/font/google`).
-  - Elevated `Avatar` (unseen, seen, close-friends rings, online dot, `+` badge), `Button`, `Input`, `Card`, `Badge`, `Modal`, `Tabs`, `Toast`, and added 7 new primitives (`Sheet`, `ActionMenu`, `Skeleton`/`StoryTraySkeleton`/`PostCardSkeleton`, `EmptyState`, `IconButton`, `Switch`, `MediaViewer`).
-  - Built `/design-system` living component gallery + interactive Sample Home Screen preview (`apps/web/app/design-system/page.tsx`, `apps/web/components/design-system/*`) and `apps/web/app/icon.svg`.
-  - Verified with `pnpm guards` (5/5), `@genx/ui-kit` typecheck + tests (3/3), `@genx/web` typecheck + tests (23/23) + `next build` (31/31 routes), and Playwright E2E + multi-viewport screenshot review (`1440x900`, `900x1024`, `390x844` in Obsidian & Alabaster; 0 console/page errors, 0 horizontal overflow).
+- **Phase 2 — Design System & Visual Preview (Approved):**
+  - Upgraded `@genx/ui-kit` tokens, themes (`Obsidian` dark default, `Alabaster` light, `neon`, `cyberpunk`, `system`), typography, and components (`Avatar` rings, `Sheet`, `ActionMenu`, `Skeleton`, `EmptyState`, `IconButton`, `Switch`, `MediaViewer`).
+  - Built `/design-system` living component gallery + interactive Sample Home Screen preview (`tests/e2e/design-system.spec.ts` passing).
+- **Phase 3.1 — Upload Studio & Shared Post Viewer:**
+  - Installed `@tanstack/react-query` & `@tanstack/react-virtual` and wired `QueryClientProvider` in `apps/web/components/app-providers.tsx`.
+  - Extended `@genx/shared-types` & `@genx/i18n` (`en`/`hi`); added additive Prisma migration `20261129230000_post_settings_and_upload_meta` (documented apply + rollback in [docs/MIGRATION_NOTES.md](./MIGRATION_NOTES.md)).
+  - Eliminated N+1 reply queries in `services/content-service/src/comment-queries.ts`, enforced `COMMENTS_DISABLED` (403), and added `PATCH /v1/posts/:postId` across `content-service` & `api-gateway`.
+  - Built modular **Upload Studio** (`apps/web/components/upload/*`, `apps/web/components/upload-modal.tsx`): unified Post/Reel/Story switcher, Text Story cards, drag-drop, carousel reorder, crop/aspect/zoom, filters/adjustments + canvas export, video trim & cover-frame scrubber, click-to-tag people, `@mention`/`#hashtag` autocomplete, `hideLikeCount` & `commentsDisabled` switches, draft persistence, discard confirm, and per-item progress/retry.
+  - Upgraded `PostMenuModal` (`Sheet` + `ActionMenu` with full Owner & Viewer parity) and `PostModalView` (`Edit`, `Report`, `About this account` dialogs, keyboard `ArrowLeft`/`ArrowRight` navigation, hidden like counts, and disabled-comment lock).
+  - Verified with `corepack pnpm guards` (5/5), `@genx/shared-types` (9/9), `@genx/i18n` (4/4), `@genx/content-service` (47/47 unit+boundary, 9 env-gated skipped), `@genx/api-gateway` (37/37), `@genx/web` (27/27 + `tsc` + `next build`), and Playwright `upload-and-viewer.spec.ts` + `design-system.spec.ts` across `1440x900`, `900x1024`, `390x844` (0 console/page errors, 0 overflow, all 5 screenshots reviewed).
 
 ## Next Step
-- **STOPPED AT PHASE 2 REVIEW GATE:** Waiting for user approval of the visual direction (`/design-system` gallery & Sample Home preview) before beginning **Phase 3.1 (Upload & Shared Post Viewer)**.
+- **Phase 3.2 — Home (Stories, Feed, Right Rail):** Plan and implement `Following`/`For you` mode switching, "New posts" pill, "You're all caught up" marker, right rail + inline suggestions, double-tap heart burst, swipe carousel, video autoplay-in-view, story viewer auto-advance/hold-to-pause/keyboard/swipe, eliminate `PostCard` 3x hydration waterfall, and wire follower feed fan-out.
 
 ## Known Blockers / Environment Constraints
-- `.env` points at production cloud services (Neon, Upstash, Supabase, LiveKit) — never run migrations, seeds, or destructive scripts against `.env`.
-- Local Docker Desktop daemon is currently stopped (`DOCKER_DAEMON=OFFLINE`).
-- Chrome DevTools MCP could not attach (`DevToolsActivePort` missing), so browser verification ran via Playwright against the local Chromium binary and `next start -p 3000`.
+- `.env` points at production cloud services (Neon, Upstash, Supabase, LiveKit) — never run migrations, seeds, or destructive scripts against `.env` (apply `20261129230000_post_settings_and_upload_meta` manually per [docs/MIGRATION_NOTES.md](./MIGRATION_NOTES.md)).
+- Local Docker Desktop daemon is stopped (`DOCKER_DAEMON=OFFLINE`).
+- Browser E2E uses Playwright Chromium binary (`PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`) because Chrome DevTools MCP could not attach (`DevToolsActivePort` missing).

@@ -37,6 +37,7 @@ import type {
   NotificationUnreadSummary,
   Page,
   PostDetail,
+  PostMediaMetaItem,
   PreferenceEdge,
   PresenceRecord,
   PresenceStatus,
@@ -46,6 +47,7 @@ import type {
   ReelSummary,
   RelationshipEdge,
   RelationshipPreference,
+  SafetyReportCategory,
   SearchAutocompleteResponse,
   SearchDoc,
   SearchResponse,
@@ -59,6 +61,8 @@ import type {
   StoryViewEntry,
   HighlightSummary,
   TrendingHashtag,
+  UpdatePostInput,
+  UpdatedPostResponse,
   AvatarUploadResult,
   MyProfileEditView,
   ProfileGridPostItem,
@@ -612,6 +616,11 @@ export const socialApi = {
       method: 'POST',
       body: JSON.stringify({ ...input, idempotencyKey: idempotencyKey() }),
     }),
+  updatePost: (postId: string, input: UpdatePostInput): Promise<UpdatedPostResponse> =>
+    request<UpdatedPostResponse>(`/posts/${encodeURIComponent(postId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    }),
   uploadAndPublish: async (
     items: File | UploadItem[],
     caption: string,
@@ -619,6 +628,9 @@ export const socialApi = {
       scheduledAt?: string;
       location?: string;
       tags?: string[];
+      hideLikeCount?: boolean;
+      commentsDisabled?: boolean;
+      mediaMeta?: Array<Omit<PostMediaMetaItem, 'mediaId'>>;
       onProgress?: (percent: number) => void;
     },
   ): Promise<CreatedPost> => {
@@ -643,17 +655,28 @@ export const socialApi = {
             emitTotal();
           },
         });
-        return { mediaId, altText: item.altText?.trim() };
+        return { mediaId, altText: item.altText?.trim(), meta: options?.mediaMeta?.[idx] };
       }),
     );
     const mediaAltText = uploaded
-      .filter((entry): entry is { mediaId: string; altText: string } => Boolean(entry.altText))
+      .filter((entry): entry is { mediaId: string; altText: string; meta: Omit<PostMediaMetaItem, 'mediaId'> | undefined } =>
+        Boolean(entry.altText),
+      )
       .map((entry) => ({ mediaId: entry.mediaId, altText: entry.altText }));
+    const mediaMeta: PostMediaMetaItem[] = uploaded
+      .filter((entry) => Boolean(entry.meta))
+      .map((entry) => ({
+        mediaId: entry.mediaId,
+        ...entry.meta,
+      }));
 
     const result = await socialApi.createPost({
       mediaIds: uploaded.map((entry) => entry.mediaId),
       ...(caption.trim() ? { caption: caption.trim() } : {}),
       ...(mediaAltText.length > 0 ? { mediaAltText } : {}),
+      ...(mediaMeta.length > 0 ? { mediaMeta } : {}),
+      ...(options?.hideLikeCount !== undefined ? { hideLikeCount: options.hideLikeCount } : {}),
+      ...(options?.commentsDisabled !== undefined ? { commentsDisabled: options.commentsDisabled } : {}),
       ...(options?.scheduledAt ? { scheduledAt: options.scheduledAt } : {}),
       ...(options?.location ? { location: options.location } : {}),
       ...(options?.tags?.length ? { tags: options.tags } : {}),
@@ -945,6 +968,16 @@ export const socialApi = {
   sendCreatorTip: (creatorId: string, amountCents: number, note?: string): Promise<{ id: string; testMode: boolean }> =>
     request('/v1/creator/tips', { method: 'POST', body: JSON.stringify({ creatorId, amountCents, currency: 'USD', ...(note ? { note } : {}), testMode: true, idempotencyKey: idempotencyKey() }) }),
   // Phase 11: Trust, Privacy & Data Rights
+  reportContent: (input: {
+    targetType: 'USER' | 'POST' | 'COMMENT' | 'MESSAGE' | 'COMMUNITY';
+    targetId: string;
+    category: SafetyReportCategory;
+    details: string;
+  }): Promise<{ id: string }> =>
+    request('/v1/trust/reports', {
+      method: 'POST',
+      body: JSON.stringify({ ...input, idempotencyKey: idempotencyKey() }),
+    }),
   privacySettings: (): Promise<{ ageYears: number; isTeen: boolean; privateAccount: boolean; allowStrangerDms: boolean }> =>
     request('/v1/privacy/settings'),
   updatePrivacySettings: (input: { ageYears: number; privateAccount?: boolean; allowStrangerDms?: boolean }): Promise<{ ageYears: number; isTeen: boolean; privateAccount: boolean; allowStrangerDms: boolean }> =>

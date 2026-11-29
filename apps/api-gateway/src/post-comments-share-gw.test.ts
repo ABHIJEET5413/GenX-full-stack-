@@ -35,6 +35,13 @@ describe('gateway comments & share routes', () => {
         }
         return { status: 200, body: { ok: true, shareCount: 2 } };
       },
+      patch: async (path, _userId, _reqId, body) => {
+        if (path === `/v1/posts/${POST_ID}`) {
+          const payload = body as { caption?: string | null; hideLikeCount?: boolean; commentsDisabled?: boolean };
+          return { status: 200, body: { id: POST_ID, caption: payload.caption ?? null, hideLikeCount: Boolean(payload.hideLikeCount), commentsDisabled: Boolean(payload.commentsDisabled) } };
+        }
+        return { status: 404, body: { code: 'POST_NOT_FOUND' } };
+      },
       get: async () => ({ status: 200, body: { items: [{ id: COMMENT_ID, author: { username: 'alice', avatarObjectKey: 'av/1.jpg' } }] } }),
       delete: async (path) => {
         if (path === `/v2/comments/${COMMENT_ID}`) {
@@ -80,6 +87,15 @@ describe('gateway comments & share routes', () => {
     const recips = await app.inject({ method: 'GET', url: '/share/recipients?query=', headers });
     expect(recips.statusCode).toBe(200);
     expect(recips.json()).toMatchObject({ items: [{ id: OTHER_ID, avatarUrl: 'https://cdn.example/av/2.jpg' }] });
+
+    const patched = await app.inject({
+      method: 'PATCH',
+      url: `/posts/${POST_ID}`,
+      headers,
+      payload: { caption: 'Updated caption', hideLikeCount: true, commentsDisabled: true },
+    });
+    expect(patched.statusCode).toBe(200);
+    expect(patched.json()).toMatchObject({ id: POST_ID, caption: 'Updated caption', hideLikeCount: true, commentsDisabled: true });
 
     const shared = await app.inject({ method: 'POST', url: `/posts/${POST_ID}/share`, headers, payload: { recipientIds: [OTHER_ID], message: 'Look!' } });
     expect(shared.statusCode).toBe(200);

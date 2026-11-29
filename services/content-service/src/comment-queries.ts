@@ -24,6 +24,12 @@ export class CommentRateLimitError extends Error {
   }
 }
 
+export class CommentsDisabledError extends Error {
+  constructor() {
+    super('Comments are disabled for this post.');
+  }
+}
+
 export class InMemoryCommentLimiter {
   private readonly limiter = new InMemoryRateLimiter();
 
@@ -81,8 +87,9 @@ export async function createCommentV2(
       return { row: prior, commentCount: p?.commentCount ?? 1 };
     }
 
-    const post = await tx.post.findUnique({ where: { id: input.postId }, select: { id: true, authorId: true, status: true } });
+    const post = await tx.post.findUnique({ where: { id: input.postId }, select: { id: true, authorId: true, status: true, commentsDisabled: true } });
     if (!post || (post.status !== 'PUBLISHED' && post.authorId !== authorId)) throw new PostNotFoundError();
+    if (post.commentsDisabled) throw new CommentsDisabledError();
 
     let effectiveParentId: string | null = null;
     if (rawParentId) {
@@ -204,26 +211,26 @@ export async function listPostCommentsV2(
     for (const g of grouped) {
       if (g.parentCommentId) replyCountMap.set(g.parentCommentId, g._count._all);
     }
-    const allPreviewReplies = await Promise.all(
-      topIds.map((pid) =>
-        prisma.comment.findMany({
-          where: { postId, parentCommentId: pid, deletedAt: null },
-          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-          take: 2,
-          select: {
-            id: true,
-            postId: true,
-            authorId: true,
-            parentCommentId: true,
-            body: true,
-            likeCount: true,
-            createdAt: true,
-            _count: { select: { likes: true } },
-          },
-        }),
-      ),
-    );
-    topIds.forEach((pid, idx) => previewRepliesByParent.set(pid, allPreviewReplies[idx] ?? []));
+    const batchedReplies = await prisma.comment.findMany({
+      where: { postId, parentCommentId: { in: topIds }, deletedAt: null },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      select: {
+        id: true,
+        postId: true,
+        authorId: true,
+        parentCommentId: true,
+        body: true,
+        likeCount: true,
+        createdAt: true,
+        _count: { select: { likes: true } },
+      },
+    });
+    for (const pid of topIds) previewRepliesByParent.set(pid, []);
+    for (const reply of batchedReplies) {
+      if (!reply.parentCommentId) continue;
+      const bucket = previewRepliesByParent.get(reply.parentCommentId);
+      if (bucket && bucket.length < 2) bucket.push(reply);
+    }
   }
 
   const allRows = [...sliced, ...[...previewRepliesByParent.values()].flat()];

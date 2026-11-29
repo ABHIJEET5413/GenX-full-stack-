@@ -1,11 +1,22 @@
 import type { z } from 'zod';
 import type { MultipartRepository } from './media.js';
-import type { createCommentSchema, createPostSchema } from '@genx/shared-types';
+import type { createCommentSchema, createPostSchema, updatePostSchema } from '@genx/shared-types';
 
 export type CreatePost = z.infer<typeof createPostSchema>;
+export type UpdatePost = z.infer<typeof updatePostSchema>;
 export type CreatedPost = { id: string; authorId: string; createdAt: Date; status?: string; scheduledAt?: Date | null };
-export type PostMediaSummary = { objectKey: string; contentType: string; altText: string | null };
-export type PostSummary = { id: string; authorId: string; createdAt: Date; caption: string | null; location: string | null; media: PostMediaSummary[] };
+export type PostMediaSummary = {
+  objectKey: string;
+  contentType: string;
+  altText: string | null;
+  aspectRatio?: string | null;
+  filterName?: string | null;
+  coverFrameMs?: number | null;
+  trimStartMs?: number | null;
+  trimEndMs?: number | null;
+  taggedUsers?: unknown;
+};
+export type PostSummary = { id: string; authorId: string; createdAt: Date; caption: string | null; location: string | null; hideLikeCount?: boolean; commentsDisabled?: boolean; media: PostMediaSummary[] };
 export type PostDetail = PostSummary & { status: string; pinnedAt: Date | null; scheduledAt: Date | null; likeCount: number; commentCount: number; isLikedByMe?: boolean; isSavedByMe?: boolean };
 export type PostPage = { items: PostSummary[]; nextCursor?: string };
 export type CreateComment = z.infer<typeof createCommentSchema>;
@@ -60,6 +71,7 @@ export interface ContentRepository {
   listSaved?(viewerId: string, cursor: string | undefined, limit: number, signer?: { createDownload(objectKey: string): string }): Promise<unknown>;
   listArchived?(ownerId: string, cursor: string | undefined, limit: number, signer?: { createDownload(objectKey: string): string }): Promise<unknown>;
   deletePost?(ownerId: string, postId: string): Promise<void>;
+  updatePost?(authorId: string, postId: string, input: UpdatePost): Promise<{ id: string; authorId: string; caption: string | null; location: string | null; hideLikeCount: boolean; commentsDisabled: boolean; updatedAt: Date }>;
   registerReadyMediaAsset?(ownerId: string, objectKey: string, contentType: string): Promise<{ mediaId: string }>;
   deleteUnusedMediaAsset?(ownerId: string, mediaId: string): Promise<void>;
   isReady(): Promise<boolean>;

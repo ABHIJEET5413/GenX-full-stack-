@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
-import { X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { Button, Spinner, useToast } from '@genx/ui-kit';
 import { formatApiError } from '../../lib/error-messages';
 import { hasInAppPreviousPage, markHomeScrollRestorePending } from '../../lib/nav-history';
@@ -21,6 +21,8 @@ import { PostCommentItem } from './post-comment-item';
 import { PostModalCaption } from './post-modal-caption';
 import { PostModalFooter } from './post-modal-footer';
 import { PostModalHeader } from './post-modal-header';
+import { PostViewerDialogs } from './post-viewer-dialogs';
+import { usePostViewerActions } from './use-post-viewer-actions';
 import s from './post-modal.module.css';
 
 export function PostModalView({
@@ -28,11 +30,15 @@ export function PostModalView({
   isModal,
   showMobileMedia = false,
   onOpenShare,
+  onPrevPost,
+  onNextPost,
 }: {
   postId: string;
   isModal: boolean;
   showMobileMedia?: boolean;
   onOpenShare?: (postId: string) => void;
+  onPrevPost?: () => void;
+  onNextPost?: () => void;
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -59,6 +65,7 @@ export function PostModalView({
   }, [router]);
 
   const ctrl = usePostCommentsController(postId, user, isAnonymous, handleClose);
+  const viewerActions = usePostViewerActions(postId, ctrl.post, ctrl.setFollowStatus, handleClose);
   const [body, setBody] = useState('');
   const [replyTarget, setReplyTarget] = useState<{ commentId: string; username: string } | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -91,9 +98,23 @@ export function PostModalView({
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !menuOpen && !collectionsOpen && !confirmDeleteOpen && !emojiOpen && !shareOpen) {
+      const dialogBusy =
+        menuOpen || collectionsOpen || confirmDeleteOpen || emojiOpen || shareOpen ||
+        viewerActions.editOpen || viewerActions.reportOpen || viewerActions.aboutOpen;
+      if (e.key === 'Escape' && !dialogBusy) {
         e.preventDefault();
         handleClose();
+      } else if (!dialogBusy && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+        const tag = (document.activeElement as HTMLElement | null)?.tagName;
+        const editing = tag === 'INPUT' || tag === 'TEXTAREA' || (document.activeElement as HTMLElement | null)?.isContentEditable;
+        if (editing) return;
+        if (e.key === 'ArrowLeft' && onPrevPost) {
+          e.preventDefault();
+          onPrevPost();
+        } else if (e.key === 'ArrowRight' && onNextPost) {
+          e.preventDefault();
+          onNextPost();
+        }
       }
     };
     document.addEventListener('keydown', onKeyDown);
@@ -101,7 +122,11 @@ export function PostModalView({
       document.body.style.overflow = prevOverflow;
       document.removeEventListener('keydown', onKeyDown);
     };
-  }, [isModal, menuOpen, collectionsOpen, confirmDeleteOpen, emojiOpen, shareOpen, handleClose]);
+  }, [
+    isModal, menuOpen, collectionsOpen, confirmDeleteOpen, emojiOpen, shareOpen,
+    viewerActions.editOpen, viewerActions.reportOpen, viewerActions.aboutOpen,
+    onPrevPost, onNextPost, handleClose,
+  ]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -229,7 +254,7 @@ export function PostModalView({
               isOwnPost={isOwnPost}
               authorId={post.authorId}
               author={author}
-              location={post.location}
+              location={viewerActions.effectiveLocation}
               followStatus={ctrl.followStatus}
               targetIsPrivate={Boolean(post.author?.isPrivate)}
               onFollowChange={ctrl.setFollowStatus}
@@ -238,8 +263,8 @@ export function PostModalView({
             />
 
             <div className={s.scrollArea}>
-              {post.caption && (
-                <PostModalCaption author={author} caption={post.caption} createdAt={post.createdAt} />
+              {viewerActions.effectiveCaption && (
+                <PostModalCaption author={author} caption={viewerActions.effectiveCaption} createdAt={post.createdAt} />
               )}
 
               {isAnonymous ? (
@@ -280,21 +305,14 @@ export function PostModalView({
 
             {!isAnonymous && (
               <PostModalFooter
-                createdAt={post.createdAt}
-                liked={ctrl.liked}
-                likeCount={ctrl.likeCount}
-                saved={ctrl.saved}
-                body={body}
-                submitting={submitting}
-                replyTarget={replyTarget}
-                inputRef={inputRef}
-                onChangeBody={setBody}
-                onCancelReply={() => setReplyTarget(null)}
+                createdAt={post.createdAt} liked={ctrl.liked} likeCount={ctrl.likeCount} saved={ctrl.saved}
+                hideLikeCount={viewerActions.hideLikeCount} commentsDisabled={viewerActions.commentsDisabled}
+                isOwnPost={isOwnPost} body={body} submitting={submitting} replyTarget={replyTarget} inputRef={inputRef}
+                onChangeBody={setBody} onCancelReply={() => setReplyTarget(null)}
                 onToggleLike={() => void ctrl.togglePostLike(false)}
                 onToggleSave={() => void ctrl.togglePostSave(tr('profileV2.savedToast'), tr('profileV2.unsavedToast'))}
                 onOpenShare={() => (onOpenShare ? onOpenShare(postId) : setShareOpen(true))}
-                onSubmit={(e) => void handleSubmit(e)}
-                onEmojiModalStateChange={setEmojiOpen}
+                onSubmit={(e) => void handleSubmit(e)} onEmojiModalStateChange={setEmojiOpen}
               />
             )}
           </div>
@@ -304,50 +322,34 @@ export function PostModalView({
       {!isAnonymous && post && author && (
         <>
           <PostMenuModal
-            menuOpen={menuOpen}
-            collectionsOpen={collectionsOpen}
-            confirmDeleteOpen={confirmDeleteOpen}
-            isOwnPost={isOwnPost}
-            pinned={ctrl.pinned}
-            archived={ctrl.archived}
-            profileHref={author.handleHref}
-            collections={collections}
-            busy={menuBusy}
-            onCloseMenu={() => setMenuOpen(false)}
-            onCloseCollections={() => setCollectionsOpen(false)}
-            onOpenCollections={() => setCollectionsOpen(true)}
-            onCloseDeleteConfirm={() => setConfirmDeleteOpen(false)}
+            menuOpen={menuOpen} collectionsOpen={collectionsOpen} confirmDeleteOpen={confirmDeleteOpen}
+            isOwnPost={isOwnPost} pinned={ctrl.pinned} archived={ctrl.archived} profileHref={author.handleHref}
+            postHref={`/p/${encodeURIComponent(postId)}`} hideLikeCount={viewerActions.hideLikeCount}
+            commentsDisabled={viewerActions.commentsDisabled} isFollowingAuthor={ctrl.followStatus === 'FOLLOWING'}
+            collections={collections} busy={menuBusy || viewerActions.actionBusy}
+            onCloseMenu={() => setMenuOpen(false)} onCloseCollections={() => setCollectionsOpen(false)}
+            onOpenCollections={() => setCollectionsOpen(true)} onCloseDeleteConfirm={() => setConfirmDeleteOpen(false)}
             onOpenDeleteConfirm={() => setConfirmDeleteOpen(true)}
-            onTogglePin={() =>
-              runMenuAction(
-                () => (ctrl.pinned ? socialApi.unpin(postId) : socialApi.pin(postId)),
-                () => {
-                  ctrl.setPinned(!ctrl.pinned);
-                  addToast('success', ctrl.pinned ? tr('feed.unpin') : tr('feed.pinnedBadge'));
-                },
-              )
-            }
-            onToggleArchive={() =>
-              runMenuAction(
-                () => (ctrl.archived ? socialApi.unarchive(postId) : socialApi.archive(postId)),
-                () => {
-                  ctrl.setArchived(!ctrl.archived);
-                  addToast('success', ctrl.archived ? tr('archivePage.restoredToast') : tr('profileV2.archivedToast'));
-                },
-              )
-            }
-            onDeletePost={() => void handleDeletePost()}
-            onCopyLink={() => void handleCopyLink()}
-            onPickCollection={async (cid) => {
-              await socialApi.addCollectionItem(cid, postId);
-              addToast('success', tr('feed.savedToCollection'));
-              setCollectionsOpen(false);
-            }}
-            onCreateCollection={async (name) => {
-              const c = await socialApi.createCollection(name, true);
-              setCollections((prev) => [c, ...prev]);
-              return c;
-            }}
+            onTogglePin={() => runMenuAction(() => (ctrl.pinned ? socialApi.unpin(postId) : socialApi.pin(postId)), () => { ctrl.setPinned(!ctrl.pinned); addToast('success', ctrl.pinned ? tr('feed.unpin') : tr('feed.pinnedBadge')); })}
+            onToggleArchive={() => runMenuAction(() => (ctrl.archived ? socialApi.unarchive(postId) : socialApi.archive(postId)), () => { ctrl.setArchived(!ctrl.archived); addToast('success', ctrl.archived ? tr('archivePage.restoredToast') : tr('profileV2.archivedToast')); })}
+            onDeletePost={() => void handleDeletePost()} onCopyLink={() => void handleCopyLink()}
+            onEditPost={() => viewerActions.setEditOpen(true)}
+            onToggleHideLikes={() => void viewerActions.patchPost({ hideLikeCount: !viewerActions.hideLikeCount })}
+            onToggleCommentsDisabled={() => void viewerActions.patchPost({ commentsDisabled: !viewerActions.commentsDisabled })}
+            onUnfollow={() => void viewerActions.handleUnfollow()} onMuteAuthor={() => void viewerActions.handleMuteAuthor()}
+            onHidePost={viewerActions.handleHidePost} onReportPost={() => viewerActions.setReportOpen(true)}
+            onAboutAccount={() => viewerActions.setAboutOpen(true)}
+            onPickCollection={async (cid) => { await socialApi.addCollectionItem(cid, postId); addToast('success', tr('feed.savedToCollection')); setCollectionsOpen(false); }}
+            onCreateCollection={async (name) => { const c = await socialApi.createCollection(name, true); setCollections((prev) => [c, ...prev]); return c; }}
+          />
+          <PostViewerDialogs
+            author={author} isPrivate={Boolean(post.author?.isPrivate)} postCreatedAt={post.createdAt}
+            caption={viewerActions.effectiveCaption} location={viewerActions.effectiveLocation}
+            hideLikeCount={viewerActions.hideLikeCount} commentsDisabled={viewerActions.commentsDisabled}
+            editOpen={viewerActions.editOpen} reportOpen={viewerActions.reportOpen} aboutOpen={viewerActions.aboutOpen}
+            busy={viewerActions.actionBusy}
+            onCloseEdit={() => viewerActions.setEditOpen(false)} onCloseReport={() => viewerActions.setReportOpen(false)} onCloseAbout={() => viewerActions.setAboutOpen(false)}
+            onSubmitEdit={viewerActions.patchPost} onSubmitReport={viewerActions.handleReportPost}
           />
           <ShareModal open={shareOpen} postId={postId} onClose={() => setShareOpen(false)} />
         </>
@@ -376,6 +378,16 @@ export function PostModalView({
       >
         <X size={22} strokeWidth={2} />
       </button>
+      {onPrevPost && (
+        <button type="button" className={`${s.navArrowBtn} ${s.navArrowPrev}`} aria-label="Previous post" onClick={(e) => { e.stopPropagation(); onPrevPost(); }}>
+          <ChevronLeft size={22} />
+        </button>
+      )}
+      {onNextPost && (
+        <button type="button" className={`${s.navArrowBtn} ${s.navArrowNext}`} aria-label="Next post" onClick={(e) => { e.stopPropagation(); onNextPost(); }}>
+          <ChevronRight size={22} />
+        </button>
+      )}
       {innerContent}
     </div>
   );

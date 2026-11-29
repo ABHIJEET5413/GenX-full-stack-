@@ -15,6 +15,7 @@ import {
 import {
   CommentForbiddenError,
   CommentRateLimitError,
+  CommentsDisabledError,
   createCommentV2,
   deleteCommentV2,
   InMemoryCommentLimiter,
@@ -34,6 +35,7 @@ const handleCommentRouteError = (error: unknown, reply: FastifyReply) => {
     return reply.code(429).send({ code: 'RATE_LIMITED', message: error.message });
   }
   if (error instanceof PrivateGridForbiddenError) return reply.code(403).send({ code: 'PRIVATE_ACCOUNT', message: error.message });
+  if (error instanceof CommentsDisabledError) return reply.code(403).send({ code: 'COMMENTS_DISABLED', message: error.message });
   if (error instanceof CommentForbiddenError) return reply.code(403).send({ code: 'FORBIDDEN', message: error.message });
   if (error instanceof PostNotFoundError) return reply.code(404).send({ code: 'POST_NOT_FOUND' });
   if (error instanceof CommentNotFoundError) return reply.code(404).send({ code: 'COMMENT_NOT_FOUND' });

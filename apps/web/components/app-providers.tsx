@@ -1,6 +1,7 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { t, type Locale, type TranslationKey } from '@genx/i18n';
 import { ThemeProvider, ToastProvider, themeTokens, themeTokensToCssVars, useTheme, type ThemeTokens } from '@genx/ui-kit';
@@ -70,6 +71,18 @@ function NavigationHistoryTracker() {
 }
 
 export function AppProviders({ children }: { children: ReactNode }) {
+  const [queryClient] = useState(
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          queries: {
+            staleTime: 30_000,
+            retry: 1,
+            refetchOnWindowFocus: false,
+          },
+        },
+      }),
+  );
   const [locale, setLocaleState] = useState<Locale>('en');
 
   useEffect(() => {
@@ -189,17 +202,19 @@ export function AppProviders({ children }: { children: ReactNode }) {
   );
 
   return (
-    <ThemeProvider initial="dark">
-      <ThemeVarSync />
-      <NavigationHistoryTracker />
-      <ToastProvider>
-        <LocaleContext.Provider value={localeValue}>
-          <AuthContext.Provider value={authValue}>
-            <CallPipProvider>{children}</CallPipProvider>
-          </AuthContext.Provider>
-        </LocaleContext.Provider>
-      </ToastProvider>
-    </ThemeProvider>
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider initial="dark">
+        <ThemeVarSync />
+        <NavigationHistoryTracker />
+        <ToastProvider>
+          <LocaleContext.Provider value={localeValue}>
+            <AuthContext.Provider value={authValue}>
+              <CallPipProvider>{children}</CallPipProvider>
+            </AuthContext.Provider>
+          </LocaleContext.Provider>
+        </ToastProvider>
+      </ThemeProvider>
+    </QueryClientProvider>
   );
 }
 

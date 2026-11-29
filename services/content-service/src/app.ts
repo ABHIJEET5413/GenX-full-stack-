@@ -16,7 +16,8 @@ import {
   dmUploadInitSchema,
   feedListQuerySchema,
   postActionSchema,
-  postParamsSchema
+  postParamsSchema,
+  updatePostSchema
 } from '@genx/shared-types';
 import { CommentNotFoundError, IdempotencyConflictError, MediaNotReadyError, ParentCommentInvalidError, PostNotFoundError, type ContentMediaRepository, type ContentRepository, type PostPage, type PostSummary } from './repository.js';
 import { MediaCompletionService, MediaService, MultipartMediaService } from './media.js';
@@ -26,7 +27,7 @@ import { CollectionNotFoundError, type CollectionRepository } from './collection
 import type { DiscoveryRepository } from './discovery.js';
 import { registerStoryRoutes } from './routes/stories.js';
 import { registerDiscoveryRoutes } from './routes/discovery.js';
-import { PrivateGridForbiddenError } from './profile-content.js';
+import { PostForbiddenError, PrivateGridForbiddenError } from './profile-content.js';
 import { registerProfileContentRoutes } from './routes-profile-content.js';
 import type { PrismaClient } from './generated/prisma/index.js';
 import { registerV2CommentRoutes } from './routes/comments.js';
@@ -158,6 +159,22 @@ export const buildApp = ({ repository, prisma, media, multipart, completion, fee
       return presentPost(post, mediaUrls);
     } catch (error: unknown) {
       if (error instanceof PrivateGridForbiddenError) return reply.code(403).send({ code: 'PRIVATE_ACCOUNT', message: error.message });
+      if (error instanceof PostNotFoundError) return reply.code(404).send({ code: 'POST_NOT_FOUND' });
+      return reply.code(503).send({ code: 'CONTENT_PERSISTENCE_UNAVAILABLE' });
+    }
+  });
+  app.patch('/v1/posts/:postId', { schema: { params: postParamsSchema, body: updatePostSchema } }, async (request, reply) => {
+    const authorId = userIdFrom(request.headers['x-genx-user-id']);
+    if (!authorId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
+    if (!repository.updatePost) return reply.code(503).send({ code: 'CONTENT_PERSISTENCE_UNAVAILABLE' });
+    const params = postParamsSchema.parse(request.params);
+    const body = updatePostSchema.parse(request.body);
+    try {
+      const updated = await repository.updatePost(authorId, params.postId, body);
+      discovery?.invalidateTrendingCache?.();
+      return updated;
+    } catch (error: unknown) {
+      if (error instanceof PostForbiddenError) return reply.code(403).send({ code: 'FORBIDDEN', message: error.message });
       if (error instanceof PostNotFoundError) return reply.code(404).send({ code: 'POST_NOT_FOUND' });
       return reply.code(503).send({ code: 'CONTENT_PERSISTENCE_UNAVAILABLE' });
     }

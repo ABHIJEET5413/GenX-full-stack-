@@ -22,6 +22,8 @@ export type EnrichedPostV2 = {
   caption: string | null;
   location: string | null;
   status: string;
+  hideLikeCount: boolean;
+  commentsDisabled: boolean;
   pinnedAt: Date | null;
   scheduledAt: Date | null;
   createdAt: Date;
@@ -32,7 +34,18 @@ export type EnrichedPostV2 = {
   likedByMe: boolean;
   isSavedByMe: boolean;
   savedByMe: boolean;
-  media: Array<{ contentType: string; altText: string | null; url?: string; objectKey?: string }>;
+  media: Array<{
+    contentType: string;
+    altText: string | null;
+    aspectRatio?: string | null;
+    filterName?: string | null;
+    coverFrameMs?: number | null;
+    trimStartMs?: number | null;
+    trimEndMs?: number | null;
+    taggedUsers?: unknown;
+    url?: string;
+    objectKey?: string;
+  }>;
   author: HydratedAuthorSummary;
 };
 
@@ -181,13 +194,27 @@ export async function getEnrichedPostV2(
       caption: true,
       location: true,
       status: true,
+      hideLikeCount: true,
+      commentsDisabled: true,
       pinnedAt: true,
       scheduledAt: true,
       createdAt: true,
       likeCount: true,
       commentCount: true,
       shareCount: true,
-      media: { orderBy: { ordinal: 'asc' }, select: { altText: true, media: { select: { objectKey: true, contentType: true } } } },
+      media: {
+        orderBy: { ordinal: 'asc' },
+        select: {
+          altText: true,
+          aspectRatio: true,
+          filterName: true,
+          coverFrameMs: true,
+          trimStartMs: true,
+          trimEndMs: true,
+          taggedUsers: true,
+          media: { select: { objectKey: true, contentType: true } },
+        },
+      },
       _count: { select: { likes: true } },
       likes: { where: { userId: viewerId }, select: { userId: true } },
       saves: { where: { userId: viewerId }, select: { userId: true } },
@@ -201,6 +228,9 @@ export async function getEnrichedPostV2(
   const saved = post.saves.length > 0;
   const likeCount = Math.max(post.likeCount, post._count.likes);
 
+  const hideLikeCount = Boolean((post as { hideLikeCount?: boolean }).hideLikeCount);
+  const commentsDisabled = Boolean((post as { commentsDisabled?: boolean }).commentsDisabled);
+
   return {
     id: post.id,
     authorId: post.authorId,
@@ -208,10 +238,12 @@ export async function getEnrichedPostV2(
     caption: post.caption,
     location: post.location,
     status: post.status,
+    hideLikeCount,
+    commentsDisabled,
     pinnedAt: post.pinnedAt,
     scheduledAt: post.scheduledAt,
     createdAt: post.createdAt,
-    likeCount,
+    likeCount: hideLikeCount && post.authorId !== viewerId ? 0 : likeCount,
     commentCount: activeCommentCount,
     shareCount: post.shareCount,
     isLikedByMe: liked,
@@ -221,6 +253,12 @@ export async function getEnrichedPostV2(
     media: post.media.map((m) => ({
       contentType: m.media.contentType,
       altText: m.altText,
+      ...(m.aspectRatio ? { aspectRatio: m.aspectRatio } : {}),
+      ...(m.filterName ? { filterName: m.filterName } : {}),
+      ...(m.coverFrameMs !== null && m.coverFrameMs !== undefined ? { coverFrameMs: m.coverFrameMs } : {}),
+      ...(m.trimStartMs !== null && m.trimStartMs !== undefined ? { trimStartMs: m.trimStartMs } : {}),
+      ...(m.trimEndMs !== null && m.trimEndMs !== undefined ? { trimEndMs: m.trimEndMs } : {}),
+      ...(m.taggedUsers ? { taggedUsers: m.taggedUsers } : {}),
       ...(signer ? { url: signer.createDownload(m.media.objectKey) } : { objectKey: m.media.objectKey }),
     })),
     author,

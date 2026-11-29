@@ -18,6 +18,8 @@ model Post {
   audioTrack      String?
   hlsManifestKey  String?
   status          String           @default("PUBLISHED")
+  hideLikeCount   Boolean          @default(false)
+  commentsDisabled Boolean         @default(false)
   pinnedAt        DateTime?
   archivedAt      DateTime?
   scheduledAt     DateTime?
@@ -315,12 +317,18 @@ model MultipartUpload {
 }
 
 model PostMedia {
-  postId  String      @db.Uuid
-  mediaId String      @db.Uuid
-  ordinal Int
-  altText String?
-  post    Post        @relation(fields: [postId], references: [id], onDelete: Cascade)
-  media   MediaAsset  @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+  postId       String      @db.Uuid
+  mediaId      String      @db.Uuid
+  ordinal      Int
+  altText      String?
+  aspectRatio  String?     @db.VarChar(16)
+  filterName   String?     @db.VarChar(32)
+  coverFrameMs Int?
+  trimStartMs  Int?
+  trimEndMs    Int?
+  taggedUsers  Json?
+  post         Post        @relation(fields: [postId], references: [id], onDelete: Cascade)
+  media        MediaAsset  @relation(fields: [mediaId], references: [id], onDelete: Restrict)
 
   @@id([postId, mediaId])
   @@unique([postId, ordinal])

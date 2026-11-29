@@ -25,14 +25,48 @@ export const relationshipListQuerySchema = z.object({ cursor: z.string().min(1).
 export const relationshipPreferenceSchema = relationshipActionSchema.extend({ preference: z.enum(['MUTE', 'RESTRICT', 'CLOSE_FRIEND']) });
 export const profileUpdateSchema = z.object({ displayName: z.string().trim().min(1).max(80), bio: z.string().trim().max(160).optional(), avatarMediaId: z.string().uuid().optional(), isPrivate: z.boolean() }).strict();
 export const profileParamsSchema = z.object({ userId: z.string().uuid() }).strict();
-export const createPostSchema = z.object({ idempotencyKey: z.string().uuid(), caption: z.string().trim().max(2_200).optional(), mediaIds: z.array(z.string().uuid()).min(1).max(10), mediaAltText: z.array(z.object({ mediaId: z.string().uuid(), altText: z.string().trim().min(1).max(1_000) }).strict()).max(10).optional(), tags: z.array(z.string().trim().toLowerCase().regex(/^[a-z0-9_]{1,50}$/)).max(20).optional(), location: z.string().trim().max(120).optional(), scheduledAt: z.coerce.date().optional() }).strict().superRefine((input, context) => {
+export const postTaggedUserSchema = z.object({
+  username: z.string().trim().min(1).max(30),
+  x: z.number().min(0).max(1),
+  y: z.number().min(0).max(1),
+}).strict();
+export const postMediaMetaItemSchema = z.object({
+  mediaId: z.string().uuid(),
+  aspectRatio: z.string().trim().max(16).optional(),
+  filterName: z.string().trim().max(32).optional(),
+  coverFrameMs: z.number().int().min(0).optional(),
+  trimStartMs: z.number().int().min(0).optional(),
+  trimEndMs: z.number().int().min(0).optional(),
+  taggedUsers: z.array(postTaggedUserSchema).max(20).optional(),
+}).strict();
+export const createPostSchema = z.object({
+  idempotencyKey: z.string().uuid(),
+  caption: z.string().trim().max(2_200).optional(),
+  mediaIds: z.array(z.string().uuid()).min(1).max(10),
+  mediaAltText: z.array(z.object({ mediaId: z.string().uuid(), altText: z.string().trim().min(1).max(1_000) }).strict()).max(10).optional(),
+  mediaMeta: z.array(postMediaMetaItemSchema).max(10).optional(),
+  tags: z.array(z.string().trim().toLowerCase().regex(/^[a-z0-9_]{1,50}$/)).max(20).optional(),
+  location: z.string().trim().max(120).optional(),
+  hideLikeCount: z.boolean().optional(),
+  commentsDisabled: z.boolean().optional(),
+  scheduledAt: z.coerce.date().optional(),
+}).strict().superRefine((input, context) => {
   if (new Set(input.mediaIds).size !== input.mediaIds.length) context.addIssue({ code: z.ZodIssueCode.custom, message: 'Media IDs must be unique', path: ['mediaIds'] });
   const descriptions = input.mediaAltText ?? [];
   if (new Set(descriptions.map((item) => item.mediaId)).size !== descriptions.length) context.addIssue({ code: z.ZodIssueCode.custom, message: 'Media alt text entries must be unique', path: ['mediaAltText'] });
   if (descriptions.some((item) => !input.mediaIds.includes(item.mediaId))) context.addIssue({ code: z.ZodIssueCode.custom, message: 'Media alt text must refer to an attached asset', path: ['mediaAltText'] });
+  const metas = input.mediaMeta ?? [];
+  if (new Set(metas.map((item) => item.mediaId)).size !== metas.length) context.addIssue({ code: z.ZodIssueCode.custom, message: 'Media metadata entries must be unique', path: ['mediaMeta'] });
+  if (metas.some((item) => !input.mediaIds.includes(item.mediaId))) context.addIssue({ code: z.ZodIssueCode.custom, message: 'Media metadata must refer to an attached asset', path: ['mediaMeta'] });
   if (new Set(input.tags ?? []).size !== (input.tags ?? []).length) context.addIssue({ code: z.ZodIssueCode.custom, message: 'Tags must be unique', path: ['tags'] });
   if (input.scheduledAt && !isWithinFutureWindow(input.scheduledAt, THIRTY_DAYS_MS)) context.addIssue({ code: z.ZodIssueCode.custom, message: 'scheduledAt must be within the next 30 days', path: ['scheduledAt'] });
 });
+export const updatePostSchema = z.object({
+  caption: z.string().trim().max(2_200).nullable().optional(),
+  location: z.string().trim().max(120).nullable().optional(),
+  hideLikeCount: z.boolean().optional(),
+  commentsDisabled: z.boolean().optional(),
+}).strict();
 export const REEL_MAX_SIZE_BYTES = 100 * 1024 * 1024;
 export const REEL_MAX_DURATION_MS = 90_000;
 

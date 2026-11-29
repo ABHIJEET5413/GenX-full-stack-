@@ -5,6 +5,7 @@ import {
   contentListQuerySchema,
   postCreateCommentBodySchema,
   postParamsSchema,
+  updatePostSchema,
 } from '@genx/shared-types';
 import type { AccessVerifier } from '../access-verifier.js';
 import type { ContentServiceClient } from '../content-client.js';
@@ -82,6 +83,22 @@ export const registerPostCommentsGatewayRoutes = (
       return reply.code(503).send({ code: UNAVAILABLE, requestId: request.id });
     }
   });
+
+  const handleUpdatePost = async (request: FastifyRequest, reply: FastifyReply) => {
+    if (!contentClient?.patch || !accessVerifier) return reply.code(503).send({ code: UNAVAILABLE, requestId: request.id });
+    const identity = await requireNormalUser(request, reply, accessVerifier);
+    if (!identity) return reply;
+    const { postId } = postParamsSchema.parse(request.params);
+    const body = updatePostSchema.parse(request.body);
+    try {
+      const res = await contentClient.patch(`/v1/posts/${encodeURIComponent(postId)}`, identity.userId, request.id, body);
+      return reply.code(res.status).send(res.body);
+    } catch {
+      return reply.code(503).send({ code: UNAVAILABLE, requestId: request.id });
+    }
+  };
+  app.patch('/posts/:postId', { schema: { params: postParamsSchema, body: updatePostSchema } }, handleUpdatePost);
+  app.patch('/v1/posts/:postId', { schema: { params: postParamsSchema, body: updatePostSchema } }, handleUpdatePost);
 
   const handleGetPostComments = async (request: FastifyRequest, reply: FastifyReply) => {
     if (!contentClient || !accessVerifier) return reply.code(503).send({ code: UNAVAILABLE, requestId: request.id });

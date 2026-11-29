@@ -8,6 +8,14 @@ export type PostSyncEvent =
   | { type: 'comment-added'; postId: string; commentCount: number; comment?: CommentRecord }
   | { type: 'comment-removed'; postId: string; commentCount: number; commentId?: string }
   | { type: 'post-deleted'; postId: string }
+  | {
+      type: 'post-updated';
+      postId: string;
+      caption?: string | null;
+      location?: string | null;
+      hideLikeCount?: boolean;
+      commentsDisabled?: boolean;
+    }
   | { type: 'follow'; authorId: string; followStatus: 'NONE' | 'PENDING' | 'FOLLOWING' };
 
 const SYNC_EVENT_NAME = 'genx:post-sync';

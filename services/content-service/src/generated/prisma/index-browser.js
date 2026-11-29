@@ -131,6 +131,8 @@ exports.Prisma.PostScalarFieldEnum = {
   audioTrack: 'audioTrack',
   hlsManifestKey: 'hlsManifestKey',
   status: 'status',
+  hideLikeCount: 'hideLikeCount',
+  commentsDisabled: 'commentsDisabled',
   pinnedAt: 'pinnedAt',
   archivedAt: 'archivedAt',
   scheduledAt: 'scheduledAt',
@@ -326,7 +328,13 @@ exports.Prisma.PostMediaScalarFieldEnum = {
   postId: 'postId',
   mediaId: 'mediaId',
   ordinal: 'ordinal',
-  altText: 'altText'
+  altText: 'altText',
+  aspectRatio: 'aspectRatio',
+  filterName: 'filterName',
+  coverFrameMs: 'coverFrameMs',
+  trimStartMs: 'trimStartMs',
+  trimEndMs: 'trimEndMs',
+  taggedUsers: 'taggedUsers'
 };
 
 exports.Prisma.OutboxEventScalarFieldEnum = {
@@ -373,6 +381,11 @@ exports.Prisma.SortOrder = {
 };
 
 exports.Prisma.JsonNullValueInput = {
+  JsonNull: Prisma.JsonNull
+};
+
+exports.Prisma.NullableJsonNullValueInput = {
+  DbNull: Prisma.DbNull,
   JsonNull: Prisma.JsonNull
 };
 

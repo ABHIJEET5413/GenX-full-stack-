@@ -12,6 +12,8 @@
   "dependencies": {
     "@genx/i18n": "workspace:*",
     "@genx/ui-kit": "workspace:*",
+    "@tanstack/react-query": "^5.108.4",
+    "@tanstack/react-virtual": "^3.14.29",
     "@types/node": "^22.10.2",
     "@types/react": "^19.0.2",
     "@types/react-dom": "^19.0.2",

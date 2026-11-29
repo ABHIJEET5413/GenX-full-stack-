@@ -45,9 +45,9 @@
   width: min(1100px, 100%);
   height: min(86vh, 760px);
   max-height: 90vh;
-  border-radius: 12px;
+  border-radius: 16px;
   border: 1px solid var(--line);
-  background: var(--bg);
+  background: var(--surface, var(--bg));
   color: var(--ink);
   display: grid;
   grid-template-columns: minmax(0, 1.45fr) 410px;
@@ -59,9 +59,9 @@
   width: 100%;
   min-height: 540px;
   height: min(82vh, 740px);
-  border-radius: 12px;
+  border-radius: 16px;
   border: 1px solid var(--line);
-  background: var(--bg);
+  background: var(--surface, var(--bg));
   color: var(--ink);
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) 390px;
@@ -699,5 +699,40 @@
 
   .sidePane {
     border-left: 0;
+  }
+}
+
+.navArrowBtn {
+  position: fixed;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 260;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(14, 15, 18, 0.72);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.navArrowBtn:hover {
+  background: rgba(14, 15, 18, 0.92);
+}
+
+.navArrowPrev {
+  left: 16px;
+}
+
+.navArrowNext {
+  right: 16px;
+}
+
+@media (max-width: 720px) {
+  .navArrowBtn {
+    display: none;
   }
 }

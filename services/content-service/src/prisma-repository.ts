@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { PrismaClient, type Prisma } from './generated/prisma/index.js';
-import type { CommentPage, ContentMediaRepository, ContentRepository, CreateComment, CreatedComment, CreatePost, CreatedPost, PostDetail, PostPage } from './repository.js';
+import type { CommentPage, ContentMediaRepository, ContentRepository, CreateComment, CreatedComment, CreatePost, CreatedPost, PostDetail, PostPage, UpdatePost } from './repository.js';
 import type { MultipartRepository } from './media.js';
 import { CommentNotFoundError, decodeKeysetCursor, encodeKeysetCursor, IdempotencyConflictError, MediaNotReadyError, ParentCommentInvalidError, PostNotFoundError } from './repository.js';
 import { extractHashtagsAndMentions } from './discovery.js';
+import { updateOwnPostTx, type UpdatedPostResult } from './post-mutations.js';
 import {
   assertViewerCanAccessCommentPost,
   assertViewerCanAccessPost,
@@ -48,12 +49,31 @@ export class PrismaContentRepository implements ContentRepository, ContentMediaR
           authorId,
           caption: input.caption ?? null,
           location: input.location ?? null,
+          hideLikeCount: input.hideLikeCount ?? false,
+          commentsDisabled: input.commentsDisabled ?? false,
           ...(scheduledAt ? { status: 'SCHEDULED', scheduledAt } : {})
         },
         select: { id: true, authorId: true, createdAt: true, status: true, scheduledAt: true }
       });
       const altText = new Map((input.mediaAltText ?? []).map((item) => [item.mediaId, item.altText]));
-      await database.postMedia.createMany({ data: input.mediaIds.map((mediaId, ordinal) => ({ postId: post.id, mediaId, ordinal, altText: altText.get(mediaId) ?? null })) });
+      const metaMap = new Map((input.mediaMeta ?? []).map((item) => [item.mediaId, item]));
+      await database.postMedia.createMany({
+        data: input.mediaIds.map((mediaId, ordinal) => {
+          const meta = metaMap.get(mediaId);
+          return {
+            postId: post.id,
+            mediaId,
+            ordinal,
+            altText: altText.get(mediaId) ?? null,
+            aspectRatio: meta?.aspectRatio ?? null,
+            filterName: meta?.filterName ?? null,
+            coverFrameMs: meta?.coverFrameMs ?? null,
+            trimStartMs: meta?.trimStartMs ?? null,
+            trimEndMs: meta?.trimEndMs ?? null,
+            ...(meta?.taggedUsers ? { taggedUsers: meta.taggedUsers } : {}),
+          };
+        }),
+      });
       const extracted = extractHashtagsAndMentions(input.caption);
       const mergedTags = [...new Set([...(input.tags ?? []), ...extracted.tags])].slice(0, 20);
       if (mergedTags.length) await database.postTag.createMany({ data: mergedTags.map((tag) => ({ postId: post.id, tag })) });
@@ -83,10 +103,12 @@ export class PrismaContentRepository implements ContentRepository, ContentMediaR
         caption: true,
         location: true,
         status: true,
+        hideLikeCount: true,
+        commentsDisabled: true,
         pinnedAt: true,
         scheduledAt: true,
         createdAt: true,
-        media: { orderBy: { ordinal: 'asc' }, select: { altText: true, media: { select: { objectKey: true, contentType: true } } } },
+        media: { orderBy: { ordinal: 'asc' }, select: { altText: true, aspectRatio: true, filterName: true, coverFrameMs: true, trimStartMs: true, trimEndMs: true, taggedUsers: true, media: { select: { objectKey: true, contentType: true } } } },
         _count: { select: { likes: true, comments: true } },
         ...(viewerId ? { likes: { where: { userId: viewerId }, select: { userId: true } }, saves: { where: { userId: viewerId }, select: { userId: true } } } : {}),
       }
@@ -104,15 +126,30 @@ export class PrismaContentRepository implements ContentRepository, ContentMediaR
       caption: post.caption,
       location: post.location,
       status: post.status,
+      hideLikeCount: post.hideLikeCount,
+      commentsDisabled: post.commentsDisabled,
       pinnedAt: post.pinnedAt,
       scheduledAt: post.scheduledAt,
       createdAt: post.createdAt,
-      media: post.media.map((entry) => ({ ...entry.media, altText: entry.altText })),
+      media: post.media.map((entry) => ({
+        ...entry.media,
+        altText: entry.altText,
+        aspectRatio: entry.aspectRatio,
+        filterName: entry.filterName,
+        coverFrameMs: entry.coverFrameMs,
+        trimStartMs: entry.trimStartMs,
+        trimEndMs: entry.trimEndMs,
+        taggedUsers: entry.taggedUsers,
+      })),
       likeCount: post._count.likes,
       commentCount: post._count.comments,
       ...(isLikedByMe !== undefined ? { isLikedByMe } : {}),
       ...(isSavedByMe !== undefined ? { isSavedByMe } : {}),
     };
+  }
+
+  async updatePost(authorId: string, postId: string, input: UpdatePost): Promise<UpdatedPostResult> {
+    return updateOwnPostTx(this.prisma, authorId, postId, input);
   }
 
   async listByAuthor(authorId: string, cursor: string | undefined, limit: number): Promise<PostPage> {

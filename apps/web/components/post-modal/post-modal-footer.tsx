@@ -13,6 +13,9 @@ interface PostModalFooterProps {
   liked: boolean;
   likeCount: number;
   saved: boolean;
+  hideLikeCount?: boolean;
+  commentsDisabled?: boolean;
+  isOwnPost?: boolean;
   body: string;
   submitting: boolean;
   replyTarget: { commentId: string; username: string } | null;
@@ -31,6 +34,9 @@ export function PostModalFooter({
   liked,
   likeCount,
   saved,
+  hideLikeCount = false,
+  commentsDisabled = false,
+  isOwnPost = false,
   body,
   submitting,
   replyTarget,
@@ -109,7 +115,9 @@ export function PostModalFooter({
       </div>
 
       <div className={s.likesLine}>
-        {likeCount > 0 ? (
+        {hideLikeCount && !isOwnPost ? (
+          <span className={s.likesMuted}>{tr('feed.likedByOthers')}</span>
+        ) : likeCount > 0 ? (
           <span>{formatLikeCount(likeCount)}</span>
         ) : (
           <span className={s.likesMuted}>{tr('feed.beFirstToLike')}</span>
@@ -119,55 +127,63 @@ export function PostModalFooter({
         {formatFeedBottomTimestamp(createdAt)}
       </time>
 
-      {replyTarget && (
-        <div className={s.replyBanner}>
-          <span>{tr('feed.replyingTo', { username: replyTarget.username })}</span>
-          <button type="button" className={s.metaActionBtn} onClick={onCancelReply} aria-label="Cancel reply">
-            ✕
-          </button>
+      {commentsDisabled ? (
+        <div className={s.replyBanner} data-testid="comments-disabled-notice">
+          <span className={s.likesMuted}>{tr('feed.commentsDisabledNotice')}</span>
         </div>
-      )}
-
-      <form ref={composerRef} className={s.composer} onSubmit={onSubmit}>
-        <button
-          type="button"
-          className={s.iconBtn}
-          aria-label={tr('feed.addEmoji')}
-          onClick={() => setEmojiOpen((v) => !v)}
-        >
-          <Smile size={20} strokeWidth={1.75} />
-        </button>
-        {emojiOpen && (
-          <div className={s.emojiPopover} role="dialog" aria-label={tr('feed.addEmoji')}>
-            {QUICK_EMOJIS.map((em) => (
-              <button
-                key={em}
-                type="button"
-                className={s.emojiPick}
-                onClick={() => {
-                  onChangeBody(`${body}${em}`);
-                  setEmojiOpen(false);
-                  inputRef.current?.focus();
-                }}
-              >
-                {em}
+      ) : (
+        <>
+          {replyTarget && (
+            <div className={s.replyBanner}>
+              <span>{tr('feed.replyingTo', { username: replyTarget.username })}</span>
+              <button type="button" className={s.metaActionBtn} onClick={onCancelReply} aria-label="Cancel reply">
+                ✕
               </button>
-            ))}
-          </div>
-        )}
-        <input
-          ref={inputRef}
-          className={s.composerInput}
-          value={body}
-          onChange={(e) => onChangeBody(e.target.value)}
-          maxLength={2200}
-          placeholder={tr('feed.addCommentPlaceholder')}
-          aria-label={tr('feed.addCommentPlaceholder')}
-        />
-        <button type="submit" className={s.postBtn} disabled={!body.trim() || submitting}>
-          {tr('feed.postShort')}
-        </button>
-      </form>
+            </div>
+          )}
+
+          <form ref={composerRef} className={s.composer} onSubmit={onSubmit}>
+            <button
+              type="button"
+              className={s.iconBtn}
+              aria-label={tr('feed.addEmoji')}
+              onClick={() => setEmojiOpen((v) => !v)}
+            >
+              <Smile size={20} strokeWidth={1.75} />
+            </button>
+            {emojiOpen && (
+              <div className={s.emojiPopover} role="dialog" aria-label={tr('feed.addEmoji')}>
+                {QUICK_EMOJIS.map((em) => (
+                  <button
+                    key={em}
+                    type="button"
+                    className={s.emojiPick}
+                    onClick={() => {
+                      onChangeBody(`${body}${em}`);
+                      setEmojiOpen(false);
+                      inputRef.current?.focus();
+                    }}
+                  >
+                    {em}
+                  </button>
+                ))}
+              </div>
+            )}
+            <input
+              ref={inputRef}
+              className={s.composerInput}
+              value={body}
+              onChange={(e) => onChangeBody(e.target.value)}
+              maxLength={2200}
+              placeholder={tr('feed.addCommentPlaceholder')}
+              aria-label={tr('feed.addCommentPlaceholder')}
+            />
+            <button type="submit" className={s.postBtn} disabled={!body.trim() || submitting}>
+              {tr('feed.postShort')}
+            </button>
+          </form>
+        </>
+      )}
     </footer>
   );
 }
