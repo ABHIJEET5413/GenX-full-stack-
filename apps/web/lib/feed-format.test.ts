@@ -50,7 +50,7 @@ describe('feed-format helpers', () => {
       { type: 'text', value: 'Hello ', target: '' },
       { type: 'mention', value: '@Devil2', target: '/u/devil2' },
       { type: 'text', value: ' check ', target: '' },
-      { type: 'hashtag', value: '#SpiderMan', target: '/search?q=%23SpiderMan&type=posts' },
+      { type: 'hashtag', value: '#SpiderMan', target: '/explore/tags/spiderman' },
       { type: 'text', value: '!', target: '' },
     ]);
   });

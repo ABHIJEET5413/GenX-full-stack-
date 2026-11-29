@@ -1,15 +1,15 @@
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 900px) 320px;
+  grid-template-columns: minmax(0, 920px) 310px;
   grid-template-areas:
     'header aside'
     'grid aside';
   gap: 20px 28px;
   align-items: start;
   width: 100%;
-  max-width: 1248px;
+  max-width: 1260px;
   margin: 0 auto;
-  padding-bottom: 40px;
+  padding-bottom: 48px;
   box-sizing: border-box;
 }
 
@@ -21,12 +21,50 @@
   min-width: 0;
 }
 
+.headerTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
 .title {
   margin: 0;
-  font-size: 26px;
+  font-size: 28px;
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
   color: var(--ink);
+}
+
+.headerLinks {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.peopleLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.peopleLink:hover {
+  border-color: var(--accent);
+}
+
+.mobileSearchRow {
+  display: none;
 }
 
 .controls {
@@ -63,8 +101,48 @@
 .chipActive {
   color: var(--ink);
   border-color: var(--accent);
-  background: var(--bg);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
   box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.tagsBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 0;
+}
+
+.tagsBar::-webkit-scrollbar {
+  display: none;
+}
+
+.tagPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: border-color 0.14s ease, color 0.14s ease;
+}
+
+.tagPill:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.tagPillCount {
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 11.5px;
 }
 
 .gridCol {
@@ -82,13 +160,57 @@
   max-height: calc(100vh - 48px);
   overflow-y: auto;
   scrollbar-width: thin;
+  display: grid;
+  gap: 16px;
   min-width: 0;
 }
 
-.grid {
+.asideCard {
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  padding: 16px;
+  display: grid;
+  gap: 10px;
+}
+
+.asideCardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.asideCardTitle {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.asideSeeAll {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.asideSub {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.grid,
+.mosaicGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
+}
+
+.mosaicGrid {
+  grid-auto-flow: dense;
 }
 
 .tile {
@@ -96,15 +218,41 @@
   display: block;
   aspect-ratio: 1 / 1;
   width: 100%;
-  border-radius: 10px;
+  border-radius: 6px;
   overflow: hidden;
   border: 1px solid var(--line);
   background: var(--surface);
+}
+
+.tileTallRight {
+  grid-column: 3;
+  grid-row: span 2;
+  aspect-ratio: auto;
+  height: 100%;
+}
+
+.tileTallLeft {
+  grid-column: 1;
+  grid-row: span 2;
+  aspect-ratio: auto;
+  height: 100%;
+}
+
+.tileTrigger {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: var(--ink);
-  text-decoration: none;
+  cursor: pointer;
 }
 
 .media {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -112,8 +260,8 @@
 }
 
 .textFallback {
-  width: 100%;
-  height: 100%;
+  position: absolute;
+  inset: 0;
   padding: 14px;
   display: flex;
   align-items: center;
@@ -129,17 +277,45 @@
 
 .typeBadge {
   position: absolute;
-  top: 8px;
-  right: 8px;
-  width: 26px;
-  height: 26px;
+  top: 10px;
+  right: 10px;
+  width: 28px;
+  height: 28px;
   border-radius: 999px;
-  background: rgba(10, 12, 14, 0.72);
+  background: rgba(10, 12, 16, 0.72);
   color: #ffffff;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   pointer-events: none;
+}
+
+.dismissBtn {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(10, 12, 16, 0.72);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.14s ease, background-color 0.14s ease;
+  z-index: 2;
+}
+
+.tile:hover .dismissBtn,
+.tile:focus-within .dismissBtn {
+  opacity: 1;
+}
+
+.dismissBtn:hover {
+  background: rgba(20, 22, 28, 0.92);
 }
 
 .hoverOverlay {
@@ -159,7 +335,7 @@
 }
 
 .tile:hover .hoverOverlay,
-.tile:focus-visible .hoverOverlay {
+.tile:focus-within .hoverOverlay {
   opacity: 1;
 }
 
@@ -171,11 +347,17 @@
 
 .skeleton {
   aspect-ratio: 1 / 1;
-  border-radius: 10px;
+  border-radius: 6px;
   border: 1px solid var(--line);
-  background: linear-gradient(110deg, var(--surface) 25%, var(--bg) 50%, var(--surface) 75%);
+  background: linear-gradient(110deg, var(--surface) 25%, color-mix(in srgb, var(--ink) 7%, var(--surface)) 50%, var(--surface) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.4s ease-in-out infinite;
+}
+
+.skeleton.tileTallRight,
+.skeleton.tileTallLeft {
+  aspect-ratio: auto;
+  height: 100%;
 }
 
 @keyframes shimmer {
@@ -185,6 +367,19 @@
   100% {
     background-position: -200% 0;
   }
+}
+
+.undoBanner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 13px;
+  color: var(--ink);
 }
 
 .stateCard {
@@ -217,6 +412,12 @@
   width: 100%;
 }
 
+@media (hover: none) {
+  .dismissBtn {
+    opacity: 0.85;
+  }
+}
+
 @media (max-width: 1100px) {
   .layout {
     grid-template-columns: minmax(0, 1fr);
@@ -235,8 +436,17 @@
 }
 
 @media (max-width: 720px) {
-  .grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 4px;
+  .mobileSearchRow {
+    display: block;
+  }
+
+  .grid,
+  .mosaicGrid {
+    gap: 2px;
+  }
+
+  .tile,
+  .skeleton {
+    border-radius: 2px;
   }
 }

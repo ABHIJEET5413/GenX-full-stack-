@@ -3,18 +3,15 @@
 import Link from 'next/link';
 import { FormEvent, Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Badge, Button, Card, Spinner, useToast } from '@genx/ui-kit';
+import { MapPin, X } from 'lucide-react';
+import { Badge, Button, Card, Spinner } from '@genx/ui-kit';
 import { useAuth, useLocale } from '../../components/app-providers';
 import { AppShell } from '../../components/app-shell';
+import { SearchRecentsCard } from '../../components/search-recents-card';
 import { HashtagResultCard, PostResultCard, UserResultCard } from '../../components/search-results';
 import { formatApiError } from '../../lib/error-messages';
-import {
-  socialApi,
-  type SearchHashtagResult,
-  type SearchPostResult,
-  type SearchType,
-  type SearchUserResult,
-} from '../../lib/social-api';
+import { addRecentSearch, clearRecentSearches, loadRecentSearches, removeRecentSearch, type RecentSearchEntry } from '../../lib/recent-searches';
+import { socialApi, type SearchHashtagResult, type SearchPostResult, type SearchType, type SearchUserResult } from '../../lib/social-api';
 import styles from './search.module.css';
 
 const TAB_DEFS: ReadonlyArray<{ type: SearchType; labelKey: 'search.tabAll' | 'search.tabUsers' | 'search.tabHashtags' | 'search.tabPosts' }> = [
@@ -24,38 +21,36 @@ const TAB_DEFS: ReadonlyArray<{ type: SearchType; labelKey: 'search.tabAll' | 's
   { type: 'POSTS', labelKey: 'search.tabPosts' },
 ];
 
-function parseSearchTypeParam(raw: string | null): SearchType {
+const parseSearchTypeParam = (raw: string | null): SearchType => {
   const upper = raw?.trim().toUpperCase();
-  if (upper === 'USERS' || upper === 'HASHTAGS' || upper === 'POSTS') return upper;
-  return 'ALL';
-}
+  return upper === 'USERS' || upper === 'HASHTAGS' || upper === 'POSTS' ? upper : 'ALL';
+};
 
-function effectiveLength(raw: string): number {
+const effectiveLength = (raw: string): number => {
   const trimmed = raw.trim();
-  const stripped = trimmed.startsWith('@') || trimmed.startsWith('#') ? trimmed.slice(1).trim() : trimmed;
-  return stripped.length;
-}
+  return (trimmed.startsWith('@') || trimmed.startsWith('#') ? trimmed.slice(1).trim() : trimmed).length;
+};
 
-function buildSearchUrl(q: string, t: SearchType): string {
+const buildSearchUrl = (q: string, t: SearchType): string => {
   const p = new URLSearchParams();
   if (q.trim()) p.set('q', q.trim());
   if (t !== 'ALL') p.set('type', t.toLowerCase());
   const qs = p.toString();
   return qs ? `/search?${qs}` : '/search';
-}
+};
 
 function SearchContent() {
   const router = useRouter();
   const params = useSearchParams();
   const { user, authStatus } = useAuth();
   const { tr } = useLocale();
-  const { addToast } = useToast();
 
   const urlQ = params.get('q') ?? '';
   const urlType = parseSearchTypeParam(params.get('type'));
   const isAnonymous = user?.accountType === 'ANONYMOUS';
 
   const [inputQuery, setInputQuery] = useState(urlQ);
+  const [recents, setRecents] = useState<RecentSearchEntry[]>([]);
   const [users, setUsers] = useState<SearchUserResult[]>([]);
   const [hashtags, setHashtags] = useState<SearchHashtagResult[]>([]);
   const [posts, setPosts] = useState<SearchPostResult[]>([]);
@@ -67,6 +62,10 @@ function SearchContent() {
   const [hasFetched, setHasFetched] = useState(false);
 
   const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    setRecents(loadRecentSearches());
+  }, []);
 
   useEffect(() => {
     setInputQuery(urlQ);
@@ -87,9 +86,7 @@ function SearchContent() {
       return;
     }
 
-    if (!cursor) {
-      abortRef.current?.abort();
-    }
+    if (!cursor) abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
 
@@ -142,6 +139,10 @@ function SearchContent() {
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
+    const trimmed = inputQuery.trim();
+    if (trimmed.length >= 2) {
+      setRecents(addRecentSearch({ id: `q:${trimmed.toLowerCase()}`, kind: 'QUERY', label: trimmed, href: buildSearchUrl(trimmed, urlType) }));
+    }
     const targetUrl = buildSearchUrl(inputQuery, urlType);
     const currentUrl = buildSearchUrl(urlQ, urlType);
     if (targetUrl !== currentUrl) {
@@ -157,15 +158,17 @@ function SearchContent() {
   };
 
   const selectHashtag = (tag: string) => {
-    const hashQuery = `#${tag}`;
-    setInputQuery(hashQuery);
-    router.push(buildSearchUrl(hashQuery, 'POSTS'));
+    const normalized = tag.replace(/^#/, '').toLowerCase();
+    const href = `/explore/tags/${encodeURIComponent(normalized)}`;
+    setRecents(addRecentSearch({ id: `tag:${normalized}`, kind: 'HASHTAG', label: `#${tag}`, href }));
+    router.push(href);
   };
 
   const activeTrimmed = urlQ.trim();
   const shortQuery = inputQuery.trim().length > 0 && effectiveLength(inputQuery) < 2;
   const totalCount = users.length + hashtags.length + posts.length;
   const showGuestUsersLock = isAnonymous && urlType === 'USERS';
+  const showPlaceSuggestion = Boolean(activeTrimmed) && effectiveLength(activeTrimmed) >= 2 && urlType === 'ALL' && !activeTrimmed.startsWith('@') && !activeTrimmed.startsWith('#');
 
   return (
     <div className={styles.wrap}>
@@ -182,6 +185,11 @@ function SearchContent() {
           onChange={(e) => setInputQuery(e.target.value)}
           placeholder={tr('search.placeholder')}
         />
+        {inputQuery && (
+          <Button type="button" variant="ghost" onClick={() => setInputQuery('')}>
+            <X size={16} strokeWidth={1.75} aria-hidden="true" />
+          </Button>
+        )}
         <Button type="submit" loading={loading}>{tr('search.button')}</Button>
       </form>
 
@@ -202,7 +210,7 @@ function SearchContent() {
 
       {showGuestUsersLock && (
         <Card variant="flat" padding={20} className={styles.stateCard}>
-          <p style={{ margin: 0 }}>🔒 {guestMessage || tr('search.guestUsersBlocked')}</p>
+          <p style={{ margin: 0 }}>{guestMessage || tr('search.guestUsersBlocked')}</p>
           <Link href="/complete-account" className={styles.guestLink}>
             {tr('guest.completeButton')} →
           </Link>
@@ -216,9 +224,12 @@ function SearchContent() {
       )}
 
       {!showGuestUsersLock && !shortQuery && !activeTrimmed && (
-        <Card variant="flat" padding={20}>
-          <p className={styles.subText} style={{ margin: 0 }}>{tr('search.emptyPrompt')}</p>
-        </Card>
+        <SearchRecentsCard
+          recents={recents}
+          onSelect={(entry) => setRecents(addRecentSearch(entry))}
+          onRemove={(id) => setRecents(removeRecentSearch(id))}
+          onClearAll={() => { clearRecentSearches(); setRecents([]); }}
+        />
       )}
 
       {loading && (
@@ -239,6 +250,31 @@ function SearchContent() {
             {tr('search.retry')}
           </Button>
         </Card>
+      )}
+
+      {!loading && showPlaceSuggestion && (
+        <Link
+          href={`/explore/locations/${encodeURIComponent(activeTrimmed)}`}
+          className={styles.placeBanner}
+          onClick={() =>
+            setRecents(
+              addRecentSearch({
+                id: `place:${activeTrimmed.toLowerCase()}`,
+                kind: 'PLACE',
+                label: activeTrimmed,
+                subtitle: tr('search.suggestionsPlaces'),
+                href: `/explore/locations/${encodeURIComponent(activeTrimmed)}`,
+              }),
+            )
+          }
+        >
+          <span className={styles.recentIcon} aria-hidden="true"><MapPin size={16} /></span>
+          <span className={styles.metaCol}>
+            <strong>{activeTrimmed}</strong>
+            <span className={styles.subText}>{tr('search.placeSubtitle')}</span>
+          </span>
+          <span className={styles.openArrow} aria-hidden="true">→</span>
+        </Link>
       )}
 
       {!loading && !error && !showGuestUsersLock && !shortQuery && activeTrimmed && hasFetched && totalCount === 0 && (
@@ -270,9 +306,7 @@ function SearchContent() {
                     onFollowStateChange={(userId, nextStatus) =>
                       setUsers((prev) =>
                         prev.map((row) =>
-                          row.id === userId
-                            ? { ...row, isFollowing: nextStatus === 'FOLLOWING', followStatus: nextStatus }
-                            : row,
+                          row.id === userId ? { ...row, isFollowing: nextStatus === 'FOLLOWING', followStatus: nextStatus } : row,
                         ),
                       )
                     }

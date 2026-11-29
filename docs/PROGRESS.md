@@ -1,8 +1,8 @@
 # GenX Rebuild Progress
 
-- **Current Phase:** Phase 3.3 — Profile & Settings (**Completed & Verified**) -> Starting **Phase 3.4 (Explore & Search)**
+- **Current Phase:** Phase 3.4 — Explore & Search (**Completed & Verified**) -> Starting **Phase 3.5 (Reels)**
 - **Active Branch:** `feat/ig-parity-rebuild` (branched from `refactor/slim-codebase`)
-- **Last Updated:** 2026-11-29
+- **Last Updated:** 2026-11-30
 
 ## Completed
 - **Phase 0 / Cleanup (`refactor/slim-codebase`):** Removed build leftovers, binary bloat, 4 dead workspace packages, 7 orphaned web files, phantom IaC, and deduplicated backend rate limiters into `@genx/resilience`.
@@ -31,9 +31,16 @@
   - Added `apps/web/app/u/[username]/tagged/page.tsx`, upgraded `ProfileGridSection` with Lucide icons (`Pin`, `Clapperboard`, `Layers`, hover stats), and wired `ProfileView` to open `<PostModalView />` with prev/next keyboard/arrow cycling and `post-sync-bus` updates.
   - Added `SettingsInteractionsCard` (`comments`, `tags`, `mentions`, `hide story from`) on `/settings` and `Stories` tab on `/archive`.
   - Verified with `corepack pnpm guards` (5/5), `@genx/web` (27/27 + `tsc` + `next build`), and Playwright (`profile.spec.ts`, `home.spec.ts`, `upload-and-viewer.spec.ts`, `design-system.spec.ts` — 4/4 passing with all 4 screenshots reviewed).
+- **Phase 3.4 — Explore & Search:**
+  - Created `apps/web/lib/recent-searches.ts` (+ `recent-searches.test.ts`) persisting recent searches (accounts, hashtags, places, queries up to 15 items) and dismissed Explore IDs in `localStorage`.
+  - Added EN/HI Explore & Search i18n keys (`@genx/i18n` 4/4 PASS).
+  - Upgraded `SidebarSearch` (`sidebar-search.tsx` + `sidebar-search-dropdown.tsx`) and `/search` (`app/search/page.tsx` + `search-recents-card.tsx`) with empty-focus Recent Searches (individual remove & Clear all), Place autocomplete suggestions, and direct hashtag/location routing (`feed-format.ts`, `post-header.tsx`, `home-right-rail.tsx`).
+  - Rebuilt `/explore` (`app/explore/page.tsx`, `explore-mosaic-grid.tsx`, `explore.module.css`) with Instagram's 5-tile asymmetric mosaic (tall alternating 1x2 tiles + square tiles), `Clapperboard`/`Layers` type badges, hover stats, smart image-poster rendering, `"Not interested"` dismissal with Undo, trending hashtag pills, matching mosaic skeletons, and shared `<PostModalView />` with prev/next cycling.
+  - Added `/explore/tags/[tag]`, `/explore/locations/[slug]` (`ExploreCollectionView` with `Top`/`Recent` tabs + modal cycling), and `/explore/people` (Suggested Accounts directory with filter + `<FollowButton />`).
+  - Verified with `corepack pnpm guards` (5/5), `@genx/i18n` (4/4), `@genx/web` (9 files / 30 tests + `tsc` + `next build` across 32 routes), Playwright multi-viewport QA (`12/12` across `explore.spec.ts`, `profile.spec.ts`, `home.spec.ts`, `upload-and-viewer.spec.ts`, `design-system.spec.ts`, followed by `4/4` on `explore.spec.ts` after image-poster refinement and visual screenshot review).
 
 ## Next Step
-- **Phase 3.4 — Explore & Search:** Plan and implement 5-tile asymmetric mosaic, hover stats, next/prev shared Post Viewer, "Not interested", debounced recent searches + clear/remove, places/locations, dedicated Hashtag/Location Top+Recent views, Suggested Accounts page, and Redis TLS readiness fix if applicable.
+- **Phase 3.5 — Reels:** Plan and rebuild `apps/web/app/reels/page.tsx` with full-height vertical snap player, `IntersectionObserver` autoplay-in-view, muted default with persistent sound toggle, tap-to-pause + custom bottom scrubber, keyboard shortcuts (`ArrowUp`/`ArrowDown`/`Space`/`M`), next-reel preload, double-tap heart burst, right action rail + inline follow button, expandable caption + audio pill, in-place comments drawer (`Sheet`), view counting, and windowed virtualization.
 
 ## Known Blockers / Environment Constraints
 - `.env` points at production cloud services (Neon, Upstash, Supabase, LiveKit) — never run migrations, seeds, or destructive scripts against `.env` (apply `20261129230000_post_settings_and_upload_meta` manually per [docs/MIGRATION_NOTES.md](./MIGRATION_NOTES.md)).

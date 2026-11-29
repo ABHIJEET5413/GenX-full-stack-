@@ -127,10 +127,11 @@ export function parseCaptionSegments(text: string): CaptionSegment[] {
       const uname = token.slice(1).toLowerCase();
       parts.push({ type: 'mention', value: token, target: `/u/${encodeURIComponent(uname)}` });
     } else {
+      const tag = token.slice(1).toLowerCase();
       parts.push({
         type: 'hashtag',
         value: token,
-        target: `/search?q=${encodeURIComponent(token)}&type=posts`,
+        target: `/explore/tags/${encodeURIComponent(tag)}`,
       });
     }
     lastIdx = regex.lastIndex;

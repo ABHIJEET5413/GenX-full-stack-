@@ -44,7 +44,7 @@ export function HomeRightRail({ suggestions, isAnonymous }: HomeRightRailProps) 
         <section className={styles.railSuggestions} aria-label={tr('home.suggestedForYou')}>
           <div className={styles.railHeader}>
             <span className={styles.railHeading}>{tr('home.suggestedForYou')}</span>
-            <Link href="/explore" className={styles.railSeeAll}>
+            <Link href="/explore/people" className={styles.railSeeAll}>
               {tr('home.seeAll')}
             </Link>
           </div>

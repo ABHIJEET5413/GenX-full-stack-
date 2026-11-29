@@ -1,9 +1,9 @@
 # Current state
 
-- Session update: Completed **Phase 3.3 (Profile & Settings)** on branch `feat/ig-parity-rebuild` (Highlights row + creator + reorder, `"Followed by"` mutuals, Saved Collections strip + creation, `/u/[username]/tagged` route & tab, shared `<PostModalView />` preview on Profile, `SettingsInteractionsCard`, and Archive `Stories` tab).
-- Current phase: Phase 3.3 Complete -> Beginning Phase 3.4 (Explore & Search)
-- NEXT STEP: Plan and implement Phase 3.4 (Explore 5-tile asymmetric mosaic, hover stats, next/prev viewer, "Not interested", recent searches clear/remove, Hashtag/Location Top+Recent views, Suggested Accounts).
-- Last green commit: `feat/ig-parity-rebuild` (`f96dc4e`, Phase 3.3 ready to commit)
+- Session update: Completed **Phase 3.4 (Explore & Search)** on branch `feat/ig-parity-rebuild` (5-tile alternating asymmetric Explore mosaic, hover stats & media badges, `"Not interested"` + Undo, shared `<PostModalView />` prev/next cycling, persisted Recent Searches with remove & Clear all, place suggestions, dedicated `/explore/tags/[tag]`, `/explore/locations/[slug]`, and `/explore/people` pages).
+- Current phase: Phase 3.4 Complete -> Beginning Phase 3.5 (Reels)
+- NEXT STEP: Plan and rebuild Phase 3.5 (Reels vertical snap player, autoplay-in-view, persistent mute, scrubber, keyboard shortcuts, next-reel preload, double-tap like, in-place comments drawer, and virtualization).
+- Last green commit: `feat/ig-parity-rebuild` (`ea2aa1c`, Phase 3.4 ready to commit)
 - In-flight branch: `feat/ig-parity-rebuild`
 - Completed (Deployment & Live Verification):
   - Vercel web frontend deployed at `https://gen-x-full-stack.vercel.app`; Neon PostgreSQL schemas migrated (`prisma migrate deploy` incl. `20261129021500_comments_counters_soft_delete` in `content`).

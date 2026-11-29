@@ -1,30 +1,39 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Button, Spinner } from '@genx/ui-kit';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Compass, Hash, Search, Users } from 'lucide-react';
+import { Button, EmptyState, Spinner, useToast } from '@genx/ui-kit';
 import { useAuth, useLocale } from '../../components/app-providers';
 import { AppShell } from '../../components/app-shell';
+import { ExploreMosaicGrid, ExploreMosaicSkeleton } from '../../components/explore/explore-mosaic-grid';
 import { ExploreNearbyPanel } from '../../components/explore-nearby-panel';
+import { PostModalView } from '../../components/post-modal/post-modal-view';
 import { formatApiError } from '../../lib/error-messages';
+import { loadDismissedExploreIds, saveDismissedExploreIds } from '../../lib/recent-searches';
 import {
   socialApi,
   type ExploreTrendingItem,
   type ExploreTrendingType,
   type ExploreTrendingWindow,
+  type TrendingHashtag,
 } from '../../lib/social-api';
 import styles from './explore.module.css';
 
-const PAGE_SIZE = 18;
-const SKELETON_COUNT = 9;
+const PAGE_SIZE = 20;
 
 export default function ExplorePage() {
   const { tr } = useLocale();
   const { authStatus } = useAuth();
+  const { addToast } = useToast();
 
   const [mediaFilter, setMediaFilter] = useState<ExploreTrendingType>('all');
   const [timeWindow, setTimeWindow] = useState<ExploreTrendingWindow>('week');
   const [items, setItems] = useState<ExploreTrendingItem[]>([]);
+  const [trendingTags, setTrendingTags] = useState<TrendingHashtag[]>([]);
+  const [dismissedIds, setDismissedIds] = useState<string[]>([]);
+  const [lastDismissed, setLastDismissed] = useState<ExploreTrendingItem | null>(null);
+  const [activePostId, setActivePostId] = useState<string | null>(null);
   const [nextCursor, setNextCursor] = useState<string | undefined>();
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -32,6 +41,10 @@ export default function ExplorePage() {
 
   const requestSeqRef = useRef(0);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setDismissedIds(loadDismissedExploreIds());
+  }, []);
 
   const loadTrending = useCallback(
     async (cursor?: string, append = false) => {
@@ -80,6 +93,14 @@ export default function ExplorePage() {
   }, [authStatus, loadTrending]);
 
   useEffect(() => {
+    if (authStatus !== 'authenticated') return;
+    socialApi
+      .trendingHashtags()
+      .then((res) => setTrendingTags((res.items ?? []).slice(0, 10)))
+      .catch(() => setTrendingTags([]));
+  }, [authStatus]);
+
+  useEffect(() => {
     const node = sentinelRef.current;
     if (!node || !nextCursor || loading || loadingMore) return;
     if (typeof IntersectionObserver === 'undefined') return;
@@ -94,6 +115,31 @@ export default function ExplorePage() {
     observer.observe(node);
     return () => observer.disconnect();
   }, [nextCursor, loading, loadingMore, loadTrending]);
+
+  const dismissedSet = useMemo(() => new Set(dismissedIds), [dismissedIds]);
+  const visibleItems = useMemo(
+    () => items.filter((item) => !dismissedSet.has(item.id)),
+    [items, dismissedSet],
+  );
+
+  const activeIdx = activePostId ? visibleItems.findIndex((item) => item.id === activePostId) : -1;
+
+  const handleNotInterested = (item: ExploreTrendingItem) => {
+    const updated = Array.from(new Set([item.id, ...dismissedIds]));
+    setDismissedIds(updated);
+    saveDismissedExploreIds(updated);
+    setLastDismissed(item);
+    if (activePostId === item.id) setActivePostId(null);
+    addToast('info', tr('explore.notInterestedToast'));
+  };
+
+  const handleUndoDismiss = () => {
+    if (!lastDismissed) return;
+    const updated = dismissedIds.filter((id) => id !== lastDismissed.id);
+    setDismissedIds(updated);
+    saveDismissedExploreIds(updated);
+    setLastDismissed(null);
+  };
 
   const typeChips: Array<{ id: ExploreTrendingType; label: string }> = [
     { id: 'all', label: tr('explore.filterAll') },
@@ -110,7 +156,20 @@ export default function ExplorePage() {
     <AppShell>
       <div className={styles.layout}>
         <header className={styles.headerCol}>
-          <h1 className={styles.title}>{tr('explore.title')}</h1>
+          <div className={styles.headerTop}>
+            <h1 className={styles.title}>{tr('explore.title')}</h1>
+            <div className={styles.headerLinks}>
+              <Link href="/explore/people" className={styles.peopleLink}>
+                <Users size={15} strokeWidth={1.9} aria-hidden="true" />
+                <span>{tr('explore.suggestedPeopleLink')}</span>
+              </Link>
+              <Link href="/search" className={styles.peopleLink}>
+                <Search size={15} strokeWidth={1.9} aria-hidden="true" />
+                <span>{tr('search.button')}</span>
+              </Link>
+            </div>
+          </div>
+
           <div className={styles.controls}>
             <div className={styles.chips} role="group" aria-label={tr('explore.title')}>
               {typeChips.map((chip) => (
@@ -139,112 +198,80 @@ export default function ExplorePage() {
               ))}
             </div>
           </div>
+
+          {trendingTags.length > 0 && (
+            <nav className={styles.tagsBar} aria-label={tr('explore.trendingTagsHeading')}>
+              {trendingTags.map((entry) => (
+                <Link
+                  key={entry.tag}
+                  href={`/explore/tags/${encodeURIComponent(entry.tag)}`}
+                  className={styles.tagPill}
+                >
+                  <Hash size={13} strokeWidth={2} aria-hidden="true" />
+                  <span>{entry.tag}</span>
+                  {entry.score > 0 && <span className={styles.tagPillCount}>{Math.round(entry.score)}</span>}
+                </Link>
+              ))}
+            </nav>
+          )}
         </header>
 
         <aside className={styles.asideCol}>
+          <div className={styles.asideCard}>
+            <div className={styles.asideCardHeader}>
+              <h2 className={styles.asideCardTitle}>{tr('explore.suggestedPeopleTitle')}</h2>
+              <Link href="/explore/people" className={styles.asideSeeAll}>
+                {tr('home.seeAll')}
+              </Link>
+            </div>
+            <p className={styles.asideSub}>{tr('explore.suggestedPeopleSubtitle')}</p>
+          </div>
           <ExploreNearbyPanel />
         </aside>
 
         <main className={styles.gridCol}>
+          {lastDismissed && (
+            <div className={styles.undoBanner} role="status">
+              <span>{tr('explore.notInterestedToast')}</span>
+              <Button size="sm" variant="ghost" onClick={handleUndoDismiss}>
+                {tr('explore.undo')}
+              </Button>
+            </div>
+          )}
+
           {authStatus === 'unauthenticated' && !loading ? (
-            <div className={styles.stateCard}>
-              <p className={styles.stateText}>{tr('explore.signInPrompt')}</p>
-              <Link href="/login">
-                <Button variant="primary" size="sm">
-                  {tr('auth.signIn')}
-                </Button>
-              </Link>
-            </div>
+            <EmptyState
+              icon={<Compass size={26} strokeWidth={1.6} />}
+              title={tr('explore.title')}
+              description={tr('explore.signInPrompt')}
+              secondaryAction={
+                <Link href="/login">
+                  <Button variant="primary" size="sm">{tr('auth.signIn')}</Button>
+                </Link>
+              }
+            />
           ) : loading ? (
-            <div className={styles.grid} aria-busy="true">
-              {Array.from({ length: SKELETON_COUNT }, (_, idx) => (
-                <div key={idx} className={styles.skeleton} aria-hidden="true" />
-              ))}
-            </div>
-          ) : errorText && items.length === 0 ? (
+            <ExploreMosaicSkeleton count={10} mosaic />
+          ) : errorText && visibleItems.length === 0 ? (
             <div className={styles.stateCard} role="alert">
               <p className={styles.stateText}>{errorText}</p>
               <Button size="sm" variant="secondary" onClick={() => void loadTrending(undefined, false)}>
                 {tr('explore.retry')}
               </Button>
             </div>
-          ) : items.length === 0 ? (
-            <div className={styles.stateCard}>
-              <p className={styles.stateText}>{tr('explore.emptyTitle')}</p>
-            </div>
+          ) : visibleItems.length === 0 ? (
+            <EmptyState
+              icon={<Compass size={26} strokeWidth={1.6} />}
+              title={tr('explore.emptyTitle')}
+            />
           ) : (
             <>
-              <div className={styles.grid}>
-                {items.map((item) => (
-                  <Link
-                    key={item.id}
-                    href={`/p/${encodeURIComponent(item.id)}`}
-                    scroll={false}
-                    className={styles.tile}
-                    aria-label={item.caption ?? tr('explore.mediaTextPost')}
-                  >
-                    {item.thumbnailUrl && item.mediaType === 'VIDEO' ? (
-                      <video
-                        src={item.thumbnailUrl}
-                        muted
-                        playsInline
-                        preload="metadata"
-                        className={styles.media}
-                      />
-                    ) : item.thumbnailUrl ? (
-                      <img
-                        src={item.thumbnailUrl}
-                        alt={item.media[0]?.altText ?? item.caption ?? tr('explore.title')}
-                        loading="lazy"
-                        width={400}
-                        height={400}
-                        className={styles.media}
-                      />
-                    ) : (
-                      <div className={styles.textFallback}>
-                        <span>{item.caption ?? tr('explore.mediaTextPost')}</span>
-                      </div>
-                    )}
-
-                    {(item.mediaType === 'VIDEO' || item.isMulti) && (
-                      <span
-                        className={styles.typeBadge}
-                        aria-label={
-                          item.mediaType === 'VIDEO'
-                            ? tr('explore.mediaVideoAlt')
-                            : tr('explore.mediaMultiBadge')
-                        }
-                      >
-                        {item.mediaType === 'VIDEO' ? (
-                          <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
-                            <path d="M8 5v14l11-7z" />
-                          </svg>
-                        ) : (
-                          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                            <rect x="3" y="7" width="13" height="13" rx="2" />
-                            <path d="M8 3h11a2 2 0 0 1 2 2v11" />
-                          </svg>
-                        )}
-                      </span>
-                    )}
-
-                    <div className={styles.hoverOverlay} aria-hidden="true">
-                      <span className={styles.statPair}>
-                        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-                          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
-                        </svg>
-                        {item.likeCount}
-                      </span>
-                      <span className={styles.statPair}>
-                        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-                          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10z" />
-                        </svg>
-                        {item.commentCount}
-                      </span>
-                    </div>
-                  </Link>
-                ))}
-              </div>
+              <ExploreMosaicGrid
+                items={visibleItems}
+                mosaic
+                onOpenPost={(postId) => setActivePostId(postId)}
+                onNotInterested={handleNotInterested}
+              />
 
               {errorText && (
                 <div className={styles.stateCard} role="alert">
@@ -271,6 +298,31 @@ export default function ExplorePage() {
           )}
         </main>
       </div>
+
+      {activePostId && (
+        <PostModalView
+          postId={activePostId}
+          isModal
+          showMobileMedia
+          onClose={() => setActivePostId(null)}
+          {...(activeIdx > 0
+            ? {
+                onPrevPost: () => {
+                  const prev = visibleItems[activeIdx - 1];
+                  if (prev) setActivePostId(prev.id);
+                },
+              }
+            : {})}
+          {...(activeIdx >= 0 && activeIdx + 1 < visibleItems.length
+            ? {
+                onNextPost: () => {
+                  const next = visibleItems[activeIdx + 1];
+                  if (next) setActivePostId(next.id);
+                },
+              }
+            : {})}
+        />
+      )}
     </AppShell>
   );
 }

@@ -2,13 +2,18 @@
 
 import { KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { X } from 'lucide-react';
 import { useAuth, useLocale } from './app-providers';
+import {
+  addRecentSearch,
+  clearRecentSearches,
+  loadRecentSearches,
+  removeRecentSearch,
+  type RecentSearchEntry,
+} from '../lib/recent-searches';
 import { socialApi, type SearchHashtagResult, type SearchUserResult } from '../lib/social-api';
+import { SidebarSearchDropdown, type SidebarDropdownItem } from './sidebar-search-dropdown';
 import styles from './app-shell.module.css';
-
-type DropdownItem =
-  | { kind: 'USER'; key: string; href: string; user: SearchUserResult }
-  | { kind: 'HASHTAG'; key: string; href: string; hashtag: SearchHashtagResult };
 
 const effectiveTermLength = (value: string): number => {
   const trimmed = value.trim();
@@ -23,6 +28,7 @@ export function SidebarSearch() {
   const [query, setQuery] = useState('');
   const [users, setUsers] = useState<SearchUserResult[]>([]);
   const [hashtags, setHashtags] = useState<SearchHashtagResult[]>([]);
+  const [recents, setRecents] = useState<RecentSearchEntry[]>([]);
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
 
@@ -31,30 +37,58 @@ export function SidebarSearch() {
 
   const isAuthenticated = authStatus === 'authenticated' && user !== null;
   const isAnonymous = user?.accountType === 'ANONYMOUS';
+  const trimmed = query.trim();
+  const isSearchMode = effectiveTermLength(trimmed) >= 2;
 
-  const items = useMemo<DropdownItem[]>(() => {
-    const list: DropdownItem[] = [];
+  useEffect(() => {
+    setRecents(loadRecentSearches());
+  }, []);
+
+  const placeCandidate =
+    isSearchMode && !trimmed.startsWith('@') && !trimmed.startsWith('#') ? trimmed : null;
+
+  const items = useMemo<SidebarDropdownItem[]>(() => {
+    if (!isSearchMode) {
+      return recents.map((entry) => ({
+        kind: 'RECENT',
+        key: `r-${entry.id}`,
+        href: entry.href,
+        recent: entry,
+      }));
+    }
+    const list: SidebarDropdownItem[] = [];
     for (const u of users.slice(0, 5)) {
-      list.push({ kind: 'USER', key: `u-${u.id}`, href: `/u/${u.username || u.id}`, user: u });
+      list.push({
+        kind: 'USER',
+        key: `u-${u.id}`,
+        href: `/u/${encodeURIComponent(u.username || u.id)}`,
+        user: u,
+      });
     }
     for (const h of hashtags.slice(0, 3)) {
       list.push({
         kind: 'HASHTAG',
         key: `h-${h.tag}`,
-        href: `/search?q=${encodeURIComponent(`#${h.tag}`)}&type=posts`,
+        href: `/explore/tags/${encodeURIComponent(h.tag)}`,
         hashtag: h,
       });
     }
+    if (placeCandidate) {
+      list.push({
+        kind: 'PLACE',
+        key: `p-${placeCandidate.toLowerCase()}`,
+        href: `/explore/locations/${encodeURIComponent(placeCandidate)}`,
+        placeName: placeCandidate,
+      });
+    }
     return list;
-  }, [users, hashtags]);
+  }, [isSearchMode, recents, users, hashtags, placeCandidate]);
 
   useEffect(() => {
-    const trimmed = query.trim();
-    if (!isAuthenticated || effectiveTermLength(trimmed) < 2) {
+    if (!isAuthenticated || !isSearchMode) {
       abortRef.current?.abort();
       setUsers([]);
       setHashtags([]);
-      setOpen(false);
       setActiveIndex(-1);
       return;
     }
@@ -68,23 +102,21 @@ export function SidebarSearch() {
         .autocomplete(trimmed, 'ALL', 8, { signal: controller.signal })
         .then((res) => {
           if (controller.signal.aborted) return;
-          const nextUsers = isAnonymous ? [] : (res.users ?? []).slice(0, 5);
-          const nextTags = (res.hashtags ?? []).slice(0, 3);
-          setUsers(nextUsers);
-          setHashtags(nextTags);
-          setOpen(nextUsers.length > 0 || nextTags.length > 0);
+          setUsers(isAnonymous ? [] : (res.users ?? []).slice(0, 5));
+          setHashtags((res.hashtags ?? []).slice(0, 3));
+          setOpen(true);
           setActiveIndex(-1);
         })
         .catch(() => {
           if (controller.signal.aborted) return;
           setUsers([]);
           setHashtags([]);
-          setOpen(false);
+          setOpen(Boolean(placeCandidate));
         });
     }, 300);
 
     return () => clearTimeout(timer);
-  }, [query, isAuthenticated, isAnonymous]);
+  }, [trimmed, isSearchMode, isAuthenticated, isAnonymous, placeCandidate]);
 
   useEffect(() => {
     const onMouseDown = (event: MouseEvent) => {
@@ -97,7 +129,50 @@ export function SidebarSearch() {
     return () => document.removeEventListener('mousedown', onMouseDown);
   }, []);
 
-  const navigateTo = (href: string) => {
+  const recordAndNavigate = (item: SidebarDropdownItem) => {
+    if (item.kind === 'USER') {
+      setRecents(
+        addRecentSearch({
+          id: `user:${item.user.username || item.user.id}`,
+          kind: 'USER',
+          label: `@${item.user.username}`,
+          href: item.href,
+          ...(item.user.name ? { subtitle: item.user.name } : {}),
+          ...(item.user.avatarUrl ? { avatarUrl: item.user.avatarUrl } : {}),
+        }),
+      );
+    } else if (item.kind === 'HASHTAG') {
+      setRecents(
+        addRecentSearch({
+          id: `tag:${item.hashtag.tag.toLowerCase()}`,
+          kind: 'HASHTAG',
+          label: `#${item.hashtag.tag}`,
+          href: item.href,
+        }),
+      );
+    } else if (item.kind === 'PLACE') {
+      setRecents(
+        addRecentSearch({
+          id: `place:${item.placeName.toLowerCase()}`,
+          kind: 'PLACE',
+          label: item.placeName,
+          subtitle: tr('search.suggestionsPlaces'),
+          href: item.href,
+        }),
+      );
+    } else {
+      setRecents(addRecentSearch(item.recent));
+    }
+    setOpen(false);
+    setActiveIndex(-1);
+    router.push(item.href);
+  };
+
+  const onSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!trimmed) return;
+    const href = `/search?q=${encodeURIComponent(trimmed)}`;
+    setRecents(addRecentSearch({ id: `q:${trimmed.toLowerCase()}`, kind: 'QUERY', label: trimmed, href }));
     setOpen(false);
     setActiveIndex(-1);
     router.push(href);
@@ -121,110 +196,64 @@ export function SidebarSearch() {
       const target = items[activeIndex];
       if (target) {
         event.preventDefault();
-        navigateTo(target.href);
+        recordAndNavigate(target);
       }
     }
   };
 
-  const userItems = items.filter((item): item is Extract<DropdownItem, { kind: 'USER' }> => item.kind === 'USER');
-  const tagItems = items.filter((item): item is Extract<DropdownItem, { kind: 'HASHTAG' }> => item.kind === 'HASHTAG');
-
   return (
-    <form
-      ref={formRef}
-      className={styles.searchForm}
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (!query.trim()) return;
-        navigateTo(`/search?q=${encodeURIComponent(query.trim())}`);
-      }}
-    >
-      <input
-        role="combobox"
-        aria-label={tr('search.placeholder')}
-        aria-expanded={open && items.length > 0}
-        aria-controls="sidebar-search-listbox"
-        aria-activedescendant={activeIndex >= 0 && items[activeIndex] ? `sb-opt-${items[activeIndex].key}` : undefined}
-        className={styles.searchInput}
-        placeholder={tr('search.sidebarPlaceholder')}
-        value={query}
-        onFocus={() => { if (items.length > 0) setOpen(true); }}
-        onChange={(e) => setQuery(e.target.value)}
-        onKeyDown={onKeyDown}
-      />
-      {open && items.length > 0 && (
-        <ul id="sidebar-search-listbox" className={styles.searchDropdown} role="listbox" aria-label={tr('search.subtitle')}>
-          {userItems.length > 0 && (
-            <li className={styles.searchSectionLabel} role="presentation">
-              {tr('search.suggestionsUsers')}
-            </li>
-          )}
-          {userItems.map((item) => {
-            const flatIdx = items.indexOf(item);
-            const selected = flatIdx === activeIndex;
-            return (
-              <li
-                key={item.key}
-                id={`sb-opt-${item.key}`}
-                role="option"
-                aria-selected={selected}
-              >
-                <a
-                  href={item.href}
-                  className={selected ? styles.searchOptionActive : undefined}
-                  onMouseEnter={() => setActiveIndex(flatIdx)}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    navigateTo(item.href);
-                  }}
-                >
-                  <span className={styles.searchOptText}>
-                    <strong>@{item.user.username}</strong>
-                    {item.user.name && <span className={styles.searchOptSub}>{item.user.name}</span>}
-                  </span>
-                  <small>USER</small>
-                </a>
-              </li>
-            );
-          })}
-          {tagItems.length > 0 && (
-            <li className={styles.searchSectionLabel} role="presentation">
-              {tr('search.suggestionsHashtags')}
-            </li>
-          )}
-          {tagItems.map((item) => {
-            const flatIdx = items.indexOf(item);
-            const selected = flatIdx === activeIndex;
-            const countLabel = (
-              item.hashtag.postCount === 1
-                ? tr('search.postsCountSingle')
-                : tr('search.postsCountPlural')
-            ).replace('{count}', String(item.hashtag.postCount));
-            return (
-              <li
-                key={item.key}
-                id={`sb-opt-${item.key}`}
-                role="option"
-                aria-selected={selected}
-              >
-                <a
-                  href={item.href}
-                  className={selected ? styles.searchOptionActive : undefined}
-                  onMouseEnter={() => setActiveIndex(flatIdx)}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    navigateTo(item.href);
-                  }}
-                >
-                  <span className={styles.searchOptText}>
-                    <strong>#{item.hashtag.tag}</strong>
-                  </span>
-                  <small>{countLabel}</small>
-                </a>
-              </li>
-            );
-          })}
-        </ul>
+    <form ref={formRef} className={styles.searchForm} onSubmit={onSubmit}>
+      <div className={styles.searchInputWrap}>
+        <input
+          role="combobox"
+          aria-label={tr('search.placeholder')}
+          aria-expanded={open}
+          aria-controls="sidebar-search-listbox"
+          aria-activedescendant={activeIndex >= 0 && items[activeIndex] ? `sb-opt-${items[activeIndex].key}` : undefined}
+          className={styles.searchInput}
+          placeholder={tr('search.sidebarPlaceholder')}
+          value={query}
+          onFocus={() => {
+            setRecents(loadRecentSearches());
+            setOpen(true);
+          }}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setOpen(true);
+          }}
+          onKeyDown={onKeyDown}
+        />
+        {query.length > 0 && (
+          <button
+            type="button"
+            className={styles.searchInputClear}
+            aria-label={tr('search.clearAll')}
+            onClick={() => {
+              setQuery('');
+              setUsers([]);
+              setHashtags([]);
+              setRecents(loadRecentSearches());
+              setOpen(true);
+            }}
+          >
+            <X size={13} strokeWidth={2} aria-hidden="true" />
+          </button>
+        )}
+      </div>
+
+      {open && (
+        <SidebarSearchDropdown
+          isSearchMode={isSearchMode}
+          items={items}
+          activeIndex={activeIndex}
+          onHoverIndex={setActiveIndex}
+          onSelect={recordAndNavigate}
+          onRemoveRecent={(id) => setRecents(removeRecentSearch(id))}
+          onClearAllRecents={() => {
+            clearRecentSearches();
+            setRecents([]);
+          }}
+        />
       )}
     </form>
   );

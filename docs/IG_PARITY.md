@@ -34,15 +34,15 @@
 
 | Feature / Behavior | Priority | Status | Evidence |
 | :--- | :---: | :---: | :--- |
-| Search: debounced autocomplete for accounts, hashtags, and places/locations | P0 | partial | `apps/web/components/sidebar-search.tsx` & `apps/web/app/search/page.tsx` search users/hashtags/posts via `services/search-service/src/postgres-search.ts`; places/locations missing |
-| Search: recent searches list with individual remove & clear all | P0 | missing | `[NOT FOUND]` in `apps/web/components/sidebar-search.tsx` & `search/page.tsx` |
-| Search: dedicated Hashtag (`/explore/tags/[tag]`) and Location (`/explore/locations/[slug]`) pages with Top/Recent grids | P1 | missing | Currently routes to `/search?q=...` without Top/Recent 3-col grids |
-| Discovery grid: Instagram 5-tile asymmetric mosaic (tall 1x2 Reel tiles alternating left/right + 4 square tiles) | P0 | missing | `apps/web/app/explore/page.tsx` renders uniform grid + nearby sidebar |
-| Discovery grid: mixed photo/carousel/video/reel type badges + hover like/comment counts | P0 | partial | `apps/web/app/explore/page.tsx` lacks carousel/reel badges & hover stats |
-| Discovery grid: infinite scroll with matching layout skeletons | P0 | works | `apps/web/app/explore/page.tsx:82-96,159` |
-| Discovery grid: open tile in shared Post Viewer with next/previous navigation | P0 | partial | Links to `/p/[postId]`, lacks next/prev cycling across grid items |
-| Discovery: "Not interested" action & personalized ranking with new-user fallback | P1 | partial | `services/content-service/src/explore-trending.ts` handles trending fallback + Redis cache bug (`RedisRespClient` plain TCP fails TLS); "Not interested" missing |
-| Suggested accounts page (`/explore/people`) | P1 | missing | Suggestions endpoint exists in `user-service`/`recommendation-service`; dedicated page `[NOT FOUND]` |
+| Search: debounced autocomplete for accounts, hashtags, and places/locations | P0 | works | `apps/web/components/sidebar-search.tsx` & `sidebar-search-dropdown.tsx` query `/v1/search/autocomplete` (users + hashtags) and add live place/location suggestions (`/explore/locations/[slug]`), backed by `services/search-service/src/postgres-search.ts` |
+| Search: recent searches list with individual remove & clear all | P0 | works | `apps/web/lib/recent-searches.ts` (`localStorage` persisted, capped at 15, unit-tested in `recent-searches.test.ts`), rendered in `SidebarSearchDropdown` & `apps/web/components/search-recents-card.tsx` on `/search` |
+| Search: dedicated Hashtag (`/explore/tags/[tag]`) and Location (`/explore/locations/[slug]`) pages with Top/Recent grids | P1 | works | `apps/web/app/explore/tags/[tag]/page.tsx`, `apps/web/app/explore/locations/[slug]/page.tsx`, and shared `ExploreCollectionView` (`Top` / `Recent` tabs + prev/next `<PostModalView />`); caption hashtags & post locations link directly |
+| Discovery grid: Instagram 5-tile asymmetric mosaic (tall 1x2 Reel tiles alternating left/right + 4 square tiles) | P0 | works | `apps/web/components/explore/explore-mosaic-grid.tsx` & `apps/web/app/explore/explore.module.css` (10-tile alternating right/left tall mosaic blocks across desktop, tablet & mobile) |
+| Discovery grid: mixed photo/carousel/video/reel type badges + hover like/comment counts | P0 | works | `ExploreMosaicGrid` displays `Clapperboard` (video/reel), `Layers` (carousel), image-poster smart fallback, and hover `Heart`/`MessageCircle` counts |
+| Discovery grid: infinite scroll with matching layout skeletons | P0 | works | `apps/web/app/explore/page.tsx` (`IntersectionObserver` keyset cursor + `ExploreMosaicSkeleton` matching tall+square layout) |
+| Discovery grid: open tile in shared Post Viewer with next/previous navigation | P0 | works | `ExplorePage` & `ExploreCollectionView` open `<PostModalView isModal showMobileMedia onPrevPost onNextPost />` with keyboard `ArrowLeft`/`ArrowRight`/`Escape` cycling |
+| Discovery: "Not interested" action & personalized ranking with new-user fallback | P1 | partial | UI `"Not interested"` button + persisted local dismissal + 5s Undo banner (`apps/web/app/explore/page.tsx`, `recent-searches.ts`); backend `explore-trending.ts` trending fallback works (shared Redis TLS cache fix remains tracked in `docs/ARCHITECTURE_AUDIT.md`) |
+| Suggested accounts page (`/explore/people`) | P1 | works | `apps/web/app/explore/people/page.tsx` merges nearby & suggested users with live search filter, `Avatar`, verified badges, and `<FollowButton />` |
 
 ---
 
