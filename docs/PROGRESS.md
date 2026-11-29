@@ -1,6 +1,6 @@
 # GenX Rebuild Progress
 
-- **Current Phase:** Phase 3.7 — Notifications (**Completed & Verified**) -> Starting **Phase 4 (Cross-Cutting Polish & Final Verification)**
+- **Current Phase:** Phase 4 — Cross-Cutting Polish & Final Verification (**Completed & Verified**)
 - **Active Branch:** `feat/ig-parity-rebuild` (branched from `refactor/slim-codebase`)
 - **Last Updated:** 2026-11-30
 
@@ -57,8 +57,13 @@
   - Rebuilt `apps/web/app/notifications/page.tsx` (`399` lines), `apps/web/app/notifications/requests/page.tsx`, and `apps/web/components/notification-row.tsx` with category filter pills, Settings `Sheet`, crisp Lucide icons, unified `<EmptyState />` & `<Skeleton />`, and explicit click / Mark-all-read state without jarring auto-jump.
   - Verified with `corepack pnpm guards` (5/5), `@genx/i18n` (4/4), `@genx/ui-kit` (3/3), `@genx/web` (12 files / 38 tests + `tsc` + `next build`), and Playwright `notifications.spec.ts` (3/3 passing across desktop, tablet & mobile with 0 console errors, 0 overflow, and all 4 `p37-*.png` screenshots visually reviewed).
 
+- **Phase 4 — Cross-Cutting Polish & Final Verification:**
+  - Verified zero out-of-scope Repost entry points across tracked `apps/web` and `services/` source files.
+  - Ran full workspace verification sequentially: `corepack pnpm guards` (`5/5` across 343 TS files), `@genx/shared-types` (`9/9`), `@genx/i18n` (`4/4` EN/HI parity), `@genx/ui-kit` (`3/3`), `@genx/content-service` (`47/47` unit+boundary, 9 env-gated skipped + `tsc --noEmit`), `@genx/api-gateway` (`37/37`), `@genx/web` (`12 files / 38 tests` + `tsc --noEmit` + `next build` across 32 routes).
+  - Ran all 8 Playwright E2E suites sequentially (`--workers=1`) against the built Next.js production server (`design-system`, `upload-and-viewer`, `home`, `profile`, `explore`, `reels`, `messages`, `notifications`): **23 passed, 0 failed** (3 project-filtered skips across desktop/mobile) with zero console errors, zero horizontal overflow, and full visual screenshot QA across `1440x900`, `900x1024`, and `390x844`.
+
 ## Next Step
-- **Phase 4 — Cross-Cutting Polish & Final Verification:** Run full workspace verification (`guards`, unit tests across shared packages, backend services & web, `tsc`, `next build`) and all 8 Playwright E2E suites sequentially (`design-system`, `upload-and-viewer`, `home`, `profile`, `explore`, `reels`, `messages`, `notifications`), finalize docs, and deliver the evidence-backed summary + production migration guide.
+- Operator review & merge of `feat/ig-parity-rebuild`, followed by manual production Prisma migration (`20261129230000_post_settings_and_upload_meta` per [docs/MIGRATION_NOTES.md](./MIGRATION_NOTES.md)) and redeploy.
 
 ## Known Blockers / Environment Constraints
 - `.env` points at production cloud services (Neon, Upstash, Supabase, LiveKit) — never run migrations, seeds, or destructive scripts against `.env` (apply `20261129230000_post_settings_and_upload_meta` manually per [docs/MIGRATION_NOTES.md](./MIGRATION_NOTES.md)).

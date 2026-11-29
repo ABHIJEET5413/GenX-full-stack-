@@ -1,9 +1,9 @@
 # Current state
 
-- Session update: Completed **Phase 3.7 (Notifications & Follow Requests)** on branch `feat/ig-parity-rebuild` (`New`/time-grouped list, category filter chips, story mention/reply/reaction formatting & deep links, Settings `Sheet` with `Pause all`, per-type switches, Story alerts & Browser Web Push opt-in, Follow Requests polish, `Switch` `aria-label` a11y fix, unified `EmptyState` & `Skeleton`, 12/12 web Vitest files, 3/3 Playwright `notifications.spec.ts`).
-- Current phase: Phase 3.7 Complete -> Beginning Phase 4 (Cross-Cutting Polish & Final Verification)
-- NEXT STEP: Run full workspace verification (`guards`, all package/service/web tests, `tsc`, `next build`) and full 8-suite Playwright E2E regression run across desktop, tablet & mobile viewports, then finalize docs.
-- Last green commit: `feat/ig-parity-rebuild` (`f6eaecf`, Phase 3.7 ready to commit)
+- Session update: Completed **Phase 4 (Cross-Cutting Polish & Final Verification)** on branch `feat/ig-parity-rebuild` — all 7 Instagram-parity sections (Home, Explore, Reels, Messages, Notifications, Profile, Upload) plus `@genx/ui-kit` Atelier Obsidian/Alabaster design system verified green (`guards` 5/5, 138 unit/boundary tests across shared packages/services/web, `tsc` + `next build` across 32 routes, and 23/23 executed Playwright E2E checks across all 8 specs with 0 failures).
+- Current phase: Phase 4 Complete — Ready for operator review, manual production migration (`docs/MIGRATION_NOTES.md`), and merge/deploy
+- NEXT STEP: Review `feat/ig-parity-rebuild` commits, apply additive `content-service` migration `20261129230000_post_settings_and_upload_meta` manually against production Neon Postgres, and deploy.
+- Last green commit: `feat/ig-parity-rebuild` (`49c3816`, Phase 4 docs update ready to commit)
 - In-flight branch: `feat/ig-parity-rebuild`
 - Completed (Deployment & Live Verification):
   - Vercel web frontend deployed at `https://gen-x-full-stack.vercel.app`; Neon PostgreSQL schemas migrated (`prisma migrate deploy` incl. `20261129021500_comments_counters_soft_delete` in `content`).
