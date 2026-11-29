@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { ChevronLeft, ChevronRight, Heart, Volume2, VolumeX } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Heart, ImageOff, RefreshCw, Volume2, VolumeX } from 'lucide-react';
 import type { MediaAttachment } from '../../lib/social-types';
+import { useLocale } from '../app-providers';
 import styles from './post-card.module.css';
 
 interface PostMediaProps {
@@ -27,24 +28,54 @@ export function PostMedia({
   clampAspect = true,
   stageClassName,
 }: PostMediaProps) {
+  const { tr } = useLocale();
   const [index, setIndex] = useState(0);
   const [showAlt, setShowAlt] = useState(false);
   const [loadedByIdx, setLoadedByIdx] = useState<Record<number, boolean>>({});
+  const [failedByIdx, setFailedByIdx] = useState<Record<number, boolean>>({});
+  const [retryByIdx, setRetryByIdx] = useState<Record<number, number>>({});
   const [ratioByIdx, setRatioByIdx] = useState<Record<number, string>>({});
   const [muted, setMuted] = useState(true);
   const [popId, setPopId] = useState(0);
 
   const stageRef = useRef<HTMLDivElement | null>(null);
+  const imgRef = useRef<HTMLImageElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const lastTapMsRef = useRef(0);
 
   const count = media.length;
   const safeIndex = count > 0 ? Math.min(index, count - 1) : 0;
   const current = media[safeIndex];
-  const isVideo = Boolean(current?.contentType.startsWith('video/'));
+  const isVideo = Boolean((current?.contentType ?? '').startsWith('video/'));
+  const retryCount = retryByIdx[safeIndex] ?? 0;
 
   const prev = () => setIndex((i) => (i <= 0 ? count - 1 : i - 1));
   const next = () => setIndex((i) => (i >= count - 1 ? 0 : i + 1));
+
+  const retryMedia = () => {
+    setFailedByIdx((p) => ({ ...p, [safeIndex]: false }));
+    setLoadedByIdx((p) => ({ ...p, [safeIndex]: false }));
+    setRetryByIdx((p) => ({ ...p, [safeIndex]: (p[safeIndex] ?? 0) + 1 }));
+  };
+
+  useEffect(() => {
+    if (!current?.url) return;
+    if (!isVideo && imgRef.current?.complete) {
+      if (imgRef.current.naturalWidth > 0) {
+        setLoadedByIdx((prevMap) => (prevMap[safeIndex] ? prevMap : { ...prevMap, [safeIndex]: true }));
+        setRatioByIdx((prevMap) =>
+          prevMap[safeIndex]
+            ? prevMap
+            : { ...prevMap, [safeIndex]: clampFeedAspectRatio(imgRef.current!.naturalWidth, imgRef.current!.naturalHeight) },
+        );
+      } else {
+        setLoadedByIdx((prevMap) => ({ ...prevMap, [safeIndex]: true }));
+        setFailedByIdx((prevMap) => ({ ...prevMap, [safeIndex]: true }));
+      }
+    } else if (isVideo && videoRef.current && videoRef.current.readyState >= 1) {
+      setLoadedByIdx((prevMap) => (prevMap[safeIndex] ? prevMap : { ...prevMap, [safeIndex]: true }));
+    }
+  }, [safeIndex, current?.url, isVideo, retryCount]);
 
   useEffect(() => {
     const vid = videoRef.current;
@@ -90,12 +121,16 @@ export function PostMedia({
   const isInteractiveTarget = (target: EventTarget | null): boolean =>
     target instanceof HTMLElement && Boolean(target.closest('button, a'));
 
+  const frameClass = clampAspect ? styles.mediaFrame : `${styles.mediaFrame} ${styles.mediaFrameFill}`;
+  const fullStageClass = stageClassName ? `${styles.mediaStage} ${stageClassName}` : styles.mediaStage;
+
   if (!current) {
     return (
-      <div className={styles.mediaFrame}>
-        <div className={styles.mediaStage} style={{ aspectRatio: '4 / 5' }}>
-          <div className={styles.mediaFallback} aria-label="Post media is unavailable">
-            <span>No media preview available</span>
+      <div className={frameClass}>
+        <div className={fullStageClass} style={clampAspect ? { aspectRatio: '4 / 5' } : undefined}>
+          <div className={styles.mediaFallback} role="status" aria-label={tr('feed.imageUnavailable')}>
+            <ImageOff size={28} strokeWidth={1.6} aria-hidden="true" />
+            <span>{tr('feed.imageUnavailable')}</span>
           </div>
         </div>
       </div>
@@ -103,11 +138,12 @@ export function PostMedia({
   }
 
   const aspectRatio = ratioByIdx[safeIndex] ?? '4 / 5';
-  const isLoaded = Boolean(loadedByIdx[safeIndex]) || !current.url || isVideo;
+  const hasFailed = Boolean(failedByIdx[safeIndex]);
+  const isLoaded = Boolean(loadedByIdx[safeIndex]) || !current.url || hasFailed;
 
   return (
     <div
-      className={styles.mediaFrame}
+      className={frameClass}
       role="region"
       aria-roledescription={count > 1 ? 'carousel' : undefined}
       aria-label="Post media"
@@ -116,7 +152,7 @@ export function PostMedia({
     >
       <div
         ref={stageRef}
-        className={stageClassName ? `${styles.mediaStage} ${stageClassName}` : styles.mediaStage}
+        className={fullStageClass}
         style={clampAspect ? { aspectRatio } : undefined}
         onDoubleClick={(e) => {
           if (isInteractiveTarget(e.target)) return;
@@ -133,20 +169,23 @@ export function PostMedia({
           }
         }}
       >
-        {!isLoaded && <div className={styles.mediaShimmer} aria-hidden="true" />}
+        {!isLoaded && !hasFailed && <div className={styles.mediaShimmer} aria-label="Loading media" />}
 
-        {current.url ? (
+        {current.url && !hasFailed ? (
           isVideo ? (
             <video
+              key={`${safeIndex}-${retryCount}`}
               ref={videoRef}
               className={styles.mediaAsset}
               src={current.url}
               muted={muted}
+              controls={!clampAspect}
               playsInline
               loop
               preload="metadata"
               onLoadedMetadata={(e) => {
                 const v = e.currentTarget;
+                setLoadedByIdx((prevMap) => ({ ...prevMap, [safeIndex]: true }));
                 if (v.videoWidth > 0 && v.videoHeight > 0) {
                   setRatioByIdx((prevMap) => ({
                     ...prevMap,
@@ -154,26 +193,36 @@ export function PostMedia({
                   }));
                 }
               }}
+              onError={() => {
+                setLoadedByIdx((prevMap) => ({ ...prevMap, [safeIndex]: true }));
+                setFailedByIdx((prevMap) => ({ ...prevMap, [safeIndex]: true }));
+              }}
             >
               Your browser cannot play this video.
             </video>
           ) : (
             <>
+              {clampAspect && (
+                <img
+                  key={`bg-${safeIndex}-${retryCount}`}
+                  src={current.url}
+                  alt=""
+                  aria-hidden="true"
+                  className={styles.mediaBackdrop}
+                  decoding="async"
+                />
+              )}
               <img
-                src={current.url}
-                alt=""
-                aria-hidden="true"
-                className={styles.mediaBackdrop}
-                decoding="async"
-              />
-              <img
+                key={`fg-${safeIndex}-${retryCount}`}
+                ref={imgRef}
                 src={current.url}
                 alt={current.altText || `Post media slide ${safeIndex + 1}`}
                 className={styles.mediaAsset}
-                loading="lazy"
+                loading={clampAspect ? 'lazy' : 'eager'}
                 decoding="async"
                 onLoad={(e) => {
                   const img = e.currentTarget;
+                  setFailedByIdx((prevMap) => (prevMap[safeIndex] ? { ...prevMap, [safeIndex]: false } : prevMap));
                   setLoadedByIdx((prevMap) => ({ ...prevMap, [safeIndex]: true }));
                   if (img.naturalWidth > 0 && img.naturalHeight > 0) {
                     setRatioByIdx((prevMap) => ({
@@ -184,13 +233,21 @@ export function PostMedia({
                 }}
                 onError={() => {
                   setLoadedByIdx((prevMap) => ({ ...prevMap, [safeIndex]: true }));
+                  setFailedByIdx((prevMap) => ({ ...prevMap, [safeIndex]: true }));
                 }}
               />
             </>
           )
         ) : (
-          <div className={styles.mediaFallback} aria-label="Post media unavailable">
-            <span>{current.altText || current.contentType}</span>
+          <div className={styles.mediaFallback} role="status" aria-label={isVideo ? tr('feed.videoUnavailable') : tr('feed.imageUnavailable')}>
+            <ImageOff size={28} strokeWidth={1.6} aria-hidden="true" />
+            <span>{isVideo ? tr('feed.videoUnavailable') : tr('feed.imageUnavailable')}</span>
+            {current.url && (
+              <button type="button" className={styles.mediaRetryBtn} onClick={retryMedia}>
+                <RefreshCw size={13} strokeWidth={2} style={{ marginRight: 6, verticalAlign: '-2px' }} aria-hidden="true" />
+                {tr('feed.retry')}
+              </button>
+            )}
           </div>
         )}
 

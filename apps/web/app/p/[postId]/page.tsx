@@ -9,7 +9,7 @@ export default function StandalonePostPage() {
   const postId = decodeURIComponent(params?.postId ?? '');
   return (
     <AppShell>
-      {postId ? <PostModalView postId={postId} isModal={false} /> : null}
+      {postId ? <PostModalView postId={postId} isModal showMobileMedia /> : null}
     </AppShell>
   );
 }

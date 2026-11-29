@@ -122,6 +122,8 @@ export const en = {
     nLikes: '{count} likes',
     postUnavailable: "This post isn't available",
     postUnavailableDesc: 'The link may be broken, or the post may have been deleted or set to private.',
+    imageUnavailable: 'Image unavailable',
+    videoUnavailable: 'Video unavailable',
     shareTitle: 'Share',
     shareTo: 'To:',
     shareSearchPlaceholder: 'Search...',

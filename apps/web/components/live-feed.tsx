@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, Spinner, useToast } from '@genx/ui-kit';
 import { formatApiError, isOfflineError } from '../lib/error-messages';
+import { consumeHomeScrollRestore, saveHomeScrollPosition } from '../lib/nav-history';
 import { socialApi } from '../lib/social-api';
 import type { CollectionRecord, FeedPost } from '../lib/social-types';
 import { useAuth, useLocale } from './app-providers';
@@ -27,6 +28,7 @@ export function LiveFeed() {
   const [collections, setCollections] = useState<CollectionRecord[]>([]);
   const [status, setStatus] = useState<FeedStatus>('loading');
   const [errorMessage, setErrorMessage] = useState('');
+  const feedShellRef = useRef<HTMLDivElement | null>(null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
 
   const loadInitial = useCallback(async (): Promise<void> => {
@@ -70,6 +72,66 @@ export function LiveFeed() {
   useEffect(() => {
     void loadInitial();
   }, [loadInitial]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    let raf = 0;
+    const onScroll = () => {
+      if (window.location.pathname !== '/') return;
+      if (raf) return;
+      raf = window.requestAnimationFrame(() => {
+        raf = 0;
+        if (window.location.pathname === '/') saveHomeScrollPosition(window.scrollY);
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      if (raf) window.cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (status !== 'ready' || typeof window === 'undefined') return;
+    const targetY = consumeHomeScrollRestore();
+    if (targetY === null) return;
+
+    let stopped = false;
+    const stop = () => { stopped = true; };
+    window.addEventListener('wheel', stop, { passive: true, once: true });
+    window.addEventListener('touchstart', stop, { passive: true, once: true });
+    window.addEventListener('keydown', stop, { passive: true, once: true });
+
+    const syncScroll = () => {
+      if (stopped) return;
+      window.scrollTo(0, targetY);
+    };
+
+    const raf = window.requestAnimationFrame(syncScroll);
+    const ro =
+      typeof ResizeObserver !== 'undefined' && feedShellRef.current
+        ? new ResizeObserver(syncScroll)
+        : null;
+    if (ro && feedShellRef.current) ro.observe(feedShellRef.current);
+    const t1 = window.setTimeout(syncScroll, 250);
+    const t2 = window.setTimeout(syncScroll, 650);
+    const cutoff = window.setTimeout(() => {
+      stopped = true;
+      ro?.disconnect();
+    }, 1500);
+
+    return () => {
+      stopped = true;
+      ro?.disconnect();
+      window.cancelAnimationFrame(raf);
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      window.clearTimeout(cutoff);
+      window.removeEventListener('wheel', stop);
+      window.removeEventListener('touchstart', stop);
+      window.removeEventListener('keydown', stop);
+    };
+  }, [status]);
 
   useEffect(() => {
     const onPublished = (event: Event) => {
@@ -131,7 +193,7 @@ export function LiveFeed() {
 
   return (
     <AppShell>
-      <div className={styles.feedShell}>
+      <div ref={feedShellRef} className={styles.feedShell}>
         {!isAnonymous ? (
           <StoryTray />
         ) : (

@@ -124,6 +124,8 @@ export const hi: TranslationDictionary = {
     nLikes: '{count} पसंद',
     postUnavailable: 'यह पोस्ट उपलब्ध नहीं है',
     postUnavailableDesc: 'हो सकता है लिंक टूटा हो, या पोस्ट हटा दी गई हो या निजी कर दी गई हो।',
+    imageUnavailable: 'छवि उपलब्ध नहीं है',
+    videoUnavailable: 'वीडियो उपलब्ध नहीं है',
     shareTitle: 'शेयर करें',
     shareTo: 'प्राप्तकर्ता:',
     shareSearchPlaceholder: 'खोजें...',

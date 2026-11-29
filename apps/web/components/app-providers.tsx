@@ -1,9 +1,11 @@
 'use client';
 
+import { usePathname } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { t, type Locale, type TranslationKey } from '@genx/i18n';
 import { ThemeProvider, ToastProvider, themeTokens, useTheme, type ThemeTokens } from '@genx/ui-kit';
 import { gateway, type AuthUserDto } from '../lib/gateway';
+import { recordNavigationPath } from '../lib/nav-history';
 import { CallPipProvider } from './call-pip-provider';
 
 interface LocaleContextValue {
@@ -69,6 +71,14 @@ function ThemeVarSync() {
     return () => media.removeEventListener('change', apply);
   }, [theme]);
 
+  return null;
+}
+
+function NavigationHistoryTracker() {
+  const pathname = usePathname();
+  useEffect(() => {
+    if (pathname) recordNavigationPath(pathname);
+  }, [pathname]);
   return null;
 }
 
@@ -185,6 +195,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
   return (
     <ThemeProvider initial="dark">
       <ThemeVarSync />
+      <NavigationHistoryTracker />
       <ToastProvider>
         <LocaleContext.Provider value={localeValue}>
           <AuthContext.Provider value={authValue}>

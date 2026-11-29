@@ -6,12 +6,8 @@ import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { Button, Spinner, useToast } from '@genx/ui-kit';
 import { formatApiError } from '../../lib/error-messages';
-import {
-  formatFeedRelativeTime,
-  formatFeedTooltipDate,
-  normalizeFeedAuthor,
-  parseCaptionSegments,
-} from '../../lib/feed-format';
+import { hasInAppPreviousPage, markHomeScrollRestorePending } from '../../lib/nav-history';
+import { normalizeFeedAuthor } from '../../lib/feed-format';
 import { emitPostSync } from '../../lib/post-sync-bus';
 import { socialApi } from '../../lib/social-api';
 import type { CollectionRecord } from '../../lib/social-types';
@@ -22,6 +18,7 @@ import { PostMedia } from '../post-card/post-media';
 import { PostMenuModal } from '../post-card/post-menu-modal';
 import { ShareModal } from '../share-modal/share-modal';
 import { PostCommentItem } from './post-comment-item';
+import { PostModalCaption } from './post-modal-caption';
 import { PostModalFooter } from './post-modal-footer';
 import { PostModalHeader } from './post-modal-header';
 import s from './post-modal.module.css';
@@ -29,10 +26,12 @@ import s from './post-modal.module.css';
 export function PostModalView({
   postId,
   isModal,
+  showMobileMedia = false,
   onOpenShare,
 }: {
   postId: string;
   isModal: boolean;
+  showMobileMedia?: boolean;
   onOpenShare?: (postId: string) => void;
 }) {
   const router = useRouter();
@@ -42,12 +41,20 @@ export function PostModalView({
   const { tr } = useLocale();
   const { addToast } = useToast();
   const isAnonymous = !user || user.accountType === 'ANONYMOUS';
+  const closingRef = useRef(false);
+
+  useEffect(() => {
+    closingRef.current = false;
+  }, [postId]);
 
   const handleClose = useCallback(() => {
-    if (typeof window !== 'undefined' && window.history.length > 1) {
+    if (closingRef.current) return;
+    closingRef.current = true;
+    if (hasInAppPreviousPage()) {
       router.back();
     } else {
-      router.push('/');
+      markHomeScrollRestorePending();
+      router.replace('/');
     }
   }, [router]);
 
@@ -153,9 +160,23 @@ export function PostModalView({
   const author = post ? normalizeFeedAuthor(post.authorId, post.author, tr('guest.anonymousAuthor')) : null;
   const isOwnPost = Boolean(!isAnonymous && user?.id && post?.authorId === user.id);
 
+  const runMenuAction = (op: () => Promise<void>, onSuccess: () => void) => {
+    setMenuBusy(true);
+    void op()
+      .then(onSuccess)
+      .catch((err) => addToast('error', formatApiError(err)))
+      .finally(() => setMenuBusy(false));
+  };
+
   const innerContent = (
     <div
-      className={isModal ? s.dialog : s.standaloneDialog}
+      className={
+        isModal
+          ? showMobileMedia
+            ? `${s.dialog} ${s.dialogWithMobileMedia}`
+            : s.dialog
+          : s.standaloneDialog
+      }
       role={isModal ? 'dialog' : 'article'}
       aria-modal={isModal || undefined}
       aria-label={tr('feed.commentsTitle')}
@@ -218,36 +239,7 @@ export function PostModalView({
 
             <div className={s.scrollArea}>
               {post.caption && (
-                <div className={s.captionRow}>
-                  {author.avatarUrl ? (
-                    <img src={author.avatarUrl} alt={author.username} width={32} height={32} className={s.commentAvatarImg} />
-                  ) : (
-                    <span className={s.commentAvatarFallback}>{author.initial}</span>
-                  )}
-                  <div className={s.commentBodyCol}>
-                    <div className={s.commentText}>
-                      {author.handleHref ? (
-                        <Link href={author.handleHref} className={s.commentUsername}>{author.username}</Link>
-                      ) : (
-                        <span className={s.commentUsername}>{author.username}</span>
-                      )}
-                      <span>
-                        {parseCaptionSegments(post.caption).map((seg, idx) =>
-                          seg.type === 'text' ? (
-                            <span key={idx}>{seg.value}</span>
-                          ) : (
-                            <Link key={idx} href={seg.target} className={s.tokenLink}>{seg.value}</Link>
-                          ),
-                        )}
-                      </span>
-                    </div>
-                    <div className={s.commentMetaRow}>
-                      <time dateTime={post.createdAt} title={formatFeedTooltipDate(post.createdAt)}>
-                        {formatFeedRelativeTime(post.createdAt)}
-                      </time>
-                    </div>
-                  </div>
-                </div>
+                <PostModalCaption author={author} caption={post.caption} createdAt={post.createdAt} />
               )}
 
               {isAnonymous ? (
@@ -326,20 +318,24 @@ export function PostModalView({
             onOpenCollections={() => setCollectionsOpen(true)}
             onCloseDeleteConfirm={() => setConfirmDeleteOpen(false)}
             onOpenDeleteConfirm={() => setConfirmDeleteOpen(true)}
-            onTogglePin={() => {
-              setMenuBusy(true);
-              void (ctrl.pinned ? socialApi.unpin(postId) : socialApi.pin(postId))
-                .then(() => { ctrl.setPinned(!ctrl.pinned); addToast('success', ctrl.pinned ? tr('feed.unpin') : tr('feed.pinnedBadge')); })
-                .catch((err) => addToast('error', formatApiError(err)))
-                .finally(() => setMenuBusy(false));
-            }}
-            onToggleArchive={() => {
-              setMenuBusy(true);
-              void (ctrl.archived ? socialApi.unarchive(postId) : socialApi.archive(postId))
-                .then(() => { ctrl.setArchived(!ctrl.archived); addToast('success', ctrl.archived ? tr('archivePage.restoredToast') : tr('profileV2.archivedToast')); })
-                .catch((err) => addToast('error', formatApiError(err)))
-                .finally(() => setMenuBusy(false));
-            }}
+            onTogglePin={() =>
+              runMenuAction(
+                () => (ctrl.pinned ? socialApi.unpin(postId) : socialApi.pin(postId)),
+                () => {
+                  ctrl.setPinned(!ctrl.pinned);
+                  addToast('success', ctrl.pinned ? tr('feed.unpin') : tr('feed.pinnedBadge'));
+                },
+              )
+            }
+            onToggleArchive={() =>
+              runMenuAction(
+                () => (ctrl.archived ? socialApi.unarchive(postId) : socialApi.archive(postId)),
+                () => {
+                  ctrl.setArchived(!ctrl.archived);
+                  addToast('success', ctrl.archived ? tr('archivePage.restoredToast') : tr('profileV2.archivedToast'));
+                },
+              )
+            }
             onDeletePost={() => void handleDeletePost()}
             onCopyLink={() => void handleCopyLink()}
             onPickCollection={async (cid) => {
@@ -362,8 +358,22 @@ export function PostModalView({
   if (!isModal) return <div className={s.standaloneWrap}>{innerContent}</div>;
 
   return (
-    <div className={s.backdrop} role="presentation" onClick={handleClose}>
-      <button type="button" className={s.closeOverlayBtn} aria-label="Close modal" onClick={handleClose}>
+    <div
+      className={s.backdrop}
+      role="presentation"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) handleClose();
+      }}
+    >
+      <button
+        type="button"
+        className={showMobileMedia ? `${s.closeOverlayBtn} ${s.closeOverlayMobile}` : s.closeOverlayBtn}
+        aria-label="Close modal"
+        onClick={(e) => {
+          e.stopPropagation();
+          handleClose();
+        }}
+      >
         <X size={22} strokeWidth={2} />
       </button>
       {innerContent}
