@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { runAnonymousCleanupOnce } from './cleanup-job.js';
-import { InMemoryRateLimiter } from './rate-limit.js';
+import { InMemoryRateLimiter } from '@genx/resilience';
 import { UnavailableAuthRepository, type AuthRepository } from './repository.js';
 import { SessionService } from './session-service.js';
 import { TokenService } from './tokens.js';

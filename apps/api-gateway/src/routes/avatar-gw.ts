@@ -4,7 +4,7 @@ import { AVATAR_MAX_BYTES, InvalidAvatarFileError, processAvatarImage } from '..
 import type { AccessVerifier } from '../access-verifier.js';
 import type { ContentServiceClient } from '../content-client.js';
 import type { GatewayObjectStorage } from '../object-storage.js';
-import { InMemoryRateLimiter } from '../rate-limit.js';
+import { InMemoryRateLimiter } from '@genx/resilience';
 import type { UserServiceClient } from '../user-client.js';
 import { requireNormalUser } from './helpers.js';
 

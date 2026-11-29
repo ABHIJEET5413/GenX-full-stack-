@@ -14,7 +14,7 @@ import {
 } from '@genx/shared-types';
 import type { AccessVerifier } from '../access-verifier.js';
 import type { AuthServiceClient, AuthServiceResult } from '../auth-client.js';
-import { InMemoryRateLimiter } from '../rate-limit.js';
+import { InMemoryRateLimiter } from '@genx/resilience';
 import type { UserServiceClient } from '../user-client.js';
 import { appendAvatarVersion } from './avatar-gw.js';
 import { requireNormalUser } from './helpers.js';

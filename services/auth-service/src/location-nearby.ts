@@ -1,5 +1,5 @@
 import type { PrismaClient } from './generated/prisma/index.js';
-import { InMemoryRateLimiter, type RateLimiter } from './rate-limit.js';
+import { InMemoryRateLimiter, type RateLimiter } from '@genx/resilience';
 
 export type DistanceLabel = 'Within 5 km' | 'Within 25 km';
 

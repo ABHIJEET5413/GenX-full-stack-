@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@fastify/type-provider-zod": "^1.0.3",
+    "@genx/resilience": "workspace:*",
     "@genx/shared-types": "workspace:*",
     "@prisma/client": "^6.2.1",
     "argon2": "^0.41.1",

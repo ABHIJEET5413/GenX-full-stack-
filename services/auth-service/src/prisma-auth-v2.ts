@@ -12,7 +12,7 @@ import {
 } from './repository.js';
 
 const NORMAL_SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-const DUMMY_ARGON2_HASH =
+export const DUMMY_ARGON2_HASH =
   '$argon2id$v=19$m=19456,t=2,p=1$c2FsdHNhbHQ$R2VuWER1bW15SGFzaEZvclRpbWluZ1Byb3RlY3Rpb24';
 
 const isUniqueError = (error: unknown): boolean =>

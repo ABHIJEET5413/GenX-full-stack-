@@ -138,29 +138,11 @@ importers:
         specifier: ^2.1.9
         version: 2.1.9(@types/node@22.20.5)
 
-  packages/eslint-config:
-    devDependencies:
-      typescript:
-        specifier: ^5.7.3
-        version: 5.9.3
-      vitest:
-        specifier: ^2.1.9
-        version: 2.1.9(@types/node@22.20.5)
-
   packages/event-contracts:
     dependencies:
       zod:
         specifier: ^4.2.0
         version: 4.6.7
-    devDependencies:
-      typescript:
-        specifier: ^5.7.3
-        version: 5.9.3
-      vitest:
-        specifier: ^2.1.9
-        version: 2.1.9(@types/node@22.20.5)
-
-  packages/feature-flags:
     devDependencies:
       typescript:
         specifier: ^5.7.3
@@ -219,17 +201,6 @@ importers:
         specifier: ^2.1.8
         version: 2.1.9(@types/node@22.20.5)
 
-  packages/testing:
-    devDependencies:
-      typescript:
-        specifier: ^5.7.3
-        version: 5.9.3
-      vitest:
-        specifier: ^2.1.9
-        version: 2.1.9(@types/node@22.20.5)
-
-  packages/tsconfig: {}
-
   packages/ui-kit:
     devDependencies:
       '@types/react':
@@ -256,6 +227,9 @@ importers:
       '@fastify/type-provider-zod':
         specifier: ^1.0.3
         version: 1.0.3(@fastify/swagger@9.9.3)(fastify@5.12.8)(openapi-types@12.1.3)(zod@4.6.7)
+      '@genx/resilience':
+        specifier: workspace:*
+        version: link:../../packages/resilience
       '@genx/shared-types':
         specifier: workspace:*
         version: link:../../packages/shared-types
@@ -348,9 +322,6 @@ importers:
       '@genx/cursor':
         specifier: workspace:*
         version: link:../../packages/cursor
-      '@genx/event-contracts':
-        specifier: workspace:*
-        version: link:../../packages/event-contracts
       '@genx/logger':
         specifier: workspace:*
         version: link:../../packages/logger
@@ -388,6 +359,9 @@ importers:
       '@fastify/type-provider-zod':
         specifier: ^1.0.3
         version: 1.0.3(@fastify/swagger@9.9.3)(fastify@5.12.8)(openapi-types@12.1.3)(zod@4.6.7)
+      '@genx/resilience':
+        specifier: workspace:*
+        version: link:../../packages/resilience
       '@genx/shared-types':
         specifier: workspace:*
         version: link:../../packages/shared-types
@@ -428,9 +402,6 @@ importers:
       '@genx/cursor':
         specifier: workspace:*
         version: link:../../packages/cursor
-      '@genx/event-contracts':
-        specifier: workspace:*
-        version: link:../../packages/event-contracts
       '@genx/logger':
         specifier: workspace:*
         version: link:../../packages/logger
@@ -523,12 +494,6 @@ importers:
       '@genx/config':
         specifier: workspace:*
         version: link:../../packages/config
-      '@genx/cursor':
-        specifier: workspace:*
-        version: link:../../packages/cursor
-      '@genx/event-contracts':
-        specifier: workspace:*
-        version: link:../../packages/event-contracts
       '@genx/logger':
         specifier: workspace:*
         version: link:../../packages/logger
@@ -569,6 +534,9 @@ importers:
       '@fastify/type-provider-zod':
         specifier: ^1.0.3
         version: 1.0.3(@fastify/swagger@9.9.3)(fastify@5.12.8)(openapi-types@12.1.3)(zod@4.6.7)
+      '@genx/resilience':
+        specifier: workspace:*
+        version: link:../../packages/resilience
       '@genx/shared-types':
         specifier: workspace:*
         version: link:../../packages/shared-types
@@ -630,9 +598,6 @@ importers:
       '@genx/cursor':
         specifier: workspace:*
         version: link:../../packages/cursor
-      '@genx/event-contracts':
-        specifier: workspace:*
-        version: link:../../packages/event-contracts
       '@genx/logger':
         specifier: workspace:*
         version: link:../../packages/logger
@@ -679,12 +644,6 @@ importers:
       '@genx/cursor':
         specifier: workspace:*
         version: link:../../packages/cursor
-      '@genx/errors':
-        specifier: workspace:*
-        version: link:../../packages/errors
-      '@genx/feature-flags':
-        specifier: workspace:*
-        version: link:../../packages/feature-flags
       '@genx/logger':
         specifier: workspace:*
         version: link:../../packages/logger
@@ -728,9 +687,6 @@ importers:
       '@genx/cursor':
         specifier: workspace:*
         version: link:../../packages/cursor
-      '@genx/event-contracts':
-        specifier: workspace:*
-        version: link:../../packages/event-contracts
       '@genx/logger':
         specifier: workspace:*
         version: link:../../packages/logger

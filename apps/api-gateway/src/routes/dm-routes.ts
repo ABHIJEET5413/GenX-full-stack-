@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { ZodType } from 'zod';
 import { z } from 'zod';
+import { SlidingRateLimiter } from '@genx/resilience';
 import {
   activityStatusSchema,
   conversationMessagesQuerySchema,
@@ -55,24 +56,6 @@ type GiphyApiResponse = {
 
 const userIdParamsSchema = z.object({ userId: z.string().uuid() }).strict();
 const blockedQuerySchema = z.object({ limit: z.coerce.number().int().min(1).max(50).default(20), cursor: z.string().optional() }).strict();
-
-class SlidingRateLimiter {
-  private readonly buckets = new Map<string, number[]>();
-  constructor(private readonly maxHits: number, private readonly windowMs: number) {}
-
-  consume(key: string): { allowed: boolean; retryAfterSeconds: number } {
-    const now = Date.now();
-    if (this.buckets.size > 5_000) this.buckets.clear();
-    const recent = (this.buckets.get(key) ?? []).filter((ts) => now - ts < this.windowMs);
-    if (recent.length >= this.maxHits) {
-      const oldest = recent[0] ?? now;
-      return { allowed: false, retryAfterSeconds: Math.max(1, Math.ceil((this.windowMs - (now - oldest)) / 1_000)) };
-    }
-    recent.push(now);
-    this.buckets.set(key, recent);
-    return { allowed: true, retryAfterSeconds: 0 };
-  }
-}
 
 const mapForward = async (
   reply: FastifyReply,

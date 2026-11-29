@@ -9,7 +9,7 @@ import {
   roundCoord2Decimals,
   toDistanceLabel,
 } from './location-nearby.js';
-import { InMemoryRateLimiter } from './rate-limit.js';
+import { InMemoryRateLimiter } from '@genx/resilience';
 import { UnavailableAuthRepository } from './repository.js';
 
 describe('location-nearby unit checks', () => {

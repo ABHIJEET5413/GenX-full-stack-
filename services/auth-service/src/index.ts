@@ -4,7 +4,7 @@ import { startAnonymousCleanupScheduler } from './cleanup-job.js';
 import { readConfig } from './config.js';
 import { PrismaAuthRepository } from './prisma-repository.js';
 import { UnavailableAuthRepository } from './repository.js';
-import { InMemoryRateLimiter } from './rate-limit.js';
+import { InMemoryRateLimiter } from '@genx/resilience';
 import { ActivityStatusService } from './activity-status.js';
 import { LocationNearbyService } from './location-nearby.js';
 import { SessionService } from './session-service.js';

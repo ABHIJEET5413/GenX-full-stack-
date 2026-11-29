@@ -16,7 +16,7 @@ import type {
 import { DmCallCoordinator } from './call-realtime.js';
 import { formatInboxPreview } from './dm-preview.js';
 import type { DmMessageView } from './dm-types.js';
-import { InMemoryRateLimiter } from './rate-limit.js';
+import { InMemoryRateLimiter } from '@genx/resilience';
 import { attachRealtimeGateway } from './realtime.js';
 import { UnavailableMessagingRepository } from './repository.js';
 

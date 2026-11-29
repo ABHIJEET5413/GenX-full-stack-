@@ -17,7 +17,7 @@ import {
   fallbackParticipant,
 } from './call-realtime-events.js';
 import type { CallParticipantInfo, CallRecord, CallStateStore } from './call-state-types.js';
-import { InMemoryRateLimiter } from './rate-limit.js';
+import { InMemoryRateLimiter } from '@genx/resilience';
 import type { MessagingRealtimeServer } from './realtime.js';
 
 export type CallCoordinatorOptions = {

@@ -70,5 +70,6 @@ export const retryWithJitter = async <T>(
   throw lastError;
 };
 
+export * from './rate-limit.js';
 export * from './ssrf.js';
 export * from './telemetry.js';

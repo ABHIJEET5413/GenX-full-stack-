@@ -1,12 +1,15 @@
 # Current state
 
-- Session update: Fixed two defects in the post-comments modal ([post-modal-view.tsx](../../apps/web/components/post-modal/post-modal-view.tsx), [post-media.tsx](../../apps/web/components/post-card/post-media.tsx), [nav-history.ts](../../apps/web/lib/nav-history.ts)):
-  1. **Modal Media Height Collapse & Safety States**: When `clampAspect={false}` omitted `aspectRatio` inside `PostMedia`, `.mediaFrame` collapsed to `0px` height because all children of `.mediaStage` were `position: absolute`. Added `.mediaFrameFill`, `loading="eager"` in modal mode, full `object-fit: contain` rendering on `#000000` (desktop and mobile `showMobileMedia` on `/p/[postId]`), shimmer skeleton while loading (images and videos), and `"Image unavailable"` / `"Video unavailable"` fallback with `"Retry"` button (using React keys so presigned S3 signatures stay valid).
-  2. **Modal Close Button Leaving Website**: `<button class="closeOverlayBtn">` sat inside `<div class="backdrop" onClick={handleClose}>` without `e.stopPropagation()`, firing `router.back()` twice and popping past `/` out of the app; `window.history.length > 1` also misdetected direct links/new tabs/refreshes as having an in-app previous page. Fixed event propagation (`stopPropagation()` + `e.target === e.currentTarget` backdrop check), tracked in-app navigation history (`hasInAppPreviousPage()`) vs direct/refresh (`router.replace('/')`), preserved/restored Home feed scroll (`ResizeObserver` in `LiveFeed`), and extracted `PostModalCaption`.
-- Current phase: Post Modal Media & Navigation Fixes (`v1.3.1`)
-- NEXT STEP: Push verified modal fixes to `main` and redeploy `@genx/web` & `@genx/i18n`.
-- Last green commit: `main` (`c8578cf`)
-- In-flight branch: `main`
+- Session update: Slimmed codebase and cleared dead code/junk on branch `refactor/slim-codebase` (UI completely untouched):
+  1. **Build Junk & Binary Bloat**: Removed untracked Prisma `.tmp4756`, empty `.dist/`, tracked binary docs (`GenX — Master Build Prompt for Codex.pdf`, `GenX_Complete_Deployment_and_Architecture_Guide.docx`), and unused root configs (`turbo.json`, `lighthouserc.json`); hardened `.gitignore`.
+  2. **Dead Packages & Unused Deps**: Removed 4 zero-reference workspace packages (`@genx/eslint-config`, `@genx/feature-flags`, `@genx/testing`, `@genx/tsconfig` — 29 -> 25 workspace projects) and pruned unused `@genx/*` dependencies from 6 service manifests.
+  3. **Orphaned Web Files (Zero UI Change)**: Removed 7 unimported dead files (`home-experience.tsx/.module.css`, `media-carousel.tsx`, `message-item.tsx`, `messages.module.css`, `thread.module.css`, `post-detail.module.css`).
+  4. **Backend Deduplication**: Consolidated 3 duplicated `InMemoryRateLimiter` files + inline `SlidingRateLimiter`/`InMemoryCommentLimiter` into `@genx/resilience` ([rate-limit.ts](../../packages/resilience/src/rate-limit.ts)) and deduplicated `DUMMY_ARGON2_HASH` in `auth-service`.
+  5. **Phantom Infra & Redundant Docs**: Removed unapplied `infra/{argocd,helm,terraform}`, unused `grafana-genx-slo.json`, obsolete scripts (`verify-on-host.ps1`, `chaos-drill.sh`), superseded docs (`MASTER_SPEC.md`, `MIGRATION_NOTES_USER.md`, `PROMPTS/`, `PLAN-*.md`), and duplicate `ENABLE_LINK_PREVIEWS` in `.env.example`.
+- Current phase: Codebase Cleanup & Consolidation (`refactor/slim-codebase`)
+- NEXT STEP: Review `refactor/slim-codebase` diff and merge/rebase into `main` when ready; optionally prune the 11 merged local `phase-06..16` branches.
+- Last green commit: `main` (`e42c157`)
+- In-flight branch: `refactor/slim-codebase`
 - Completed (Deployment & Live Verification):
   - Vercel web frontend deployed at `https://gen-x-full-stack.vercel.app`; Neon PostgreSQL schemas migrated (`prisma migrate deploy` incl. `20261129021500_comments_counters_soft_delete` in `content`).
   - Live Playwright + Socket.io E2E verification passed all 5 suites (`http500s: 0`, Neon Postgres + Cloudflare R2 + built Next.js + Socket.io) covering 6 viewports (`1920..390px`), zoom levels (`90..125%`), 4 themes, EN/हि, depth-1 replies, live multi-user comments/likes/deletes, notifications deep-link, Share modal, DM `POST_SHARE` + unavailable fallback, private post gating, `429` rate limits, and block exclusion.

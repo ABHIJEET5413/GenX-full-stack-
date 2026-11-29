@@ -9,7 +9,7 @@ import { DuplicateAccountError, type AuthRepository } from './repository.js';
 import { SessionService, type SessionPair } from './session-service.js';
 import { serializeRefreshCookie, serializeSessionCookie, TokenService } from './tokens.js';
 import { TotpService } from './totp.js';
-import { InMemoryRateLimiter, type RateLimiter } from './rate-limit.js';
+import { InMemoryRateLimiter, type RateLimiter } from '@genx/resilience';
 import type { ActivityStatusService } from './activity-status.js';
 import type { LocationNearbyService } from './location-nearby.js';
 import { registerLocationNearbyRoutes } from './routes-location.js';

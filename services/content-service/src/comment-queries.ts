@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { InMemoryRateLimiter } from '@genx/resilience';
 import type { Prisma, PrismaClient } from './generated/prisma/index.js';
 import { hydrateAuthors, UUID_RE, type HydratedAuthorSummary } from './comment-authors.js';
 import { extractHashtagsAndMentions } from './discovery.js';
@@ -23,26 +24,12 @@ export class CommentRateLimitError extends Error {
   }
 }
 
-type RateBucket = { count: number; resetAtMs: number };
-
 export class InMemoryCommentLimiter {
-  private readonly buckets = new Map<string, RateBucket>();
+  private readonly limiter = new InMemoryRateLimiter();
 
   consume(key: string, max = 10, windowMs = 60_000): { allowed: boolean; retryAfterSeconds: number } {
-    const now = Date.now();
-    const existing = this.buckets.get(key);
-    if (!existing || existing.resetAtMs <= now) {
-      this.buckets.set(key, { count: 1, resetAtMs: now + windowMs });
-      return { allowed: true, retryAfterSeconds: 0 };
-    }
-    if (existing.count >= max) {
-      return {
-        allowed: false,
-        retryAfterSeconds: Math.max(1, Math.ceil((existing.resetAtMs - now) / 1_000)),
-      };
-    }
-    existing.count += 1;
-    return { allowed: true, retryAfterSeconds: 0 };
+    const result = this.limiter.consume(key, max, windowMs);
+    return { allowed: result.allowed, retryAfterSeconds: result.allowed ? 0 : result.retryAfterSeconds };
   }
 }
 

@@ -1,7 +1,7 @@
 import { PrismaClient, type Prisma } from './generated/prisma/index.js';
 import argon2 from 'argon2';
 import type { RegisterRequest } from '@genx/shared-types';
-import { PrismaAuthV2Store } from './prisma-auth-v2.js';
+import { DUMMY_ARGON2_HASH, PrismaAuthV2Store } from './prisma-auth-v2.js';
 import { checkUsernameAvailableTx, getUsernameChangeQuotaTx, updateUsernameAndNameTx } from './username-service.js';
 import {
   DuplicateAccountError,
@@ -22,8 +22,6 @@ import {
 } from './repository.js';
 
 const SLIDING_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-const DUMMY_ARGON2_HASH =
-  '$argon2id$v=19$m=19456,t=2,p=1$c2FsdHNhbHQ$R2VuWER1bW15SGFzaEZvclRpbWluZ1Byb3RlY3Rpb24';
 
 const isUniqueConstraint = (error: unknown): error is { code: string } =>
   typeof error === 'object' && error !== null && 'code' in error && (error as { code: unknown }).code === 'P2002';

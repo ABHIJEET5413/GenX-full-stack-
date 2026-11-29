@@ -13,7 +13,7 @@ import {
   type DmMessageType,
   type DmMessageView,
 } from './dm-types.js';
-import { InMemoryRateLimiter } from './rate-limit.js';
+import { InMemoryRateLimiter } from '@genx/resilience';
 import {
   ConversationAccessError,
   MessageOwnerError,

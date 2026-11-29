@@ -26,7 +26,7 @@ import type { AccessVerifier } from '../access-verifier.js';
 import type { AuthServiceClient } from '../auth-client.js';
 import type { ContentServiceClient } from '../content-client.js';
 import type { MessagingServiceClient } from '../messaging-client.js';
-import { InMemoryRateLimiter } from '../rate-limit.js';
+import { InMemoryRateLimiter } from '@genx/resilience';
 import type { SearchServiceClient } from '../search-client.js';
 import type { UserServiceClient } from '../user-client.js';
 import { emitNotificationEvent } from './notifications-gw.js';

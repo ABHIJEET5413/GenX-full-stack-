@@ -8,7 +8,7 @@ import {
   authSignupSchema,
 } from '@genx/shared-types';
 import { runSessionCleanupOnce } from './cleanup-job.js';
-import { InMemoryRateLimiter, type RateLimiter } from './rate-limit.js';
+import { InMemoryRateLimiter, type RateLimiter } from '@genx/resilience';
 import {
   AccountNotAnonymousError,
   AnonymousExpiredError,
