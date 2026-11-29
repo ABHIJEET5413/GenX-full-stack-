@@ -1,6 +1,6 @@
 # GenX Rebuild Progress
 
-- **Current Phase:** Phase 3.4 — Explore & Search (**Completed & Verified**) -> Starting **Phase 3.5 (Reels)**
+- **Current Phase:** Phase 3.5 — Reels (**Completed & Verified**) -> Starting **Phase 3.6 (Messages)**
 - **Active Branch:** `feat/ig-parity-rebuild` (branched from `refactor/slim-codebase`)
 - **Last Updated:** 2026-11-30
 
@@ -38,9 +38,14 @@
   - Rebuilt `/explore` (`app/explore/page.tsx`, `explore-mosaic-grid.tsx`, `explore.module.css`) with Instagram's 5-tile asymmetric mosaic (tall alternating 1x2 tiles + square tiles), `Clapperboard`/`Layers` type badges, hover stats, smart image-poster rendering, `"Not interested"` dismissal with Undo, trending hashtag pills, matching mosaic skeletons, and shared `<PostModalView />` with prev/next cycling.
   - Added `/explore/tags/[tag]`, `/explore/locations/[slug]` (`ExploreCollectionView` with `Top`/`Recent` tabs + modal cycling), and `/explore/people` (Suggested Accounts directory with filter + `<FollowButton />`).
   - Verified with `corepack pnpm guards` (5/5), `@genx/i18n` (4/4), `@genx/web` (9 files / 30 tests + `tsc` + `next build` across 32 routes), Playwright multi-viewport QA (`12/12` across `explore.spec.ts`, `profile.spec.ts`, `home.spec.ts`, `upload-and-viewer.spec.ts`, `design-system.spec.ts`, followed by `4/4` on `explore.spec.ts` after image-poster refinement and visual screenshot review).
+- **Phase 3.5 — Reels:**
+  - Enriched `services/content-service/src/discovery.ts` (`listReels`) with batched `likeCount`, `commentCount`, `hideLikeCount`, `commentsDisabled`, `isLikedByMe`, and `isSavedByMe`.
+  - Added EN/HI `reels.*` i18n keys (`packages/i18n/src/locales/{en,hi}.ts`, `@genx/i18n` 4/4 PASS).
+  - Built modular Reels vertical snap player (`apps/web/components/reels/{reel-window.ts,reel-window.test.ts,reel-comments-sheet.tsx,reel-comments-sheet.module.css,reel-stage-card.tsx}`, `apps/web/app/reels/{page.tsx,reels.module.css}`): full-height snap stage, `IntersectionObserver` autoplay-in-view, muted default with persistent global sync, tap-to-pause + scrubber, keyboard shortcuts (`ArrowUp`/`ArrowDown`/`Space`/`M`), next-reel preload + 3-slot windowed `<video>` virtualization, double-tap heart burst, right action rail + `<FollowButton />`, expandable `@mention`/`#hashtag` caption + audio pill, in-place `<ReelCommentsSheet />` drawer, `viewReel` tracking, and unified Upload Studio `REEL` launcher.
+  - Verified with `corepack pnpm guards` (5/5), `@genx/content-service` (47/47 unit+boundary, 9 skipped + `tsc`), `@genx/web` (10 files / 32 tests + `tsc` + `next build` across 32 routes), and Playwright (`reels.spec.ts` 4/4 across desktop & mobile after prior 12/12 regression run across Phases 2–3.4 + visual review of all 4 `p35-*.png` screenshots).
 
 ## Next Step
-- **Phase 3.5 — Reels:** Plan and rebuild `apps/web/app/reels/page.tsx` with full-height vertical snap player, `IntersectionObserver` autoplay-in-view, muted default with persistent sound toggle, tap-to-pause + custom bottom scrubber, keyboard shortcuts (`ArrowUp`/`ArrowDown`/`Space`/`M`), next-reel preload, double-tap heart burst, right action rail + inline follow button, expandable caption + audio pill, in-place comments drawer (`Sheet`), view counting, and windowed virtualization.
+- **Phase 3.6 — Messages (Direct):** Audit existing DM inbox, thread, requests, calling, and realtime stack; plan and build group chat creation & management, Vanish mode banner/toggle, story-reply preview cards, scroll-to-unread, date separators, pin/restrict/in-chat search, message copy/edit rules, and offline retry/de-duplication.
 
 ## Known Blockers / Environment Constraints
 - `.env` points at production cloud services (Neon, Upstash, Supabase, LiveKit) — never run migrations, seeds, or destructive scripts against `.env` (apply `20261129230000_post_settings_and_upload_meta` manually per [docs/MIGRATION_NOTES.md](./MIGRATION_NOTES.md)).

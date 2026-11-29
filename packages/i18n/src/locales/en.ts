@@ -758,6 +758,25 @@ export const en = {
     emptyTitle: 'Archive is empty',
     emptyDesc: 'Archive posts from their menu to keep them hidden from your profile.',
   },
+  reels: {
+    title: 'Reels',
+    createReel: 'Create reel',
+    emptyTitle: 'No Reels yet',
+    emptyDesc: 'Be the first to share a short vertical video.',
+    originalAudio: 'Original audio',
+    muteAudio: 'Mute audio',
+    unmuteAudio: 'Unmute audio',
+    playVideo: 'Play reel',
+    pauseVideo: 'Pause reel',
+    prevReel: 'Previous reel',
+    nextReel: 'Next reel',
+    moreCaption: 'more',
+    lessCaption: 'less',
+    seekLabel: 'Reel playback progress',
+    commentsTitle: 'Comments',
+    signInPrompt: 'Sign in to watch and share Reels.',
+    retry: 'Retry',
+  },
 } as const;
 
 export type DeepStringDictionary<T> = {

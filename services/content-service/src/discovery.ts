@@ -173,11 +173,49 @@ export class PrismaDiscoveryRepository implements DiscoveryRepository {
     const rows = await this.prisma.post.findMany({
       where: { id: { in: sliceIds } },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      select: { id: true, authorId: true, caption: true, location: true, durationMs: true, audioTrack: true, createdAt: true, media: { orderBy: { ordinal: 'asc' }, select: { altText: true, media: { select: { objectKey: true, contentType: true } } } } },
+      select: {
+        id: true,
+        authorId: true,
+        caption: true,
+        location: true,
+        durationMs: true,
+        audioTrack: true,
+        likeCount: true,
+        commentCount: true,
+        hideLikeCount: true,
+        commentsDisabled: true,
+        createdAt: true,
+        media: { orderBy: { ordinal: 'asc' }, select: { altText: true, media: { select: { objectKey: true, contentType: true } } } },
+      },
     });
+    const validViewer = viewerId && UUID_RE.test(viewerId) ? viewerId : null;
+    const [likes, saves] = validViewer
+      ? await Promise.all([
+          this.prisma.postLike.findMany({ where: { userId: validViewer, postId: { in: sliceIds } }, select: { postId: true } }),
+          this.prisma.postSave.findMany({ where: { userId: validViewer, postId: { in: sliceIds } }, select: { postId: true } }),
+        ])
+      : [[], []];
+    const likedSet = new Set(likes.map((l) => l.postId));
+    const savedSet = new Set(saves.map((s) => s.postId));
     const last = rows.at(-1);
     return {
-      items: rows.map((r) => ({ id: r.id, authorId: r.authorId, kind: 'REEL', caption: r.caption, location: r.location, durationMs: r.durationMs, audioTrack: r.audioTrack, createdAt: r.createdAt, media: r.media.map((m) => ({ ...m.media, altText: m.altText })) })),
+      items: rows.map((r) => ({
+        id: r.id,
+        authorId: r.authorId,
+        kind: 'REEL',
+        caption: r.caption,
+        location: r.location,
+        durationMs: r.durationMs,
+        audioTrack: r.audioTrack,
+        likeCount: r.likeCount,
+        commentCount: r.commentCount,
+        hideLikeCount: r.hideLikeCount,
+        commentsDisabled: r.commentsDisabled,
+        isLikedByMe: likedSet.has(r.id),
+        isSavedByMe: savedSet.has(r.id),
+        createdAt: r.createdAt,
+        media: r.media.map((m) => ({ ...m.media, altText: m.altText })),
+      })),
       ...(matchedIds.length > limit && last ? { nextCursor: Buffer.from(JSON.stringify([last.createdAt.toISOString(), last.id])).toString('base64url') } : {}),
     };
   }

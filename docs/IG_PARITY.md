@@ -50,15 +50,15 @@
 
 | Feature / Behavior | Priority | Status | Evidence |
 | :--- | :---: | :---: | :--- |
-| Full-height vertical snap player (1 reel at a time) | P0 | partial | `apps/web/app/reels/page.tsx:85-151` uses native `<video controls>` cards side-by-side with `sideInfo`, not IG-style vertical snap stage |
-| Autoplay in view + muted by default with persistent sound preference | P0 | missing | `apps/web/app/reels/page.tsx:92-101` relies on manual play; no `IntersectionObserver` autoplay or persistent mute state |
-| Tap/click video to pause/play + custom bottom progress scrubber | P0 | missing | Uses raw browser `<video controls>` |
-| Keyboard shortcuts: `ArrowUp`/`ArrowDown` (prev/next), `Space` (play/pause), `M` (mute) | P0 | missing | `[NOT FOUND]` |
-| Preload next reel (`<video preload>` / buffer) for instant transitions | P1 | missing | `[NOT FOUND]` |
-| Double-tap like with heart burst + right-rail like/comment/share/save/more + follow button | P0 | partial | `reels/page.tsx:120-146` has basic Like/Save/Comments link; missing double-tap heart, share modal, more menu, inline follow button |
-| Expandable caption + audio attribution pill + in-place comments drawer without leaving reel | P0 | missing | Clicking Comments navigates away via `<Link href="/p/[id]">` |
-| View counting (`viewReel`) & smooth virtualization so memory stays flat | P0 / P1 | partial | `viewReel` exists (`reels/page.tsx:99`), virtualization `[NOT FOUND]` |
-| Reels tab on profile + Reel creation through Upload (cover selection, trim, caption) | P0 | partial | `/u/[username]/reels` exists; Upload lacks trim & cover frame selection |
+| Full-height vertical snap player (1 reel at a time) | P0 | works | `apps/web/app/reels/page.tsx` & `reels.module.css` (`scroll-snap-type: y mandatory`, 100% viewport slot height across desktop, tablet & mobile) |
+| Autoplay in view + muted by default with persistent sound preference | P0 | works | `apps/web/components/reels/reel-stage-card.tsx` & `IntersectionObserver` (`threshold: [0.55, 0.8]`) synced with `sessionStorage` (`genx:media-muted`) & `genx:media-mute-sync` |
+| Tap/click video to pause/play + custom bottom progress scrubber | P0 | works | `ReelStageCard` tap timer toggles pause/play with center state flash, bottom `<input type="range">` scrubber synced to `video.currentTime` |
+| Keyboard shortcuts: `ArrowUp`/`ArrowDown` (prev/next), `Space` (play/pause), `M` (mute) | P0 | works | Global keyboard listener in `apps/web/app/reels/page.tsx` (skips inputs/open dialogs; also supports `j`/`k` and floating desktop nav arrows) |
+| Preload next reel (`<video preload>` / buffer) for instant transitions | P1 | works | `getReelWindowState` in `apps/web/components/reels/reel-window.ts` sets `preload="auto"` on active & next (`activeIndex + 1`) reel slots |
+| Double-tap like with heart burst + right-rail like/comment/share/save/more + follow button | P0 | works | `ReelStageCard` double-tap heart animation + right action rail wired to `socialApi.like/unlike`, `savePost/unsavePost`, `<ShareModal />`, `<PostMenuModal />` + `<FollowButton />` |
+| Expandable caption + audio attribution pill + in-place comments drawer without leaving reel | P0 | works | `parseCaptionSegments` `@mention`/`#hashtag` links with `more`/`less` toggle, audio track pill, and `apps/web/components/reels/reel-comments-sheet.tsx` (`<Sheet />` + `usePostCommentsController`) |
+| View counting (`viewReel`) & smooth virtualization so memory stays flat | P0 / P1 | works | `ReelStageCard` triggers `socialApi.viewReel(id, 3000)` on active playback; `getReelWindowState` unmounts `<video>` beyond `[activeIndex - 1, activeIndex + 1]` |
+| Reels tab on profile + Reel creation through Upload (cover selection, trim, caption) | P0 | works | `/u/[username]/reels`, `apps/web/components/upload/*` (`REEL` mode trim + cover scrubber), and `/reels` `Create reel` launches `genx:open-upload` in `REEL` mode; `listReels` enriched in `services/content-service/src/discovery.ts` |
 
 ---
 

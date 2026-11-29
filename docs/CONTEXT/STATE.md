@@ -1,9 +1,9 @@
 # Current state
 
-- Session update: Completed **Phase 3.4 (Explore & Search)** on branch `feat/ig-parity-rebuild` (5-tile alternating asymmetric Explore mosaic, hover stats & media badges, `"Not interested"` + Undo, shared `<PostModalView />` prev/next cycling, persisted Recent Searches with remove & Clear all, place suggestions, dedicated `/explore/tags/[tag]`, `/explore/locations/[slug]`, and `/explore/people` pages).
-- Current phase: Phase 3.4 Complete -> Beginning Phase 3.5 (Reels)
-- NEXT STEP: Plan and rebuild Phase 3.5 (Reels vertical snap player, autoplay-in-view, persistent mute, scrubber, keyboard shortcuts, next-reel preload, double-tap like, in-place comments drawer, and virtualization).
-- Last green commit: `feat/ig-parity-rebuild` (`ea2aa1c`, Phase 3.4 ready to commit)
+- Session update: Completed **Phase 3.5 (Reels)** on branch `feat/ig-parity-rebuild` (full-height vertical snap player, windowed 3-slot `<video>` virtualization, `IntersectionObserver` autoplay + persistent mute, tap-to-pause + scrubber, `ArrowUp`/`ArrowDown`/`Space`/`M` shortcuts, double-tap heart burst, right action rail + inline Follow, expandable caption + audio pill, in-place `ReelCommentsSheet`, `listReels` engagement enrichment).
+- Current phase: Phase 3.5 Complete -> Beginning Phase 3.6 (Messages)
+- NEXT STEP: Audit and rebuild Phase 3.6 Messages (group chat management, Vanish mode, story-reply cards, scroll-to-unread, date separators, pin/restrict/in-chat search, copy/edit rules, offline retry & realtime hardening).
+- Last green commit: `feat/ig-parity-rebuild` (`621c484`, Phase 3.5 ready to commit)
 - In-flight branch: `feat/ig-parity-rebuild`
 - Completed (Deployment & Live Verification):
   - Vercel web frontend deployed at `https://gen-x-full-stack.vercel.app`; Neon PostgreSQL schemas migrated (`prisma migrate deploy` incl. `20261129021500_comments_counters_soft_delete` in `content`).
