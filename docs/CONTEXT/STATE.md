@@ -1,9 +1,9 @@
 # Current state
 
-- Session update: Completed **Phase 3.6 (Messages / Direct)** on branch `feat/ig-parity-rebuild` (multi-user group creation, reply-to quotes, story-reply context badges, 15m message editing, forward modal, copy toast, Vanish mode banner & toggle, In-chat Search with jump-to-message, Pin/Unpin threads, Restrict & Activity Status switch, offline auto-retry & de-duplication, Lucide Atelier polish, all DM files strictly `< 400` lines).
-- Current phase: Phase 3.6 Complete -> Beginning Phase 3.7 (Notifications)
-- NEXT STEP: Audit and rebuild Phase 3.7 Notifications (time-grouped feed, grouped likes, follow requests row + page, thumbnails, follow-back, mark-all-read, deep links, granular notification settings + Pause all + Web Push opt-in).
-- Last green commit: `feat/ig-parity-rebuild` (`f087d95`, Phase 3.6 ready to commit)
+- Session update: Completed **Phase 3.7 (Notifications & Follow Requests)** on branch `feat/ig-parity-rebuild` (`New`/time-grouped list, category filter chips, story mention/reply/reaction formatting & deep links, Settings `Sheet` with `Pause all`, per-type switches, Story alerts & Browser Web Push opt-in, Follow Requests polish, `Switch` `aria-label` a11y fix, unified `EmptyState` & `Skeleton`, 12/12 web Vitest files, 3/3 Playwright `notifications.spec.ts`).
+- Current phase: Phase 3.7 Complete -> Beginning Phase 4 (Cross-Cutting Polish & Final Verification)
+- NEXT STEP: Run full workspace verification (`guards`, all package/service/web tests, `tsc`, `next build`) and full 8-suite Playwright E2E regression run across desktop, tablet & mobile viewports, then finalize docs.
+- Last green commit: `feat/ig-parity-rebuild` (`f6eaecf`, Phase 3.7 ready to commit)
 - In-flight branch: `feat/ig-parity-rebuild`
 - Completed (Deployment & Live Verification):
   - Vercel web frontend deployed at `https://gen-x-full-stack.vercel.app`; Neon PostgreSQL schemas migrated (`prisma migrate deploy` incl. `20261129021500_comments_counters_soft_delete` in `content`).

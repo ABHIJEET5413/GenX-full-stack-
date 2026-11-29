@@ -1,6 +1,6 @@
 # GenX Rebuild Progress
 
-- **Current Phase:** Phase 3.6 — Messages (**Completed & Verified**) -> Starting **Phase 3.7 (Notifications)**
+- **Current Phase:** Phase 3.7 — Notifications (**Completed & Verified**) -> Starting **Phase 4 (Cross-Cutting Polish & Final Verification)**
 - **Active Branch:** `feat/ig-parity-rebuild` (branched from `refactor/slim-codebase`)
 - **Last Updated:** 2026-11-30
 
@@ -50,8 +50,15 @@
   - Upgraded `dm-message-bubble.tsx`, `dm-composer.tsx`, `dm-info-drawer.tsx`, `dm-inbox.tsx`, `dm-new-message-modal.tsx`, `dm-thread.tsx`, and `dm-shell.tsx` (all strictly `< 400` lines, crisp Lucide icons): reply-to preview & quote, story-reply context badge, link preview card, 15m Edit + `Edited` badge, Forward modal, Copy toast, Vanish mode banner & switch, In-chat Search with jump-to-message, Pin/Unpin chats, Restrict & Activity Status toggle, multi-select Group creation modal, and automatic online reconnect retry queue + offline banner while keeping calls intact.
   - Verified with `corepack pnpm guards` (5/5, 343 TS files), `@genx/i18n` (4/4), `@genx/web` (11 files / 36 tests + `tsc` + `next build`), and Playwright `messages.spec.ts` (4/4 passing across desktop, tablet & mobile + visual review of refreshed `p36-*.png` screenshots).
 
+- **Phase 3.7 — Notifications:**
+  - Extended `packages/i18n/src/locales/{en,hi}.ts` with 19 EN/HI notification keys (`new`, `storyMentioned`, `storyReplied`, `storyReacted`, `taggedYou`, `pauseAll`, `pauseAllDesc`, `pausedBanner`, `resumeAll`, `prefsStories`, `webPush*`, `filter*`, `settingsTitle`, `@genx/i18n` 4/4 PASS).
+  - Upgraded `apps/web/lib/notif-format.ts` (+ `notif-format.test.ts`): `New` unread section, `filterNotificationsByTab` (`All`/`Likes`/`Comments`/`Follows`/`Mentions`), and story mention/reply/reaction action copy + `/stories/:id` deep links.
+  - Upgraded `packages/ui-kit/src/components/switch.tsx` to forward `aria-label` cleanly (`@genx/ui-kit` 3/3 PASS) and upgraded `apps/web/components/privacy-notif-card.tsx` with `Pause all` master toggle, per-type switches, Story alerts toggle, Browser Web Push opt-in/status, and `embedded` prop.
+  - Rebuilt `apps/web/app/notifications/page.tsx` (`399` lines), `apps/web/app/notifications/requests/page.tsx`, and `apps/web/components/notification-row.tsx` with category filter pills, Settings `Sheet`, crisp Lucide icons, unified `<EmptyState />` & `<Skeleton />`, and explicit click / Mark-all-read state without jarring auto-jump.
+  - Verified with `corepack pnpm guards` (5/5), `@genx/i18n` (4/4), `@genx/ui-kit` (3/3), `@genx/web` (12 files / 38 tests + `tsc` + `next build`), and Playwright `notifications.spec.ts` (3/3 passing across desktop, tablet & mobile with 0 console errors, 0 overflow, and all 4 `p37-*.png` screenshots visually reviewed).
+
 ## Next Step
-- **Phase 3.7 — Notifications:** Audit existing notifications page, requests page, and preferences; plan and build full time grouping (`New`, `Today`, `This week`, `This month`, `Earlier`), grouped likes, mentions/tags/story-reply rows, thumbnails, follow-back buttons, mark-all-read, click-through deep links, real-time badge updates, granular settings (`Pause all` + per-type toggles), Web Push opt-in, and `EmptyState`.
+- **Phase 4 — Cross-Cutting Polish & Final Verification:** Run full workspace verification (`guards`, unit tests across shared packages, backend services & web, `tsc`, `next build`) and all 8 Playwright E2E suites sequentially (`design-system`, `upload-and-viewer`, `home`, `profile`, `explore`, `reels`, `messages`, `notifications`), finalize docs, and deliver the evidence-backed summary + production migration guide.
 
 ## Known Blockers / Environment Constraints
 - `.env` points at production cloud services (Neon, Upstash, Supabase, LiveKit) — never run migrations, seeds, or destructive scripts against `.env` (apply `20261129230000_post_settings_and_upload_meta` manually per [docs/MIGRATION_NOTES.md](./MIGRATION_NOTES.md)).

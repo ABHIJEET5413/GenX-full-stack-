@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import { Clapperboard, Image as ImageIcon, Sparkles, X } from 'lucide-react';
 import { Avatar, Button } from '@genx/ui-kit';
 import { formatNotificationActionText, formatRelativeNotifTime, notificationHref } from '../lib/notif-format';
 import type { NotificationViewDto } from '../lib/social-types';
@@ -35,42 +36,14 @@ export function NotificationRow({
 }: NotificationRowProps) {
   const router = useRouter();
   const { tr } = useLocale();
-  const rowRef = useRef<HTMLLIElement | null>(null);
   const touchStartX = useRef<number | null>(null);
   const [swiped, setSwiped] = useState(false);
-
-  useEffect(() => {
-    if (item.isRead) return;
-    const node = rowRef.current;
-    if (!node || typeof IntersectionObserver === 'undefined') return;
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (entry?.isIntersecting) {
-          if (!timer) {
-            timer = setTimeout(() => {
-              onMarkRead(item.id);
-            }, 1_000);
-          }
-        } else if (timer) {
-          clearTimeout(timer);
-          timer = null;
-        }
-      },
-      { threshold: 0.6 },
-    );
-    observer.observe(node);
-    return () => {
-      if (timer) clearTimeout(timer);
-      observer.disconnect();
-    };
-  }, [item.id, item.isRead, onMarkRead]);
 
   const targetUrl = notificationHref(item);
   const actionText = formatNotificationActionText(item, tr);
   const relTime = formatRelativeNotifTime(item.createdAt);
   const showTimestampInline = item.type !== 'MISSED_CALL' && item.type !== 'CALL';
+  const isStoryType = item.type === 'STORY_MENTION' || item.type === 'STORY_REPLY' || item.type === 'STORY_REACTION';
 
   const renderRightControl = () => {
     if (item.type === 'FOLLOW_REQUEST') {
@@ -97,9 +70,7 @@ export function NotificationRow({
           followsMe={item.followsMe ?? item.type === 'FOLLOW'}
           targetIsPrivate={Boolean(item.targetIsPrivate)}
           size="sm"
-          onStateChange={(next) => {
-            onFollowStateChange?.(item.actor.id, next.followStatus);
-          }}
+          onStateChange={(next) => { onFollowStateChange?.(item.actor.id, next.followStatus); }}
         />
       );
     }
@@ -114,15 +85,19 @@ export function NotificationRow({
 
     if (
       item.target &&
-      (item.target.kind === 'POST' || item.target.kind === 'REEL' || item.target.kind === 'COMMENT') &&
+      (item.target.kind === 'POST' || item.target.kind === 'REEL' || item.target.kind === 'COMMENT' || isStoryType) &&
       targetUrl
     ) {
       return (
         <Link href={targetUrl} className={s.thumbLink} onClick={() => !item.isRead && onMarkRead(item.id)}>
           {item.target.thumbnailUrl ? (
             <img src={item.target.thumbnailUrl} alt="" className={s.thumbImg} />
+          ) : isStoryType ? (
+            <Sparkles size={16} strokeWidth={1.8} aria-hidden="true" />
+          ) : item.target.kind === 'REEL' ? (
+            <Clapperboard size={16} strokeWidth={1.8} aria-hidden="true" />
           ) : (
-            <span aria-hidden="true">{item.target.kind === 'REEL' ? '◉' : '▤'}</span>
+            <ImageIcon size={16} strokeWidth={1.8} aria-hidden="true" />
           )}
         </Link>
       );
@@ -133,28 +108,21 @@ export function NotificationRow({
 
   return (
     <li
-      ref={rowRef}
       className={`${s.rowWrap} ${!item.isRead ? s.rowUnread : ''}`}
       data-testid={`notif-row-${item.id}`}
-      onTouchStart={(e) => {
-        touchStartX.current = e.touches[0]?.clientX ?? null;
-      }}
+      onTouchStart={(e) => { touchStartX.current = e.touches[0]?.clientX ?? null; }}
       onTouchMove={(e) => {
         if (touchStartX.current === null) return;
         const delta = (e.touches[0]?.clientX ?? touchStartX.current) - touchStartX.current;
         if (delta < -50) setSwiped(true);
         else if (delta > 30) setSwiped(false);
       }}
-      onTouchEnd={() => {
-        touchStartX.current = null;
-      }}
+      onTouchEnd={() => { touchStartX.current = null; }}
     >
       <Link
         href={`/u/${item.actor.username && item.actor.username !== 'user' ? item.actor.username : item.actor.id}`}
         className={s.avatarLink}
-        onClick={() => {
-          if (!item.isRead) onMarkRead(item.id);
-        }}
+        onClick={() => { if (!item.isRead) onMarkRead(item.id); }}
       >
         <Avatar
           size="md"
@@ -174,10 +142,7 @@ export function NotificationRow({
           <Link
             href={`/u/${item.actor.username && item.actor.username !== 'user' ? item.actor.username : item.actor.id}`}
             className={s.username}
-            onClick={(e) => {
-              e.stopPropagation();
-              if (!item.isRead) onMarkRead(item.id);
-            }}
+            onClick={(e) => { e.stopPropagation(); if (!item.isRead) onMarkRead(item.id); }}
           >
             {item.actor.username}
           </Link>
@@ -186,10 +151,7 @@ export function NotificationRow({
           <Link
             href={targetUrl}
             style={{ color: 'inherit', textDecoration: 'none' }}
-            onClick={(e) => {
-              e.stopPropagation();
-              if (!item.isRead) onMarkRead(item.id);
-            }}
+            onClick={(e) => { e.stopPropagation(); if (!item.isRead) onMarkRead(item.id); }}
           >
             <span>{actionText}</span>
             {showTimestampInline && <span className={s.timeMuted}>{relTime}</span>}
@@ -217,7 +179,7 @@ export function NotificationRow({
             title={tr('notifications.remove')}
             onClick={() => onDelete(item.id)}
           >
-            ×
+            <X size={14} strokeWidth={2} />
           </button>
         )}
       </div>

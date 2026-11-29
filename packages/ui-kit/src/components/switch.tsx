@@ -8,6 +8,7 @@ export interface SwitchProps {
   description?: string;
   disabled?: boolean;
   className?: string;
+  'aria-label'?: string;
 }
 
 export function Switch({
@@ -17,6 +18,7 @@ export function Switch({
   description,
   disabled = false,
   className,
+  'aria-label': ariaLabel,
 }: SwitchProps) {
   const id = useId();
   return (
@@ -32,6 +34,7 @@ export function Switch({
         type="button"
         role="switch"
         aria-checked={checked}
+        aria-label={ariaLabel}
         disabled={disabled}
         onClick={() => onChange(!checked)}
         className={`${s['track']} ${checked ? s['trackOn'] : ''}`}

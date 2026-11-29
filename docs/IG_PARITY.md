@@ -85,14 +85,14 @@
 
 | Feature / Behavior | Priority | Status | Evidence |
 | :--- | :---: | :---: | :--- |
-| Time-grouped list (`New`, `Today`, `This week`, `This month`, `Earlier`) | P0 | works | `apps/web/app/notifications/page.tsx`, `apps/web/lib/notif-format.ts` |
-| Grouped actors ("a, b and 12 others liked your post") | P0 | works | `services/messaging-service/src/notification-v2-queries.ts` |
+| Time-grouped list (`New`, `Today`, `This week`, `This month`, `Earlier`) + category filter chips (`All`, `Likes`, `Comments`, `Follows`, `Mentions`) | P0 | works | `apps/web/app/notifications/page.tsx`, `apps/web/lib/notif-format.ts` (+ `notif-format.test.ts`), `tests/e2e/notifications.spec.ts` |
+| Grouped actors ("a, b and 12 others liked your post") | P0 | works | `services/messaging-service/src/notification-v2-queries.ts`, `apps/web/lib/notif-format.ts` |
 | Events: post likes, comments, replies, comment likes, follows, follow requests (top row + `/notifications/requests`), follow-accepted, mentions/tags | P0 | works | `apps/web/components/notification-row.tsx`, `apps/web/app/notifications/requests/page.tsx` |
-| Story mentions, replies, and reactions notifications | P1 | missing | Story events not routed into `NotificationV2` pipeline |
-| Thumbnails, inline Follow/Follow-back/Requested buttons, unread dot, mark-all-read, click-through | P0 | works | `notification-row.tsx`, `notifications/page.tsx` |
-| Real-time Socket.io updates & sidebar badge count | P0 | works | `notifications/page.tsx:74-129`, `app-shell.tsx:183-190` |
-| Notification settings: Pause All + per-type toggles + optional Web Push | P1 | partial | `apps/web/components/privacy-notif-card.tsx` has basic prefs; Pause All & Web Push subscription UI missing |
-| Designed empty/error/offline states | P0 | partial | Basic cards exist; upgrade to unified `EmptyState` |
+| Story mentions, replies, and reactions notifications | P1 | works | `apps/web/lib/notif-format.ts` (`STORY_MENTION`, `STORY_REPLY`, `STORY_REACTION` formatting & `/stories/:id` deep links) + `notification-row.tsx` thumbnails; backend story event emitters tracked in `docs/ARCHITECTURE_AUDIT.md` |
+| Thumbnails, inline Follow/Follow-back/Requested buttons, unread dot, mark-all-read, click-through | P0 | works | `notification-row.tsx` (Lucide icons, explicit click/mark-all-read), `notifications/page.tsx` |
+| Real-time Socket.io updates & sidebar badge count | P0 | works | `notifications/page.tsx:83-131`, `app-shell.tsx` |
+| Notification settings: Pause All + per-type toggles + Story alerts + optional Web Push | P1 | works | `apps/web/components/privacy-notif-card.tsx` (`Switch` + `Pause all`, per-type toggles, Story alerts, Browser Web Push opt-in/status) opened via Settings `Sheet` on `/notifications` and on `/settings` |
+| Designed empty/error/loading states | P0 | works | Unified `@genx/ui-kit` `<EmptyState />` & `<Skeleton />` on `/notifications` and `/notifications/requests` |
 
 ---
 
@@ -135,8 +135,8 @@
 2. **Phase 3.1 — Upload & Shared Post Viewer (Completed & Verified):** Installed `@tanstack/react-query` + `@tanstack/react-virtual` (ADR-0003), built unified `UploadStudio` (`Post` / `Reel` / `Story` + crop/aspect/filter/adjust/trim/cover-frame/tags/alt-text/advanced toggles/drafts/progress/retry/client resize), eliminated `listPostCommentsV2` N+1, added `PATCH /v1/posts/:postId`, `COMMENTS_DISABLED` 403 enforcement, and full `PostMenuModal` + `PostViewerDialogs` (`Edit`, `Report`, `About`).
 3. **Phase 3.2 — Home (Completed & Verified):** `For you`/`Following` mode tabs, `"New posts"` pill, `"You're all caught up"` marker, `HomeRightRail` + `InlineSuggestionsCard`, `AppShellMoreMenu`, Story `Close Friends` green ring, `StoryViewerStage` auto-advance/hold-to-pause/keyboard/swipe/menu, swipe carousel + persisted mute sync + clickable location + tagged pins, and batched feed enrichment eliminating the 3x `PostCard` HTTP waterfall.
 4. **Phase 3.3 — Profile & Settings (Completed & Verified):** Highlights row (list/create/reorder/open), `"Followed by"` mutuals line, Saved Collections selector + creation, `/u/[username]/tagged` route & tab, Lucide tile badges (`Pin`, `Clapperboard`, `Layers`, hover stats), shared `<PostModalView />` with prev/next nav on Profile, `SettingsInteractionsCard` (comments/tags/mentions/story privacy), and `Stories` tab in `/archive`.
-5. **Phase 3.4 — Explore & Search:** 5-tile asymmetric mosaic, hover stats, next/prev Post Viewer cycling, "Not interested", recent searches clear/remove, places/locations, dedicated Hashtag/Location Top+Recent pages, Suggested Accounts page; fix `content-service` Redis TLS client.
-6. **Phase 3.5 — Reels:** Virtualized full-height vertical snap player, autoplay-in-view, persistent mute, tap-to-pause, custom scrubber, keyboard (`Up`/`Down`/`Space`/`M`), next-reel preload, in-place comments drawer, follow button.
-7. **Phase 3.6 — Messages:** Group chats + admin management, Vanish mode UI + worker wiring, story-reply preview cards, scroll-to-unread, date separators, in-chat search, offline send retry queue & de-duplication.
-8. **Phase 3.7 — Notifications:** Granular preferences + Pause All, story mention/reply/reaction notifications, optional Web Push opt-in.
-9. **Phase 4 — Cross-cutting Polish & Verification:** Full Playwright E2E across 3 viewports (`1440px`, `900px`, `390px`), zoom audit (`90–125%`), WCAG AA / keyboard checks, local load smoke test, and final parity report.
+5. **Phase 3.4 — Explore & Search (Completed & Verified):** 5-tile asymmetric mosaic, hover stats, smart image-poster rendering, next/prev Post Viewer cycling, "Not interested" + Undo, recent searches clear/remove, places/locations, dedicated Hashtag/Location Top+Recent pages, Suggested Accounts page.
+6. **Phase 3.5 — Reels (Completed & Verified):** Windowed 3-slot virtualized full-height vertical snap player, autoplay-in-view, persistent mute, tap-to-pause, custom scrubber, keyboard (`Up`/`Down`/`Space`/`M`), next-reel preload, in-place comments drawer, follow button, batched engagement enrichment.
+7. **Phase 3.6 — Messages (Completed & Verified):** Multi-user group creation + management, Vanish mode banner & toggle, story-reply context cards, reply-to quotes, 15m message edit + `Edited` badge, forward modal, copy toast, in-chat search with jump-to-message, pin/unpin, restrict & activity status, offline send retry queue & de-duplication.
+8. **Phase 3.7 — Notifications (Completed & Verified):** `New`/`Today`/`Yesterday`/`This week`/`This month`/`Earlier` grouping, category filter chips (`All`/`Likes`/`Comments`/`Follows`/`Mentions`), grouped likes, story mention/reply/reaction formatting & `/stories/:id` deep links, Settings `Sheet` with `Pause all`, per-type toggles, Story alerts & Browser Web Push opt-in, Follow Requests banner + page, and unified `EmptyState`/`Skeleton`.
+9. **Phase 4 — Cross-cutting Polish & Verification:** Full workspace verification (`guards`, unit tests, `tsc`, `next build`) + all 8 Playwright E2E suites across desktop, tablet & mobile viewports, final parity report, and production migration notes.

@@ -2,20 +2,30 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Avatar, Button, Card, useToast } from '@genx/ui-kit';
+import { Bell, ChevronRight, Lock, SlidersHorizontal, UserPlus } from 'lucide-react';
+import { Avatar, Button, EmptyState, Sheet, Skeleton, useToast } from '@genx/ui-kit';
 import { useAuth, useLocale } from '../../components/app-providers';
 import { AppShell } from '../../components/app-shell';
 import { useCallPip } from '../../components/call-pip-provider';
 import { NotificationRow } from '../../components/notification-row';
+import { PrivacyNotifCard } from '../../components/privacy-notif-card';
 import type { FollowUiState } from '../../components/follow-button';
 import { subscribeSharedSocket } from '../../lib/dm-socket-bus';
 import { formatApiError } from '../../lib/error-messages';
-import { groupNotificationsBySection } from '../../lib/notif-format';
+import { filterNotificationsByTab, groupNotificationsBySection, type NotificationFilterTab } from '../../lib/notif-format';
 import { socialApi } from '../../lib/social-api';
 import type { FollowRequestItemDto, NotificationViewDto } from '../../lib/social-types';
 import s from './notifications.module.css';
 
 type LoadState = 'loading' | 'ready' | 'error';
+
+const FILTER_TABS: Array<{ id: NotificationFilterTab; labelKey: 'notifications.filterAll' | 'notifications.filterLikes' | 'notifications.filterComments' | 'notifications.filterFollows' | 'notifications.filterMentions' }> = [
+  { id: 'all', labelKey: 'notifications.filterAll' },
+  { id: 'likes', labelKey: 'notifications.filterLikes' },
+  { id: 'comments', labelKey: 'notifications.filterComments' },
+  { id: 'follows', labelKey: 'notifications.filterFollows' },
+  { id: 'mentions', labelKey: 'notifications.filterMentions' },
+];
 
 export default function NotificationsPage() {
   const { user, authStatus } = useAuth();
@@ -28,6 +38,8 @@ export default function NotificationsPage() {
 
   const [state, setState] = useState<LoadState>('loading');
   const [items, setItems] = useState<NotificationViewDto[]>([]);
+  const [activeTab, setActiveTab] = useState<NotificationFilterTab>('all');
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [nextCursor, setNextCursor] = useState<string | undefined>(undefined);
   const [loadingMore, setLoadingMore] = useState(false);
   const [pendingCount, setPendingCount] = useState(0);
@@ -38,8 +50,7 @@ export default function NotificationsPage() {
   const sentinelRef = useRef<HTMLDivElement | null>(null);
 
   const reloadRequestPreview = useCallback(() => {
-    void socialApi
-      .followRequestsList(undefined, 3)
+    void socialApi.followRequestsList(undefined, 3)
       .then((reqs) => setRequestPreview(reqs.items.slice(0, 3)))
       .catch(() => undefined);
   }, []);
@@ -98,25 +109,16 @@ export default function NotificationsPage() {
           setPendingCount(payload.pendingFollowRequestsCount);
           reloadRequestPreview();
         }
-        if (payload?.readAll) {
-          const nowIso = new Date().toISOString();
-          setItems((prev) => prev.map((i) => ({ ...i, isRead: true, readAt: i.readAt ?? nowIso })));
-        }
+        const nowIso = new Date().toISOString();
+        if (payload?.readAll) setItems((prev) => prev.map((i) => ({ ...i, isRead: true, readAt: i.readAt ?? nowIso })));
         if (payload?.readIds?.length) {
           const set = new Set(payload.readIds);
-          const nowIso = new Date().toISOString();
           setItems((prev) => prev.map((i) => (set.has(i.id) ? { ...i, isRead: true, readAt: i.readAt ?? nowIso } : i)));
         }
-        if (payload?.deletedId) {
-          setItems((prev) => prev.filter((i) => i.id !== payload.deletedId));
-        }
+        if (payload?.deletedId) setItems((prev) => prev.filter((i) => i.id !== payload.deletedId));
         if (payload?.notification) {
           const updated = payload.notification;
-          setItems((prev) => {
-            const exists = prev.some((i) => i.id === updated.id);
-            if (!exists) return [updated, ...prev];
-            return prev.map((i) => (i.id === updated.id ? updated : i));
-          });
+          setItems((prev) => (prev.some((i) => i.id === updated.id) ? prev.map((i) => (i.id === updated.id ? updated : i)) : [updated, ...prev]));
         }
       };
       sock.on('notification:new', onNew);
@@ -138,9 +140,7 @@ export default function NotificationsPage() {
         return [...prev, ...page.items.filter((i) => !ids.has(i.id))];
       });
       setNextCursor(page.nextCursor);
-    } catch {
-      // Keep loaded rows usable on scroll fetch failure
-    } finally {
+    } catch { /* keep loaded rows usable */ } finally {
       setLoadingMore(false);
     }
   }, [nextCursor, loadingMore]);
@@ -149,9 +149,7 @@ export default function NotificationsPage() {
     const node = sentinelRef.current;
     if (!node || !nextCursor || typeof IntersectionObserver === 'undefined') return;
     const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) void loadMore();
-      },
+      (entries) => { if (entries[0]?.isIntersecting) void loadMore(); },
       { rootMargin: '160px' },
     );
     observer.observe(node);
@@ -169,10 +167,7 @@ export default function NotificationsPage() {
       return item;
     }));
     if (decremented) decrementUnreadNotifications();
-    void socialApi
-      .markNotificationReadById(id)
-      .then(() => { void refreshUnreadNotifications(); })
-      .catch(() => undefined);
+    void socialApi.markNotificationReadById(id).then(() => { void refreshUnreadNotifications(); }).catch(() => undefined);
   }, [decrementUnreadNotifications, refreshUnreadNotifications]);
 
   const markAllRead = async () => {
@@ -195,8 +190,7 @@ export default function NotificationsPage() {
       return item.id !== id;
     }));
     if (wasUnread) decrementUnreadNotifications();
-    void socialApi
-      .deleteNotification(id)
+    void socialApi.deleteNotification(id)
       .then(() => { void refreshUnreadNotifications(); })
       .catch((error) => {
         addToast('error', formatApiError(error));
@@ -208,38 +202,27 @@ export default function NotificationsPage() {
     setItems((prev) => prev.map((r) => (r.actor.id === actorId ? { ...r, followState: nextState } : r)));
   }, []);
 
-  const confirmRequest = useCallback(async (item: NotificationViewDto) => {
+  const respondRequest = useCallback(async (item: NotificationViewDto, action: 'ACCEPT' | 'DECLINE') => {
     const key = item.followRequestId ?? item.id;
     setBusyReqId(key);
     try {
-      if (item.followRequestId) await socialApi.acceptFollowRequest(item.followRequestId);
-      else await socialApi.respondFollowRequest(item.actor.id, 'ACCEPT');
-      setItems((prev) =>
-        prev.map((r) =>
-          r.id === item.id ? { ...r, type: 'FOLLOW', followsMe: true, isRead: true, readAt: new Date().toISOString() } : r,
-        ),
-      );
+      if (item.followRequestId) {
+        if (action === 'ACCEPT') await socialApi.acceptFollowRequest(item.followRequestId);
+        else await socialApi.declineFollowRequest(item.followRequestId);
+      } else {
+        await socialApi.respondFollowRequest(item.actor.id, action);
+      }
+      if (action === 'ACCEPT') {
+        setItems((prev) => prev.map((r) => (
+          r.id === item.id ? { ...r, type: 'FOLLOW', followsMe: true, isRead: true, readAt: new Date().toISOString() } : r
+        )));
+        addToast('success', tr('notifications.requestConfirmed'));
+      } else {
+        setItems((prev) => prev.filter((r) => r.id !== item.id));
+        addToast('info', tr('notifications.requestDeleted'));
+      }
       setPendingCount((c) => Math.max(0, c - 1));
       setRequestPreview((prev) => prev.filter((r) => r.requesterId !== item.actor.id));
-      addToast('success', tr('notifications.requestConfirmed'));
-      void refreshUnreadNotifications();
-    } catch (error) {
-      addToast('error', formatApiError(error));
-    } finally {
-      setBusyReqId(null);
-    }
-  }, [addToast, refreshUnreadNotifications, tr]);
-
-  const declineRequest = useCallback(async (item: NotificationViewDto) => {
-    const key = item.followRequestId ?? item.id;
-    setBusyReqId(key);
-    try {
-      if (item.followRequestId) await socialApi.declineFollowRequest(item.followRequestId);
-      else await socialApi.respondFollowRequest(item.actor.id, 'DECLINE');
-      setItems((prev) => prev.filter((r) => r.id !== item.id));
-      setPendingCount((c) => Math.max(0, c - 1));
-      setRequestPreview((prev) => prev.filter((r) => r.requesterId !== item.actor.id));
-      addToast('info', tr('notifications.requestDeleted'));
       void refreshUnreadNotifications();
     } catch (error) {
       addToast('error', formatApiError(error));
@@ -260,12 +243,7 @@ export default function NotificationsPage() {
         calleeId: item.actor.id,
         conversationId,
         type: mode,
-        peer: {
-          id: item.actor.id,
-          username: item.actor.username,
-          name: item.actor.name,
-          avatarUrl: item.actor.avatarUrl,
-        },
+        peer: { id: item.actor.id, username: item.actor.username, name: item.actor.name, avatarUrl: item.actor.avatarUrl },
       });
     } catch (error) {
       addToast('error', formatApiError(error));
@@ -273,44 +251,65 @@ export default function NotificationsPage() {
   }, [addToast, startDmCall, user?.id]);
 
   const hasUnread = items.some((i) => !i.isRead);
-  const sections = useMemo(() => groupNotificationsBySection(items), [items]);
+  const filteredItems = useMemo(() => filterNotificationsByTab(items, activeTab), [items, activeTab]);
+  const sections = useMemo(() => groupNotificationsBySection(filteredItems), [filteredItems]);
 
   return (
     <AppShell>
       <div className={s.page}>
         {isGuest ? (
-          <Card variant="glass" padding={28} className={s.state}>
-            <h1>{tr('notifications.guestTitle')}</h1>
-            <p>{tr('notifications.guestPrompt')}</p>
-            <Link href="/complete-account">
-              <Button>{tr('notifications.guestCta')}</Button>
-            </Link>
-          </Card>
+          <EmptyState
+            icon={<Lock size={28} />}
+            title={tr('notifications.guestTitle')}
+            description={tr('notifications.guestPrompt')}
+            secondaryAction={<Link href="/complete-account"><Button>{tr('notifications.guestCta')}</Button></Link>}
+          />
         ) : (
           <>
             <header className={s.header}>
               <div className={s.titleWrap}>
                 <h1>{tr('notifications.title')}</h1>
               </div>
-              <button
-                type="button"
-                className={s.markAllBtn}
-                disabled={!hasUnread || state !== 'ready'}
-                onClick={() => void markAllRead()}
-              >
-                {tr('notifications.markAllRead')}
-              </button>
+              <div className={s.headerActions}>
+                <button
+                  type="button"
+                  className={s.markAllBtn}
+                  disabled={!hasUnread || state !== 'ready'}
+                  onClick={() => void markAllRead()}
+                >
+                  {tr('notifications.markAllRead')}
+                </button>
+                <button
+                  type="button"
+                  className={s.settingsBtn}
+                  aria-label={tr('notifications.settingsTitle')}
+                  title={tr('notifications.settingsTitle')}
+                  onClick={() => setSettingsOpen(true)}
+                >
+                  <SlidersHorizontal size={16} aria-hidden="true" />
+                </button>
+              </div>
             </header>
+
+            <div className={s.filterRow} role="tablist" aria-label={tr('notifications.title')}>
+              {FILTER_TABS.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === tab.id}
+                  className={`${s.filterChip} ${activeTab === tab.id ? s.filterChipActive : ''}`}
+                  onClick={() => setActiveTab(tab.id)}
+                >
+                  {tr(tab.labelKey)}
+                </button>
+              ))}
+            </div>
 
             {(isPrivateAccount || pendingCount > 0) && (
               <Link href="/notifications/requests" className={s.requestsBanner}>
                 <div className={s.requestsIconCircle} aria-hidden="true">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-                    <circle cx="9" cy="7" r="4" />
-                    <line x1="19" y1="8" x2="19" y2="14" />
-                    <line x1="22" y1="11" x2="16" y2="11" />
-                  </svg>
+                  <UserPlus size={18} />
                 </div>
                 <div className={s.requestsInfo}>
                   <span className={s.requestsTitle}>{tr('notifications.followRequestsRow')}</span>
@@ -320,17 +319,12 @@ export default function NotificationsPage() {
                   {requestPreview.length > 0 && (
                     <div className={s.avatarStack} aria-hidden="true">
                       {requestPreview.slice(0, 3).map((req) => (
-                        <Avatar
-                          key={req.id}
-                          size="sm"
-                          name={req.name || req.username}
-                          {...(req.avatarUrl ? { src: req.avatarUrl } : {})}
-                        />
+                        <Avatar key={req.id} size="sm" name={req.name || req.username} {...(req.avatarUrl ? { src: req.avatarUrl } : {})} />
                       ))}
                     </div>
                   )}
                   {pendingCount > 0 && <span className={s.countPill}>{pendingCount}</span>}
-                  <span className={s.chevron} aria-hidden="true">›</span>
+                  <ChevronRight size={18} className={s.chevron} aria-hidden="true" />
                 </div>
               </Link>
             )}
@@ -339,49 +333,47 @@ export default function NotificationsPage() {
               <div role="status" aria-label="Loading notifications">
                 {[0, 1, 2, 3, 4].map((idx) => (
                   <div key={idx} className={s.skeletonRow}>
-                    <div className={s.skeletonCircle} />
-                    <div className={s.skeletonLine} />
+                    <Skeleton width={44} height={44} circle />
+                    <Skeleton height={16} />
                   </div>
                 ))}
               </div>
             )}
 
             {state === 'error' && (
-              <Card variant="flat" padding={24} className={s.state} role="alert">
-                <p>{errorMsg || tr('notifications.errorLoad')}</p>
-                <Button type="button" size="sm" onClick={() => void loadInitial()}>
-                  {tr('notifications.retry')}
-                </Button>
-              </Card>
+              <EmptyState
+                variant="error"
+                title={tr('notifications.errorLoad')}
+                description={errorMsg}
+                actionLabel={tr('notifications.retry')}
+                onAction={() => void loadInitial()}
+              />
             )}
 
-            {state === 'ready' && items.length === 0 && (
-              <div className={s.stateBox}>
-                <p>{tr('notifications.empty')}</p>
-              </div>
+            {state === 'ready' && filteredItems.length === 0 && (
+              <EmptyState icon={<Bell size={28} />} title={tr('notifications.empty')} />
             )}
 
-            {state === 'ready' &&
-              sections.map((group) => (
-                <section key={group.section} aria-label={tr(`notifications.${group.section}`)}>
-                  <h2 className={s.sectionHeader}>{tr(`notifications.${group.section}`)}</h2>
-                  <ul className={s.list}>
-                    {group.items.map((item) => (
-                      <NotificationRow
-                        key={item.id}
-                        item={item}
-                        busyReqId={busyReqId}
-                        onMarkRead={markRead}
-                        onDelete={deleteRow}
-                        onFollowStateChange={handleFollowStateChange}
-                        onConfirmRequest={(row) => void confirmRequest(row)}
-                        onDeclineRequest={(row) => void declineRequest(row)}
-                        onCallBack={(row) => void callBack(row)}
-                      />
-                    ))}
-                  </ul>
-                </section>
-              ))}
+            {state === 'ready' && sections.map((group) => (
+              <section key={group.section} aria-label={tr(`notifications.${group.section}`)}>
+                <h2 className={s.sectionHeader}>{tr(`notifications.${group.section}`)}</h2>
+                <ul className={s.list}>
+                  {group.items.map((item) => (
+                    <NotificationRow
+                      key={item.id}
+                      item={item}
+                      busyReqId={busyReqId}
+                      onMarkRead={markRead}
+                      onDelete={deleteRow}
+                      onFollowStateChange={handleFollowStateChange}
+                      onConfirmRequest={(row) => void respondRequest(row, 'ACCEPT')}
+                      onDeclineRequest={(row) => void respondRequest(row, 'DECLINE')}
+                      onCallBack={(row) => void callBack(row)}
+                    />
+                  ))}
+                </ul>
+              </section>
+            ))}
 
             {nextCursor && (
               <div ref={sentinelRef} className={s.stateBox}>
@@ -393,6 +385,15 @@ export default function NotificationsPage() {
           </>
         )}
       </div>
+
+      <Sheet
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        title={tr('notifications.settingsTitle')}
+        size="md"
+      >
+        <PrivacyNotifCard embedded />
+      </Sheet>
     </AppShell>
   );
 }

@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { Avatar, Button, Card, useToast } from '@genx/ui-kit';
+import { ArrowLeft, Lock, UserPlus } from 'lucide-react';
+import { Avatar, Button, EmptyState, Skeleton, useToast } from '@genx/ui-kit';
 import { useAuth, useLocale } from '../../../components/app-providers';
 import { AppShell } from '../../../components/app-shell';
 import { useCallPip } from '../../../components/call-pip-provider';
@@ -123,13 +124,12 @@ export default function FollowRequestsPage() {
     <AppShell>
       <div className={s.page}>
         {isGuest ? (
-          <Card variant="glass" padding={28} className={s.state}>
-            <h1>{tr('notifications.followRequestsTitle')}</h1>
-            <p>{tr('notifications.guestPrompt')}</p>
-            <Link href="/complete-account">
-              <Button>{tr('notifications.guestCta')}</Button>
-            </Link>
-          </Card>
+          <EmptyState
+            icon={<Lock size={28} />}
+            title={tr('notifications.followRequestsTitle')}
+            description={tr('notifications.guestPrompt')}
+            secondaryAction={<Link href="/complete-account"><Button>{tr('notifications.guestCta')}</Button></Link>}
+          />
         ) : (
           <>
             <header className={s.header}>
@@ -139,7 +139,7 @@ export default function FollowRequestsPage() {
                   className={s.backBtn}
                   aria-label={tr('notifications.backToNotifications')}
                 >
-                  ←
+                  <ArrowLeft size={16} aria-hidden="true" />
                 </Link>
                 <h1>{tr('notifications.followRequestsTitle')}</h1>
               </div>
@@ -149,26 +149,25 @@ export default function FollowRequestsPage() {
               <div role="status" aria-label="Loading follow requests">
                 {[0, 1, 2].map((idx) => (
                   <div key={idx} className={s.skeletonRow}>
-                    <div className={s.skeletonCircle} />
-                    <div className={s.skeletonLine} />
+                    <Skeleton width={44} height={44} circle />
+                    <Skeleton height={16} />
                   </div>
                 ))}
               </div>
             )}
 
             {state === 'error' && (
-              <Card variant="flat" padding={24} className={s.state} role="alert">
-                <p>{errorMsg}</p>
-                <Button type="button" size="sm" onClick={() => void load()}>
-                  {tr('notifications.retry')}
-                </Button>
-              </Card>
+              <EmptyState
+                variant="error"
+                title={tr('notifications.errorLoad')}
+                description={errorMsg}
+                actionLabel={tr('notifications.retry')}
+                onAction={() => void load()}
+              />
             )}
 
             {state === 'ready' && items.length === 0 && (
-              <div className={s.stateBox}>
-                <p>{tr('notifications.followRequestsEmpty')}</p>
-              </div>
+              <EmptyState icon={<UserPlus size={28} />} title={tr('notifications.followRequestsEmpty')} />
             )}
 
             {state === 'ready' && items.length > 0 && (
@@ -190,11 +189,7 @@ export default function FollowRequestsPage() {
                       data-testid={`follow-req-${req.id}`}
                     >
                       <Link href={`/u/${profileSlug}`} className={s.avatarLink}>
-                        <Avatar
-                          size="md"
-                          name={req.name || req.username}
-                          {...(req.avatarUrl ? { src: req.avatarUrl } : {})}
-                        />
+                        <Avatar size="md" name={req.name || req.username} {...(req.avatarUrl ? { src: req.avatarUrl } : {})} />
                       </Link>
                       <div className={s.body}>
                         <Link href={`/u/${profileSlug}`} className={s.username}>
