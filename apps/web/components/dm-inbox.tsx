@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useMemo, useState, type MouseEvent } from 'react';
+import { ArrowLeft, Bell, BellOff, MoreHorizontal, Pin, SquarePen } from 'lucide-react';
 import { formatCompactAge, formatRowPreview } from '../lib/dm-format';
+import { sortConversationsWithPins } from '../lib/dm-offline-queue';
 import type { DmConversationListItem, DmFolder } from '../lib/dm-types';
 import { useLocale } from './app-providers';
 import s from './dm-inbox.module.css';
@@ -12,6 +14,7 @@ type DmInboxProps = {
   folder: DmFolder;
   activeConversationId: string | null;
   items: DmConversationListItem[];
+  pinnedIds: string[];
   unreadRequestsCount: number;
   loading: boolean;
   hasMore: boolean;
@@ -20,6 +23,7 @@ type DmInboxProps = {
   onSelectConversation: (conversationId: string) => void;
   onOpenCompose: () => void;
   onLoadMore: () => void;
+  onTogglePin: (conv: DmConversationListItem) => void;
   onMarkUnread: (conv: DmConversationListItem) => void;
   onToggleMute: (conv: DmConversationListItem) => void;
   onToggleArchive: (conv: DmConversationListItem) => void;
@@ -33,6 +37,7 @@ export function DmInbox({
   folder,
   activeConversationId,
   items,
+  pinnedIds,
   unreadRequestsCount,
   loading,
   hasMore,
@@ -41,6 +46,7 @@ export function DmInbox({
   onSelectConversation,
   onOpenCompose,
   onLoadMore,
+  onTogglePin,
   onMarkUnread,
   onToggleMute,
   onToggleArchive,
@@ -63,9 +69,7 @@ export function DmInbox({
     try {
       const next = await Notification.requestPermission();
       setNotifPerm(next);
-    } catch {
-      // ignore permission prompt error
-    }
+    } catch { /* ignore */ }
   };
 
   useEffect(() => {
@@ -75,15 +79,17 @@ export function DmInbox({
     return () => window.removeEventListener('click', close);
   }, [menuOpenId]);
 
-  const filteredItems = useMemo(() => {
+  const orderedItems = useMemo(() => {
     const q = filterText.trim().toLowerCase();
-    if (!q) return items;
-    return items.filter(
-      (item) =>
-        item.peer.username.toLowerCase().includes(q) ||
-        item.peer.name.toLowerCase().includes(q),
-    );
-  }, [filterText, items]);
+    const matched = !q
+      ? items
+      : items.filter(
+          (item) => item.peer.username.toLowerCase().includes(q) || item.peer.name.toLowerCase().includes(q),
+        );
+    return folder === 'inbox' ? sortConversationsWithPins(matched, pinnedIds) : matched;
+  }, [filterText, items, pinnedIds, folder]);
+
+  const pinnedSet = useMemo(() => new Set(pinnedIds), [pinnedIds]);
 
   const openContextMenu = (e: MouseEvent, convId: string) => {
     e.preventDefault();
@@ -106,24 +112,12 @@ export function DmInbox({
         </button>
         <div className={s.headerActions}>
           {notifPerm === 'default' && (
-            <button
-              type="button"
-              className={s.iconBtn}
-              onClick={() => void requestNotifications()}
-              aria-label={tr('calls.notifyCta')}
-              title={tr('calls.notifyCta')}
-            >
-              🔔
+            <button type="button" className={s.iconBtn} onClick={() => void requestNotifications()} aria-label={tr('calls.notifyCta')} title={tr('calls.notifyCta')}>
+              <Bell size={18} strokeWidth={1.9} />
             </button>
           )}
-          <button
-            type="button"
-            className={s.iconBtn}
-            onClick={onOpenCompose}
-            aria-label={tr('messages.newMessageTitle')}
-            title={tr('messages.newMessageTitle')}
-          >
-            ✎
+          <button type="button" className={s.iconBtn} onClick={onOpenCompose} aria-label={tr('messages.newMessageTitle')} title={tr('messages.newMessageTitle')}>
+            <SquarePen size={18} strokeWidth={1.9} />
           </button>
         </div>
       </div>
@@ -151,7 +145,8 @@ export function DmInbox({
         ) : (
           <>
             <button type="button" className={s.backTabBtn} onClick={() => onFolderChange('inbox')}>
-              ← {tr('messages.primaryHeading')}
+              <ArrowLeft size={14} strokeWidth={2} style={{ verticalAlign: '-2px', marginRight: 4 }} />
+              {tr('messages.primaryHeading')}
             </button>
             <span className={s.sectionTitle}>
               {folder === 'requests' ? tr('messages.requestsLabel') : tr('messages.archivedHeading')}
@@ -171,29 +166,21 @@ export function DmInbox({
               </div>
             </div>
           ))
-        ) : filteredItems.length === 0 ? (
+        ) : orderedItems.length === 0 ? (
           <div className={s.emptyState}>{emptyMessage}</div>
         ) : (
-          filteredItems.map((conv) => {
+          orderedItems.map((conv) => {
             const displayName = conv.peer.name || conv.peer.username;
             const preview = formatRowPreview(conv, myUserId, tr);
             const age = formatCompactAge(conv.lastMessage?.createdAt ?? conv.lastMessageAt);
             const isUnread = conv.unreadCount > 0;
             const isOnline = conv.peer.showActivityStatus && conv.peer.online;
             const isActive = activeConversationId === conv.id;
+            const isPinned = pinnedSet.has(conv.id);
 
             return (
-              <div
-                key={conv.id}
-                className={`${s.rowWrap} ${isActive ? s.rowActive : ''}`}
-                onContextMenu={(e) => openContextMenu(e, conv.id)}
-              >
-                <button
-                  type="button"
-                  className={s.rowBtn}
-                  onClick={() => onSelectConversation(conv.id)}
-                  aria-current={isActive ? 'page' : undefined}
-                >
+              <div key={conv.id} className={`${s.rowWrap} ${isActive ? s.rowActive : ''}`} onContextMenu={(e) => openContextMenu(e, conv.id)}>
+                <button type="button" className={s.rowBtn} onClick={() => onSelectConversation(conv.id)} aria-current={isActive ? 'page' : undefined}>
                   <div className={s.avatarBox}>
                     {conv.peer.avatarUrl ? (
                       <img src={conv.peer.avatarUrl} alt={displayName} className={s.avatarImg} loading="lazy" />
@@ -204,8 +191,10 @@ export function DmInbox({
                   </div>
 
                   <div className={s.rowBody}>
-                    <span className={`${s.rowName} ${isUnread ? s.rowNameUnread : ''}`}>
-                      {displayName}{conv.mutedAt ? ' 🔕' : ''}
+                    <span className={`${s.rowName} ${isUnread ? s.rowNameUnread : ''}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                      <span>{displayName}</span>
+                      {isPinned && <Pin size={12} strokeWidth={2} style={{ color: 'var(--accent)' }} aria-label={tr('messages.pinnedLabel')} />}
+                      {conv.mutedAt && <BellOff size={12} strokeWidth={2} style={{ color: 'var(--muted)' }} />}
                     </span>
                     <span className={`${s.rowPreviewLine} ${isUnread ? s.rowPreviewUnread : ''}`}>
                       {preview}{age ? ` · ${age}` : ''}
@@ -221,12 +210,15 @@ export function DmInbox({
                     aria-label="Conversation actions"
                     onClick={(e) => openContextMenu(e, conv.id)}
                   >
-                    ···
+                    <MoreHorizontal size={16} strokeWidth={2} />
                   </button>
                 </div>
 
                 {menuOpenId === conv.id && (
                   <div className={s.contextMenu} role="menu" onClick={(e) => e.stopPropagation()}>
+                    <button type="button" role="menuitem" className={s.menuItem} onClick={() => { setMenuOpenId(null); onTogglePin(conv); }}>
+                      {isPinned ? tr('messages.unpinChat') : tr('messages.pinChat')}
+                    </button>
                     <button type="button" role="menuitem" className={s.menuItem} onClick={() => { setMenuOpenId(null); onMarkUnread(conv); }}>
                       {tr('messages.markUnread')}
                     </button>
@@ -258,7 +250,7 @@ export function DmInbox({
 
       {folder === 'inbox' && (
         <div className={s.footerBar}>
-          <button type="button" className={s.backTabBtn} onClick={() => onFolderChange('archived')}>
+          <button type="button" className={s.archivedLink} onClick={() => onFolderChange('archived')}>
             {tr('messages.viewArchivedLink')}
           </button>
         </div>

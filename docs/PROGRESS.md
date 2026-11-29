@@ -1,6 +1,6 @@
 # GenX Rebuild Progress
 
-- **Current Phase:** Phase 3.5 — Reels (**Completed & Verified**) -> Starting **Phase 3.6 (Messages)**
+- **Current Phase:** Phase 3.6 — Messages (**Completed & Verified**) -> Starting **Phase 3.7 (Notifications)**
 - **Active Branch:** `feat/ig-parity-rebuild` (branched from `refactor/slim-codebase`)
 - **Last Updated:** 2026-11-30
 
@@ -43,9 +43,15 @@
   - Added EN/HI `reels.*` i18n keys (`packages/i18n/src/locales/{en,hi}.ts`, `@genx/i18n` 4/4 PASS).
   - Built modular Reels vertical snap player (`apps/web/components/reels/{reel-window.ts,reel-window.test.ts,reel-comments-sheet.tsx,reel-comments-sheet.module.css,reel-stage-card.tsx}`, `apps/web/app/reels/{page.tsx,reels.module.css}`): full-height snap stage, `IntersectionObserver` autoplay-in-view, muted default with persistent global sync, tap-to-pause + scrubber, keyboard shortcuts (`ArrowUp`/`ArrowDown`/`Space`/`M`), next-reel preload + 3-slot windowed `<video>` virtualization, double-tap heart burst, right action rail + `<FollowButton />`, expandable `@mention`/`#hashtag` caption + audio pill, in-place `<ReelCommentsSheet />` drawer, `viewReel` tracking, and unified Upload Studio `REEL` launcher.
   - Verified with `corepack pnpm guards` (5/5), `@genx/content-service` (47/47 unit+boundary, 9 skipped + `tsc`), `@genx/web` (10 files / 32 tests + `tsc` + `next build` across 32 routes), and Playwright (`reels.spec.ts` 4/4 across desktop & mobile after prior 12/12 regression run across Phases 2–3.4 + visual review of all 4 `p35-*.png` screenshots).
+- **Phase 3.6 — Messages (Direct):**
+  - Created `apps/web/lib/dm-offline-queue.ts` (+ `dm-offline-queue.test.ts`): message de-duplication (`dedupeMessages`), 15-minute edit window check (`canEditMessage`), pinned conversation persistence & sorting, and group name storage.
+  - Added 25 EN/HI `messages.*` i18n keys (`@genx/i18n` 4/4 PASS).
+  - Built modular DM subcomponents (`apps/web/components/dm/{dm-thread-search.tsx,dm-forward-modal.tsx,dm-edit-modal.tsx,dm-sub.module.css}`).
+  - Upgraded `dm-message-bubble.tsx`, `dm-composer.tsx`, `dm-info-drawer.tsx`, `dm-inbox.tsx`, `dm-new-message-modal.tsx`, `dm-thread.tsx`, and `dm-shell.tsx` (all strictly `< 400` lines, crisp Lucide icons): reply-to preview & quote, story-reply context badge, link preview card, 15m Edit + `Edited` badge, Forward modal, Copy toast, Vanish mode banner & switch, In-chat Search with jump-to-message, Pin/Unpin chats, Restrict & Activity Status toggle, multi-select Group creation modal, and automatic online reconnect retry queue + offline banner while keeping calls intact.
+  - Verified with `corepack pnpm guards` (5/5, 343 TS files), `@genx/i18n` (4/4), `@genx/web` (11 files / 36 tests + `tsc` + `next build`), and Playwright `messages.spec.ts` (4/4 passing across desktop, tablet & mobile + visual review of refreshed `p36-*.png` screenshots).
 
 ## Next Step
-- **Phase 3.6 — Messages (Direct):** Audit existing DM inbox, thread, requests, calling, and realtime stack; plan and build group chat creation & management, Vanish mode banner/toggle, story-reply preview cards, scroll-to-unread, date separators, pin/restrict/in-chat search, message copy/edit rules, and offline retry/de-duplication.
+- **Phase 3.7 — Notifications:** Audit existing notifications page, requests page, and preferences; plan and build full time grouping (`New`, `Today`, `This week`, `This month`, `Earlier`), grouped likes, mentions/tags/story-reply rows, thumbnails, follow-back buttons, mark-all-read, click-through deep links, real-time badge updates, granular settings (`Pause all` + per-type toggles), Web Push opt-in, and `EmptyState`.
 
 ## Known Blockers / Environment Constraints
 - `.env` points at production cloud services (Neon, Upstash, Supabase, LiveKit) — never run migrations, seeds, or destructive scripts against `.env` (apply `20261129230000_post_settings_and_upload_meta` manually per [docs/MIGRATION_NOTES.md](./MIGRATION_NOTES.md)).

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Check, X } from 'lucide-react';
 import { Avatar, Button, Modal } from '@genx/ui-kit';
 import { socialApi } from '../lib/social-api';
 import { useLocale } from './app-providers';
@@ -19,6 +20,7 @@ type DmNewMessageModalProps = {
   recentPeers: SelectedDmUser[];
   onClose: () => void;
   onStartChat: (user: SelectedDmUser) => void;
+  onStartGroupChat?: (users: SelectedDmUser[], groupName?: string) => Promise<void>;
 };
 
 export function DmNewMessageModal({
@@ -27,18 +29,22 @@ export function DmNewMessageModal({
   recentPeers,
   onClose,
   onStartChat,
+  onStartGroupChat,
 }: DmNewMessageModalProps) {
   const { tr } = useLocale();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SelectedDmUser[]>([]);
   const [suggestions, setSuggestions] = useState<SelectedDmUser[]>(recentPeers);
-  const [selected, setSelected] = useState<SelectedDmUser | null>(null);
+  const [selectedList, setSelectedList] = useState<SelectedDmUser[]>([]);
+  const [groupName, setGroupName] = useState('');
+  const [creating, setCreating] = useState(false);
   const [searching, setSearching] = useState(false);
 
   useEffect(() => {
     if (!open) {
       setQuery('');
-      setSelected(null);
+      setSelectedList([]);
+      setGroupName('');
       return;
     }
     let cancelled = false;
@@ -67,14 +73,12 @@ export function DmNewMessageModal({
           }
         }
       } catch {
-        // Fallback to recentPeers if following lookup fails.
+        // Fallback to recentPeers.
       }
       if (!cancelled) setSuggestions(Array.from(seen.values()));
     };
     void loadSuggestions();
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, [open, myUserId, recentPeers]);
 
   useEffect(() => {
@@ -94,12 +98,7 @@ export function DmNewMessageModal({
         if (controller.signal.aborted) return;
         const users: SelectedDmUser[] = res.users
           .filter((u) => u.id !== myUserId)
-          .map((u) => ({
-            id: u.id,
-            username: u.username,
-            name: u.name ?? u.username,
-            avatarUrl: u.avatarUrl,
-          }));
+          .map((u) => ({ id: u.id, username: u.username, name: u.name ?? u.username, avatarUrl: u.avatarUrl }));
         setResults(users);
       } catch {
         if (!controller.signal.aborted) setResults([]);
@@ -114,8 +113,32 @@ export function DmNewMessageModal({
     };
   }, [open, query, myUserId]);
 
+  const toggleSelect = (user: SelectedDmUser) => {
+    setSelectedList((prev) =>
+      prev.some((x) => x.id === user.id) ? prev.filter((x) => x.id !== user.id) : [...prev, user],
+    );
+  };
+
+  const handleSubmit = async () => {
+    if (selectedList.length === 0 || creating) return;
+    if (selectedList.length === 1) {
+      onStartChat(selectedList[0]!);
+      onClose();
+      return;
+    }
+    if (!onStartGroupChat) return;
+    setCreating(true);
+    try {
+      await onStartGroupChat(selectedList, groupName.trim() || undefined);
+      onClose();
+    } finally {
+      setCreating(false);
+    }
+  };
+
   const showingSearch = query.trim().length >= 2;
   const rows = showingSearch ? results : suggestions;
+  const isGroup = selectedList.length > 1;
 
   return (
     <Modal
@@ -127,18 +150,41 @@ export function DmNewMessageModal({
         <Button
           type="button"
           style={{ width: '100%' }}
-          disabled={!selected}
-          onClick={() => {
-            if (!selected) return;
-            onStartChat(selected);
-            onClose();
-          }}
+          loading={creating}
+          disabled={selectedList.length === 0}
+          onClick={() => void handleSubmit()}
         >
-          {tr('messages.chatAction')}
+          {isGroup
+            ? tr('messages.createGroupBtn').replace('{count}', String(selectedList.length))
+            : tr('messages.chatAction')}
         </Button>
       }
     >
       <div className={s.wrap}>
+        {selectedList.length > 0 && (
+          <div className={s.chipsRow}>
+            {selectedList.map((u) => (
+              <span key={u.id} className={s.chip}>
+                <span>@{u.username}</span>
+                <button type="button" className={s.chipRemove} aria-label="Remove" onClick={() => toggleSelect(u)}>
+                  <X size={12} strokeWidth={2} />
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
+
+        {isGroup && (
+          <input
+            type="text"
+            className={s.groupInput}
+            placeholder={tr('messages.groupNamePlaceholder')}
+            aria-label={tr('messages.groupNamePlaceholder')}
+            value={groupName}
+            onChange={(e) => setGroupName(e.target.value)}
+          />
+        )}
+
         <div className={s.searchRow}>
           <span className={s.toLabel}>{tr('messages.toLabel')}</span>
           <input
@@ -153,22 +199,22 @@ export function DmNewMessageModal({
 
         {!showingSearch && <div className={s.sectionTitle}>{tr('messages.suggestedLabel')}</div>}
 
-        <div className={s.list} role="radiogroup" aria-label={tr('messages.newMessageTitle')}>
+        <div className={s.list} role="listbox" aria-multiselectable="true" aria-label={tr('messages.newMessageTitle')}>
           {searching ? (
             <div className={s.empty}>…</div>
           ) : rows.length === 0 ? (
             <div className={s.empty}>{tr('messages.noPeopleFound')}</div>
           ) : (
             rows.map((u) => {
-              const isSelected = selected?.id === u.id;
+              const isSelected = selectedList.some((x) => x.id === u.id);
               return (
                 <button
                   key={u.id}
                   type="button"
-                  role="radio"
-                  aria-checked={isSelected}
+                  role="option"
+                  aria-selected={isSelected}
                   className={`${s.userRow} ${isSelected ? s.userRowSelected : ''}`}
-                  onClick={() => setSelected(u)}
+                  onClick={() => toggleSelect(u)}
                 >
                   <span className={s.userMeta}>
                     <Avatar {...(u.avatarUrl ? { src: u.avatarUrl } : {})} name={u.name || u.username} size="md" />
@@ -178,7 +224,7 @@ export function DmNewMessageModal({
                     </span>
                   </span>
                   <span className={`${s.radio} ${isSelected ? s.radioSelected : ''}`} aria-hidden="true">
-                    {isSelected ? '✓' : ''}
+                    {isSelected && <Check size={12} strokeWidth={2.5} />}
                   </span>
                 </button>
               );

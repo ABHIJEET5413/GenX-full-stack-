@@ -158,6 +158,37 @@
 
 .errorNote {
   margin: 0 0 8px;
-  font-size: 0.82rem;
   color: var(--error);
+  font-size: 0.84rem;
+}
+
+.replyBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px;
+  margin-bottom: 8px;
+  border-radius: 10px;
+  border-left: 3px solid var(--accent);
+  background: var(--bg);
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.replyTextWrap {
+  display: grid;
+  min-width: 0;
+}
+
+.replyPreview {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+.vanishPill {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  border-style: dashed;
 }

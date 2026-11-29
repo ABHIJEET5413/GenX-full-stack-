@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
+import { Image as ImageIcon, Mic, Smile, Trash2, X } from 'lucide-react';
 import type { DmGifItem, DmMediaAttachment, DmMessageType } from '../lib/dm-types';
 import { socialApi } from '../lib/social-api';
 import { useLocale } from './app-providers';
@@ -13,17 +14,13 @@ const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
 const MAX_VOICE_MS = 5 * 60 * 1_000;
 const ACCEPTED_TYPES = 'image/jpeg,image/png,image/webp,image/gif,video/mp4';
 
-type StagedFile = {
-  id: string;
-  file: File;
-  previewUrl: string;
-  isVideo: boolean;
-};
+type StagedFile = { id: string; file: File; previewUrl: string; isVideo: boolean };
 
 export type ComposedDmPayload = {
   type: DmMessageType;
   text?: string;
   mediaUrls?: DmMediaAttachment[];
+  replyToMessageId?: string;
 };
 
 const uploadWithProgress = (
@@ -39,23 +36,15 @@ const uploadWithProgress = (
     xhr.setRequestHeader('content-type', contentType);
     if (extraHeaders) {
       for (const [k, v] of Object.entries(extraHeaders)) {
-        if (k.toLowerCase() !== 'content-type' && k.toLowerCase() !== 'host') {
-          xhr.setRequestHeader(k, v);
-        }
+        if (k.toLowerCase() !== 'content-type' && k.toLowerCase() !== 'host') xhr.setRequestHeader(k, v);
       }
     }
     xhr.upload.onprogress = (ev) => {
-      if (ev.lengthComputable && ev.total > 0) {
-        onProgress(Math.min(99, Math.round((ev.loaded / ev.total) * 100)));
-      }
+      if (ev.lengthComputable && ev.total > 0) onProgress(Math.min(99, Math.round((ev.loaded / ev.total) * 100)));
     };
     xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) {
-        onProgress(100);
-        resolve();
-      } else {
-        reject(new Error(`UPLOAD_FAILED_${xhr.status}`));
-      }
+      if (xhr.status >= 200 && xhr.status < 300) { onProgress(100); resolve(); }
+      else reject(new Error(`UPLOAD_FAILED_${xhr.status}`));
     };
     xhr.onerror = () => reject(new Error('UPLOAD_NETWORK_ERROR'));
     xhr.send(file);
@@ -64,6 +53,9 @@ const uploadWithProgress = (
 export function DmComposer({
   disabled,
   externalFiles,
+  replyTarget,
+  vanishMode = false,
+  onCancelReply,
   onClearExternalFiles,
   onTyping,
   onStopTyping,
@@ -71,6 +63,9 @@ export function DmComposer({
 }: {
   disabled?: boolean;
   externalFiles?: File[];
+  replyTarget?: { id: string; senderName: string; preview: string } | null;
+  vanishMode?: boolean;
+  onCancelReply?: () => void;
   onClearExternalFiles?: () => void;
   onTyping: () => void;
   onStopTyping: () => void;
@@ -97,20 +92,12 @@ export function DmComposer({
       if (staged.length + next.length >= MAX_ATTACHMENTS) break;
       const isVideo = file.type === 'video/mp4';
       const isImage = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type);
-      if (!isVideo && !isImage) {
-        setErrorMsg('Only JPG, PNG, WebP, GIF, and MP4 files are supported.');
-        continue;
-      }
+      if (!isVideo && !isImage) { setErrorMsg('Only JPG, PNG, WebP, GIF, and MP4 files are supported.'); continue; }
       if ((isVideo && file.size > MAX_VIDEO_BYTES) || (!isVideo && file.size > MAX_IMAGE_BYTES)) {
         setErrorMsg(isVideo ? 'Videos must be 100MB or smaller.' : 'Images must be 25MB or smaller.');
         continue;
       }
-      next.push({
-        id: crypto.randomUUID(),
-        file,
-        previewUrl: URL.createObjectURL(file),
-        isVideo,
-      });
+      next.push({ id: crypto.randomUUID(), file, previewUrl: URL.createObjectURL(file), isVideo });
     }
     if (next.length > 0) setStaged((prev) => [...prev, ...next]);
   };
@@ -145,22 +132,11 @@ export function DmComposer({
     setUploadingPct(10);
     setErrorMsg(null);
     try {
-      const init = await socialApi.dmInitUpload({
-        filename: `voice-${Date.now()}.webm`,
-        contentType,
-        contentLength: blob.size,
-        durationMs,
-      });
+      const init = await socialApi.dmInitUpload({ filename: `voice-${Date.now()}.webm`, contentType, contentLength: blob.size, durationMs });
       await uploadWithProgress(init.uploadUrl, blob, contentType, init.headers, setUploadingPct);
       await onSend({
         type: 'AUDIO',
-        mediaUrls: [{
-          mediaId: init.mediaId,
-          objectKey: init.objectKey,
-          ...(init.downloadUrl ? { url: init.downloadUrl } : {}),
-          contentType,
-          durationMs,
-        }],
+        mediaUrls: [{ mediaId: init.mediaId, objectKey: init.objectKey, ...(init.downloadUrl ? { url: init.downloadUrl } : {}), contentType, durationMs }],
       });
     } catch {
       setErrorMsg('Could not upload voice message.');
@@ -182,17 +158,12 @@ export function DmComposer({
       recordChunksRef.current = [];
       recordStartRef.current = Date.now();
       setRecordingMs(0);
-
-      recorder.ondataavailable = (ev) => {
-        if (ev.data.size > 0) recordChunksRef.current.push(ev.data);
-      };
+      recorder.ondataavailable = (ev) => { if (ev.data.size > 0) recordChunksRef.current.push(ev.data); };
       recorder.start(250);
       recordTimerRef.current = window.setInterval(() => {
         const elapsed = Date.now() - recordStartRef.current;
         setRecordingMs(elapsed);
-        if (elapsed >= MAX_VOICE_MS && recorderRef.current?.state === 'recording') {
-          finishVoiceRecord();
-        }
+        if (elapsed >= MAX_VOICE_MS && recorderRef.current?.state === 'recording') finishVoiceRecord();
       }, 250);
     } catch {
       setErrorMsg(tr('messages.micPermissionDenied'));
@@ -202,9 +173,7 @@ export function DmComposer({
   const cancelVoiceRecord = () => {
     const rec = recorderRef.current;
     if (rec && rec.state !== 'inactive') {
-      rec.onstop = () => {
-        rec.stream.getTracks().forEach((t) => t.stop());
-      };
+      rec.onstop = () => { rec.stream.getTracks().forEach((t) => t.stop()); };
       rec.stop();
     }
     recorderRef.current = null;
@@ -231,6 +200,7 @@ export function DmComposer({
     if (!trimmed && staged.length === 0) return;
     onStopTyping();
     setErrorMsg(null);
+    const replyId = replyTarget?.id;
 
     if (staged.length > 0) {
       setUploadingPct(5);
@@ -238,27 +208,19 @@ export function DmComposer({
         const uploadedAttachments: DmMediaAttachment[] = [];
         for (let i = 0; i < staged.length; i += 1) {
           const item = staged[i]!;
-          const init = await socialApi.dmInitUpload({
-            filename: item.file.name,
-            contentType: item.file.type,
-            contentLength: item.file.size,
-          });
+          const init = await socialApi.dmInitUpload({ filename: item.file.name, contentType: item.file.type, contentLength: item.file.size });
           await uploadWithProgress(init.uploadUrl, item.file, item.file.type, init.headers, (pct) => {
             setUploadingPct(Math.round(((i + pct / 100) / staged.length) * 100));
           });
-          uploadedAttachments.push({
-            mediaId: init.mediaId,
-            objectKey: init.objectKey,
-            ...(init.downloadUrl ? { url: init.downloadUrl } : {}),
-            contentType: item.file.type,
-          });
+          uploadedAttachments.push({ mediaId: init.mediaId, objectKey: init.objectKey, ...(init.downloadUrl ? { url: init.downloadUrl } : {}), contentType: item.file.type });
         }
         const msgType: DmMessageType = staged.some((item) => item.isVideo) ? 'VIDEO' : 'IMAGE';
         const copyText = trimmed || undefined;
         staged.forEach((item) => URL.revokeObjectURL(item.previewUrl));
         setStaged([]);
         setText('');
-        await onSend({ type: msgType, ...(copyText ? { text: copyText } : {}), mediaUrls: uploadedAttachments });
+        onCancelReply?.();
+        await onSend({ type: msgType, ...(copyText ? { text: copyText } : {}), mediaUrls: uploadedAttachments, ...(replyId ? { replyToMessageId: replyId } : {}) });
       } catch {
         setErrorMsg('Upload failed. Please try again.');
       } finally {
@@ -268,7 +230,8 @@ export function DmComposer({
     }
 
     setText('');
-    await onSend({ type: 'TEXT', text: trimmed });
+    onCancelReply?.();
+    await onSend({ type: 'TEXT', text: trimmed, ...(replyId ? { replyToMessageId: replyId } : {}) });
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -279,10 +242,7 @@ export function DmComposer({
   };
 
   const handleGifPick = async (gif: DmGifItem) => {
-    await onSend({
-      type: 'GIF',
-      mediaUrls: [{ url: gif.gifUrl, contentType: 'image/gif', width: gif.width, height: gif.height }],
-    });
+    await onSend({ type: 'GIF', mediaUrls: [{ url: gif.gifUrl, contentType: 'image/gif', width: gif.width, height: gif.height }] });
   };
 
   const formattedTime = recordingMs !== null
@@ -293,20 +253,25 @@ export function DmComposer({
   return (
     <div className={s.wrap}>
       {picker === 'emoji' && (
-        <DmEmojiPopover
-          onSelectEmoji={(em) => setText((prev) => `${prev}${em}`)}
-          onSendSticker={(sticker) => void onSend({ type: 'TEXT', text: sticker })}
-          onClose={() => setPicker(null)}
-        />
+        <DmEmojiPopover onSelectEmoji={(em) => setText((prev) => `${prev}${em}`)} onSendSticker={(sticker) => void onSend({ type: 'TEXT', text: sticker })} onClose={() => setPicker(null)} />
       )}
       {picker === 'gif' && (
-        <DmGifPopover
-          onSelectGif={(gif) => void handleGifPick(gif)}
-          onClose={() => setPicker(null)}
-        />
+        <DmGifPopover onSelectGif={(gif) => void handleGifPick(gif)} onClose={() => setPicker(null)} />
       )}
 
       {errorMsg && <p className={s.errorNote} role="alert">{errorMsg}</p>}
+
+      {replyTarget && (
+        <div className={s.replyBar}>
+          <div className={s.replyTextWrap}>
+            <span>{tr('messages.replyingToMessage', { name: replyTarget.senderName })}</span>
+            <span className={s.replyPreview}>{replyTarget.preview}</span>
+          </div>
+          <button type="button" className={s.toolBtn} aria-label="Cancel reply" onClick={onCancelReply}>
+            <X size={14} strokeWidth={2} />
+          </button>
+        </div>
+      )}
 
       {uploadingPct !== null && (
         <div className={s.progressRow}>
@@ -319,13 +284,9 @@ export function DmComposer({
         <div className={s.tray}>
           {staged.map((item) => (
             <div key={item.id} className={s.stagedItem}>
-              {item.isVideo ? (
-                <video src={item.previewUrl} className={s.stagedThumb} muted />
-              ) : (
-                <img src={item.previewUrl} alt="Attachment preview" className={s.stagedThumb} />
-              )}
+              {item.isVideo ? <video src={item.previewUrl} className={s.stagedThumb} muted /> : <img src={item.previewUrl} alt="Attachment preview" className={s.stagedThumb} />}
               <button type="button" className={s.removeStaged} onClick={() => removeStaged(item.id)} aria-label="Remove attachment">
-                ✕
+                <X size={12} strokeWidth={2} />
               </button>
             </div>
           ))}
@@ -335,57 +296,37 @@ export function DmComposer({
       {recordingMs !== null ? (
         <div className={s.recordingBar}>
           <button type="button" className={s.toolBtn} onClick={cancelVoiceRecord} aria-label="Cancel voice recording">
-            🗑
+            <Trash2 size={16} strokeWidth={1.8} />
           </button>
           <div className={s.waveDots}>
-            <span className={s.waveBar} />
-            <span className={s.waveBar} />
-            <span className={s.waveBar} />
-            <span className={s.waveBar} />
+            <span className={s.waveBar} /><span className={s.waveBar} /><span className={s.waveBar} /><span className={s.waveBar} />
             <span style={{ marginLeft: 8, fontSize: '0.88rem', fontWeight: 600 }}>{formattedTime}</span>
           </div>
-          <button type="button" className={s.sendBtn} onClick={finishVoiceRecord}>
-            {tr('messages.send')}
-          </button>
+          <button type="button" className={s.sendBtn} onClick={finishVoiceRecord}>{tr('messages.send')}</button>
         </div>
       ) : (
-        <div className={s.pill}>
-          <button
-            type="button"
-            className={s.toolBtn}
-            disabled={disabled}
-            aria-label="Emoji and stickers"
-            onClick={() => setPicker((p) => (p === 'emoji' ? null : 'emoji'))}
-          >
-            ☺
+        <div className={`${s.pill} ${vanishMode ? s.vanishPill : ''}`}>
+          <button type="button" className={s.toolBtn} disabled={disabled} aria-label="Emoji and stickers" onClick={() => setPicker((p) => (p === 'emoji' ? null : 'emoji'))}>
+            <Smile size={18} strokeWidth={1.85} />
           </button>
-
           <textarea
             className={s.textarea}
             rows={1}
             disabled={disabled}
             value={text}
-            placeholder={tr('messages.messageInputPlaceholder')}
+            placeholder={vanishMode ? tr('messages.vanishModeOn') : tr('messages.messageInputPlaceholder')}
             aria-label={tr('messages.messageInputPlaceholder')}
-            onChange={(e) => {
-              setText(e.target.value);
-              onTyping();
-            }}
+            onChange={(e) => { setText(e.target.value); onTyping(); }}
             onKeyDown={handleKeyDown}
           />
-
           <input
             ref={fileInputRef}
             type="file"
             hidden
             multiple
             accept={ACCEPTED_TYPES}
-            onChange={(e: ChangeEvent<HTMLInputElement>) => {
-              if (e.target.files) stageFiles(e.target.files);
-              e.target.value = '';
-            }}
+            onChange={(e: ChangeEvent<HTMLInputElement>) => { if (e.target.files) stageFiles(e.target.files); e.target.value = ''; }}
           />
-
           {hasContent ? (
             <button type="button" className={s.sendBtn} disabled={disabled || uploadingPct !== null} onClick={() => void handleSubmit()}>
               {tr('messages.send')}
@@ -393,18 +334,12 @@ export function DmComposer({
           ) : (
             <>
               <button type="button" className={s.toolBtn} disabled={disabled} onClick={() => void startVoiceRecord()} aria-label="Voice message">
-                🎤
+                <Mic size={18} strokeWidth={1.85} />
               </button>
               <button type="button" className={s.toolBtn} disabled={disabled} onClick={() => fileInputRef.current?.click()} aria-label="Attach photos or videos">
-                🖼
+                <ImageIcon size={18} strokeWidth={1.85} />
               </button>
-              <button
-                type="button"
-                className={s.toolBtn}
-                disabled={disabled}
-                onClick={() => setPicker((p) => (p === 'gif' ? null : 'gif'))}
-                aria-label="GIF"
-              >
+              <button type="button" className={s.toolBtn} disabled={disabled} onClick={() => setPicker((p) => (p === 'gif' ? null : 'gif'))} aria-label="GIF">
                 <span style={{ fontSize: '0.72rem', fontWeight: 800 }}>GIF</span>
               </button>
             </>

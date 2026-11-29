@@ -2,7 +2,9 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { Copy, Forward, Lock, Pencil, Play, Reply, Smile, Sparkles, Trash2 } from 'lucide-react';
 import { formatCallDuration, formatDayTimeDivider, parseCallRecord, splitSafeLinks } from '../lib/dm-format';
+import { canEditMessage } from '../lib/dm-offline-queue';
 import type { DmMessageView, DmPeerSummary } from '../lib/dm-types';
 import { useLocale } from './app-providers';
 import { PhoneIcon, VideoIcon } from './call-icons';
@@ -18,8 +20,13 @@ export function DmMessageBubble({
   isGroupEnd,
   peer,
   myUserId,
+  replyToMessage,
   onReact,
   onUnsend,
+  onReply,
+  onEdit,
+  onForward,
+  onCopyToast,
   onRetry,
   onOpenImage,
   onCallBack,
@@ -31,8 +38,13 @@ export function DmMessageBubble({
   isGroupEnd: boolean;
   peer: DmPeerSummary;
   myUserId: string;
+  replyToMessage?: DmMessageView | null;
   onReact: (messageId: string, emoji: string) => void;
   onUnsend: (messageId: string) => void;
+  onReply?: (msg: DmMessageView) => void;
+  onEdit?: (msg: DmMessageView) => void;
+  onForward?: (msg: DmMessageView) => void;
+  onCopyToast?: () => void;
   onRetry?: (msg: DmMessageView) => void;
   onOpenImage: (url: string) => void;
   onCallBack?: (mode: 'AUDIO' | 'VIDEO') => void;
@@ -45,9 +57,7 @@ export function DmMessageBubble({
     if (callRec) {
       const missed = callRec.endReason === 'MISSED' || callRec.endReason === 'CANCELED';
       const label = missed
-        ? callRec.mode === 'VIDEO'
-          ? tr('calls.missedVideo')
-          : tr('calls.missedVoice')
+        ? callRec.mode === 'VIDEO' ? tr('calls.missedVideo') : tr('calls.missedVoice')
         : callRec.endReason === 'DECLINED'
           ? tr('calls.declinedCall')
           : `${callRec.mode === 'VIDEO' ? tr('calls.videoCall') : tr('calls.voiceCall')}${callRec.durationSec > 0 ? ` · ${formatCallDuration(callRec.durationSec)}` : ''}`;
@@ -77,6 +87,9 @@ export function DmMessageBubble({
   }
 
   const textValue = msg.text ?? msg.body ?? '';
+  const isStoryReply = Boolean(
+    msg.mediaMeta && typeof msg.mediaMeta.storyId === 'string',
+  ) || textValue.startsWith('Replied to story:');
   const reactionCounts = new Map<string, { count: number; mine: boolean }>();
   for (const r of msg.reactions) {
     const prev = reactionCounts.get(r.emoji) ?? { count: 0, mine: false };
@@ -85,12 +98,14 @@ export function DmMessageBubble({
 
   const handleCopy = () => {
     if (textValue && typeof navigator !== 'undefined' && navigator.clipboard) {
-      void navigator.clipboard.writeText(textValue).catch(() => undefined);
+      void navigator.clipboard.writeText(textValue).then(() => onCopyToast?.()).catch(() => undefined);
     }
   };
 
+  const editable = Boolean(onEdit && canEditMessage(msg, myUserId));
+
   return (
-    <>
+    <div id={`dm-msg-${msg.id}`}>
       {showTimeDivider && <div className={s.timeDivider}>{formatDayTimeDivider(msg.createdAt)}</div>}
 
       <div className={`${s.row} ${isMine ? s.rowMine : ''} ${isGroupEnd ? s.rowGroupEnd : ''}`}>
@@ -107,6 +122,20 @@ export function DmMessageBubble({
         )}
 
         <div className={`${s.bubbleCol} ${isMine ? s.bubbleColMine : ''}`}>
+          {!msg.unsentAt && replyToMessage && (
+            <div className={s.replyQuote}>
+              <Reply size={11} strokeWidth={2} style={{ marginRight: 5, verticalAlign: '-1px' }} />
+              {replyToMessage.text ?? replyToMessage.body ?? tr('messages.previewAttachment')}
+            </div>
+          )}
+
+          {!msg.unsentAt && isStoryReply && (
+            <div className={s.storyReplyBadge}>
+              <Sparkles size={12} strokeWidth={2} />
+              <span>{tr('messages.repliedToStory')}</span>
+            </div>
+          )}
+
           {msg.unsentAt ? (
             <div className={`${s.bubble} ${s.bubbleUnsent}`}>
               {isMine ? tr('messages.youUnsent') : tr('messages.userUnsent')}
@@ -116,15 +145,11 @@ export function DmMessageBubble({
               {msg.type === 'POST_SHARE' && (
                 !msg.sharedPost || msg.sharedPost.isPrivateRestricted ? (
                   <div className={`${s.sharedCard} ${s.sharedPrivateCard}`}>
-                    {msg.sharedPost?.authorUsername && (
-                      <div className={s.sharedTop}>@{msg.sharedPost.authorUsername}</div>
-                    )}
+                    {msg.sharedPost?.authorUsername && <div className={s.sharedTop}>@{msg.sharedPost.authorUsername}</div>}
                     <div className={s.sharedPrivateBody}>
-                      <span className={s.sharedPrivateIcon} aria-hidden="true">🔒</span>
+                      <span className={s.sharedPrivateIcon} aria-hidden="true"><Lock size={18} /></span>
                       <strong className={s.sharedPrivateTitle}>{tr('feed.postUnavailable')}</strong>
-                      <span className={s.sharedPrivateDesc}>
-                        {tr('feed.postUnavailableDesc')}
-                      </span>
+                      <span className={s.sharedPrivateDesc}>{tr('feed.postUnavailableDesc')}</span>
                     </div>
                   </div>
                 ) : (
@@ -134,7 +159,7 @@ export function DmMessageBubble({
                       <div className={s.sharedMediaWrap}>
                         <img src={msg.sharedPost.thumbnailUrl} alt="Shared post" className={s.sharedThumb} loading="lazy" />
                         {(msg.sharedPost.kind === 'REEL' || msg.sharedPost.mediaType === 'VIDEO') && (
-                          <span className={s.playBadge}>▶</span>
+                          <span className={s.playBadge}><Play size={12} fill="currentColor" /></span>
                         )}
                       </div>
                     )}
@@ -145,9 +170,7 @@ export function DmMessageBubble({
 
               {msg.mediaUrls.length > 0 && msg.type === 'AUDIO' && (
                 <div className={`${s.bubble} ${isMine ? s.bubbleMine : s.bubblePeer} ${s.audioCard}`}>
-                  {msg.mediaUrls[0]?.url && (
-                    <audio controls preload="metadata" src={msg.mediaUrls[0].url} className={s.audioEl} />
-                  )}
+                  {msg.mediaUrls[0]?.url && <audio controls preload="metadata" src={msg.mediaUrls[0].url} className={s.audioEl} />}
                   {msg.mediaUrls[0]?.durationMs !== undefined && (
                     <span style={{ fontSize: '0.74rem', opacity: 0.85 }}>
                       {Math.max(1, Math.round(msg.mediaUrls[0].durationMs / 1_000))}s
@@ -158,9 +181,7 @@ export function DmMessageBubble({
 
               {msg.mediaUrls.length > 0 && msg.type === 'VIDEO' && (
                 msg.mediaUrls.map((att, idx) =>
-                  att.url ? (
-                    <video key={idx} controls preload="metadata" poster={att.posterUrl} src={att.url} className={s.mediaVideo} />
-                  ) : null,
+                  att.url ? <video key={idx} controls preload="metadata" poster={att.posterUrl} src={att.url} className={s.mediaVideo} /> : null,
                 )
               )}
 
@@ -189,8 +210,17 @@ export function DmMessageBubble({
                   )}
                 </div>
               )}
+
+              {msg.linkPreviewUrl && msg.linkPreviewTitle && (
+                <a href={msg.linkPreviewUrl} target="_blank" rel="noopener noreferrer" className={s.linkPreviewBox}>
+                  <strong>{msg.linkPreviewTitle}</strong>
+                  {msg.linkPreviewDescription && <span className={s.linkPreviewUrl}>{msg.linkPreviewDescription}</span>}
+                </a>
+              )}
             </>
           )}
+
+          {!msg.unsentAt && msg.editedAt && <span className={s.editedNote}>{tr('messages.editedLabel')}</span>}
 
           {reactionCounts.size > 0 && !msg.unsentAt && (
             <div className={s.reactionsRow}>
@@ -209,17 +239,32 @@ export function DmMessageBubble({
 
           {!msg.unsentAt && msg.deliveryState !== 'sending' && msg.deliveryState !== 'failed' && (
             <div className={`${s.actionsBar} ${showReactBar ? s.actionsVisible : ''}`}>
-              <button type="button" className={s.actBtn} onClick={() => setShowReactBar((v) => !v)}>
-                ☺ {tr('messages.reactLabel')}
+              <button type="button" className={s.actBtn} aria-label={tr('messages.reactLabel')} onClick={() => setShowReactBar((v) => !v)}>
+                <Smile size={12} strokeWidth={2} />
               </button>
+              {onReply && (
+                <button type="button" className={s.actBtn} aria-label={tr('messages.reply')} onClick={() => onReply(msg)}>
+                  <Reply size={12} strokeWidth={2} />
+                </button>
+              )}
               {textValue && (
-                <button type="button" className={s.actBtn} onClick={handleCopy}>
-                  {tr('messages.copyText')}
+                <button type="button" className={s.actBtn} aria-label={tr('messages.copyText')} onClick={handleCopy}>
+                  <Copy size={12} strokeWidth={2} />
+                </button>
+              )}
+              {onForward && (
+                <button type="button" className={s.actBtn} aria-label={tr('messages.forward')} onClick={() => onForward(msg)}>
+                  <Forward size={12} strokeWidth={2} />
+                </button>
+              )}
+              {editable && (
+                <button type="button" className={s.actBtn} aria-label={tr('messages.edit')} onClick={() => onEdit?.(msg)}>
+                  <Pencil size={12} strokeWidth={2} />
                 </button>
               )}
               {isMine && (
-                <button type="button" className={s.actBtn} onClick={() => onUnsend(msg.id)}>
-                  {tr('messages.unsend')}
+                <button type="button" className={s.actBtn} aria-label={tr('messages.unsend')} onClick={() => onUnsend(msg.id)}>
+                  <Trash2 size={12} strokeWidth={2} />
                 </button>
               )}
             </div>
@@ -232,10 +277,7 @@ export function DmMessageBubble({
                   key={emoji}
                   type="button"
                   className={s.reactOption}
-                  onClick={() => {
-                    onReact(msg.id, emoji);
-                    setShowReactBar(false);
-                  }}
+                  onClick={() => { onReact(msg.id, emoji); setShowReactBar(false); }}
                 >
                   {emoji}
                 </button>
@@ -245,12 +287,10 @@ export function DmMessageBubble({
 
           {msg.deliveryState === 'sending' && <span className={s.deliveryNote}>{tr('messages.sendingLabel')}</span>}
           {msg.deliveryState === 'failed' && onRetry && (
-            <button type="button" className={s.failedBtn} onClick={() => onRetry(msg)}>
-              {tr('messages.failedRetry')}
-            </button>
+            <button type="button" className={s.failedBtn} onClick={() => onRetry(msg)}>{tr('messages.failedRetry')}</button>
           )}
         </div>
       </div>
-    </>
+    </div>
   );
 }

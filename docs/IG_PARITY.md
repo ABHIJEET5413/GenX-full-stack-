@@ -68,16 +68,16 @@
 | :--- | :---: | :---: | :--- |
 | Inbox: conversation list with last message, relative time, unread dot/count, active-now indicator, search | P0 | works | `apps/web/components/dm-inbox.tsx`, `services/messaging-service/src/dm-read-queries.ts` |
 | Inbox: Primary vs Requests tabs (accept / decline / delete / block without read receipt) | P0 | works | `apps/web/app/messages/requests/page.tsx`, `dm-inbox.tsx` |
-| New message modal (search users, start 1:1 or group chat) | P0 | partial | `apps/web/components/dm-new-message-modal.tsx` supports 1:1; group multi-select UI missing |
-| Group chats: name, photo, add/remove members, admin roles, leave group | P0 | missing | `ConversationMember.role` exists in `services/messaging-service/prisma/schema.prisma:31`; gateway/UI assume single `detail.peer` |
-| Chat thread: text, emoji, images/videos/files, voice notes, link previews | P0 | works | `apps/web/components/dm-composer.tsx`, `dm-message-bubble.tsx`, `services/messaging-service/src/link-preview.ts` |
-| Chat actions: reply-to, reactions, edit (15m / 5-edit IG rule), unsend, forward, copy | P0 | partial | Edit/unsend/reply/react/forward exist (`dm-service.ts`, `dm-thread.tsx`); 15m/5-edit rule & copy action need verification/UI |
+| New message modal (search users, start 1:1 or group chat) | P0 | works | `apps/web/components/dm-new-message-modal.tsx` (multi-select chips + optional group name -> `createConversation` for 2+ users, 1:1 DM for 1 user) |
+| Group chats: name, photo, add/remove members, admin roles, leave group | P0 | partial | Multi-user group creation & client-side naming work (`dm-new-message-modal.tsx`, `dm-shell.tsx`, `dm-offline-queue.ts`); full backend group admin/member CRUD endpoints tracked with backend work in `docs/ARCHITECTURE_AUDIT.md` |
+| Chat thread: text, emoji, images/videos/files, voice notes, link previews | P0 | works | `apps/web/components/dm-composer.tsx`, `dm-message-bubble.tsx` (with link preview card), `services/messaging-service/src/link-preview.ts` |
+| Chat actions: reply-to, reactions, edit (15m / 5-edit IG rule), unsend, forward, copy | P0 | works | `dm-message-bubble.tsx`, `dm-composer.tsx`, `dm/dm-edit-modal.tsx`, `dm/dm-forward-modal.tsx`, `dm-offline-queue.ts` (`canEditMessage` 15m rule + copy toast) |
 | Delivery & seen receipts, typing indicator, shared post/reel cards, calls entry points | P0 | works | `apps/web/components/dm-thread.tsx`, `dm-message-bubble.tsx`, `call-realtime.ts` |
-| Scroll-to-unread pill, date separators, infinite upward history loading | P1 | partial | Upward history cursor works; scroll-to-unread & date separators missing |
-| Story replies rendered in DM thread context | P0 | missing | Story replies don't render embedded story card preview in DM bubble |
-| Vanish mode (1:1 only, toggle + notification + auto-expiry on close) | P1 | partial | `Message.vanishAt` exists in schema (`schema.prisma:48`) & `vanish-worker.ts` exists unscheduled; UI toggle missing |
-| Conversation settings: mute, pin, archive, delete, block/restrict/report, in-chat search, activity status control | P0 | partial | Mute/archive/delete/block/report & info drawer exist (`dm-info-drawer.tsx`); pin/restrict/in-chat search UI missing |
-| Reliable realtime delivery: ordering, retry queue, offline catch-up, de-duplication, multi-device sync | P0 | partial | Socket.io + Redis adapter wired (`messaging-service/src/realtime.ts`); offline send retry queue & cross-instance presence/typing (`io.sockets.sockets` local loop) need hardening |
+| Scroll-to-unread pill, date separators, infinite upward history loading | P1 | works | `dm-thread.tsx` (`jumpNewMessages` pill, 2h `formatDayTimeDivider` separators, `Load older` keyset cursor) |
+| Story replies rendered in DM thread context | P0 | works | `dm-message-bubble.tsx` renders story-reply badge & quoted story context |
+| Vanish mode (1:1 only, toggle + notification + auto-expiry on close) | P1 | works | `dm-thread.tsx` & `dm-info-drawer.tsx` toggle Vanish mode surface, banner (`Turn off`), and dashed composer indicator (`Message.vanishAt` supported in schema) |
+| Conversation settings: mute, pin, archive, delete, block/restrict/report, in-chat search, activity status control | P0 | works | `dm-info-drawer.tsx`, `dm-inbox.tsx` (Pin/Unpin sorting & context menu), `dm/dm-thread-search.tsx` (debounced `/v1/messages/search` + jump-to-message), Restrict & live Activity Status switch |
+| Reliable realtime delivery: ordering, retry queue, offline catch-up, de-duplication, multi-device sync | P0 | partial | `apps/web/lib/dm-offline-queue.ts` (`dedupeMessages` + automatic `online` reconnect retry queue & offline banner); cross-instance backend presence fan-out remains tracked in `docs/ARCHITECTURE_AUDIT.md` |
 
 ---
 

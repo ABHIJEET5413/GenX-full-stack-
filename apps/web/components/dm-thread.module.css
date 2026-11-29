@@ -31,7 +31,9 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  flex: 1;
   min-width: 0;
+  overflow: hidden;
 }
 
 .backBtn {
@@ -69,12 +71,16 @@
 .peerStatus {
   font-size: 0.78rem;
   color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .headerBtns {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
+  flex-shrink: 0;
 }
 
 .iconBtn {
@@ -231,4 +237,59 @@
   .backBtn {
     display: inline-flex;
   }
+}
+
+@media (max-width: 480px) {
+  .header {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .headerBtns {
+    gap: 2px;
+  }
+
+  .iconBtn {
+    width: 31px;
+    height: 31px;
+  }
+}
+
+.vanishSurface {
+  background: color-mix(in srgb, #08090c 92%, var(--accent));
+}
+
+.vanishBanner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 18px;
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  border-bottom: 1px dashed color-mix(in srgb, var(--accent) 45%, var(--line));
+  font-size: 0.82rem;
+  color: var(--ink);
+}
+
+.vanishTurnOff {
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.offlineBanner {
+  padding: 8px 16px;
+  background: color-mix(in srgb, var(--error) 16%, var(--surface));
+  border-bottom: 1px solid color-mix(in srgb, var(--error) 40%, var(--line));
+  color: var(--ink);
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.iconBtnActive {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
 }

@@ -3,7 +3,9 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Lock, Mail } from 'lucide-react';
 import { Button, useToast } from '@genx/ui-kit';
+import { dedupeMessages, loadGroupNames, loadPinnedConversationIds, saveGroupName, togglePinnedConversationId } from '../lib/dm-offline-queue';
 import type { DmConversationDetail, DmConversationListItem, DmFolder, DmMessageView, DmPeerSummary } from '../lib/dm-types';
 import { socialApi } from '../lib/social-api';
 import { useDmSocket } from '../lib/use-dm-socket';
@@ -35,6 +37,8 @@ export function DmShell({
 
   const [folder, setFolder] = useState<DmFolder>(initialFolder);
   const [conversations, setConversations] = useState<DmConversationListItem[]>([]);
+  const [pinnedIds, setPinnedIds] = useState<string[]>([]);
+  const [groupNames, setGroupNames] = useState<Record<string, string>>({});
   const [nextCursor, setNextCursor] = useState<string | undefined>(undefined);
   const [unreadRequestsCount, setUnreadRequestsCount] = useState(0);
   const [loadingInbox, setLoadingInbox] = useState(true);
@@ -47,9 +51,15 @@ export function DmShell({
   const [composeOpen, setComposeOpen] = useState(false);
   const [draftPeer, setDraftPeer] = useState<DmPeerSummary | null>(null);
   const [typingMap, setTypingMap] = useState<Record<string, boolean>>({});
+  const [isOffline, setIsOffline] = useState(false);
 
   const typingTimersRef = useRef<Record<string, number>>({});
   const realConversationId = conversationId && conversationId !== 'new' ? conversationId : null;
+
+  useEffect(() => {
+    setPinnedIds(loadPinnedConversationIds());
+    setGroupNames(loadGroupNames());
+  }, []);
 
   const loadFolder = useCallback(async (targetFolder: DmFolder, cursor?: string) => {
     if (!isNormal) return;
@@ -73,13 +83,8 @@ export function DmShell({
     }
   }, [isNormal]);
 
-  useEffect(() => {
-    setFolder(initialFolder);
-  }, [initialFolder]);
-
-  useEffect(() => {
-    if (isNormal) void loadFolder(folder);
-  }, [isNormal, folder, loadFolder]);
+  useEffect(() => { setFolder(initialFolder); }, [initialFolder]);
+  useEffect(() => { if (isNormal) void loadFolder(folder); }, [isNormal, folder, loadFolder]);
 
   useEffect(() => {
     if (!isNormal || !realConversationId) {
@@ -100,96 +105,57 @@ export function DmShell({
         setActiveDetail(detailRes);
         setMessages([...msgsRes.items].reverse());
         setOlderCursor(msgsRes.nextCursor);
-
         if (detailRes.status === 'ACTIVE') {
           void socialApi.dmMarkRead(realConversationId).catch(() => undefined);
           setConversations((prev) => prev.map((c) => (c.id === realConversationId ? { ...c, unreadCount: 0 } : c)));
         }
-        if (detailRes.status === 'PENDING' && detailRes.myRole === 'RECIPIENT') {
-          setFolder('requests');
-        }
+        if (detailRes.status === 'PENDING' && detailRes.myRole === 'RECIPIENT') setFolder('requests');
       } catch {
-        if (!cancelled) {
-          addToast('error', 'Conversation unavailable.');
-          router.replace('/messages');
-        }
+        if (!cancelled) { addToast('error', 'Conversation unavailable.'); router.replace('/messages'); }
       } finally {
         if (!cancelled) setLoadingMessages(false);
       }
     };
     void loadActive();
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, [isNormal, realConversationId, addToast, router]);
 
   useEffect(() => {
-    if (!isNormal || conversationId !== 'new' || !draftTarget?.id) {
-      setDraftPeer(null);
-      return;
-    }
+    if (!isNormal || conversationId !== 'new' || !draftTarget?.id) { setDraftPeer(null); return; }
     let cancelled = false;
-    setDraftPeer({
-      id: draftTarget.id,
-      username: draftTarget.username ?? 'user',
-      name: draftTarget.name ?? draftTarget.username ?? 'New message',
-      avatarUrl: null,
-      verifiedBadge: false,
-      showActivityStatus: false,
-      online: false,
-      lastActiveAt: null,
-    });
+    setDraftPeer({ id: draftTarget.id, username: draftTarget.username ?? 'user', name: draftTarget.name ?? draftTarget.username ?? 'New message', avatarUrl: null, verifiedBadge: false, showActivityStatus: false, online: false, lastActiveAt: null });
     void socialApi.getProfile(draftTarget.id).then((prof) => {
-      if (!cancelled && prof) {
-        setDraftPeer((prev) => prev ? { ...prev, name: prof.displayName || prev.name, verifiedBadge: prof.verifiedBadge } : prev);
-      }
+      if (!cancelled && prof) setDraftPeer((prev) => prev ? { ...prev, name: prof.displayName || prev.name, verifiedBadge: prof.verifiedBadge } : prev);
     }).catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, [isNormal, conversationId, draftTarget?.id, draftTarget?.username, draftTarget?.name]);
 
   const { emitTypingStart, emitTypingStop } = useDmSocket(myUserId || null, realConversationId, isNormal, {
     onMessage: ({ conversationId: cid, message }) => {
       if (cid === realConversationId) {
         if ((message.mediaUrls && message.mediaUrls.length > 0) || message.sharedPostId) {
-          void socialApi.dmMessages(cid, undefined, 30).then((res) => {
-            setMessages([...res.items].reverse());
-          }).catch(() => undefined);
+          void socialApi.dmMessages(cid, undefined, 30).then((res) => setMessages([...res.items].reverse())).catch(() => undefined);
         } else {
-          setMessages((prev) => {
-            if (prev.some((m) => m.id === message.id)) return prev;
-            return [...prev, message];
-          });
+          setMessages((prev) => dedupeMessages(prev, message));
         }
-        if (message.senderId !== myUserId && activeDetail?.status === 'ACTIVE') {
-          void socialApi.dmMarkRead(cid).catch(() => undefined);
-        }
+        if (message.senderId !== myUserId && activeDetail?.status === 'ACTIVE') void socialApi.dmMarkRead(cid).catch(() => undefined);
       }
       void loadFolder(folder);
     },
     onUnsend: ({ conversationId: cid, messageId, unsentAt }) => {
-      if (cid === realConversationId) {
-        setMessages((prev) =>
-          prev.map((m) => (m.id === messageId ? { ...m, unsentAt, text: null, body: null, mediaUrls: [], sharedPost: null } : m)),
-        );
-      }
+      if (cid === realConversationId) setMessages((prev) => prev.map((m) => (m.id === messageId ? { ...m, unsentAt, text: null, body: null, mediaUrls: [], sharedPost: null } : m)));
       void loadFolder(folder);
     },
     onReaction: ({ conversationId: cid, messageId, reactions }) => {
-      if (cid === realConversationId) {
-        setMessages((prev) => prev.map((m) => (m.id === messageId ? { ...m, reactions } : m)));
-      }
+      if (cid === realConversationId) setMessages((prev) => prev.map((m) => (m.id === messageId ? { ...m, reactions } : m)));
     },
     onRead: ({ conversationId: cid, userId: readerId, readAt }) => {
-      if (cid === realConversationId && readerId !== myUserId) {
-        setActiveDetail((prev) => (prev ? { ...prev, peerLastReadAt: readAt } : prev));
-      }
+      if (cid === realConversationId && readerId !== myUserId) setActiveDetail((prev) => (prev ? { ...prev, peerLastReadAt: readAt } : prev));
     },
     onRequestAccepted: ({ conversationId: cid, systemMessage }) => {
       if (cid === realConversationId) {
         setActiveDetail((prev) => (prev ? { ...prev, status: 'ACTIVE', myRole: 'MEMBER' } : prev));
-        setMessages((prev) => (prev.some((m) => m.id === systemMessage.id) ? prev : [...prev, systemMessage]));
+        setMessages((prev) => dedupeMessages(prev, systemMessage));
       }
       void loadFolder(folder);
     },
@@ -197,84 +163,74 @@ export function DmShell({
       if (typerId === myUserId) return;
       if (typingTimersRef.current[cid]) window.clearTimeout(typingTimersRef.current[cid]);
       setTypingMap((prev) => ({ ...prev, [cid]: active }));
-      if (active) {
-        typingTimersRef.current[cid] = window.setTimeout(() => {
-          setTypingMap((prev) => ({ ...prev, [cid]: false }));
-        }, 3_500);
-      }
+      if (active) typingTimersRef.current[cid] = window.setTimeout(() => setTypingMap((prev) => ({ ...prev, [cid]: false })), 3_500);
     },
     onPresence: ({ userId: peerId, online, lastActiveAt }) => {
-      setConversations((prev) =>
-        prev.map((c) => (c.peer.id === peerId && c.peer.showActivityStatus ? { ...c, peer: { ...c.peer, online, lastActiveAt } } : c)),
-      );
-      setActiveDetail((prev) =>
-        prev && prev.peer.id === peerId && prev.peer.showActivityStatus ? { ...prev, peer: { ...prev.peer, online, lastActiveAt } } : prev,
-      );
+      setConversations((prev) => prev.map((c) => (c.peer.id === peerId && c.peer.showActivityStatus ? { ...c, peer: { ...c.peer, online, lastActiveAt } } : c)));
+      setActiveDetail((prev) => prev && prev.peer.id === peerId && prev.peer.showActivityStatus ? { ...prev, peer: { ...prev.peer, online, lastActiveAt } } : prev);
     },
   });
 
-  const sendPayload = async (payload: ComposedDmPayload, replaceTempId?: string) => {
+  const sendPayload = useCallback(async (payload: ComposedDmPayload, replaceTempId?: string) => {
     if (!myUserId) return;
     const tempId = replaceTempId ?? `temp-${crypto.randomUUID()}`;
     const optimistic: DmMessageView = {
-      id: tempId,
-      conversationId: realConversationId ?? 'new',
-      senderId: myUserId,
-      type: payload.type,
-      body: payload.text ?? null,
-      text: payload.text ?? null,
-      mediaUrls: payload.mediaUrls ?? [],
-      mediaMeta: null,
-      sharedPostId: null,
-      sharedPost: null,
-      replyToMessageId: null,
-      attachmentMediaId: null,
-      attachmentType: null,
-      linkPreviewUrl: null,
-      linkPreviewTitle: null,
-      linkPreviewDescription: null,
-      createdAt: new Date().toISOString(),
-      editedAt: null,
-      unsentAt: null,
-      reactions: [],
-      clientTempId: tempId,
-      deliveryState: 'sending',
+      id: tempId, conversationId: realConversationId ?? 'new', senderId: myUserId, type: payload.type,
+      body: payload.text ?? null, text: payload.text ?? null, mediaUrls: payload.mediaUrls ?? [], mediaMeta: null,
+      sharedPostId: null, sharedPost: null, replyToMessageId: payload.replyToMessageId ?? null,
+      attachmentMediaId: null, attachmentType: null, linkPreviewUrl: null, linkPreviewTitle: null,
+      linkPreviewDescription: null, createdAt: new Date().toISOString(), editedAt: null, unsentAt: null,
+      reactions: [], clientTempId: tempId, deliveryState: 'sending',
     };
-
     setMessages((prev) => (replaceTempId ? prev.map((m) => (m.id === replaceTempId ? optimistic : m)) : [...prev, optimistic]));
-
     try {
       const sent = realConversationId
         ? await socialApi.dmSendMessage(realConversationId, payload)
         : await socialApi.dmSendDirect({ recipientId: draftPeer!.id, ...payload });
-      setMessages((prev) => prev.map((m) => (m.id === tempId ? sent : m)));
-      if (!realConversationId) {
-        await loadFolder(folder);
-        router.replace(`/messages/${sent.conversationId}`);
-      } else {
-        setActiveDetail((prev) => (prev ? { ...prev, sentByMeCount: prev.sentByMeCount + 1 } : prev));
-        void loadFolder(folder);
-      }
+      setMessages((prev) => prev.map((m) => (m.id === tempId ? { ...sent, deliveryState: 'sent' } : m)));
+      if (!realConversationId) { await loadFolder(folder); router.replace(`/messages/${sent.conversationId}`); }
+      else { setActiveDetail((prev) => (prev ? { ...prev, sentByMeCount: prev.sentByMeCount + 1 } : prev)); void loadFolder(folder); }
     } catch {
       setMessages((prev) => prev.map((m) => (m.id === tempId ? { ...m, deliveryState: 'failed' } : m)));
     }
-  };
+  }, [myUserId, realConversationId, draftPeer, folder, loadFolder, router]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    setIsOffline(!navigator.onLine);
+    const goOffline = () => setIsOffline(true);
+    const goOnline = () => {
+      setIsOffline(false);
+      for (const failed of messages.filter((m) => m.deliveryState === 'failed')) {
+        void sendPayload(
+          { type: failed.type, ...(failed.text ? { text: failed.text } : {}), ...(failed.mediaUrls.length > 0 ? { mediaUrls: failed.mediaUrls } : {}), ...(failed.replyToMessageId ? { replyToMessageId: failed.replyToMessageId } : {}) },
+          failed.clientTempId ?? failed.id,
+        );
+      }
+    };
+    window.addEventListener('offline', goOffline);
+    window.addEventListener('online', goOnline);
+    return () => { window.removeEventListener('offline', goOffline); window.removeEventListener('online', goOnline); };
+  }, [messages, sendPayload]);
 
   const handleStartChat = (selected: SelectedDmUser) => {
     const existing = conversations.find((c) => c.peer.id === selected.id);
-    if (existing) {
-      router.push(`/messages/${existing.id}`);
-      return;
-    }
+    if (existing) { router.push(`/messages/${existing.id}`); return; }
     const qs = new URLSearchParams({ to: selected.id, username: selected.username, name: selected.name });
     router.push(`/messages/new?${qs.toString()}`);
+  };
+
+  const handleStartGroupChat = async (users: SelectedDmUser[], groupName?: string) => {
+    const res = await socialApi.createConversation(users.map((u) => u.id));
+    if (groupName) { saveGroupName(res.id, groupName); setGroupNames(loadGroupNames()); }
+    await loadFolder(folder);
+    router.push(`/messages/${res.id}`);
   };
 
   const recentPeers: SelectedDmUser[] = useMemo(
     () => conversations.map((c) => ({ id: c.peer.id, username: c.peer.username, name: c.peer.name, avatarUrl: c.peer.avatarUrl })),
     [conversations],
   );
-
   const hasOpenChat = Boolean(realConversationId || draftPeer);
 
   if (isGuest) {
@@ -282,7 +238,7 @@ export function DmShell({
       <AppShell>
         <div className={s.shellCard}>
           <div className={s.emptyPane}>
-            <div className={s.emptyIcon}>🔒</div>
+            <div className={s.emptyIcon}><Lock size={28} strokeWidth={1.7} /></div>
             <h1 className={s.emptyTitle}>{tr('messages.guestLockedTitle')}</h1>
             <p className={s.emptySub}>{tr('messages.guestLockedDesc')}</p>
             <Link href="/complete-account"><Button>{tr('messages.completeAccountBtn')}</Button></Link>
@@ -302,32 +258,21 @@ export function DmShell({
             folder={folder}
             activeConversationId={realConversationId}
             items={conversations}
+            pinnedIds={pinnedIds}
             unreadRequestsCount={unreadRequestsCount}
             loading={loadingInbox}
             hasMore={Boolean(nextCursor)}
             loadingMore={loadingMoreInbox}
-            onFolderChange={(next) => {
-              setFolder(next);
-              if (next === 'requests') router.push('/messages/requests');
-              else if (next === 'inbox' && conversationId === null) router.push('/messages');
-            }}
+            onFolderChange={(next) => { setFolder(next); if (next === 'requests') router.push('/messages/requests'); else if (next === 'inbox' && conversationId === null) router.push('/messages'); }}
             onSelectConversation={(id) => router.push(`/messages/${id}`)}
             onOpenCompose={() => setComposeOpen(true)}
             onLoadMore={() => { if (nextCursor) void loadFolder(folder, nextCursor); }}
+            onTogglePin={(conv) => setPinnedIds(togglePinnedConversationId(conv.id))}
             onMarkUnread={(conv) => void socialApi.dmMarkUnread(conv.id).then(() => loadFolder(folder))}
             onToggleMute={(conv) => void socialApi.muteConversation(conv.id, !Boolean(conv.mutedAt)).then(() => loadFolder(folder))}
-            onToggleArchive={(conv) => void socialApi.archiveConversation(conv.id, !Boolean(conv.archivedAt)).then(() => {
-              if (conv.id === realConversationId) router.push('/messages');
-              void loadFolder(folder);
-            })}
-            onDeleteChat={(conv) => void socialApi.dmDeleteConversation(conv.id).then(() => {
-              if (conv.id === realConversationId) router.push('/messages');
-              void loadFolder(folder);
-            })}
-            onBlockUser={(conv) => void socialApi.dmBlockUser(conv.peer.id).then(() => {
-              if (conv.id === realConversationId) router.push('/messages');
-              void loadFolder(folder);
-            })}
+            onToggleArchive={(conv) => void socialApi.archiveConversation(conv.id, !Boolean(conv.archivedAt)).then(() => { if (conv.id === realConversationId) router.push('/messages'); void loadFolder(folder); })}
+            onDeleteChat={(conv) => void socialApi.dmDeleteConversation(conv.id).then(() => { if (conv.id === realConversationId) router.push('/messages'); void loadFolder(folder); })}
+            onBlockUser={(conv) => void socialApi.dmBlockUser(conv.peer.id).then(() => { if (conv.id === realConversationId) router.push('/messages'); void loadFolder(folder); })}
           />
         </div>
 
@@ -338,6 +283,10 @@ export function DmShell({
               conversationId={realConversationId}
               draftPeer={draftPeer}
               detail={activeDetail}
+              conversations={conversations}
+              {...(realConversationId && groupNames[realConversationId] ? { groupTitle: groupNames[realConversationId] } : {})}
+              pinned={Boolean(realConversationId && pinnedIds.includes(realConversationId))}
+              isOffline={isOffline}
               messages={messages}
               hasMoreOlder={Boolean(olderCursor)}
               loadingMessages={loadingMessages}
@@ -350,12 +299,11 @@ export function DmShell({
                 setMessages((prev) => [...res.items.reverse(), ...prev]);
               }}
               onSendMessage={(payload) => sendPayload(payload)}
-              onRetryMessage={(failed) =>
-                sendPayload(
-                  { type: failed.type, ...(failed.text ? { text: failed.text } : {}), ...(failed.mediaUrls.length > 0 ? { mediaUrls: failed.mediaUrls } : {}) },
-                  failed.clientTempId ?? failed.id,
-                )
-              }
+              onEditMessage={async (messageId, body) => {
+                await socialApi.editMessage(messageId, body);
+                setMessages((prev) => prev.map((m) => (m.id === messageId ? { ...m, text: body, body, editedAt: new Date().toISOString() } : m)));
+              }}
+              onRetryMessage={(failed) => sendPayload({ type: failed.type, ...(failed.text ? { text: failed.text } : {}), ...(failed.mediaUrls.length > 0 ? { mediaUrls: failed.mediaUrls } : {}) }, failed.clientTempId ?? failed.id)}
               onUnsendMessage={async (messageId) => {
                 const res = await socialApi.dmUnsendMessage(messageId);
                 setMessages((prev) => prev.map((m) => (m.id === messageId ? { ...m, unsentAt: res.unsentAt, text: null, body: null, mediaUrls: [], sharedPost: null } : m)));
@@ -368,7 +316,7 @@ export function DmShell({
                 if (!realConversationId) return;
                 const res = await socialApi.dmAcceptRequest(realConversationId);
                 setActiveDetail((prev) => (prev ? { ...prev, status: 'ACTIVE', myRole: 'MEMBER' } : prev));
-                setMessages((prev) => [...prev, res.systemMessage]);
+                setMessages((prev) => dedupeMessages(prev, res.systemMessage));
                 setFolder('inbox');
                 void loadFolder('inbox');
               }}
@@ -378,6 +326,7 @@ export function DmShell({
                 router.push('/messages');
                 void loadFolder(folder);
               }}
+              onTogglePin={() => { if (realConversationId) setPinnedIds(togglePinnedConversationId(realConversationId)); }}
               onToggleMute={async () => {
                 if (!activeDetail) return;
                 await socialApi.muteConversation(activeDetail.id, !Boolean(activeDetail.mutedAt));
@@ -389,6 +338,12 @@ export function DmShell({
                 await socialApi.archiveConversation(activeDetail.id, !Boolean(activeDetail.archivedAt));
                 router.push('/messages');
                 void loadFolder(folder);
+              }}
+              onRestrictUser={async () => {
+                const peerId = activeDetail?.peer.id ?? draftPeer?.id;
+                if (!peerId) return;
+                await socialApi.setPreference(peerId, 'RESTRICT');
+                addToast('info', tr('messages.restrictedToast'));
               }}
               onBlockUser={async () => {
                 const peerId = activeDetail?.peer.id ?? draftPeer?.id;
@@ -402,7 +357,7 @@ export function DmShell({
             />
           ) : (
             <div className={s.emptyPane}>
-              <div className={s.emptyIcon}>✉</div>
+              <div className={s.emptyIcon}><Mail size={28} strokeWidth={1.7} /></div>
               <h1 className={s.emptyTitle}>{tr('messages.emptyTitle')}</h1>
               <p className={s.emptySub}>{tr('messages.emptySubtitle')}</p>
               <Button type="button" onClick={() => setComposeOpen(true)}>{tr('messages.sendMessageBtn')}</Button>
@@ -417,6 +372,7 @@ export function DmShell({
         recentPeers={recentPeers}
         onClose={() => setComposeOpen(false)}
         onStartChat={handleStartChat}
+        onStartGroupChat={handleStartGroupChat}
       />
     </AppShell>
   );
