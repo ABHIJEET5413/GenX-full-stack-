@@ -379,6 +379,43 @@
   letter-spacing: 0.04em;
 }
 
+.tagBadgeBtn {
+  position: absolute;
+  left: 10px;
+  bottom: 40px;
+  z-index: 4;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(16, 17, 17, 0.76);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tagPinsOverlay {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.tagPinPill {
+  pointer-events: auto;
+  position: absolute;
+  transform: translate(-50%, -100%);
+  padding: 4px 8px;
+  border-radius: 7px;
+  background: rgba(12, 13, 17, 0.88);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
 .altCaption {
   margin: 0;
   padding: 8px 12px;

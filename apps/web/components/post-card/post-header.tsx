@@ -106,7 +106,14 @@ export function PostHeader({
               </>
             )}
           </div>
-          {location && <span className={styles.locationLine}>{location}</span>}
+          {location && (
+            <Link
+              href={`/explore?q=${encodeURIComponent(location)}`}
+              className={styles.locationLine}
+            >
+              {location}
+            </Link>
+          )}
         </div>
       </div>
 

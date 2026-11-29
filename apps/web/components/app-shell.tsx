@@ -7,19 +7,17 @@ import {
   Clapperboard,
   Heart,
   Home,
-  Languages,
   Lock,
-  LogOut,
-  Palette,
+  Menu,
   PlusSquare,
   Search,
   Send,
-  Settings,
   User,
   type LucideIcon,
 } from 'lucide-react';
-import { Card, Spinner, type Theme, useTheme, useToast } from '@genx/ui-kit';
+import { Card, Spinner, useTheme, useToast } from '@genx/ui-kit';
 import { useAuth, useLocale } from './app-providers';
+import { AppShellMoreMenu } from './app-shell-more-menu';
 import { AuthGate } from './auth-gate';
 import { useCallPip } from './call-pip-provider';
 import { GuestBanner } from './guest-banner';
@@ -27,9 +25,8 @@ import { LockedFeatureNotice } from './locked-feature-notice';
 export { LockedFeatureNotice };
 import { SidebarSearch } from './sidebar-search';
 import { UploadModal } from './upload-modal';
+import type { UploadMode } from './upload/upload-presets';
 import styles from './app-shell.module.css';
-
-const THEME_OPTIONS: readonly Theme[] = ['dark', 'neon', 'cyberpunk', 'light', 'system'];
 
 interface NavItem {
   href: string;
@@ -46,19 +43,6 @@ const NAV_ITEMS: readonly NavItem[] = [
   { href: '/messages', Icon: Send, labelKey: 'nav.messages', publicAnon: false, match: (p) => p.startsWith('/messages') },
   { href: '/notifications', Icon: Heart, labelKey: 'nav.notifications', publicAnon: false, match: (p) => p.startsWith('/notifications') },
   { href: '/profile', Icon: User, labelKey: 'nav.profile', publicAnon: false, match: (p) => p.startsWith('/profile') || p.startsWith('/u/') },
-];
-
-const EXTRA_SPACES: ReadonlyArray<{ href: string; label: string }> = [
-  { href: '/calls', label: 'Calls' },
-  { href: '/live', label: 'Live' },
-  { href: '/watch', label: 'Watch' },
-  { href: '/play', label: 'Play' },
-  { href: '/matchmaking', label: 'Match' },
-  { href: '/communities', label: 'Groups' },
-  { href: '/events', label: 'Events' },
-  { href: '/marketplace', label: 'Market' },
-  { href: '/studio', label: 'Studio' },
-  { href: '/settings', label: 'Privacy' },
 ];
 
 const isAnonAllowedPath = (pathname: string): boolean =>
@@ -80,7 +64,19 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { authStatus, user, signOut } = useAuth();
   const { unreadNotificationCount } = useCallPip();
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [uploadMode, setUploadMode] = useState<UploadMode | null>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [offline, setOffline] = useState(false);
+
+  useEffect(() => {
+    const onOpenUpload = (event: Event) => {
+      const detail = (event as CustomEvent<{ mode?: UploadMode }>).detail;
+      setUploadMode(detail?.mode ?? null);
+      setUploadOpen(true);
+    };
+    window.addEventListener('genx:open-upload', onOpenUpload);
+    return () => window.removeEventListener('genx:open-upload', onOpenUpload);
+  }, []);
 
   const isAuthenticated = authStatus === 'authenticated' && user !== null;
   const isAnonymous = user?.accountType === 'ANONYMOUS';
@@ -217,7 +213,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                 aria-expanded={uploadOpen}
                 aria-label={tr('nav.upload')}
                 title={tr('nav.upload')}
-                onClick={() => setUploadOpen(true)}
+                onClick={() => {
+                  setUploadMode(null);
+                  setUploadOpen(true);
+                }}
               >
                 <span className={styles.navIcon} aria-hidden="true">
                   <PlusSquare size={24} strokeWidth={uploadOpen ? 2.1 : 1.75} />
@@ -226,114 +225,21 @@ export function AppShell({ children }: { children: ReactNode }) {
               </button>
             )}
           </nav>
-
-          <div className={styles.spacesSection}>
-            <div className={styles.spacesGrid} aria-label="Realtime media spaces">
-              {EXTRA_SPACES.map((space) => {
-                const active = pathname === space.href || pathname.startsWith(`${space.href}/`);
-                return isAnonymous ? (
-                  <Link
-                    key={space.href}
-                    href="/complete-account"
-                    className={styles.spacePill}
-                    aria-disabled="true"
-                    title={tr('guest.lockedPrompt')}
-                    style={{ opacity: 0.5 }}
-                  >
-                    🔒 {space.label}
-                  </Link>
-                ) : (
-                  <Link
-                    key={space.href}
-                    href={space.href}
-                    className={`${styles.spacePill} ${active ? styles.spacePillActive : ''}`}
-                    aria-current={active ? 'page' : undefined}
-                    title={space.label}
-                  >
-                    {space.label}
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
         </div>
 
         <div className={styles.controls}>
-          <label className={styles.controlRow}>
-            <span className={styles.controlLabel}>Theme</span>
-            <select
-              aria-label="Theme selector"
-              className={styles.select}
-              value={theme}
-              onChange={(event) => setTheme(event.target.value as Theme)}
-            >
-              {THEME_OPTIONS.map((option) => (
-                <option key={option} value={option}>
-                  {tr(`themes.${option}`)}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <div className={styles.bottomActions}>
-            <button
-              type="button"
-              className={styles.bottomBtn}
-              onClick={toggleLocale}
-              aria-label={locale === 'en' ? 'Switch language to Hindi' : 'Switch language to English'}
-              title={locale === 'en' ? 'EN / हि' : 'हि / EN'}
-            >
-              {locale === 'en' ? 'EN / हि' : 'हि / EN'}
-            </button>
-
-            <button
-              type="button"
-              className={styles.bottomBtn}
-              onClick={() => void signOut()}
-              aria-label={tr('auth.signOut')}
-              title={tr('auth.signOut')}
-            >
-              {tr('auth.signOut')}
-            </button>
-          </div>
-
-          <div className={styles.railControls}>
-            <Link
-              href={isAnonymous ? '/complete-account' : '/settings'}
-              className={styles.railControlBtn}
-              aria-label="Settings"
-              title="Settings"
-            >
-              <Settings size={20} strokeWidth={1.75} aria-hidden="true" />
-            </Link>
-            <button
-              type="button"
-              className={styles.railControlBtn}
-              onClick={toggleTheme}
-              aria-label={`Switch theme (${tr(`themes.${theme}`)})`}
-              title={`Theme: ${tr(`themes.${theme}`)}`}
-            >
-              <Palette size={20} strokeWidth={1.75} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className={styles.railControlBtn}
-              onClick={toggleLocale}
-              aria-label={locale === 'en' ? 'Switch language to Hindi' : 'Switch language to English'}
-              title={locale === 'en' ? 'EN / हि' : 'हि / EN'}
-            >
-              <Languages size={20} strokeWidth={1.75} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className={styles.railControlBtn}
-              onClick={() => void signOut()}
-              aria-label={tr('auth.signOut')}
-              title={tr('auth.signOut')}
-            >
-              <LogOut size={20} strokeWidth={1.75} aria-hidden="true" />
-            </button>
-          </div>
+          <button
+            type="button"
+            className={styles.navLink}
+            aria-expanded={moreOpen}
+            aria-label={tr('home.moreMenu')}
+            onClick={() => setMoreOpen(true)}
+          >
+            <span className={styles.navIcon} aria-hidden="true">
+              <Menu size={22} strokeWidth={1.85} />
+            </span>
+            <span className={styles.navLabel}>{tr('home.moreMenu')}</span>
+          </button>
         </div>
       </aside>
 
@@ -444,7 +350,26 @@ export function AppShell({ children }: { children: ReactNode }) {
           </button>
         )}
       </nav>
-      {!isAnonymous && <UploadModal open={uploadOpen} onClose={() => setUploadOpen(false)} />}
+      {!isAnonymous && (
+        <UploadModal
+          open={uploadOpen}
+          initialMode={uploadMode}
+          onClose={() => {
+            setUploadOpen(false);
+            setUploadMode(null);
+          }}
+        />
+      )}
+      <AppShellMoreMenu
+        open={moreOpen}
+        isAnonymous={isAnonymous}
+        theme={theme}
+        locale={locale}
+        onClose={() => setMoreOpen(false)}
+        onSetTheme={setTheme}
+        onToggleLocale={toggleLocale}
+        onSignOut={signOut}
+      />
     </div>
   );
 }

@@ -16,7 +16,22 @@ export type PostMediaSummary = {
   trimEndMs?: number | null;
   taggedUsers?: unknown;
 };
-export type PostSummary = { id: string; authorId: string; createdAt: Date; caption: string | null; location: string | null; hideLikeCount?: boolean; commentsDisabled?: boolean; media: PostMediaSummary[] };
+export type PostSummary = {
+  id: string;
+  authorId: string;
+  createdAt: Date;
+  caption: string | null;
+  location: string | null;
+  status?: string;
+  pinnedAt?: Date | null;
+  likeCount?: number;
+  commentCount?: number;
+  hideLikeCount?: boolean;
+  commentsDisabled?: boolean;
+  isLikedByMe?: boolean;
+  isSavedByMe?: boolean;
+  media: PostMediaSummary[];
+};
 export type PostDetail = PostSummary & { status: string; pinnedAt: Date | null; scheduledAt: Date | null; likeCount: number; commentCount: number; isLikedByMe?: boolean; isSavedByMe?: boolean };
 export type PostPage = { items: PostSummary[]; nextCursor?: string };
 export type CreateComment = z.infer<typeof createCommentSchema>;

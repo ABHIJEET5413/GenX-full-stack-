@@ -1,20 +1,24 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Button, Spinner, useToast } from '@genx/ui-kit';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowUp, CheckCircle2 } from 'lucide-react';
+import { Button, EmptyState, PostCardSkeleton, Spinner, useToast } from '@genx/ui-kit';
 import { formatApiError, isOfflineError } from '../lib/error-messages';
 import { consumeHomeScrollRestore, saveHomeScrollPosition } from '../lib/nav-history';
 import { socialApi } from '../lib/social-api';
-import type { CollectionRecord, FeedPost } from '../lib/social-types';
+import type { CollectionRecord, FeedPost, SearchUserResult } from '../lib/social-types';
 import { useAuth, useLocale } from './app-providers';
 import { AppShell } from './app-shell';
+import { HomeRightRail } from './home/home-right-rail';
+import { InlineSuggestionsCard } from './home/inline-suggestions-card';
 import { PostCard } from './post-card';
 import { CONTENT_PUBLISHED_EVENT } from './post-composer';
 import { StoryTray } from './story-tray';
 import styles from './live-feed.module.css';
 
 type FeedStatus = 'loading' | 'ready' | 'empty' | 'error' | 'offline';
+type FeedMode = 'FOR_YOU' | 'FOLLOWING';
 
 export function LiveFeed() {
   const { tr } = useLocale();
@@ -22,41 +26,66 @@ export function LiveFeed() {
   const { addToast } = useToast();
   const isAnonymous = user?.accountType === 'ANONYMOUS';
 
+  const [feedMode, setFeedMode] = useState<FeedMode>('FOR_YOU');
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [nextCursor, setNextCursor] = useState<string | undefined>(undefined);
   const [loadingMore, setLoadingMore] = useState(false);
   const [collections, setCollections] = useState<CollectionRecord[]>([]);
+  const [suggestions, setSuggestions] = useState<SearchUserResult[]>([]);
+  const [hasNewPosts, setHasNewPosts] = useState(false);
   const [status, setStatus] = useState<FeedStatus>('loading');
   const [errorMessage, setErrorMessage] = useState('');
   const feedShellRef = useRef<HTMLDivElement | null>(null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
 
-  const loadInitial = useCallback(async (): Promise<void> => {
-    if (authStatus !== 'authenticated') return;
-    setStatus('loading');
-    setErrorMessage('');
-    try {
-      const [page, colPage] = await Promise.all([
-        socialApi.feed(undefined, 10),
-        isAnonymous
-          ? Promise.resolve({ items: [] as CollectionRecord[] })
-          : socialApi.listCollections().catch(() => ({ items: [] as CollectionRecord[] })),
-      ]);
-      setPosts(page.items);
-      setNextCursor(page.nextCursor);
-      setCollections(colPage.items);
-      setStatus(page.items.length ? 'ready' : 'empty');
-    } catch (error) {
-      setStatus(isOfflineError(error) ? 'offline' : 'error');
-      setErrorMessage(formatApiError(error));
-    }
-  }, [authStatus, isAnonymous]);
+  const fetchFeedPage = useCallback(
+    async (mode: FeedMode, cursor?: string) => {
+      if (mode === 'FOLLOWING') {
+        return socialApi.feed(cursor, 10);
+      }
+      const explored = await socialApi.explore(undefined, cursor, 10).catch(() => null);
+      if (explored && explored.items.length > 0) return explored;
+      return socialApi.feed(cursor, 10);
+    },
+    [],
+  );
+
+  const loadInitial = useCallback(
+    async (mode: FeedMode): Promise<void> => {
+      if (authStatus !== 'authenticated') return;
+      setStatus('loading');
+      setErrorMessage('');
+      setHasNewPosts(false);
+      try {
+        const [page, colPage, userSearch] = await Promise.all([
+          fetchFeedPage(mode),
+          isAnonymous
+            ? Promise.resolve({ items: [] as CollectionRecord[] })
+            : socialApi.listCollections().catch(() => ({ items: [] as CollectionRecord[] })),
+          socialApi.search('', 'USERS', undefined, 8).catch(() => null),
+        ]);
+        setPosts(page.items);
+        setNextCursor(page.nextCursor);
+        setCollections(colPage.items);
+        if (userSearch?.users) {
+          setSuggestions(
+            userSearch.users.filter((u) => u.id !== user?.id && !u.isFollowing && u.followStatus !== 'FOLLOWING'),
+          );
+        }
+        setStatus(page.items.length ? 'ready' : 'empty');
+      } catch (error) {
+        setStatus(isOfflineError(error) ? 'offline' : 'error');
+        setErrorMessage(formatApiError(error));
+      }
+    },
+    [authStatus, isAnonymous, fetchFeedPage, user?.id],
+  );
 
   const loadMore = useCallback(async () => {
     if (!nextCursor || loadingMore || status !== 'ready') return;
     setLoadingMore(true);
     try {
-      const page = await socialApi.feed(nextCursor, 10);
+      const page = await fetchFeedPage(feedMode, nextCursor);
       setPosts((prev) => {
         const seen = new Set(prev.map((p) => p.id));
         return [...prev, ...page.items.filter((p) => !seen.has(p.id))];
@@ -67,18 +96,17 @@ export function LiveFeed() {
     } finally {
       setLoadingMore(false);
     }
-  }, [nextCursor, loadingMore, status]);
+  }, [nextCursor, loadingMore, status, feedMode, fetchFeedPage]);
 
   useEffect(() => {
-    void loadInitial();
-  }, [loadInitial]);
+    void loadInitial(feedMode);
+  }, [loadInitial, feedMode]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     let raf = 0;
     const onScroll = () => {
-      if (window.location.pathname !== '/') return;
-      if (raf) return;
+      if (window.location.pathname !== '/' || raf) return;
       raf = window.requestAnimationFrame(() => {
         raf = 0;
         if (window.location.pathname === '/') saveHomeScrollPosition(window.scrollY);
@@ -95,7 +123,6 @@ export function LiveFeed() {
     if (status !== 'ready' || typeof window === 'undefined') return;
     const targetY = consumeHomeScrollRestore();
     if (targetY === null) return;
-
     let stopped = false;
     const stop = () => { stopped = true; };
     window.addEventListener('wheel', stop, { passive: true, once: true });
@@ -103,29 +130,19 @@ export function LiveFeed() {
     window.addEventListener('keydown', stop, { passive: true, once: true });
 
     const syncScroll = () => {
-      if (stopped) return;
-      window.scrollTo(0, targetY);
+      if (!stopped) window.scrollTo(0, targetY);
     };
-
     const raf = window.requestAnimationFrame(syncScroll);
-    const ro =
-      typeof ResizeObserver !== 'undefined' && feedShellRef.current
-        ? new ResizeObserver(syncScroll)
-        : null;
+    const ro = typeof ResizeObserver !== 'undefined' && feedShellRef.current ? new ResizeObserver(syncScroll) : null;
     if (ro && feedShellRef.current) ro.observe(feedShellRef.current);
-    const t1 = window.setTimeout(syncScroll, 250);
-    const t2 = window.setTimeout(syncScroll, 650);
     const cutoff = window.setTimeout(() => {
       stopped = true;
       ro?.disconnect();
-    }, 1500);
-
+    }, 1400);
     return () => {
       stopped = true;
       ro?.disconnect();
       window.cancelAnimationFrame(raf);
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
       window.clearTimeout(cutoff);
       window.removeEventListener('wheel', stop);
       window.removeEventListener('touchstart', stop);
@@ -137,12 +154,29 @@ export function LiveFeed() {
     const onPublished = (event: Event) => {
       const detail = (event as CustomEvent<{ kind?: string; scheduled?: boolean }>).detail;
       if (detail?.kind === 'POST' && !detail.scheduled) {
-        void loadInitial();
+        if (typeof window !== 'undefined' && window.scrollY > 360) setHasNewPosts(true);
+        else void loadInitial(feedMode);
       }
     };
     window.addEventListener(CONTENT_PUBLISHED_EVENT, onPublished);
     return () => window.removeEventListener(CONTENT_PUBLISHED_EVENT, onPublished);
-  }, [loadInitial]);
+  }, [loadInitial, feedMode]);
+
+  useEffect(() => {
+    if (status !== 'ready' || posts.length === 0) return;
+    const interval = window.setInterval(async () => {
+      try {
+        const latest = await fetchFeedPage(feedMode);
+        const firstNewId = latest.items[0]?.id;
+        if (firstNewId && !posts.some((p) => p.id === firstNewId)) {
+          setHasNewPosts(true);
+        }
+      } catch {
+        // Ignore transient poll errors
+      }
+    }, 60_000);
+    return () => window.clearInterval(interval);
+  }, [status, posts, feedMode, fetchFeedPage]);
 
   useEffect(() => {
     const node = sentinelRef.current;
@@ -157,10 +191,7 @@ export function LiveFeed() {
     return () => observer.disconnect();
   }, [nextCursor, loadMore]);
 
-  const handleAction = async (
-    operation: () => Promise<void>,
-    successMessage?: string,
-  ): Promise<boolean> => {
+  const handleAction = async (operation: () => Promise<void>, successMessage?: string): Promise<boolean> => {
     try {
       await operation();
       if (successMessage) addToast('success', successMessage);
@@ -193,76 +224,130 @@ export function LiveFeed() {
 
   return (
     <AppShell>
-      <div ref={feedShellRef} className={styles.feedShell}>
-        {!isAnonymous ? (
-          <StoryTray />
-        ) : (
-          <div className={styles.guestNotice}>
-            <span>🔒 {tr('guest.lockedPrompt')}</span>
-            <Link href="/complete-account" style={{ textDecoration: 'none' }}>
-              <Button size="sm">{tr('guest.completeButton')}</Button>
-            </Link>
+      <div className={styles.homeLayout}>
+        <div ref={feedShellRef} className={styles.feedShell}>
+          {hasNewPosts && (
+            <button
+              type="button"
+              className={styles.newPostsPill}
+              onClick={() => {
+                if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+                void loadInitial(feedMode);
+              }}
+            >
+              <ArrowUp size={14} strokeWidth={2.2} />
+              <span>{tr('home.newPostsPill')}</span>
+            </button>
+          )}
+
+          <div className={styles.modeTabsRow} role="tablist" aria-label={tr('feed.heading')}>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={feedMode === 'FOR_YOU'}
+              className={`${styles.modeTab} ${feedMode === 'FOR_YOU' ? styles.modeTabActive : ''}`}
+              onClick={() => setFeedMode('FOR_YOU')}
+            >
+              {tr('home.forYou')}
+            </button>
+            {!isAnonymous && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={feedMode === 'FOLLOWING'}
+                className={`${styles.modeTab} ${feedMode === 'FOLLOWING' ? styles.modeTabActive : ''}`}
+                onClick={() => setFeedMode('FOLLOWING')}
+              >
+                {tr('home.following')}
+              </button>
+            )}
           </div>
-        )}
 
-        <section
-          className={styles.feedList}
-          aria-label={tr('feed.heading')}
-          aria-live="polite"
-          aria-busy={status === 'loading'}
-        >
-          {status === 'loading' &&
-            [0, 1].map((idx) => (
-              <div key={idx} className={styles.skeletonPost} role="status" aria-label={tr('feed.loadingFeed')}>
-                <div className={styles.skeletonHeader}>
-                  <div className={styles.skeletonAvatar} />
-                  <div className={styles.skeletonTextShort} />
-                </div>
-                <div className={styles.skeletonMedia} />
-                <div className={styles.skeletonLine} />
-              </div>
-            ))}
-
-          {(status === 'error' || status === 'offline') && (
-            <div className={styles.stateBox} role="alert">
-              <p style={{ margin: 0 }}>{status === 'offline' ? tr('feed.offline') : errorMessage}</p>
-              <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-                <button type="button" className={styles.retryBtn} onClick={() => void loadInitial()}>
-                  {tr('feed.retry')}
-                </button>
-                {errorMessage.includes('Sign in') && (
-                  <Link href="/login" className={styles.signInLink}>
-                    {tr('auth.signIn')}
-                  </Link>
-                )}
-              </div>
+          {!isAnonymous ? (
+            <StoryTray />
+          ) : (
+            <div className={styles.guestNotice}>
+              <span>🔒 {tr('guest.lockedPrompt')}</span>
+              <Link href="/complete-account" style={{ textDecoration: 'none' }}>
+                <Button size="sm">{tr('guest.completeButton')}</Button>
+              </Link>
             </div>
           )}
 
-          {status === 'empty' && (
-            <div className={styles.stateBox}>
-              <p style={{ margin: 0 }}>{tr('feed.empty')}</p>
-            </div>
-          )}
+          <section
+            className={styles.feedList}
+            aria-label={tr('feed.heading')}
+            aria-live="polite"
+            aria-busy={status === 'loading'}
+          >
+            {status === 'loading' && (
+              <>
+                <PostCardSkeleton />
+                <PostCardSkeleton />
+              </>
+            )}
 
-          {status === 'ready' &&
-            posts.map((post) => (
-              <PostCard
-                key={post.id}
-                post={post}
-                collections={collections}
-                onCreateCollection={handleCreateCollection}
-                onAction={handleAction}
-                onDeleted={handlePostRemoved}
+            {(status === 'error' || status === 'offline') && (
+              <EmptyState
+                variant={status === 'offline' ? 'offline' : 'error'}
+                title={status === 'offline' ? tr('feed.offline') : errorMessage}
+                actionLabel={tr('feed.retry')}
+                onAction={() => void loadInitial(feedMode)}
+                secondaryAction={
+                  errorMessage.includes('Sign in') ? (
+                    <Link href="/login">
+                      <Button size="sm" variant="secondary">
+                        {tr('auth.signIn')}
+                      </Button>
+                    </Link>
+                  ) : undefined
+                }
               />
-            ))}
-        </section>
+            )}
 
-        {status === 'ready' && nextCursor && (
+            {status === 'empty' && (
+              <>
+                <EmptyState
+                  variant="empty"
+                  title={tr('feed.empty')}
+                  actionLabel={tr('feed.refresh')}
+                  onAction={() => void loadInitial(feedMode)}
+                />
+                <InlineSuggestionsCard suggestions={suggestions} isAnonymous={isAnonymous} />
+              </>
+            )}
+
+            {status === 'ready' &&
+              posts.map((post, idx) => (
+                <Fragment key={post.id}>
+                  <PostCard
+                    post={post}
+                    collections={collections}
+                    onCreateCollection={handleCreateCollection}
+                    onAction={handleAction}
+                    onDeleted={handlePostRemoved}
+                  />
+                  {idx === 2 && suggestions.length > 0 && (
+                    <InlineSuggestionsCard suggestions={suggestions} isAnonymous={isAnonymous} />
+                  )}
+                </Fragment>
+              ))}
+          </section>
+
           <div ref={sentinelRef} className={styles.scrollFooter}>
             {loadingMore && <Spinner size="sm" />}
           </div>
-        )}
+
+          {status === 'ready' && !nextCursor && posts.length > 0 && (
+            <div className={styles.caughtUpCard} data-testid="caught-up-marker">
+              <CheckCircle2 size={28} style={{ color: 'var(--accent)' }} />
+              <p className={styles.caughtUpTitle}>{tr('home.allCaughtUpTitle')}</p>
+              <p className={styles.caughtUpDesc}>{tr('home.allCaughtUpDesc')}</p>
+            </div>
+          )}
+        </div>
+
+        <HomeRightRail suggestions={suggestions} isAnonymous={isAnonymous} />
       </div>
     </AppShell>
   );

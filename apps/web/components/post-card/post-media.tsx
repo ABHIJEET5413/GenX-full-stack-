@@ -1,10 +1,14 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { ChevronLeft, ChevronRight, Heart, ImageOff, RefreshCw, Volume2, VolumeX } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Heart, ImageOff, RefreshCw, User, Volume2, VolumeX } from 'lucide-react';
 import type { MediaAttachment } from '../../lib/social-types';
 import { useLocale } from '../app-providers';
 import styles from './post-card.module.css';
+
+const MUTE_STORAGE_KEY = 'genx:media-muted';
+const MUTE_SYNC_EVENT = 'genx:media-mute-sync';
 
 interface PostMediaProps {
   media: MediaAttachment[];
@@ -36,12 +40,34 @@ export function PostMedia({
   const [retryByIdx, setRetryByIdx] = useState<Record<number, number>>({});
   const [ratioByIdx, setRatioByIdx] = useState<Record<number, string>>({});
   const [muted, setMuted] = useState(true);
+  const [showTags, setShowTags] = useState(false);
   const [popId, setPopId] = useState(0);
 
   const stageRef = useRef<HTMLDivElement | null>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const lastTapMsRef = useRef(0);
+  const touchStartXRef = useRef<number | null>(null);
+  const touchStartYRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try { if (window.sessionStorage.getItem(MUTE_STORAGE_KEY) === 'false') setMuted(false); } catch { /* ignore */ }
+    const onMuteSync = (event: Event) => {
+      const detail = (event as CustomEvent<{ muted: boolean }>).detail;
+      if (typeof detail?.muted === 'boolean') setMuted(detail.muted);
+    };
+    window.addEventListener(MUTE_SYNC_EVENT, onMuteSync);
+    return () => window.removeEventListener(MUTE_SYNC_EVENT, onMuteSync);
+  }, []);
+
+  const toggleMute = () => {
+    const nextMuted = !muted;
+    setMuted(nextMuted);
+    if (typeof window === 'undefined') return;
+    try { window.sessionStorage.setItem(MUTE_STORAGE_KEY, String(nextMuted)); } catch { /* ignore */ }
+    window.dispatchEvent(new CustomEvent(MUTE_SYNC_EVENT, { detail: { muted: nextMuted } }));
+  };
 
   const count = media.length;
   const safeIndex = count > 0 ? Math.min(index, count - 1) : 0;
@@ -158,8 +184,26 @@ export function PostMedia({
           if (isInteractiveTarget(e.target)) return;
           triggerHeartPop();
         }}
+        onTouchStart={(e) => {
+          const touch = e.changedTouches[0];
+          if (!touch) return;
+          touchStartXRef.current = touch.clientX;
+          touchStartYRef.current = touch.clientY;
+        }}
         onTouchEnd={(e) => {
           if (isInteractiveTarget(e.target)) return;
+          const touch = e.changedTouches[0];
+          if (touch && touchStartXRef.current !== null && touchStartYRef.current !== null && count > 1) {
+            const dx = touch.clientX - touchStartXRef.current;
+            const dy = touch.clientY - touchStartYRef.current;
+            touchStartXRef.current = null;
+            touchStartYRef.current = null;
+            if (Math.abs(dx) >= 45 && Math.abs(dx) > Math.abs(dy)) {
+              if (dx < 0) next();
+              else prev();
+              return;
+            }
+          }
           const now = Date.now();
           if (now - lastTapMsRef.current > 0 && now - lastTapMsRef.current < 300) {
             triggerHeartPop();
@@ -264,17 +308,24 @@ export function PostMedia({
         )}
 
         {isVideo && current.url && (
-          <button
-            type="button"
-            className={styles.muteBtn}
-            aria-label={muted ? 'Unmute video' : 'Mute video'}
-            onClick={() => setMuted((m) => !m)}
-          >
-            {muted ? (
-              <VolumeX size={16} strokeWidth={1.75} aria-hidden="true" />
-            ) : (
-              <Volume2 size={16} strokeWidth={1.75} aria-hidden="true" />
-            )}
+          <button type="button" className={styles.muteBtn} aria-label={muted ? 'Unmute video' : 'Mute video'} onClick={toggleMute}>
+            {muted ? <VolumeX size={16} strokeWidth={1.75} aria-hidden="true" /> : <Volume2 size={16} strokeWidth={1.75} aria-hidden="true" />}
+          </button>
+        )}
+
+        {showTags && current.taggedUsers && current.taggedUsers.length > 0 && (
+          <div className={styles.tagPinsOverlay}>
+            {current.taggedUsers.map((tag) => (
+              <Link key={tag.username} href={`/u/${encodeURIComponent(tag.username)}`} className={styles.tagPinPill} style={{ left: `${tag.x * 100}%`, top: `${tag.y * 100}%` }}>
+                @{tag.username}
+              </Link>
+            ))}
+          </div>
+        )}
+
+        {current.taggedUsers && current.taggedUsers.length > 0 && (
+          <button type="button" className={styles.tagBadgeBtn} aria-label={tr('home.taggedPeople')} aria-pressed={showTags} onClick={() => setShowTags((v) => !v)}>
+            <User size={14} strokeWidth={2} aria-hidden="true" />
           </button>
         )}
 

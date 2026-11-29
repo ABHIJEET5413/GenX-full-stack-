@@ -170,10 +170,66 @@ export class PrismaContentRepository implements ContentRepository, ContentMediaR
       where: { viewerId, post: { kind: 'POST', status: 'PUBLISHED' }, ...(key ? { OR: [{ publishedAt: { lt: key.createdAt } }, { publishedAt: key.createdAt, postId: { lt: key.id } }] } : {}) },
       orderBy: [{ publishedAt: 'desc' }, { postId: 'desc' }],
       take: limit + 1,
-      select: { postId: true, publishedAt: true, post: { select: { id: true, authorId: true, caption: true, location: true, createdAt: true, media: { orderBy: { ordinal: 'asc' }, select: { altText: true, media: { select: { objectKey: true, contentType: true } } } } } } }
+      select: {
+        postId: true,
+        publishedAt: true,
+        post: {
+          select: {
+            id: true,
+            authorId: true,
+            caption: true,
+            location: true,
+            status: true,
+            pinnedAt: true,
+            likeCount: true,
+            commentCount: true,
+            hideLikeCount: true,
+            commentsDisabled: true,
+            createdAt: true,
+            media: {
+              orderBy: { ordinal: 'asc' },
+              select: {
+                altText: true,
+                aspectRatio: true,
+                filterName: true,
+                taggedUsers: true,
+                media: { select: { objectKey: true, contentType: true } },
+              },
+            },
+          },
+        },
+      },
     });
-    const entries = rows.slice(0, limit); const last = entries.at(-1);
-    return { items: entries.map((entry) => ({ ...entry.post, media: entry.post.media.map((media) => ({ ...media.media, altText: media.altText })) })), ...(rows.length > limit && last ? { nextCursor: encodeKeysetCursor(last.publishedAt, last.postId) } : {}) };
+    const entries = rows.slice(0, limit);
+    const last = entries.at(-1);
+    const postIds = entries.map((e) => e.post.id);
+    const [likedRows, savedRows] =
+      postIds.length > 0 &&
+      typeof this.prisma.postLike?.findMany === 'function' &&
+      typeof this.prisma.postSave?.findMany === 'function'
+        ? await Promise.all([
+            this.prisma.postLike.findMany({ where: { userId: viewerId, postId: { in: postIds } }, select: { postId: true } }),
+            this.prisma.postSave.findMany({ where: { userId: viewerId, postId: { in: postIds } }, select: { postId: true } }),
+          ])
+        : [[], []];
+    const likedSet = new Set(likedRows.map((r) => r.postId));
+    const savedSet = new Set(savedRows.map((r) => r.postId));
+
+    return {
+      items: entries.map((entry) => ({
+        ...entry.post,
+        isLikedByMe: likedSet.has(entry.post.id),
+        isSavedByMe: savedSet.has(entry.post.id),
+        media: entry.post.media.map((media) => ({
+          ...media.media,
+          altText: media.altText,
+          aspectRatio: media.aspectRatio,
+          filterName: media.filterName,
+          taggedUsers: media.taggedUsers,
+        })),
+      })),
+      ...(rows.length > limit && last ? { nextCursor: encodeKeysetCursor(last.publishedAt, last.postId) } : {}),
+    };
   }
 
   async checkPostAccess(viewerId: string, postId: string): Promise<void> {
@@ -208,11 +264,43 @@ export class PrismaContentRepository implements ContentRepository, ContentMediaR
       },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: limit + 1,
-      select: { id: true, authorId: true, caption: true, location: true, createdAt: true, media: { orderBy: { ordinal: 'asc' }, select: { altText: true, media: { select: { objectKey: true, contentType: true } } } } }
+      select: {
+        id: true,
+        authorId: true,
+        caption: true,
+        location: true,
+        likeCount: true,
+        commentCount: true,
+        hideLikeCount: true,
+        commentsDisabled: true,
+        createdAt: true,
+        media: {
+          orderBy: { ordinal: 'asc' },
+          select: {
+            altText: true,
+            aspectRatio: true,
+            filterName: true,
+            taggedUsers: true,
+            media: { select: { objectKey: true, contentType: true } },
+          },
+        },
+      },
     });
     const items = rows.slice(0, limit);
     const last = items.at(-1);
-    return { items: items.map((row) => ({ ...row, media: row.media.map((entry) => ({ ...entry.media, altText: entry.altText })) })), ...(rows.length > limit && last ? { nextCursor: encodeKeysetCursor(last.createdAt, last.id) } : {}) };
+    return {
+      items: items.map((row) => ({
+        ...row,
+        media: row.media.map((entry) => ({
+          ...entry.media,
+          altText: entry.altText,
+          aspectRatio: entry.aspectRatio,
+          filterName: entry.filterName,
+          taggedUsers: entry.taggedUsers,
+        })),
+      })),
+      ...(rows.length > limit && last ? { nextCursor: encodeKeysetCursor(last.createdAt, last.id) } : {}),
+    };
   }
 
   async like(userId: string, postId: string, idempotencyKey: string): Promise<void> { await this.engage(userId, postId, idempotencyKey, 'LIKE'); }

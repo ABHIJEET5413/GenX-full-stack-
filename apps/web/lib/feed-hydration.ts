@@ -74,12 +74,18 @@ export async function hydrateFeedPostExtras(
   post: FeedPost,
   isAnonymous: boolean,
 ): Promise<HydratedPostExtras> {
+  const hasCountsAndState =
+    typeof post.likeCount === 'number' && typeof post.isLikedByMe === 'boolean';
+  const hasAuthorHandle = Boolean(post.author?.username && !isRawIdLike(post.author.username));
+  const shouldFetchComments =
+    !isAnonymous && (post.commentCount === undefined || post.commentCount > 0);
+
   const [detail, commentsPage, authorProfile] = await Promise.all([
-    socialApi.getPost(post.id).catch(() => null),
-    isAnonymous
-      ? Promise.resolve({ items: [] as CommentRecord[] })
-      : socialApi.getComments(post.id, undefined, undefined, 2).catch(() => ({ items: [] as CommentRecord[] })),
-    !isAnonymous && post.authorId
+    hasCountsAndState ? Promise.resolve(null) : socialApi.getPost(post.id).catch(() => null),
+    shouldFetchComments
+      ? socialApi.getComments(post.id, undefined, undefined, 2).catch(() => ({ items: [] as CommentRecord[] }))
+      : Promise.resolve({ items: [] as CommentRecord[] }),
+    !isAnonymous && !hasAuthorHandle && post.authorId
       ? fetchCachedAuthorProfile(post.authorId)
       : Promise.resolve(null),
   ]);

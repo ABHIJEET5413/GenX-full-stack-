@@ -1,6 +1,6 @@
 # GenX Rebuild Progress
 
-- **Current Phase:** Phase 3.1 — Upload Studio & Shared Post Viewer (**Completed & Verified**) -> Starting **Phase 3.2 (Home)**
+- **Current Phase:** Phase 3.2 — Home (**Completed & Verified**) -> Starting **Phase 3.3 (Profile & Settings)**
 - **Active Branch:** `feat/ig-parity-rebuild` (branched from `refactor/slim-codebase`)
 - **Last Updated:** 2026-11-29
 
@@ -19,9 +19,15 @@
   - Built modular **Upload Studio** (`apps/web/components/upload/*`, `apps/web/components/upload-modal.tsx`): unified Post/Reel/Story switcher, Text Story cards, drag-drop, carousel reorder, crop/aspect/zoom, filters/adjustments + canvas export, video trim & cover-frame scrubber, click-to-tag people, `@mention`/`#hashtag` autocomplete, `hideLikeCount` & `commentsDisabled` switches, draft persistence, discard confirm, and per-item progress/retry.
   - Upgraded `PostMenuModal` (`Sheet` + `ActionMenu` with full Owner & Viewer parity) and `PostModalView` (`Edit`, `Report`, `About this account` dialogs, keyboard `ArrowLeft`/`ArrowRight` navigation, hidden like counts, and disabled-comment lock).
   - Verified with `corepack pnpm guards` (5/5), `@genx/shared-types` (9/9), `@genx/i18n` (4/4), `@genx/content-service` (47/47 unit+boundary, 9 env-gated skipped), `@genx/api-gateway` (37/37), `@genx/web` (27/27 + `tsc` + `next build`), and Playwright `upload-and-viewer.spec.ts` + `design-system.spec.ts` across `1440x900`, `900x1024`, `390x844` (0 console/page errors, 0 overflow, all 5 screenshots reviewed).
+- **Phase 3.2 — Home (Stories, Feed, Right Rail, AppShell & PostCard):**
+  - Enriched `content-service` `listHomeFeed` & `listPublicFeed` with engagement counts, `hideLikeCount`/`commentsDisabled`, batched `isLikedByMe`/`isSavedByMe`, and `PostMedia` metadata; updated `feed-hydration.ts` to skip redundant `getPost`/profile waterfall fetches.
+  - Upgraded `AppShell` (`AppShellMoreMenu`, removed `Live`/`Market` sidebar clutter), `PostHeader` (clickable location link), `PostMedia` (touch swipe, persisted/synced mute state, tagged-people pins), and `PostCard` (all `PostMenuModal` + `PostViewerDialogs` actions wired).
+  - Upgraded `StoryTray` (`ringCloseFriends`, `StoryTraySkeleton`, `+` opens unified Upload Studio in `STORY` mode) and `/stories/[id]` (`StoryViewerStage` with 5s auto-advance, hold-to-pause, keyboard `ArrowLeft`/`ArrowRight`/`Space`/`Escape`/`M`, horizontal swipe, `Mute`/`Report`/`Viewers`/`Highlight` sheet).
+  - Rebuilt Home layout (`LiveFeed`, `HomeRightRail`, `InlineSuggestionsCard`) with `For you` / `Following` switcher, `"New posts"` pill, `PostCardSkeleton`, `EmptyState`, and `"You're all caught up"` marker.
+  - Verified with `corepack pnpm guards` (5/5), `@genx/i18n` (4/4), `@genx/content-service` (47/47 unit+boundary), `@genx/web` (27/27 + `tsc` + `next build`), and Playwright (`home.spec.ts`, `upload-and-viewer.spec.ts`, `design-system.spec.ts` — 3/3 suites passing across desktop/tablet/mobile with all 4 screenshots reviewed).
 
 ## Next Step
-- **Phase 3.2 — Home (Stories, Feed, Right Rail):** Plan and implement `Following`/`For you` mode switching, "New posts" pill, "You're all caught up" marker, right rail + inline suggestions, double-tap heart burst, swipe carousel, video autoplay-in-view, story viewer auto-advance/hold-to-pause/keyboard/swipe, eliminate `PostCard` 3x hydration waterfall, and wire follower feed fan-out.
+- **Phase 3.3 — Profile & Settings:** Plan and implement clickable Profile story ring, bio `#tag`/`@mention` links, `"Followed by"` mutuals, Followers/Following search + remove-follower, Highlights row UI (create/edit/delete/view), Saved Collections grid + Tagged tab, hover stats + unified `PostModalView` preview, and Story Privacy / Comment-Tag-Mention / Story Archive controls.
 
 ## Known Blockers / Environment Constraints
 - `.env` points at production cloud services (Neon, Upstash, Supabase, LiveKit) — never run migrations, seeds, or destructive scripts against `.env` (apply `20261129230000_post_settings_and_upload_meta` manually per [docs/MIGRATION_NOTES.md](./MIGRATION_NOTES.md)).

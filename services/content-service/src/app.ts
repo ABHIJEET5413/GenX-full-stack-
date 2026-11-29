@@ -36,7 +36,17 @@ const userIdFrom = (value: string | string[] | undefined): string | undefined =>
 type MediaUrlSigner = { createDownload(objectKey: string): string };
 const presentPost = <T extends PostSummary>(post: T, signer?: MediaUrlSigner) => ({
   ...post,
-  media: post.media.map((media) => ({ contentType: media.contentType, altText: media.altText, ...(signer ? { url: signer.createDownload(media.objectKey) } : {}) }))
+  media: post.media.map((media) => ({
+    contentType: media.contentType,
+    altText: media.altText,
+    ...(media.aspectRatio !== undefined ? { aspectRatio: media.aspectRatio } : {}),
+    ...(media.filterName !== undefined ? { filterName: media.filterName } : {}),
+    ...(media.coverFrameMs !== undefined ? { coverFrameMs: media.coverFrameMs } : {}),
+    ...(media.trimStartMs !== undefined ? { trimStartMs: media.trimStartMs } : {}),
+    ...(media.trimEndMs !== undefined ? { trimEndMs: media.trimEndMs } : {}),
+    ...(media.taggedUsers !== undefined ? { taggedUsers: media.taggedUsers } : {}),
+    ...(signer ? { url: signer.createDownload(media.objectKey) } : {}),
+  })),
 });
 const presentPage = (page: PostPage, signer?: MediaUrlSigner) => ({ ...page, items: page.items.map((post) => presentPost(post, signer)) });
 

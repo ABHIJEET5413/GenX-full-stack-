@@ -19,6 +19,8 @@ import { PostComments } from './post-card/post-comments';
 import { PostHeader } from './post-card/post-header';
 import { PostMedia } from './post-card/post-media';
 import { PostMenuModal } from './post-card/post-menu-modal';
+import { PostViewerDialogs } from './post-modal/post-viewer-dialogs';
+import { usePostViewerActions } from './post-modal/use-post-viewer-actions';
 import { ShareModal } from './share-modal/share-modal';
 import styles from './post-card/post-card.module.css';
 
@@ -59,6 +61,23 @@ export function PostCard({
   const [collectionsOpen, setCollectionsOpen] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [followStatus, setFollowStatus] = useState<'NONE' | 'PENDING' | 'FOLLOWING'>(
+    post.author?.followStatus ?? (post.author?.isFollowedByMe ? 'FOLLOWING' : 'NONE'),
+  );
+
+  const viewerActions = usePostViewerActions(
+    post.id,
+    {
+      ...post,
+      status: archived ? 'ARCHIVED' : (post.status ?? 'PUBLISHED'),
+      pinnedAt: pinned ? (post.pinnedAt ?? new Date().toISOString()) : null,
+      scheduledAt: null,
+      likeCount,
+      commentCount,
+    },
+    setFollowStatus,
+    () => onDeleted?.(post.id),
+  );
 
   useEffect(() => {
     let active = true;
@@ -247,7 +266,7 @@ export function PostCard({
     <article className={styles.card}>
       <PostHeader
         postId={post.id}
-        location={post.location}
+        location={viewerActions.effectiveLocation}
         createdAt={post.createdAt}
         author={resolvedAuthor}
         pinned={pinned}
@@ -276,21 +295,23 @@ export function PostCard({
           />
 
           <div className={styles.likesRow}>
-            {likeCount > 0 ? (
+            {viewerActions.hideLikeCount && !isOwnPost ? (
+              <span className={styles.likesZero}>{tr('feed.likedByOthers')}</span>
+            ) : likeCount > 0 ? (
               <span>{formatLikeCount(likeCount)}</span>
             ) : (
               <span className={styles.likesZero}>{tr('feed.beFirstToLike')}</span>
             )}
           </div>
 
-          <PostCaption caption={post.caption} author={resolvedAuthor} />
+          <PostCaption caption={viewerActions.effectiveCaption} author={resolvedAuthor} />
 
           <PostComments
             postId={post.id}
             createdAt={post.createdAt}
             commentCount={commentCount}
             previewComments={previewComments}
-            canComment
+            canComment={!viewerActions.commentsDisabled}
             submitting={commentSubmitting}
             onSubmitComment={handleCommentSubmit}
           />
@@ -307,26 +328,32 @@ export function PostCard({
       {!isAnonymousView && (
         <>
           <PostMenuModal
-            menuOpen={menuOpen}
-            collectionsOpen={collectionsOpen}
-            confirmDeleteOpen={confirmDeleteOpen}
-            isOwnPost={isOwnPost}
-            pinned={pinned}
-            archived={archived}
-            profileHref={resolvedAuthor.handleHref}
-            collections={collections}
-            busy={menuBusy}
-            onCloseMenu={() => setMenuOpen(false)}
-            onCloseCollections={() => setCollectionsOpen(false)}
-            onOpenCollections={() => setCollectionsOpen(true)}
-            onCloseDeleteConfirm={() => setConfirmDeleteOpen(false)}
+            menuOpen={menuOpen} collectionsOpen={collectionsOpen} confirmDeleteOpen={confirmDeleteOpen}
+            isOwnPost={isOwnPost} pinned={pinned} archived={archived} profileHref={resolvedAuthor.handleHref}
+            postHref={`/p/${encodeURIComponent(post.id)}`} hideLikeCount={viewerActions.hideLikeCount}
+            commentsDisabled={viewerActions.commentsDisabled} isFollowingAuthor={followStatus === 'FOLLOWING'}
+            collections={collections} busy={menuBusy || viewerActions.actionBusy}
+            onCloseMenu={() => setMenuOpen(false)} onCloseCollections={() => setCollectionsOpen(false)}
+            onOpenCollections={() => setCollectionsOpen(true)} onCloseDeleteConfirm={() => setConfirmDeleteOpen(false)}
             onOpenDeleteConfirm={() => setConfirmDeleteOpen(true)}
-            onTogglePin={() => void handleTogglePin()}
-            onToggleArchive={() => void handleToggleArchive()}
-            onDeletePost={() => void handleDeletePost()}
-            onCopyLink={() => void handleShare()}
-            onPickCollection={handlePickCollection}
-            onCreateCollection={onCreateCollection}
+            onTogglePin={() => void handleTogglePin()} onToggleArchive={() => void handleToggleArchive()}
+            onDeletePost={() => void handleDeletePost()} onCopyLink={() => void handleShare()}
+            onEditPost={() => viewerActions.setEditOpen(true)}
+            onToggleHideLikes={() => void viewerActions.patchPost({ hideLikeCount: !viewerActions.hideLikeCount })}
+            onToggleCommentsDisabled={() => void viewerActions.patchPost({ commentsDisabled: !viewerActions.commentsDisabled })}
+            onUnfollow={() => void viewerActions.handleUnfollow()} onMuteAuthor={() => void viewerActions.handleMuteAuthor()}
+            onHidePost={viewerActions.handleHidePost} onReportPost={() => viewerActions.setReportOpen(true)}
+            onAboutAccount={() => viewerActions.setAboutOpen(true)}
+            onPickCollection={handlePickCollection} onCreateCollection={onCreateCollection}
+          />
+          <PostViewerDialogs
+            author={resolvedAuthor} isPrivate={Boolean(authorProfile?.isPrivate ?? post.author?.isPrivate)}
+            postCreatedAt={post.createdAt} caption={viewerActions.effectiveCaption} location={viewerActions.effectiveLocation}
+            hideLikeCount={viewerActions.hideLikeCount} commentsDisabled={viewerActions.commentsDisabled}
+            editOpen={viewerActions.editOpen} reportOpen={viewerActions.reportOpen} aboutOpen={viewerActions.aboutOpen}
+            busy={viewerActions.actionBusy} onCloseEdit={() => viewerActions.setEditOpen(false)}
+            onCloseReport={() => viewerActions.setReportOpen(false)} onCloseAbout={() => viewerActions.setAboutOpen(false)}
+            onSubmitEdit={viewerActions.patchPost} onSubmitReport={viewerActions.handleReportPost}
           />
           <ShareModal open={shareOpen} postId={post.id} onClose={() => setShareOpen(false)} />
         </>

@@ -1,9 +1,9 @@
 # Current state
 
-- Session update: Completed **Phase 3.1 (Upload Studio & Shared Post Viewer)** on branch `feat/ig-parity-rebuild` (`@tanstack/react-query`, `@tanstack/react-virtual`, unified Post/Reel/Story `UploadStudio`, `PATCH /v1/posts/:postId`, N+1 comment fix, full `PostMenuModal` + `PostViewerDialogs`, and multi-viewport Playwright + visual verification).
-- Current phase: Phase 3.1 Complete -> Beginning Phase 3.2 (Home)
-- NEXT STEP: Plan and implement Phase 3.2 (Home: Stories tray & viewer, Following/For you feed, New posts pill, caught-up marker, right rail, PostCard upgrades, fan-out).
-- Last green commit: `feat/ig-parity-rebuild` (`63c0074`, Phase 3.1 ready to commit)
+- Session update: Completed **Phase 3.2 (Home)** on branch `feat/ig-parity-rebuild` (`For you`/`Following` mode tabs, `HomeRightRail`, `InlineSuggestionsCard`, `AppShellMoreMenu`, Close Friends Story ring & animated `StoryViewerStage`, swipe/mute-synced `PostMedia`, batched feed enrichment eliminating 3x `PostCard` waterfall, `"New posts"` pill, and `"You're all caught up"` marker).
+- Current phase: Phase 3.2 Complete -> Beginning Phase 3.3 (Profile & Settings)
+- NEXT STEP: Plan and implement Phase 3.3 (Profile story ring, bio links, mutuals, follower search & remove, Highlights UI, Saved Collections & Tagged tab, Settings privacy & story archive).
+- Last green commit: `feat/ig-parity-rebuild` (`cb40f39`, Phase 3.2 ready to commit)
 - In-flight branch: `feat/ig-parity-rebuild`
 - Completed (Deployment & Live Verification):
   - Vercel web frontend deployed at `https://gen-x-full-stack.vercel.app`; Neon PostgreSQL schemas migrated (`prisma migrate deploy` incl. `20261129021500_comments_counters_soft_delete` in `content`).
