@@ -104,5 +104,14 @@ jobs:
           languages: javascript-typescript
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v3
+        with:
+          upload: false
+          output: sarif-results
+      - name: Upload CodeQL SARIF artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: codeql-sarif
+          path: sarif-results
+          retention-days: 14
       - name: Validate Compose & Dockerfiles
         run: docker compose -f compose.yaml -f compose.prod.yaml config -q
