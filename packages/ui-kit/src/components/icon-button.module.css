@@ -1,0 +1,73 @@
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast, 160ms) var(--ease-standard, ease),
+    color var(--dur-fast, 160ms) ease,
+    transform var(--dur-fast, 160ms) var(--ease-spring, ease);
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--surfaceElevated);
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.sm { width: 34px; height: 34px; }
+.md { width: 40px; height: 40px; }
+
+.active {
+  color: var(--accent);
+}
+
+.toneAccent {
+  color: var(--accent);
+}
+
+.toneDanger {
+  color: var(--error);
+}
+
+.badgeCount {
+  position: absolute;
+  top: 2px;
+  right: 1px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: 9999px;
+  background: var(--accent);
+  color: var(--accentInk);
+  border: 2px solid var(--bg);
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.badgeDot {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 1.5px solid var(--bg);
+}

@@ -1,23 +1,26 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { type Theme, type ThemeTokens, themeTokens } from './tokens';
+import { type Theme, type ThemeTokens, themeTokens, themeTokensToCssVars } from './tokens';
 
-interface ThemeCtx { theme: Theme; setTheme: (t: Theme) => void; toggleTheme: () => void }
+interface ThemeCtx {
+  theme: Theme;
+  resolvedTheme: Exclude<Theme, 'system'>;
+  setTheme: (t: Theme) => void;
+  toggleTheme: () => void;
+}
+
 const Ctx = createContext<ThemeCtx | null>(null);
 
 const STORAGE_KEY = 'genx-theme';
-const CYCLE: Theme[] = ['dark', 'neon', 'cyberpunk', 'light', 'system'];
+const CYCLE: Theme[] = ['dark', 'light', 'neon', 'cyberpunk', 'system'];
 
-function resolveTokens(theme: Theme): ThemeTokens {
-  if (theme !== 'system') return themeTokens[theme];
-  if (typeof window === 'undefined') return themeTokens.dark;
-  return window.matchMedia('(prefers-color-scheme: light)').matches
-    ? themeTokens.light : themeTokens.dark;
+function resolveThemeName(theme: Theme): Exclude<Theme, 'system'> {
+  if (theme !== 'system') return theme;
+  if (typeof window === 'undefined') return 'dark';
+  return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
 }
 
-function toVars(t: ThemeTokens): Record<string, string> {
-  const v: Record<string, string> = {};
-  for (const [k, val] of Object.entries(t)) v[`--${k}`] = val;
-  return v;
+function resolveTokens(theme: Theme): ThemeTokens {
+  return themeTokens[resolveThemeName(theme)];
 }
 
 export function ThemeProvider({ children, initial = 'dark' }: { children: ReactNode; initial?: Theme }) {
@@ -25,28 +28,59 @@ export function ThemeProvider({ children, initial = 'dark' }: { children: ReactN
 
   useEffect(() => {
     const saved = localStorage.getItem(STORAGE_KEY) as Theme | null;
-    if (saved) setThemeRaw(saved);
+    if (saved && CYCLE.includes(saved)) setThemeRaw(saved);
   }, []);
 
-  const setTheme = useCallback((t: Theme) => { setThemeRaw(t); localStorage.setItem(STORAGE_KEY, t); }, []);
+  const setTheme = useCallback((t: Theme) => {
+    setThemeRaw(t);
+    localStorage.setItem(STORAGE_KEY, t);
+  }, []);
+
   const toggleTheme = useCallback(() => {
-    setThemeRaw(prev => { const next = CYCLE[(CYCLE.indexOf(prev) + 1) % CYCLE.length]!; localStorage.setItem(STORAGE_KEY, next); return next; });
+    setThemeRaw((prev) => {
+      const next = CYCLE[(CYCLE.indexOf(prev) + 1) % CYCLE.length]!;
+      localStorage.setItem(STORAGE_KEY, next);
+      return next;
+    });
   }, []);
 
-  const [resolved, setResolved] = useState(() => resolveTokens(theme));
+  const [resolvedTheme, setResolvedTheme] = useState<Exclude<Theme, 'system'>>(() => resolveThemeName(theme));
+  const [resolved, setResolved] = useState<ThemeTokens>(() => resolveTokens(theme));
+
   useEffect(() => {
-    setResolved(resolveTokens(theme));
+    const sync = () => {
+      const nextName = resolveThemeName(theme);
+      const nextTokens = themeTokens[nextName];
+      setResolvedTheme(nextName);
+      setResolved(nextTokens);
+      if (typeof document !== 'undefined') {
+        const root = document.documentElement;
+        const vars = themeTokensToCssVars(nextTokens);
+        for (const [k, v] of Object.entries(vars)) {
+          root.style.setProperty(k, v);
+        }
+        root.dataset.theme = theme;
+        root.dataset.resolvedTheme = nextName;
+      }
+    };
+    sync();
     if (theme !== 'system') return;
     const mq = window.matchMedia('(prefers-color-scheme: light)');
-    const handler = () => setResolved(resolveTokens('system'));
-    mq.addEventListener('change', handler);
-    return () => mq.removeEventListener('change', handler);
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
   }, [theme]);
 
-  const ctx = useMemo(() => ({ theme, setTheme, toggleTheme }), [theme, setTheme, toggleTheme]);
+  const vars = useMemo(() => themeTokensToCssVars(resolved), [resolved]);
+  const ctx = useMemo(
+    () => ({ theme, resolvedTheme, setTheme, toggleTheme }),
+    [theme, resolvedTheme, setTheme, toggleTheme],
+  );
+
   return (
     <Ctx.Provider value={ctx}>
-      <div style={toVars(resolved)}>{children}</div>
+      <div style={vars} data-theme={theme} data-resolved-theme={resolvedTheme}>
+        {children}
+      </div>
     </Ctx.Provider>
   );
 }

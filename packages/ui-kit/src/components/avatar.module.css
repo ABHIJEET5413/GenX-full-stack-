@@ -1,25 +1,92 @@
-.wrap { position: relative; display: inline-flex; flex-shrink: 0; }
-.img {
-  border-radius: 50%; object-fit: cover; display: block;
-  background: var(--surface); color: var(--ink);
+.wrap {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
 }
+
+.img {
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+  background: var(--surfaceElevated);
+  color: var(--ink);
+}
+
 .fallback {
-  border-radius: 50%; display: flex; align-items: center; justify-content: center;
-  background: var(--surface); color: var(--accent); font-weight: 600;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surfaceElevated);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  font-weight: 600;
+  letter-spacing: -0.02em;
   text-transform: uppercase;
 }
+
 .xs { width: 24px; height: 24px; font-size: 0.625rem; }
 .sm { width: 32px; height: 32px; font-size: 0.75rem; }
-.md { width: 48px; height: 48px; font-size: 0.875rem; }
+.md { width: 44px; height: 44px; font-size: 0.875rem; }
 .lg { width: 64px; height: 64px; font-size: 1.125rem; }
-.xl { width: 96px; height: 96px; font-size: 1.5rem; }
-.dot {
-  position: absolute; bottom: 0; right: 0; border-radius: 50%;
-  border: 2px solid var(--bg); width: 25%; height: 25%; min-width: 8px; min-height: 8px;
+.xl { width: 88px; height: 88px; font-size: 1.45rem; }
+
+.ring {
+  padding: 2.5px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
+
+.ringGap {
+  padding: 2px;
+  border-radius: 50%;
+  background: var(--bg);
+  display: inline-flex;
+}
+
+.ringUnseen {
+  background: var(--ringUnseen);
+}
+
+.ringSeen {
+  background: var(--ringSeen);
+}
+
+.ringCloseFriends {
+  background: var(--ringCloseFriends);
+}
+
+.dot {
+  position: absolute;
+  bottom: 1px;
+  right: 1px;
+  border-radius: 50%;
+  border: 2px solid var(--bg);
+  width: 24%;
+  height: 24%;
+  min-width: 9px;
+  min-height: 9px;
+}
+
 .online { background: var(--success); }
 .offline { background: var(--muted); }
-.ring {
-  padding: 3px; border-radius: 50%;
-  background: linear-gradient(135deg, var(--accent), var(--warning), var(--error));
+
+.addBadge {
+  position: absolute;
+  bottom: -1px;
+  right: -1px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accentInk);
+  border: 2px solid var(--bg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadowSm);
 }

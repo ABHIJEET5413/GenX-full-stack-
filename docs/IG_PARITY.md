@@ -1,0 +1,142 @@
+# GenX — Instagram Web Feature Parity Audit & Build Plan
+
+> **Scope:** Seven core sections — **Home, Explore, Reels, Messages, Notifications, Profile, Upload** — matched to Instagram's web and mobile-web feature set and behavioral rules, executed with an original agency-grade design system ("Atelier Obsidian & Alabaster").
+> **Explicitly Out of Scope:** Repost (verified `0` occurrences across `apps/`, `packages/`, `services/`), ads, shopping/commerce, Live streaming, Threads/Meta cross-integrations, AI features. Existing auth, calls, games, matchmaking, communities, and studio remain intact.
+> **Research Basis:** Instagram Help Center (`help.instagram.com`) and web/mobile-web interaction specifications (244px desktop sidebar -> 72px icon rail `768–1259px` -> bottom tab bar `<768px`, 470–630px feed column + 320px right rail, 5-tile Explore mosaic blocks, vertical 9:16 Reels player with keyboard navigation, 15-minute / 5-edit DM rule, vanish mode 1:1 rule, crop aspect ratios `1:1`/`4:5`/`1.91:1`/`9:16`, close-friends green ring).
+
+---
+
+## 1. HOME (Stories, Feed, Right Rail, Shared Post Viewer)
+
+| Feature / Behavior | Priority | Status | Evidence |
+| :--- | :---: | :---: | :--- |
+| Responsive shell: 244px sidebar (≥1260px), 72px rail (768–1259px), bottom bar (<768px) | P0 | partial | `apps/web/components/app-shell.tsx` has sidebar/rail/bottom bar, but includes unrequested `EXTRA_SPACES` pills & old styling |
+| Stories tray: "Your story" with `+` badge, unseen/seen ring states, horizontal scroll | P0 | partial | `apps/web/components/story-tray.tsx:149-195` renders tray + rings; lacks close-friends green ring distinction |
+| Story viewer: multi-segment progress bars with 5s auto-advance timer | P0 | missing | `apps/web/app/stories/[id]/page.tsx:144-148` renders static bars with no timer auto-advance |
+| Story viewer: tap/click left-right & keyboard (`ArrowLeft`/`ArrowRight`/`Space`/`Escape`) | P0 | missing | `apps/web/app/stories/[id]/page.tsx` has no tap zones, no keyboard handler, no user-to-user advance |
+| Story viewer: hold-to-pause (pointer/touch) & swipe/arrow between users | P0 | missing | `[NOT FOUND]` in `apps/web/app/stories/[id]/page.tsx` |
+| Story viewer: reply to story (creates DM context), quick emoji reactions, poll & Q&A stickers | P0 | partial | `apps/web/app/stories/[id]/page.tsx:45-89` calls `voteStoryPoll`, `reactStory`, `replyStory`, `answerStoryQuestion`, but DM thread lacks story-reply card context |
+| Story viewer: viewers list for own stories; mute/hide/report on others | P1 | partial | `storyViews` exists (`page.tsx:102-110`); mute/hide/report actions missing in viewer |
+| Story creation: photo/video/text, poll & Q&A stickers, mention, close-friends audience, share-post-to-story | P0 | partial | `story-tray.tsx:114-141` supports photo/video + poll/question + audience; missing text-only mode, mention sticker, share-to-story from post |
+| Story 24h expiry + S3 cleanup & Highlights | P0 | partial | `services/content-service/src/story-purge-worker.ts` purges expired stories; `createHighlight` exists (`stories/[id]/page.tsx:91`), missing profile highlights UI |
+| Feed: `Following` vs `For you` mode switching | P0 | missing | `apps/web/components/live-feed.tsx:40` calls single `socialApi.feed` only |
+| Feed: infinite scroll + "New posts" pill + "You're all caught up" marker | P0 | partial | `live-feed.tsx:147-158` has IntersectionObserver; missing "New posts" pill & caught-up marker |
+| Feed: inline suggested accounts block & right rail (profile switcher + suggestions + footer) | P1 | missing | `[NOT FOUND]` in `apps/web/components/live-feed.tsx` |
+| Feed: PostCard (header, carousel dots/arrows/swipe, video autoplay-in-view + mute, double-tap heart burst, like/comment/share/save, caption more, `#tag`/`@mention`/location links, view-all comments, relative time, inline add comment) | P0 | partial | `apps/web/components/post-card/*` has media/actions/caption/comments; lacks double-tap heart burst, swipe carousel, video autoplay-in-view, clickable location links, and fires 3 extra HTTP requests per post (`feed-hydration.ts:76-88`) |
+| Feed follower fan-out (`FeedItem` populated for followers) | P0 | broken | `services/content-service/src/prisma-repository.ts` inserts `FeedItem` only for `authorId`; `fanout-worker-runner.ts` unscheduled (`ENABLE_HYBRID_FANOUT=false`) |
+| Post `...` menu: unfollow, mute, hide, report, copy link, go to post, about this account; owner: edit caption, hide like count, turn off commenting, pin, archive, delete | P0 | partial | `apps/web/components/post-card/post-menu-modal.tsx` has delete/pin/archive/copy link/collections; missing edit caption, hide like count, turn off commenting, unfollow, mute, hide, report, about account |
+| Shared Post viewer (modal on desktop, sheet on mobile) with deep-link URLs `/p/[postId]` | P0 | works | `apps/web/components/post-modal/post-modal-view.tsx`, `apps/web/app/@modal/(.)p/[postId]/page.tsx`, `apps/web/app/p/[postId]/page.tsx`; backend `listPostCommentsV2` has N+1 query (`comment-queries.ts:220-239`) |
+| Feed virtualization for flat memory over long scroll | P1 | missing | `apps/web/components/live-feed.tsx` renders flat array without windowing |
+
+---
+
+## 2. EXPLORE & SEARCH
+
+| Feature / Behavior | Priority | Status | Evidence |
+| :--- | :---: | :---: | :--- |
+| Search: debounced autocomplete for accounts, hashtags, and places/locations | P0 | partial | `apps/web/components/sidebar-search.tsx` & `apps/web/app/search/page.tsx` search users/hashtags/posts via `services/search-service/src/postgres-search.ts`; places/locations missing |
+| Search: recent searches list with individual remove & clear all | P0 | missing | `[NOT FOUND]` in `apps/web/components/sidebar-search.tsx` & `search/page.tsx` |
+| Search: dedicated Hashtag (`/explore/tags/[tag]`) and Location (`/explore/locations/[slug]`) pages with Top/Recent grids | P1 | missing | Currently routes to `/search?q=...` without Top/Recent 3-col grids |
+| Discovery grid: Instagram 5-tile asymmetric mosaic (tall 1x2 Reel tiles alternating left/right + 4 square tiles) | P0 | missing | `apps/web/app/explore/page.tsx` renders uniform grid + nearby sidebar |
+| Discovery grid: mixed photo/carousel/video/reel type badges + hover like/comment counts | P0 | partial | `apps/web/app/explore/page.tsx` lacks carousel/reel badges & hover stats |
+| Discovery grid: infinite scroll with matching layout skeletons | P0 | works | `apps/web/app/explore/page.tsx:82-96,159` |
+| Discovery grid: open tile in shared Post Viewer with next/previous navigation | P0 | partial | Links to `/p/[postId]`, lacks next/prev cycling across grid items |
+| Discovery: "Not interested" action & personalized ranking with new-user fallback | P1 | partial | `services/content-service/src/explore-trending.ts` handles trending fallback + Redis cache bug (`RedisRespClient` plain TCP fails TLS); "Not interested" missing |
+| Suggested accounts page (`/explore/people`) | P1 | missing | Suggestions endpoint exists in `user-service`/`recommendation-service`; dedicated page `[NOT FOUND]` |
+
+---
+
+## 3. REELS
+
+| Feature / Behavior | Priority | Status | Evidence |
+| :--- | :---: | :---: | :--- |
+| Full-height vertical snap player (1 reel at a time) | P0 | partial | `apps/web/app/reels/page.tsx:85-151` uses native `<video controls>` cards side-by-side with `sideInfo`, not IG-style vertical snap stage |
+| Autoplay in view + muted by default with persistent sound preference | P0 | missing | `apps/web/app/reels/page.tsx:92-101` relies on manual play; no `IntersectionObserver` autoplay or persistent mute state |
+| Tap/click video to pause/play + custom bottom progress scrubber | P0 | missing | Uses raw browser `<video controls>` |
+| Keyboard shortcuts: `ArrowUp`/`ArrowDown` (prev/next), `Space` (play/pause), `M` (mute) | P0 | missing | `[NOT FOUND]` |
+| Preload next reel (`<video preload>` / buffer) for instant transitions | P1 | missing | `[NOT FOUND]` |
+| Double-tap like with heart burst + right-rail like/comment/share/save/more + follow button | P0 | partial | `reels/page.tsx:120-146` has basic Like/Save/Comments link; missing double-tap heart, share modal, more menu, inline follow button |
+| Expandable caption + audio attribution pill + in-place comments drawer without leaving reel | P0 | missing | Clicking Comments navigates away via `<Link href="/p/[id]">` |
+| View counting (`viewReel`) & smooth virtualization so memory stays flat | P0 / P1 | partial | `viewReel` exists (`reels/page.tsx:99`), virtualization `[NOT FOUND]` |
+| Reels tab on profile + Reel creation through Upload (cover selection, trim, caption) | P0 | partial | `/u/[username]/reels` exists; Upload lacks trim & cover frame selection |
+
+---
+
+## 4. MESSAGES (Direct)
+
+| Feature / Behavior | Priority | Status | Evidence |
+| :--- | :---: | :---: | :--- |
+| Inbox: conversation list with last message, relative time, unread dot/count, active-now indicator, search | P0 | works | `apps/web/components/dm-inbox.tsx`, `services/messaging-service/src/dm-read-queries.ts` |
+| Inbox: Primary vs Requests tabs (accept / decline / delete / block without read receipt) | P0 | works | `apps/web/app/messages/requests/page.tsx`, `dm-inbox.tsx` |
+| New message modal (search users, start 1:1 or group chat) | P0 | partial | `apps/web/components/dm-new-message-modal.tsx` supports 1:1; group multi-select UI missing |
+| Group chats: name, photo, add/remove members, admin roles, leave group | P0 | missing | `ConversationMember.role` exists in `services/messaging-service/prisma/schema.prisma:31`; gateway/UI assume single `detail.peer` |
+| Chat thread: text, emoji, images/videos/files, voice notes, link previews | P0 | works | `apps/web/components/dm-composer.tsx`, `dm-message-bubble.tsx`, `services/messaging-service/src/link-preview.ts` |
+| Chat actions: reply-to, reactions, edit (15m / 5-edit IG rule), unsend, forward, copy | P0 | partial | Edit/unsend/reply/react/forward exist (`dm-service.ts`, `dm-thread.tsx`); 15m/5-edit rule & copy action need verification/UI |
+| Delivery & seen receipts, typing indicator, shared post/reel cards, calls entry points | P0 | works | `apps/web/components/dm-thread.tsx`, `dm-message-bubble.tsx`, `call-realtime.ts` |
+| Scroll-to-unread pill, date separators, infinite upward history loading | P1 | partial | Upward history cursor works; scroll-to-unread & date separators missing |
+| Story replies rendered in DM thread context | P0 | missing | Story replies don't render embedded story card preview in DM bubble |
+| Vanish mode (1:1 only, toggle + notification + auto-expiry on close) | P1 | partial | `Message.vanishAt` exists in schema (`schema.prisma:48`) & `vanish-worker.ts` exists unscheduled; UI toggle missing |
+| Conversation settings: mute, pin, archive, delete, block/restrict/report, in-chat search, activity status control | P0 | partial | Mute/archive/delete/block/report & info drawer exist (`dm-info-drawer.tsx`); pin/restrict/in-chat search UI missing |
+| Reliable realtime delivery: ordering, retry queue, offline catch-up, de-duplication, multi-device sync | P0 | partial | Socket.io + Redis adapter wired (`messaging-service/src/realtime.ts`); offline send retry queue & cross-instance presence/typing (`io.sockets.sockets` local loop) need hardening |
+
+---
+
+## 5. NOTIFICATIONS
+
+| Feature / Behavior | Priority | Status | Evidence |
+| :--- | :---: | :---: | :--- |
+| Time-grouped list (`New`, `Today`, `This week`, `This month`, `Earlier`) | P0 | works | `apps/web/app/notifications/page.tsx`, `apps/web/lib/notif-format.ts` |
+| Grouped actors ("a, b and 12 others liked your post") | P0 | works | `services/messaging-service/src/notification-v2-queries.ts` |
+| Events: post likes, comments, replies, comment likes, follows, follow requests (top row + `/notifications/requests`), follow-accepted, mentions/tags | P0 | works | `apps/web/components/notification-row.tsx`, `apps/web/app/notifications/requests/page.tsx` |
+| Story mentions, replies, and reactions notifications | P1 | missing | Story events not routed into `NotificationV2` pipeline |
+| Thumbnails, inline Follow/Follow-back/Requested buttons, unread dot, mark-all-read, click-through | P0 | works | `notification-row.tsx`, `notifications/page.tsx` |
+| Real-time Socket.io updates & sidebar badge count | P0 | works | `notifications/page.tsx:74-129`, `app-shell.tsx:183-190` |
+| Notification settings: Pause All + per-type toggles + optional Web Push | P1 | partial | `apps/web/components/privacy-notif-card.tsx` has basic prefs; Pause All & Web Push subscription UI missing |
+| Designed empty/error/offline states | P0 | partial | Basic cards exist; upgrade to unified `EmptyState` |
+
+---
+
+## 6. PROFILE & SETTINGS
+
+| Feature / Behavior | Priority | Status | Evidence |
+| :--- | :---: | :---: | :--- |
+| Profile header: avatar with story ring, username, verified badge, bio (links, `#tags`, `@mentions`), counts, "Followed by" mutuals | P0 | partial | `apps/web/components/profile-view.tsx`, `profile-bio.tsx`; missing clickable story ring, `#tag`/`@mention` links, multi-link list, "Followed by" mutuals |
+| Action buttons: Follow / Requested / Following / Follow back / Message / Edit profile | P0 | works | `apps/web/components/profile-header-actions.tsx`, `follow-button.tsx` |
+| Followers / Following modal: list, search filter, remove follower, mutuals | P0 | partial | `apps/web/components/follow-list-modal.tsx` renders list; missing search filter & remove-follower action |
+| Private account lock state + blocked/unavailable states | P0 | works | `apps/web/components/profile-view.tsx`, `services/user-service/src/profile-v2.ts` |
+| Highlights row on profile (create, edit, delete, reorder, open viewer) | P1 | missing | Backend `StoryHighlight` exists (`content-service/src/stories.ts`); profile UI missing |
+| Profile tabs: Posts, Reels, Saved (own only, with Collections), Tagged | P0 | partial | `/u/[username]` (Posts), `/reels`, `/saved` exist; Collections grid UI & Tagged tab missing |
+| Grid: 3-column with hover stats (likes/comments), carousel/reel/pinned indicators, opens shared Post Viewer | P0 | partial | `apps/web/components/profile-grid.tsx` has grid + indicators; hover stats & shared modal consistency need polish |
+| Edit profile: photo change/remove, name, live username availability check, bio, links | P0 | works | `apps/web/app/profile/edit/page.tsx`, `avatar-photo-sheet.tsx` |
+| Settings & privacy: private account, activity status, close friends, blocked, muted, story hide-from, comment/tag/mention controls, archive (posts + stories), account data export/delete | P0 | partial | `apps/web/app/settings/page.tsx`, `settings-relationships.tsx`, `archive/page.tsx`; missing story hide-from, comment/tag/mention controls, story archive tab |
+
+---
+
+## 7. UPLOAD (Create Post / Reel / Story)
+
+| Feature / Behavior | Priority | Status | Evidence |
+| :--- | :---: | :---: | :--- |
+| Unified Create entry for **Post**, **Reel**, and **Story** | P0 | partial | `apps/web/components/upload-modal.tsx` offers Post & Reel; Story creation sits separately in `story-tray.tsx` |
+| Drag-and-drop or file picker + multi-select carousel up to 10 items + reorder | P0 | partial | `apps/web/components/post-composer.tsx` supports multi-select up to 10; missing drag-and-drop & slide reorder |
+| Crop / zoom / aspect ratios (`1:1`, `4:5`, `1.91:1`, `9:16`) | P0 | missing | `[NOT FOUND]` in `post-composer.tsx` |
+| Filters & basic image adjustments (brightness, contrast, saturation, warmth) | P1 | missing | `[NOT FOUND]` |
+| Video trim (start/end range) & cover-frame selection for Reels | P0 | missing | `[NOT FOUND]` |
+| Caption with emoji picker + `@mention` & `#hashtag` autocomplete | P0 | missing | Plain `<textarea>` in `post-composer.tsx` |
+| Alt text per image, location tag, tag people on photo, close-friends audience (stories) | P0 | partial | Alt text & story audience exist; location picker & tag-people coordinates missing |
+| Advanced settings: hide like count, turn off commenting, optional scheduling | P0 | partial | `scheduledAt` exists (`post-composer.tsx:47`); `hideLikeCount` & `commentsDisabled` flags missing |
+| Draft saving (IndexedDB/local + resume) & discard confirmation dialog | P1 | missing | `[NOT FOUND]` |
+| Reliable direct-to-storage upload: per-file progress bar, retry/resume, size/type validation, client compression, server-side resized variants & video thumbnails, clear error & success link to post | P0 | partial | Presigned S3 PUT + validation exist (`media.ts`, `post-composer.tsx`); missing per-file progress UI, retry/resume, client-side image resize/compression, server-side post image variants & video thumbnails |
+
+---
+
+## Build Order & Dependencies
+
+1. **Phase 2 — Design System & Preview (Current Gate):** Tokens (`Obsidian` dark default, `Alabaster` light, plus `neon`/`cyberpunk`/`system`), typography (`Plus Jakarta Sans`, `Instrument Serif`, `JetBrains Mono`), upgraded `@genx/ui-kit` components (`Avatar` rings, `Sheet`, `ActionMenu`, `Skeleton`, `EmptyState`, `IconButton`, `Switch`, `MediaViewer`), living `/design-system` gallery + Sample Home Screen preview. **Stop for user approval.**
+2. **Phase 3.1 — Upload & Shared Post Viewer:** Feeds Home, Profile, and Explore. Add `@tanstack/react-query` + `@tanstack/react-virtual` (ADR-0003), unify Create (`Post` / `Reel` / `Story`), crop/aspect/filter/cover-frame/trim/alt-text/advanced toggles/progress/retry/client compression, fix `listPostCommentsV2` N+1 & caption edit / hide-likes / comment-lock / report.
+3. **Phase 3.2 — Home:** Following/For You switch, "New posts" pill, caught-up marker, right rail, inline suggestions, double-tap heart burst, swipe carousel, video autoplay-in-view, story viewer auto-advance/hold-to-pause/keyboard/swipe, eliminate `PostCard` 3x waterfall & wire follower feed fan-out.
+4. **Phase 3.3 — Profile & Settings:** Highlights row + reorder, Saved Collections UI, Tagged tab, Followers search & remove-follower, "Followed by" mutuals, story archive & privacy controls (hide story from, comment/tag/mention controls).
+5. **Phase 3.4 — Explore & Search:** 5-tile asymmetric mosaic, hover stats, next/prev Post Viewer cycling, "Not interested", recent searches clear/remove, places/locations, dedicated Hashtag/Location Top+Recent pages, Suggested Accounts page; fix `content-service` Redis TLS client.
+6. **Phase 3.5 — Reels:** Virtualized full-height vertical snap player, autoplay-in-view, persistent mute, tap-to-pause, custom scrubber, keyboard (`Up`/`Down`/`Space`/`M`), next-reel preload, in-place comments drawer, follow button.
+7. **Phase 3.6 — Messages:** Group chats + admin management, Vanish mode UI + worker wiring, story-reply preview cards, scroll-to-unread, date separators, in-chat search, offline send retry queue & de-duplication.
+8. **Phase 3.7 — Notifications:** Granular preferences + Pause All, story mention/reply/reaction notifications, optional Web Push opt-in.
+9. **Phase 4 — Cross-cutting Polish & Verification:** Full Playwright E2E across 3 viewports (`1440px`, `900px`, `390px`), zoom audit (`90–125%`), WCAG AA / keyboard checks, local load smoke test, and final parity report.

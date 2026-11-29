@@ -1,0 +1,61 @@
+.skeleton {
+  display: block;
+  background: linear-gradient(
+    90deg,
+    var(--surfaceElevated) 0%,
+    var(--surfaceHover) 45%,
+    var(--surfaceElevated) 90%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.4s var(--ease-standard, ease) infinite;
+}
+
+.circle {
+  border-radius: 50%;
+}
+
+.storyTray {
+  display: flex;
+  gap: 16px;
+  padding: 12px 4px;
+  overflow: hidden;
+}
+
+.storyCell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.postCard {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 0 22px;
+  border-bottom: 1px solid var(--line);
+}
+
+.postHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.postHeadMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.postFoot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}

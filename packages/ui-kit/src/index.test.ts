@@ -1,19 +1,32 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ActionMenu,
   Avatar,
   Badge,
   Button,
   Card,
+  EmptyState,
+  IconButton,
   Input,
+  MediaViewer,
   Modal,
+  PostCardSkeleton,
+  Sheet,
+  Skeleton,
   Spinner,
+  StoryTraySkeleton,
+  Switch,
   Tabs,
   ThemeProvider,
   ToastProvider,
+  elevation,
   fontSize,
+  motion,
   radius,
   spacing,
   themeTokens,
+  themeTokensToCssVars,
+  typography,
   useTheme,
   useToast,
   zIndex,
@@ -35,14 +48,29 @@ describe('@genx/ui-kit', () => {
     const requiredTokens: readonly (keyof ThemeTokens)[] = [
       'bg',
       'surface',
+      'surfaceElevated',
+      'surfaceHover',
+      'surfaceGlass',
       'line',
+      'lineSubtle',
       'ink',
+      'inkSecondary',
       'muted',
       'accent',
+      'accentHover',
+      'accentSoft',
+      'accentInk',
       'cream',
       'error',
       'success',
       'warning',
+      'ringUnseen',
+      'ringSeen',
+      'ringCloseFriends',
+      'shadowSm',
+      'shadowMd',
+      'shadowLg',
+      'shadowModal',
     ];
 
     expect(Object.keys(themeTokens).sort()).toEqual([...concreteThemes].sort());
@@ -54,15 +82,20 @@ describe('@genx/ui-kit', () => {
         expect(typeof tokens[token]).toBe('string');
         expect(tokens[token].length).toBeGreaterThan(0);
       }
+      const cssVars = themeTokensToCssVars(tokens);
+      expect(cssVars['--bg']).toBe(tokens.bg);
+      expect(cssVars['--accent']).toBe(tokens.accent);
     }
   });
 
-  it('defines non-empty spacing, radius, fontSize, and zIndex scales', () => {
+  it('defines spacing, radius, typography, motion, elevation, and zIndex scales', () => {
     expect(Array.isArray(spacing)).toBe(true);
     expect(spacing.length).toBeGreaterThan(0);
-
     expect(Object.keys(radius).length).toBeGreaterThan(0);
     expect(Object.keys(fontSize).length).toBeGreaterThan(0);
+    expect(Object.keys(typography.typeScale).length).toBeGreaterThan(0);
+    expect(Object.keys(motion.durations).length).toBeGreaterThan(0);
+    expect(Object.keys(elevation).length).toBeGreaterThan(0);
     expect(Object.keys(zIndex).length).toBeGreaterThan(0);
   });
 
@@ -71,13 +104,22 @@ describe('@genx/ui-kit', () => {
       ThemeProvider,
       useTheme,
       Button,
+      IconButton,
       Avatar,
       Card,
       Badge,
       Modal,
+      Sheet,
+      ActionMenu,
+      Switch,
       ToastProvider,
       useToast,
       Spinner,
+      Skeleton,
+      StoryTraySkeleton,
+      PostCardSkeleton,
+      EmptyState,
+      MediaViewer,
       Tabs,
     };
 
@@ -85,7 +127,6 @@ describe('@genx/ui-kit', () => {
       expect(typeof exported, `${name} should be exported as a function`).toBe('function');
     }
 
-    // Input is wrapped in React.forwardRef, which produces an object with a render function.
     expect(Input).toBeDefined();
     expect(typeof Input).toBe('object');
     expect(Input).toHaveProperty('$$typeof', Symbol.for('react.forward_ref'));

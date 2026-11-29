@@ -1,15 +1,13 @@
 # Current state
 
-- Session update: Slimmed codebase and cleared dead code/junk on branch `refactor/slim-codebase` (UI completely untouched):
-  1. **Build Junk & Binary Bloat**: Removed untracked Prisma `.tmp4756`, empty `.dist/`, tracked binary docs (`GenX — Master Build Prompt for Codex.pdf`, `GenX_Complete_Deployment_and_Architecture_Guide.docx`), and unused root configs (`turbo.json`, `lighthouserc.json`); hardened `.gitignore`.
-  2. **Dead Packages & Unused Deps**: Removed 4 zero-reference workspace packages (`@genx/eslint-config`, `@genx/feature-flags`, `@genx/testing`, `@genx/tsconfig` — 29 -> 25 workspace projects) and pruned unused `@genx/*` dependencies from 6 service manifests.
-  3. **Orphaned Web Files (Zero UI Change)**: Removed 7 unimported dead files (`home-experience.tsx/.module.css`, `media-carousel.tsx`, `message-item.tsx`, `messages.module.css`, `thread.module.css`, `post-detail.module.css`).
-  4. **Backend Deduplication**: Consolidated 3 duplicated `InMemoryRateLimiter` files + inline `SlidingRateLimiter`/`InMemoryCommentLimiter` into `@genx/resilience` ([rate-limit.ts](../../packages/resilience/src/rate-limit.ts)) and deduplicated `DUMMY_ARGON2_HASH` in `auth-service`.
-  5. **Phantom Infra & Redundant Docs**: Removed unapplied `infra/{argocd,helm,terraform}`, unused `grafana-genx-slo.json`, obsolete scripts (`verify-on-host.ps1`, `chaos-drill.sh`), superseded docs (`MASTER_SPEC.md`, `MIGRATION_NOTES_USER.md`, `PROMPTS/`, `PLAN-*.md`), and duplicate `ENABLE_LINK_PREVIEWS` in `.env.example`.
-- Current phase: Codebase Cleanup & Consolidation (`refactor/slim-codebase`)
-- NEXT STEP: Review `refactor/slim-codebase` diff and merge/rebase into `main` when ready; optionally prune the 11 merged local `phase-06..16` branches.
-- Last green commit: `main` (`e42c157`)
-- In-flight branch: `refactor/slim-codebase`
+- Session update: Completed Phase 1 (Instagram web parity audit + ADRs) and Phase 2 (Atelier Obsidian & Alabaster design system, upgraded `@genx/ui-kit` primitives, and `/design-system` living gallery + Sample Home Screen preview) on branch `feat/ig-parity-rebuild`:
+  1. **Phase 1 Docs**: Created [IG_PARITY.md](../IG_PARITY.md), [ADR 0002](../ADR/0002-design-system-and-ui-architecture.md), [ADR 0003](../ADR/0003-client-data-layer-and-virtualization.md), [ADR 0004](../ADR/0004-scale-to-100k-backend-architecture.md), and [PROGRESS.md](../PROGRESS.md).
+  2. **Phase 2 Design System**: Expanded [tokens.ts](../../packages/ui-kit/src/tokens.ts), [theme-provider.tsx](../../packages/ui-kit/src/theme-provider.tsx), [layout.tsx](../../apps/web/app/layout.tsx) (`next/font/google`), [globals.css](../../apps/web/app/globals.css), and added `Sheet`, `ActionMenu`, `Skeleton`, `EmptyState`, `IconButton`, `Switch`, `MediaViewer`, plus story-ring `Avatar` states.
+  3. **Visual Preview & Verification**: Built `/design-system` ([page.tsx](../../apps/web/app/design-system/page.tsx)) + Playwright E2E ([design-system.spec.ts](../../tests/e2e/design-system.spec.ts)) passing across Desktop (`1440x900`), Tablet (`900x1024`), and Mobile (`390x844`) in Obsidian & Alabaster with 0 console/page errors and 0 horizontal overflow.
+- Current phase: Phase 2 Design System Review Gate (`feat/ig-parity-rebuild`)
+- NEXT STEP: Obtain user approval on the visual direction, then begin Phase 3.1 (Upload & Shared Post Viewer).
+- Last green commit: `refactor/slim-codebase` (`1e2b31f`)
+- In-flight branch: `feat/ig-parity-rebuild`
 - Completed (Deployment & Live Verification):
   - Vercel web frontend deployed at `https://gen-x-full-stack.vercel.app`; Neon PostgreSQL schemas migrated (`prisma migrate deploy` incl. `20261129021500_comments_counters_soft_delete` in `content`).
   - Live Playwright + Socket.io E2E verification passed all 5 suites (`http500s: 0`, Neon Postgres + Cloudflare R2 + built Next.js + Socket.io) covering 6 viewports (`1920..390px`), zoom levels (`90..125%`), 4 themes, EN/हि, depth-1 replies, live multi-user comments/likes/deletes, notifications deep-link, Share modal, DM `POST_SHARE` + unavailable fallback, private post gating, `429` rate limits, and block exclusion.

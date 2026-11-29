@@ -1,9 +1,36 @@
-.card { border-radius: 12px; color: var(--ink); }
-.flat { background: var(--surface); border: 1px solid var(--line); }
-.elevated { background: var(--surface); box-shadow: 0 4px 24px rgba(0,0,0,0.25); }
-.glass {
-  background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
-  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+.card {
+  border-radius: 16px;
+  color: var(--ink);
 }
-.interactive { cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease; }
-.interactive:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(0,0,0,0.3); }
+
+.flat {
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.elevated {
+  background: var(--surfaceElevated);
+  border: 1px solid var(--lineSubtle);
+  box-shadow: var(--shadowMd);
+}
+
+.glass {
+  background: var(--surfaceGlass);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.interactive {
+  cursor: pointer;
+  transition:
+    transform var(--dur-fast, 160ms) var(--ease-standard, ease),
+    border-color var(--dur-fast, 160ms) var(--ease-standard, ease),
+    box-shadow var(--dur-fast, 160ms) var(--ease-standard, ease);
+}
+
+.interactive:hover {
+  transform: translateY(-2px);
+  border-color: var(--muted);
+  box-shadow: var(--shadowLg);
+}

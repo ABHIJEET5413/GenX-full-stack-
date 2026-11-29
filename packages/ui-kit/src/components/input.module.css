@@ -1,20 +1,44 @@
-.wrap { display: flex; flex-direction: column; gap: 4px; }
-.label { font-size: 0.875rem; color: var(--ink); font-weight: 500; }
+.wrap { display: flex; flex-direction: column; gap: 6px; }
+.label { font-size: 0.8125rem; color: var(--inkSecondary); font-weight: 600; letter-spacing: -0.01em; }
 .field {
-  height: 40px; padding: 0 12px; border-radius: 8px;
-  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
-  font-size: 0.875rem; font-family: inherit; outline: none;
-  transition: border-color 0.15s ease;
+  height: 42px;
+  padding: 0 13px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surfaceElevated);
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-family: inherit;
+  outline: none;
+  transition:
+    border-color var(--dur-fast, 160ms) var(--ease-standard, ease),
+    background-color var(--dur-fast, 160ms) var(--ease-standard, ease),
+    box-shadow var(--dur-fast, 160ms) var(--ease-standard, ease);
 }
-.field:focus { border-color: var(--accent); }
+.field::placeholder { color: var(--muted); }
+.field:focus {
+  border-color: var(--accent);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px var(--accentSoft);
+}
 .fieldError { border-color: var(--error); }
-.textarea { height: auto; min-height: 80px; padding: 8px 12px; resize: vertical; }
+.textarea { height: auto; min-height: 88px; padding: 10px 13px; resize: vertical; }
 .helper { font-size: 0.75rem; color: var(--muted); }
-.errorText { font-size: 0.75rem; color: var(--error); }
+.errorText { font-size: 0.75rem; color: var(--error); font-weight: 500; }
 .pwWrap { position: relative; display: flex; }
-.pwWrap .field { flex: 1; padding-right: 40px; }
+.pwWrap .field { flex: 1; padding-right: 48px; }
 .pwToggle {
-  position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
-  background: none; border: none; color: var(--muted); cursor: pointer;
-  font-size: 0.75rem; padding: 2px 4px;
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 4px 6px;
+  border-radius: 6px;
 }
+.pwToggle:hover { color: var(--ink); }

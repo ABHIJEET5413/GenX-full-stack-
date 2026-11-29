@@ -3,7 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { t, type Locale, type TranslationKey } from '@genx/i18n';
-import { ThemeProvider, ToastProvider, themeTokens, useTheme, type ThemeTokens } from '@genx/ui-kit';
+import { ThemeProvider, ToastProvider, themeTokens, themeTokensToCssVars, useTheme, type ThemeTokens } from '@genx/ui-kit';
 import { gateway, type AuthUserDto } from '../lib/gateway';
 import { recordNavigationPath } from '../lib/nav-history';
 import { CallPipProvider } from './call-pip-provider';
@@ -44,23 +44,10 @@ function ThemeVarSync() {
     const apply = () => {
       const tokens = resolveActiveTokens(theme);
       const root = document.documentElement.style;
-      root.setProperty('--bg', tokens.bg);
-      root.setProperty('--surface', tokens.surface);
-      root.setProperty('--line', tokens.line);
-      root.setProperty('--ink', tokens.ink);
-      root.setProperty('--muted', tokens.muted);
-      root.setProperty('--accent', tokens.accent);
-      root.setProperty('--cream', tokens.cream);
-      root.setProperty('--error', tokens.error);
-      root.setProperty('--success', tokens.success);
-      root.setProperty('--warning', tokens.warning);
-      root.setProperty('--gx-bg', tokens.bg);
-      root.setProperty('--gx-surface', tokens.surface);
-      root.setProperty('--gx-line', tokens.line);
-      root.setProperty('--gx-ink', tokens.ink);
-      root.setProperty('--gx-muted', tokens.muted);
-      root.setProperty('--gx-accent', tokens.accent);
-      root.setProperty('--gx-accent-ink', theme === 'light' ? '#ffffff' : '#0b0e05');
+      const vars = themeTokensToCssVars(tokens);
+      for (const [k, v] of Object.entries(vars)) {
+        root.setProperty(k, v);
+      }
       document.documentElement.dataset.theme = theme;
     };
 
@@ -126,7 +113,12 @@ export function AppProviders({ children }: { children: ReactNode }) {
   const redirectToLoginOnce = useCallback(() => {
     if (redirectedRef.current || typeof window === 'undefined') return;
     const path = window.location?.pathname ?? '/';
-    const isPublic = path === '/' || path.startsWith('/login') || path.startsWith('/register') || path.startsWith('/complete-account');
+    const isPublic =
+      path === '/' ||
+      path.startsWith('/login') ||
+      path.startsWith('/register') ||
+      path.startsWith('/complete-account') ||
+      path.startsWith('/design-system');
     if (isPublic) return;
     redirectedRef.current = true;
     window.location.replace('/login');
@@ -171,7 +163,11 @@ export function AppProviders({ children }: { children: ReactNode }) {
     window.location.assign('/');
   }, []);
 
+  const currentPath = usePathname();
+  const skipAuthProbe = currentPath?.startsWith('/design-system') ?? false;
+
   useEffect(() => {
+    if (skipAuthProbe) return;
     void refreshAuth();
     const onChanged = () => { void refreshAuth(); };
     const onExpired = () => {
@@ -185,7 +181,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
       window.removeEventListener('genx:auth-changed', onChanged);
       window.removeEventListener('genx:session-expired', onExpired);
     };
-  }, [refreshAuth, redirectToLoginOnce]);
+  }, [skipAuthProbe, refreshAuth, redirectToLoginOnce]);
 
   const authValue = useMemo<AuthContextValue>(
     () => ({ authStatus, user, refreshAuth, setSession, signOut }),
