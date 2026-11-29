@@ -11,13 +11,15 @@
   position: sticky;
   top: 0;
   z-index: 6;
-  background: var(--bg);
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   padding: 12px 4px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line);
 }
 
 .titleWrap {
@@ -29,9 +31,16 @@
 
 .header h1 {
   margin: 0;
-  font-size: 1.5rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-family: var(--font-display, 'Syne', sans-serif);
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  background: var(--accentGradient, linear-gradient(135deg, #ff2e93, #8b5cf6, #00e5ff));
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: gxGradientShift 6s ease infinite;
 }
 
 .backBtn {
@@ -104,37 +113,52 @@
 
 .filterChip {
   border: 1px solid var(--line);
-  background: var(--surface);
+  background: var(--surfaceGlass, var(--surface));
+  backdrop-filter: blur(12px);
   color: var(--muted);
   border-radius: 999px;
-  padding: 6px 13px;
+  padding: 7px 14px;
   font-size: 0.82rem;
-  font-weight: 600;
+  font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
+  transition: transform 160ms var(--ease-spring, ease), border-color 140ms ease, color 140ms ease, box-shadow 160ms ease;
+}
+
+.filterChip:hover {
+  color: var(--ink);
+  border-color: var(--accent);
+  transform: translateY(-1px);
 }
 
 .filterChipActive {
-  color: var(--ink);
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.22);
+  background: var(--accentGradientBtn, linear-gradient(135deg, #ff2e93, #9333ea));
+  box-shadow: 0 6px 18px rgba(255, 46, 147, 0.32);
 }
 
 .requestsBanner {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 14px;
-  border-radius: 14px;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  padding: 14px 16px;
+  border-radius: 20px;
+  background:
+    radial-gradient(240px 120px at 0% 50%, rgba(255, 46, 147, 0.16), transparent 70%),
+    var(--surfaceGlass, var(--surface));
+  backdrop-filter: blur(18px);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
+  box-shadow: var(--shadowSm), var(--glassSpecular, inset 0 1px 0 rgba(255, 255, 255, 0.12));
   text-decoration: none;
   color: var(--ink);
-  transition: background 150ms ease;
+  transition: transform 180ms var(--ease-spring, ease), border-color 150ms ease, box-shadow 180ms ease;
 }
 
 .requestsBanner:hover {
-  background: var(--surface-raised, var(--surface));
+  transform: translateY(-2px);
+  border-color: var(--accent);
+  box-shadow: var(--shadowMd);
 }
 
 .avatarStack {
@@ -215,9 +239,11 @@
 
 .sectionHeader {
   position: sticky;
-  top: 59px;
+  top: 62px;
   z-index: 4;
-  background: var(--bg);
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   padding: 10px 4px 6px;
   margin: 4px 0 0;
   font-size: 0.88rem;

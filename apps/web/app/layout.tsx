@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Instrument_Serif, JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google';
+import { JetBrains_Mono, Plus_Jakarta_Sans, Syne } from 'next/font/google';
 import { AppProviders } from '../components/app-providers';
 import './globals.css';
 
@@ -10,10 +10,9 @@ const plusJakarta = Plus_Jakarta_Sans({
   display: 'swap',
 });
 
-const instrumentSerif = Instrument_Serif({
+const syne = Syne({
   subsets: ['latin'],
-  weight: ['400'],
-  style: ['normal', 'italic'],
+  weight: ['600', '700', '800'],
   variable: '--font-display',
   display: 'swap',
 });
@@ -26,8 +25,8 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'GenX — Visual Social Atelier',
-  description: 'A calm, high-craft social platform for photos, reels, stories, and direct conversations.',
+  title: 'GenX — Drop the Vibe',
+  description: 'Next-gen visual social universe for photos, reels, stories, and instant chats.',
 };
 
 export default function RootLayout({
@@ -40,7 +39,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${plusJakarta.variable} ${instrumentSerif.variable} ${jetbrainsMono.variable}`}
+      className={`${plusJakarta.variable} ${syne.variable} ${jetbrainsMono.variable}`}
     >
       <body>
         <AppProviders>

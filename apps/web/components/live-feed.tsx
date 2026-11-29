@@ -11,6 +11,7 @@ import type { CollectionRecord, FeedPost, SearchUserResult } from '../lib/social
 import { useAuth, useLocale } from './app-providers';
 import { AppShell } from './app-shell';
 import { HomeRightRail } from './home/home-right-rail';
+import { HomeVibeBanner } from './home/home-vibe-banner';
 import { InlineSuggestionsCard } from './home/inline-suggestions-card';
 import { PostCard } from './post-card';
 import { CONTENT_PUBLISHED_EVENT } from './post-composer';
@@ -239,6 +240,8 @@ export function LiveFeed() {
               <span>{tr('home.newPostsPill')}</span>
             </button>
           )}
+
+          <HomeVibeBanner isAnonymous={isAnonymous} />
 
           <div className={styles.modeTabsRow} role="tablist" aria-label={tr('feed.heading')}>
             <button

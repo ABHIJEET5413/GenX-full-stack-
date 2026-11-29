@@ -11,7 +11,18 @@
   grid-template-columns: 180px minmax(0, 1fr);
   gap: 28px 40px;
   align-items: start;
-  margin-bottom: 32px;
+  margin-bottom: 28px;
+  padding: 26px 28px;
+  border-radius: 26px;
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line));
+  background:
+    radial-gradient(360px 200px at 10% 0%, rgba(255, 46, 147, 0.2), transparent 72%),
+    radial-gradient(320px 200px at 92% 100%, rgba(0, 229, 255, 0.14), transparent 72%),
+    var(--surfaceGlass, var(--surface));
+  backdrop-filter: blur(22px) saturate(1.35);
+  -webkit-backdrop-filter: blur(22px) saturate(1.35);
+  box-shadow: var(--shadowMd), var(--glassSpecular, inset 0 1px 0 rgba(255, 255, 255, 0.14));
+  animation: gxFadeUp 340ms var(--ease-decelerate, ease) both;
 }
 
 .avatarCol {
@@ -44,10 +55,15 @@
 
 .usernameHeading {
   margin: 0;
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: var(--ink);
-  letter-spacing: -0.02em;
+  font-family: var(--font-display, 'Syne', sans-serif);
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  background: var(--accentGradient, linear-gradient(135deg, #ff2e93, #8b5cf6, #00e5ff));
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
   overflow-wrap: anywhere;
 }
 
@@ -72,27 +88,32 @@
 .countsRow {
   display: flex;
   align-items: center;
-  gap: 28px;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
-.countItem {
-  font-size: 0.96rem;
+.countItem,
+.countBtn {
+  font-size: 0.9rem;
   color: var(--ink);
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surfaceElevated) 80%, transparent);
+  border: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+  transition: border-color 150ms ease, transform 160ms var(--ease-spring, ease);
+}
+
+.countItem:hover,
+.countBtn:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  transform: translateY(-1px);
+  text-decoration: none;
 }
 
 .countBtn {
-  background: transparent;
-  border: 0;
-  padding: 0;
-  font: inherit;
-  color: var(--ink);
+  font-family: inherit;
   cursor: pointer;
-}
-
-.countBtn:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 
 .bioBlock {

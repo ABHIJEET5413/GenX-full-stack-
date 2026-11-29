@@ -4,6 +4,7 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
+  transition: transform var(--dur-fast, 160ms) var(--ease-spring, ease);
 }
 
 .img {
@@ -19,10 +20,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--surfaceElevated);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 26%, var(--surfaceElevated)), color-mix(in srgb, var(--accentViolet, #8b5cf6) 28%, var(--surfaceElevated)));
   color: var(--ink);
-  border: 1px solid var(--line);
-  font-weight: 600;
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--line));
+  font-weight: 700;
   letter-spacing: -0.02em;
   text-transform: uppercase;
 }
@@ -39,6 +40,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  transition: transform var(--dur-fast, 160ms) var(--ease-spring, ease), filter var(--dur-fast, 160ms) ease;
 }
 
 .ringGap {
@@ -50,6 +52,7 @@
 
 .ringUnseen {
   background: var(--ringUnseen);
+  box-shadow: 0 0 16px rgba(255, 46, 147, 0.32), 0 0 8px rgba(0, 229, 255, 0.2);
 }
 
 .ringSeen {
@@ -58,6 +61,7 @@
 
 .ringCloseFriends {
   background: var(--ringCloseFriends);
+  box-shadow: 0 0 14px rgba(34, 240, 144, 0.34);
 }
 
 .dot {
@@ -72,21 +76,31 @@
   min-height: 9px;
 }
 
-.online { background: var(--success); }
+.online {
+  background: var(--success);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--success) 75%, transparent);
+  animation: onlinePulse 2.4s ease-in-out infinite;
+}
+
 .offline { background: var(--muted); }
+
+@keyframes onlinePulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--success) 65%, transparent); }
+  50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--success) 0%, transparent); }
+}
 
 .addBadge {
   position: absolute;
   bottom: -1px;
   right: -1px;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--accentGradientBtn, linear-gradient(135deg, #ff2e93, #8b5cf6));
   color: var(--accentInk);
   border: 2px solid var(--bg);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: var(--shadowSm);
+  box-shadow: 0 4px 12px rgba(255, 46, 147, 0.42);
 }

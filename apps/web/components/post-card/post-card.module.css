@@ -1,8 +1,18 @@
 .card {
   width: 100%;
-  padding: 0 0 20px;
-  border-bottom: 1px solid var(--line);
-  background: transparent;
+  padding: 12px 14px 18px;
+  border-radius: 24px;
+  border: 1px solid var(--line);
+  background: var(--surfaceGlass, var(--surface));
+  backdrop-filter: blur(20px) saturate(1.25);
+  -webkit-backdrop-filter: blur(20px) saturate(1.25);
+  box-shadow: var(--shadowMd), var(--glassSpecular, inset 0 1px 0 rgba(255, 255, 255, 0.1));
+  transition: border-color 200ms ease, box-shadow 220ms ease;
+  animation: gxFadeUp 340ms var(--ease-decelerate, ease) both;
+}
+
+.card:hover {
+  border-color: color-mix(in srgb, var(--accent) 34%, var(--line));
 }
 
 .header {
@@ -10,7 +20,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 8px 4px 12px;
+  padding: 4px 2px 12px;
 }
 
 .headerLeft {
@@ -27,7 +37,8 @@
   justify-content: center;
   padding: 2px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--accent), #f59e0b 52%, #ec4899);
+  background: var(--ringUnseen, conic-gradient(from 40deg, #ff2e93, #a855f7, #00e5ff, #ffbe0b, #ff2e93));
+  box-shadow: 0 0 12px rgba(255, 46, 147, 0.28);
   flex-shrink: 0;
   text-decoration: none;
 }

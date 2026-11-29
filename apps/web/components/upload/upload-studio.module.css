@@ -51,9 +51,9 @@
 }
 
 .modeBtnActive {
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+  background: var(--accentGradientBtn, linear-gradient(135deg, #ff2e93, #9333ea));
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgba(255, 46, 147, 0.34);
 }
 
 .draftBanner {
@@ -76,41 +76,49 @@
 }
 
 .dropzone {
-  border: 1.5px dashed var(--line);
-  border-radius: 16px;
-  padding: 36px 20px;
-  min-height: 260px;
+  border: 1.5px dashed color-mix(in srgb, var(--accent) 44%, var(--line));
+  border-radius: 22px;
+  padding: 40px 22px;
+  min-height: 270px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
-  gap: 12px;
-  background: var(--surface2, rgba(255, 255, 255, 0.02));
-  transition: border-color 160ms ease, background-color 160ms ease;
+  gap: 14px;
+  background:
+    radial-gradient(280px 160px at 50% 0%, rgba(255, 46, 147, 0.14), transparent 72%),
+    radial-gradient(260px 160px at 50% 100%, rgba(0, 229, 255, 0.1), transparent 72%),
+    color-mix(in srgb, var(--surfaceElevated) 72%, transparent);
+  transition: border-color 180ms ease, background 180ms ease, transform 200ms var(--ease-spring, ease), box-shadow 200ms ease;
 }
 
 .dropzoneActive {
   border-color: var(--accent);
-  background: rgba(var(--accentRgb, 212, 168, 83), 0.08);
+  transform: scale(1.01);
+  box-shadow: 0 0 36px rgba(255, 46, 147, 0.28);
 }
 
 .dropIcon {
-  width: 56px;
-  height: 56px;
+  width: 64px;
+  height: 64px;
   border-radius: 50%;
-  background: var(--surface);
-  border: 1px solid var(--line);
+  background: var(--accentGradientBtn, linear-gradient(135deg, #ff2e93, #8b5cf6));
+  border: 2px solid rgba(255, 255, 255, 0.22);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--accent);
+  color: #ffffff;
+  box-shadow: 0 10px 28px rgba(255, 46, 147, 0.42);
+  animation: gxPulseGlow 2.8s ease-in-out infinite;
 }
 
 .dropTitle {
   margin: 0;
-  font-size: 1.05rem;
-  font-weight: 600;
+  font-family: var(--font-display, 'Syne', sans-serif);
+  font-size: 1.18rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
 }
 
 .dropHint {

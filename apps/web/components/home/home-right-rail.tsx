@@ -91,7 +91,7 @@ export function HomeRightRail({ suggestions, isAnonymous }: HomeRightRailProps) 
           <span>·</span>
           <Link href="/settings">{tr('home.footerTerms')}</Link>
         </nav>
-        <p className={styles.railCopy}>© {new Date().getFullYear()} GENX ATELIER</p>
+        <p className={styles.railCopy}>© {new Date().getFullYear()} GENX · DROP THE VIBE</p>
       </footer>
     </aside>
   );
