@@ -11,7 +11,12 @@ import { CacheAsideFeedReader, FeedRanker } from './feed.js';
 import { RedisFeedCache, RedisRespClient } from './redis-feed-cache.js';
 import { MediaCompletionService, MediaService, MultipartMediaService } from './media.js';
 import { S3CompatibleStorage } from './s3-storage.js';
-const prisma = process.env.CONTENT_DATABASE_URL ? new PrismaClient({ datasourceUrl: process.env.CONTENT_DATABASE_URL }) : undefined;
+const prisma = process.env.CONTENT_DATABASE_URL
+  ? new PrismaClient({
+      datasourceUrl: process.env.CONTENT_DATABASE_URL,
+      transactionOptions: { maxWait: 10_000, timeout: 15_000 },
+    })
+  : undefined;
 const storage = process.env.ENABLE_OBJECT_STORAGE === 'true' && process.env.OBJECT_STORAGE_ENDPOINT && process.env.OBJECT_STORAGE_BUCKET && process.env.OBJECT_STORAGE_ACCESS_KEY && process.env.OBJECT_STORAGE_SECRET_KEY
   ? new S3CompatibleStorage({ endpoint: process.env.OBJECT_STORAGE_ENDPOINT, bucket: process.env.OBJECT_STORAGE_BUCKET, accessKeyId: process.env.OBJECT_STORAGE_ACCESS_KEY, secretAccessKey: process.env.OBJECT_STORAGE_SECRET_KEY, region: process.env.OBJECT_STORAGE_REGION ?? 'us-east-1' }) : undefined;
 const repository = prisma ? new PrismaContentRepository(prisma, storage) : new UnavailableContentRepository();
@@ -22,6 +27,7 @@ const feed = process.env.ENABLE_FEED_READ_MODEL === 'true' && prisma ? new Cache
 const viewCounter = redisClient ? new RedisHyperLogLogViewCounter(redisClient) : undefined;
 const app = buildApp({
   repository,
+  ...(prisma ? { prisma } : {}),
   ...(feed ? { feed } : {}),
   ...(storage ? { media: new MediaService(repository, storage), multipart: new MultipartMediaService(repository, storage), completion: new MediaCompletionService(repository, storage), mediaUrls: storage } : {}),
   ...(prisma ? { stories: new PrismaStoryRepository(prisma, viewCounter), collections: new PrismaCollectionRepository(prisma), discovery: new PrismaDiscoveryRepository(prisma, redisClient) } : {})

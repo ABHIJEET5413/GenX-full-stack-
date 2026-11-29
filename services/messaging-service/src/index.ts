@@ -22,6 +22,7 @@ import {
   broadcastMessage,
   broadcastNotificationNew,
   broadcastNotificationUpdated,
+  broadcastPostRealtimeEvent,
   broadcastPresence,
   hasActiveConversationView,
   type MessagingRealtimeServer,
@@ -30,7 +31,10 @@ import { attachRedisAdapter, redisUrlFor } from './realtime-redis.js';
 import { UnavailableMessagingRepository, type MessageRecord } from './repository.js';
 
 const prisma = process.env.MESSAGING_DATABASE_URL
-  ? new PrismaClient({ datasourceUrl: process.env.MESSAGING_DATABASE_URL })
+  ? new PrismaClient({
+      datasourceUrl: process.env.MESSAGING_DATABASE_URL,
+      transactionOptions: { maxWait: 10_000, timeout: 15_000 },
+    })
   : undefined;
 const repository = prisma ? new PrismaMessagingRepository(prisma) : new UnavailableMessagingRepository();
 
@@ -85,6 +89,7 @@ let publishPresence: ((record: PresenceRecord) => void) | undefined;
 
 const app = buildApp({
   repository,
+  ...(prisma ? { prisma } : {}),
   ...(prisma ? { inbox: new PrismaNotificationInbox(prisma) } : {}),
   ...(notifications ? { notifications } : {}),
   ...(dmReader ? { dmReader } : {}),
@@ -100,6 +105,9 @@ const app = buildApp({
   linkPreviewFetcher,
   ...(presenceStore ? { presenceStore } : {}),
   onMessageSent: (message) => publishMessage?.(message),
+  onPostEvent: (event) => {
+    if (ioRef) broadcastPostRealtimeEvent(ioRef, event.type, event.postId, event.payload);
+  },
   onPresenceUpdated: (record) => publishPresence?.(record),
 });
 
@@ -129,7 +137,7 @@ const realtime =
         repository,
         process.env.AUTH_JWT_SECRET,
         process.env.WEB_ORIGIN ?? process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000',
-        { presenceStore, dmPresence, callCoordinator, sessionValidator },
+        { presenceStore, dmPresence, dmReader, prisma, callCoordinator, sessionValidator },
       )
     : undefined;
 ioRef = realtime;

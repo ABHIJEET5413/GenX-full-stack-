@@ -178,7 +178,8 @@ export default function ExplorePage() {
                 {items.map((item) => (
                   <Link
                     key={item.id}
-                    href={`/post/${encodeURIComponent(item.id)}`}
+                    href={`/p/${encodeURIComponent(item.id)}`}
+                    scroll={false}
                     className={styles.tile}
                     aria-label={item.caption ?? tr('explore.mediaTextPost')}
                   >

@@ -7,11 +7,20 @@ export const metadata: Metadata = {
   description: 'A new social space for the generation in motion.',
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default function RootLayout({
+  children,
+  modal,
+}: Readonly<{
+  children: React.ReactNode;
+  modal?: React.ReactNode;
+}>) {
   return (
     <html lang="en">
       <body>
-        <AppProviders>{children}</AppProviders>
+        <AppProviders>
+          {children}
+          {modal}
+        </AppProviders>
       </body>
     </html>
   );

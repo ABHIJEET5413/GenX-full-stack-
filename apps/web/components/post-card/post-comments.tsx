@@ -78,7 +78,7 @@ export function PostComments({
       {(commentCount > 0 || previewComments.length > 0) && (
         <div className={styles.commentsBlock}>
           {commentCount > 0 && (
-            <Link href={`/post/${encodeURIComponent(postId)}`} className={styles.viewAllLink}>
+            <Link href={`/p/${encodeURIComponent(postId)}`} scroll={false} className={styles.viewAllLink}>
               {viewAllText}
             </Link>
           )}
@@ -97,7 +97,7 @@ export function PostComments({
       )}
 
       {bottomTimestamp && (
-        <Link href={`/post/${encodeURIComponent(postId)}`} className={styles.bottomTime}>
+        <Link href={`/p/${encodeURIComponent(postId)}`} scroll={false} className={styles.bottomTime}>
           <time dateTime={createdAt}>{bottomTimestamp}</time>
         </Link>
       )}
@@ -138,7 +138,7 @@ export function PostComments({
             className={styles.commentInput}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            maxLength={2000}
+            maxLength={2200}
             aria-label={tr('feed.addCommentPlaceholder')}
             placeholder={tr('feed.addCommentPlaceholder')}
           />

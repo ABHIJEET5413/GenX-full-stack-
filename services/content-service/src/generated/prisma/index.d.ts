@@ -4006,11 +4006,17 @@ export namespace Prisma {
   export type PostAvgAggregateOutputType = {
     durationMs: number | null
     version: number | null
+    commentCount: number | null
+    likeCount: number | null
+    shareCount: number | null
   }
 
   export type PostSumAggregateOutputType = {
     durationMs: number | null
     version: number | null
+    commentCount: number | null
+    likeCount: number | null
+    shareCount: number | null
   }
 
   export type PostMinAggregateOutputType = {
@@ -4027,6 +4033,9 @@ export namespace Prisma {
     archivedAt: Date | null
     scheduledAt: Date | null
     version: number | null
+    commentCount: number | null
+    likeCount: number | null
+    shareCount: number | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -4045,6 +4054,9 @@ export namespace Prisma {
     archivedAt: Date | null
     scheduledAt: Date | null
     version: number | null
+    commentCount: number | null
+    likeCount: number | null
+    shareCount: number | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -4063,6 +4075,9 @@ export namespace Prisma {
     archivedAt: number
     scheduledAt: number
     version: number
+    commentCount: number
+    likeCount: number
+    shareCount: number
     createdAt: number
     updatedAt: number
     _all: number
@@ -4072,11 +4087,17 @@ export namespace Prisma {
   export type PostAvgAggregateInputType = {
     durationMs?: true
     version?: true
+    commentCount?: true
+    likeCount?: true
+    shareCount?: true
   }
 
   export type PostSumAggregateInputType = {
     durationMs?: true
     version?: true
+    commentCount?: true
+    likeCount?: true
+    shareCount?: true
   }
 
   export type PostMinAggregateInputType = {
@@ -4093,6 +4114,9 @@ export namespace Prisma {
     archivedAt?: true
     scheduledAt?: true
     version?: true
+    commentCount?: true
+    likeCount?: true
+    shareCount?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -4111,6 +4135,9 @@ export namespace Prisma {
     archivedAt?: true
     scheduledAt?: true
     version?: true
+    commentCount?: true
+    likeCount?: true
+    shareCount?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -4129,6 +4156,9 @@ export namespace Prisma {
     archivedAt?: true
     scheduledAt?: true
     version?: true
+    commentCount?: true
+    likeCount?: true
+    shareCount?: true
     createdAt?: true
     updatedAt?: true
     _all?: true
@@ -4234,6 +4264,9 @@ export namespace Prisma {
     archivedAt: Date | null
     scheduledAt: Date | null
     version: number
+    commentCount: number
+    likeCount: number
+    shareCount: number
     createdAt: Date
     updatedAt: Date
     _count: PostCountAggregateOutputType | null
@@ -4271,6 +4304,9 @@ export namespace Prisma {
     archivedAt?: boolean
     scheduledAt?: boolean
     version?: boolean
+    commentCount?: boolean
+    likeCount?: boolean
+    shareCount?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     media?: boolean | Post$mediaArgs<ExtArgs>
@@ -4298,6 +4334,9 @@ export namespace Prisma {
     archivedAt?: boolean
     scheduledAt?: boolean
     version?: boolean
+    commentCount?: boolean
+    likeCount?: boolean
+    shareCount?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }, ExtArgs["result"]["post"]>
@@ -4316,6 +4355,9 @@ export namespace Prisma {
     archivedAt?: boolean
     scheduledAt?: boolean
     version?: boolean
+    commentCount?: boolean
+    likeCount?: boolean
+    shareCount?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }, ExtArgs["result"]["post"]>
@@ -4334,11 +4376,14 @@ export namespace Prisma {
     archivedAt?: boolean
     scheduledAt?: boolean
     version?: boolean
+    commentCount?: boolean
+    likeCount?: boolean
+    shareCount?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type PostOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "authorId" | "kind" | "caption" | "location" | "durationMs" | "audioTrack" | "hlsManifestKey" | "status" | "pinnedAt" | "archivedAt" | "scheduledAt" | "version" | "createdAt" | "updatedAt", ExtArgs["result"]["post"]>
+  export type PostOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "authorId" | "kind" | "caption" | "location" | "durationMs" | "audioTrack" | "hlsManifestKey" | "status" | "pinnedAt" | "archivedAt" | "scheduledAt" | "version" | "commentCount" | "likeCount" | "shareCount" | "createdAt" | "updatedAt", ExtArgs["result"]["post"]>
   export type PostInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     media?: boolean | Post$mediaArgs<ExtArgs>
     likes?: boolean | Post$likesArgs<ExtArgs>
@@ -4379,6 +4424,9 @@ export namespace Prisma {
       archivedAt: Date | null
       scheduledAt: Date | null
       version: number
+      commentCount: number
+      likeCount: number
+      shareCount: number
       createdAt: Date
       updatedAt: Date
     }, ExtArgs["result"]["post"]>
@@ -4825,6 +4873,9 @@ export namespace Prisma {
     readonly archivedAt: FieldRef<"Post", 'DateTime'>
     readonly scheduledAt: FieldRef<"Post", 'DateTime'>
     readonly version: FieldRef<"Post", 'Int'>
+    readonly commentCount: FieldRef<"Post", 'Int'>
+    readonly likeCount: FieldRef<"Post", 'Int'>
+    readonly shareCount: FieldRef<"Post", 'Int'>
     readonly createdAt: FieldRef<"Post", 'DateTime'>
     readonly updatedAt: FieldRef<"Post", 'DateTime'>
   }
@@ -9548,8 +9599,18 @@ export namespace Prisma {
 
   export type AggregateComment = {
     _count: CommentCountAggregateOutputType | null
+    _avg: CommentAvgAggregateOutputType | null
+    _sum: CommentSumAggregateOutputType | null
     _min: CommentMinAggregateOutputType | null
     _max: CommentMaxAggregateOutputType | null
+  }
+
+  export type CommentAvgAggregateOutputType = {
+    likeCount: number | null
+  }
+
+  export type CommentSumAggregateOutputType = {
+    likeCount: number | null
   }
 
   export type CommentMinAggregateOutputType = {
@@ -9559,8 +9620,10 @@ export namespace Prisma {
     parentCommentId: string | null
     idempotencyKey: string | null
     body: string | null
+    likeCount: number | null
     createdAt: Date | null
     updatedAt: Date | null
+    deletedAt: Date | null
   }
 
   export type CommentMaxAggregateOutputType = {
@@ -9570,8 +9633,10 @@ export namespace Prisma {
     parentCommentId: string | null
     idempotencyKey: string | null
     body: string | null
+    likeCount: number | null
     createdAt: Date | null
     updatedAt: Date | null
+    deletedAt: Date | null
   }
 
   export type CommentCountAggregateOutputType = {
@@ -9581,11 +9646,21 @@ export namespace Prisma {
     parentCommentId: number
     idempotencyKey: number
     body: number
+    likeCount: number
     createdAt: number
     updatedAt: number
+    deletedAt: number
     _all: number
   }
 
+
+  export type CommentAvgAggregateInputType = {
+    likeCount?: true
+  }
+
+  export type CommentSumAggregateInputType = {
+    likeCount?: true
+  }
 
   export type CommentMinAggregateInputType = {
     id?: true
@@ -9594,8 +9669,10 @@ export namespace Prisma {
     parentCommentId?: true
     idempotencyKey?: true
     body?: true
+    likeCount?: true
     createdAt?: true
     updatedAt?: true
+    deletedAt?: true
   }
 
   export type CommentMaxAggregateInputType = {
@@ -9605,8 +9682,10 @@ export namespace Prisma {
     parentCommentId?: true
     idempotencyKey?: true
     body?: true
+    likeCount?: true
     createdAt?: true
     updatedAt?: true
+    deletedAt?: true
   }
 
   export type CommentCountAggregateInputType = {
@@ -9616,8 +9695,10 @@ export namespace Prisma {
     parentCommentId?: true
     idempotencyKey?: true
     body?: true
+    likeCount?: true
     createdAt?: true
     updatedAt?: true
+    deletedAt?: true
     _all?: true
   }
 
@@ -9659,6 +9740,18 @@ export namespace Prisma {
     /**
      * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
      * 
+     * Select which fields to average
+    **/
+    _avg?: CommentAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: CommentSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
      * Select which fields to find the minimum value
     **/
     _min?: CommentMinAggregateInputType
@@ -9689,6 +9782,8 @@ export namespace Prisma {
     take?: number
     skip?: number
     _count?: CommentCountAggregateInputType | true
+    _avg?: CommentAvgAggregateInputType
+    _sum?: CommentSumAggregateInputType
     _min?: CommentMinAggregateInputType
     _max?: CommentMaxAggregateInputType
   }
@@ -9700,9 +9795,13 @@ export namespace Prisma {
     parentCommentId: string | null
     idempotencyKey: string
     body: string
+    likeCount: number
     createdAt: Date
     updatedAt: Date
+    deletedAt: Date | null
     _count: CommentCountAggregateOutputType | null
+    _avg: CommentAvgAggregateOutputType | null
+    _sum: CommentSumAggregateOutputType | null
     _min: CommentMinAggregateOutputType | null
     _max: CommentMaxAggregateOutputType | null
   }
@@ -9728,8 +9827,10 @@ export namespace Prisma {
     parentCommentId?: boolean
     idempotencyKey?: boolean
     body?: boolean
+    likeCount?: boolean
     createdAt?: boolean
     updatedAt?: boolean
+    deletedAt?: boolean
     post?: boolean | PostDefaultArgs<ExtArgs>
     parent?: boolean | Comment$parentArgs<ExtArgs>
     replies?: boolean | Comment$repliesArgs<ExtArgs>
@@ -9745,8 +9846,10 @@ export namespace Prisma {
     parentCommentId?: boolean
     idempotencyKey?: boolean
     body?: boolean
+    likeCount?: boolean
     createdAt?: boolean
     updatedAt?: boolean
+    deletedAt?: boolean
     post?: boolean | PostDefaultArgs<ExtArgs>
     parent?: boolean | Comment$parentArgs<ExtArgs>
   }, ExtArgs["result"]["comment"]>
@@ -9758,8 +9861,10 @@ export namespace Prisma {
     parentCommentId?: boolean
     idempotencyKey?: boolean
     body?: boolean
+    likeCount?: boolean
     createdAt?: boolean
     updatedAt?: boolean
+    deletedAt?: boolean
     post?: boolean | PostDefaultArgs<ExtArgs>
     parent?: boolean | Comment$parentArgs<ExtArgs>
   }, ExtArgs["result"]["comment"]>
@@ -9771,11 +9876,13 @@ export namespace Prisma {
     parentCommentId?: boolean
     idempotencyKey?: boolean
     body?: boolean
+    likeCount?: boolean
     createdAt?: boolean
     updatedAt?: boolean
+    deletedAt?: boolean
   }
 
-  export type CommentOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "postId" | "authorId" | "parentCommentId" | "idempotencyKey" | "body" | "createdAt" | "updatedAt", ExtArgs["result"]["comment"]>
+  export type CommentOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "postId" | "authorId" | "parentCommentId" | "idempotencyKey" | "body" | "likeCount" | "createdAt" | "updatedAt" | "deletedAt", ExtArgs["result"]["comment"]>
   export type CommentInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     post?: boolean | PostDefaultArgs<ExtArgs>
     parent?: boolean | Comment$parentArgs<ExtArgs>
@@ -9809,8 +9916,10 @@ export namespace Prisma {
       parentCommentId: string | null
       idempotencyKey: string
       body: string
+      likeCount: number
       createdAt: Date
       updatedAt: Date
+      deletedAt: Date | null
     }, ExtArgs["result"]["comment"]>
     composites: {}
   }
@@ -10245,8 +10354,10 @@ export namespace Prisma {
     readonly parentCommentId: FieldRef<"Comment", 'String'>
     readonly idempotencyKey: FieldRef<"Comment", 'String'>
     readonly body: FieldRef<"Comment", 'String'>
+    readonly likeCount: FieldRef<"Comment", 'Int'>
     readonly createdAt: FieldRef<"Comment", 'DateTime'>
     readonly updatedAt: FieldRef<"Comment", 'DateTime'>
+    readonly deletedAt: FieldRef<"Comment", 'DateTime'>
   }
     
 
@@ -37319,6 +37430,9 @@ export namespace Prisma {
     archivedAt: 'archivedAt',
     scheduledAt: 'scheduledAt',
     version: 'version',
+    commentCount: 'commentCount',
+    likeCount: 'likeCount',
+    shareCount: 'shareCount',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
   };
@@ -37373,8 +37487,10 @@ export namespace Prisma {
     parentCommentId: 'parentCommentId',
     idempotencyKey: 'idempotencyKey',
     body: 'body',
+    likeCount: 'likeCount',
     createdAt: 'createdAt',
-    updatedAt: 'updatedAt'
+    updatedAt: 'updatedAt',
+    deletedAt: 'deletedAt'
   };
 
   export type CommentScalarFieldEnum = (typeof CommentScalarFieldEnum)[keyof typeof CommentScalarFieldEnum]
@@ -37781,6 +37897,9 @@ export namespace Prisma {
     archivedAt?: DateTimeNullableFilter<"Post"> | Date | string | null
     scheduledAt?: DateTimeNullableFilter<"Post"> | Date | string | null
     version?: IntFilter<"Post"> | number
+    commentCount?: IntFilter<"Post"> | number
+    likeCount?: IntFilter<"Post"> | number
+    shareCount?: IntFilter<"Post"> | number
     createdAt?: DateTimeFilter<"Post"> | Date | string
     updatedAt?: DateTimeFilter<"Post"> | Date | string
     media?: PostMediaListRelationFilter
@@ -37807,6 +37926,9 @@ export namespace Prisma {
     archivedAt?: SortOrderInput | SortOrder
     scheduledAt?: SortOrderInput | SortOrder
     version?: SortOrder
+    commentCount?: SortOrder
+    likeCount?: SortOrder
+    shareCount?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     media?: PostMediaOrderByRelationAggregateInput
@@ -37836,6 +37958,9 @@ export namespace Prisma {
     archivedAt?: DateTimeNullableFilter<"Post"> | Date | string | null
     scheduledAt?: DateTimeNullableFilter<"Post"> | Date | string | null
     version?: IntFilter<"Post"> | number
+    commentCount?: IntFilter<"Post"> | number
+    likeCount?: IntFilter<"Post"> | number
+    shareCount?: IntFilter<"Post"> | number
     createdAt?: DateTimeFilter<"Post"> | Date | string
     updatedAt?: DateTimeFilter<"Post"> | Date | string
     media?: PostMediaListRelationFilter
@@ -37862,6 +37987,9 @@ export namespace Prisma {
     archivedAt?: SortOrderInput | SortOrder
     scheduledAt?: SortOrderInput | SortOrder
     version?: SortOrder
+    commentCount?: SortOrder
+    likeCount?: SortOrder
+    shareCount?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: PostCountOrderByAggregateInput
@@ -37888,6 +38016,9 @@ export namespace Prisma {
     archivedAt?: DateTimeNullableWithAggregatesFilter<"Post"> | Date | string | null
     scheduledAt?: DateTimeNullableWithAggregatesFilter<"Post"> | Date | string | null
     version?: IntWithAggregatesFilter<"Post"> | number
+    commentCount?: IntWithAggregatesFilter<"Post"> | number
+    likeCount?: IntWithAggregatesFilter<"Post"> | number
+    shareCount?: IntWithAggregatesFilter<"Post"> | number
     createdAt?: DateTimeWithAggregatesFilter<"Post"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"Post"> | Date | string
   }
@@ -38103,8 +38234,10 @@ export namespace Prisma {
     parentCommentId?: UuidNullableFilter<"Comment"> | string | null
     idempotencyKey?: UuidFilter<"Comment"> | string
     body?: StringFilter<"Comment"> | string
+    likeCount?: IntFilter<"Comment"> | number
     createdAt?: DateTimeFilter<"Comment"> | Date | string
     updatedAt?: DateTimeFilter<"Comment"> | Date | string
+    deletedAt?: DateTimeNullableFilter<"Comment"> | Date | string | null
     post?: XOR<PostScalarRelationFilter, PostWhereInput>
     parent?: XOR<CommentNullableScalarRelationFilter, CommentWhereInput> | null
     replies?: CommentListRelationFilter
@@ -38119,8 +38252,10 @@ export namespace Prisma {
     parentCommentId?: SortOrderInput | SortOrder
     idempotencyKey?: SortOrder
     body?: SortOrder
+    likeCount?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
+    deletedAt?: SortOrderInput | SortOrder
     post?: PostOrderByWithRelationInput
     parent?: CommentOrderByWithRelationInput
     replies?: CommentOrderByRelationAggregateInput
@@ -38139,8 +38274,10 @@ export namespace Prisma {
     parentCommentId?: UuidNullableFilter<"Comment"> | string | null
     idempotencyKey?: UuidFilter<"Comment"> | string
     body?: StringFilter<"Comment"> | string
+    likeCount?: IntFilter<"Comment"> | number
     createdAt?: DateTimeFilter<"Comment"> | Date | string
     updatedAt?: DateTimeFilter<"Comment"> | Date | string
+    deletedAt?: DateTimeNullableFilter<"Comment"> | Date | string | null
     post?: XOR<PostScalarRelationFilter, PostWhereInput>
     parent?: XOR<CommentNullableScalarRelationFilter, CommentWhereInput> | null
     replies?: CommentListRelationFilter
@@ -38155,11 +38292,15 @@ export namespace Prisma {
     parentCommentId?: SortOrderInput | SortOrder
     idempotencyKey?: SortOrder
     body?: SortOrder
+    likeCount?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
+    deletedAt?: SortOrderInput | SortOrder
     _count?: CommentCountOrderByAggregateInput
+    _avg?: CommentAvgOrderByAggregateInput
     _max?: CommentMaxOrderByAggregateInput
     _min?: CommentMinOrderByAggregateInput
+    _sum?: CommentSumOrderByAggregateInput
   }
 
   export type CommentScalarWhereWithAggregatesInput = {
@@ -38172,8 +38313,10 @@ export namespace Prisma {
     parentCommentId?: UuidNullableWithAggregatesFilter<"Comment"> | string | null
     idempotencyKey?: UuidWithAggregatesFilter<"Comment"> | string
     body?: StringWithAggregatesFilter<"Comment"> | string
+    likeCount?: IntWithAggregatesFilter<"Comment"> | number
     createdAt?: DateTimeWithAggregatesFilter<"Comment"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"Comment"> | Date | string
+    deletedAt?: DateTimeNullableWithAggregatesFilter<"Comment"> | Date | string | null
   }
 
   export type CommentLikeWhereInput = {
@@ -39547,6 +39690,9 @@ export namespace Prisma {
     archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
     version?: number
+    commentCount?: number
+    likeCount?: number
+    shareCount?: number
     createdAt?: Date | string
     updatedAt?: Date | string
     media?: PostMediaCreateNestedManyWithoutPostInput
@@ -39573,6 +39719,9 @@ export namespace Prisma {
     archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
     version?: number
+    commentCount?: number
+    likeCount?: number
+    shareCount?: number
     createdAt?: Date | string
     updatedAt?: Date | string
     media?: PostMediaUncheckedCreateNestedManyWithoutPostInput
@@ -39599,6 +39748,9 @@ export namespace Prisma {
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     version?: IntFieldUpdateOperationsInput | number
+    commentCount?: IntFieldUpdateOperationsInput | number
+    likeCount?: IntFieldUpdateOperationsInput | number
+    shareCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     media?: PostMediaUpdateManyWithoutPostNestedInput
@@ -39625,6 +39777,9 @@ export namespace Prisma {
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     version?: IntFieldUpdateOperationsInput | number
+    commentCount?: IntFieldUpdateOperationsInput | number
+    likeCount?: IntFieldUpdateOperationsInput | number
+    shareCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     media?: PostMediaUncheckedUpdateManyWithoutPostNestedInput
@@ -39651,6 +39806,9 @@ export namespace Prisma {
     archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
     version?: number
+    commentCount?: number
+    likeCount?: number
+    shareCount?: number
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -39669,6 +39827,9 @@ export namespace Prisma {
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     version?: IntFieldUpdateOperationsInput | number
+    commentCount?: IntFieldUpdateOperationsInput | number
+    likeCount?: IntFieldUpdateOperationsInput | number
+    shareCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -39687,6 +39848,9 @@ export namespace Prisma {
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     version?: IntFieldUpdateOperationsInput | number
+    commentCount?: IntFieldUpdateOperationsInput | number
+    likeCount?: IntFieldUpdateOperationsInput | number
+    shareCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -39889,8 +40053,10 @@ export namespace Prisma {
     authorId: string
     idempotencyKey: string
     body: string
+    likeCount?: number
     createdAt?: Date | string
     updatedAt?: Date | string
+    deletedAt?: Date | string | null
     post: PostCreateNestedOneWithoutCommentsInput
     parent?: CommentCreateNestedOneWithoutRepliesInput
     replies?: CommentCreateNestedManyWithoutParentInput
@@ -39905,8 +40071,10 @@ export namespace Prisma {
     parentCommentId?: string | null
     idempotencyKey: string
     body: string
+    likeCount?: number
     createdAt?: Date | string
     updatedAt?: Date | string
+    deletedAt?: Date | string | null
     replies?: CommentUncheckedCreateNestedManyWithoutParentInput
     likes?: CommentLikeUncheckedCreateNestedManyWithoutCommentInput
     mentions?: CommentMentionUncheckedCreateNestedManyWithoutCommentInput
@@ -39917,8 +40085,10 @@ export namespace Prisma {
     authorId?: StringFieldUpdateOperationsInput | string
     idempotencyKey?: StringFieldUpdateOperationsInput | string
     body?: StringFieldUpdateOperationsInput | string
+    likeCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     post?: PostUpdateOneRequiredWithoutCommentsNestedInput
     parent?: CommentUpdateOneWithoutRepliesNestedInput
     replies?: CommentUpdateManyWithoutParentNestedInput
@@ -39933,8 +40103,10 @@ export namespace Prisma {
     parentCommentId?: NullableStringFieldUpdateOperationsInput | string | null
     idempotencyKey?: StringFieldUpdateOperationsInput | string
     body?: StringFieldUpdateOperationsInput | string
+    likeCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     replies?: CommentUncheckedUpdateManyWithoutParentNestedInput
     likes?: CommentLikeUncheckedUpdateManyWithoutCommentNestedInput
     mentions?: CommentMentionUncheckedUpdateManyWithoutCommentNestedInput
@@ -39947,8 +40119,10 @@ export namespace Prisma {
     parentCommentId?: string | null
     idempotencyKey: string
     body: string
+    likeCount?: number
     createdAt?: Date | string
     updatedAt?: Date | string
+    deletedAt?: Date | string | null
   }
 
   export type CommentUpdateManyMutationInput = {
@@ -39956,8 +40130,10 @@ export namespace Prisma {
     authorId?: StringFieldUpdateOperationsInput | string
     idempotencyKey?: StringFieldUpdateOperationsInput | string
     body?: StringFieldUpdateOperationsInput | string
+    likeCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
 
   export type CommentUncheckedUpdateManyInput = {
@@ -39967,8 +40143,10 @@ export namespace Prisma {
     parentCommentId?: NullableStringFieldUpdateOperationsInput | string | null
     idempotencyKey?: StringFieldUpdateOperationsInput | string
     body?: StringFieldUpdateOperationsInput | string
+    likeCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
 
   export type CommentLikeCreateInput = {
@@ -41483,6 +41661,9 @@ export namespace Prisma {
     archivedAt?: SortOrder
     scheduledAt?: SortOrder
     version?: SortOrder
+    commentCount?: SortOrder
+    likeCount?: SortOrder
+    shareCount?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -41490,6 +41671,9 @@ export namespace Prisma {
   export type PostAvgOrderByAggregateInput = {
     durationMs?: SortOrder
     version?: SortOrder
+    commentCount?: SortOrder
+    likeCount?: SortOrder
+    shareCount?: SortOrder
   }
 
   export type PostMaxOrderByAggregateInput = {
@@ -41506,6 +41690,9 @@ export namespace Prisma {
     archivedAt?: SortOrder
     scheduledAt?: SortOrder
     version?: SortOrder
+    commentCount?: SortOrder
+    likeCount?: SortOrder
+    shareCount?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -41524,6 +41711,9 @@ export namespace Prisma {
     archivedAt?: SortOrder
     scheduledAt?: SortOrder
     version?: SortOrder
+    commentCount?: SortOrder
+    likeCount?: SortOrder
+    shareCount?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -41531,6 +41721,9 @@ export namespace Prisma {
   export type PostSumOrderByAggregateInput = {
     durationMs?: SortOrder
     version?: SortOrder
+    commentCount?: SortOrder
+    likeCount?: SortOrder
+    shareCount?: SortOrder
   }
 
   export type UuidWithAggregatesFilter<$PrismaModel = never> = {
@@ -41802,8 +41995,14 @@ export namespace Prisma {
     parentCommentId?: SortOrder
     idempotencyKey?: SortOrder
     body?: SortOrder
+    likeCount?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
+    deletedAt?: SortOrder
+  }
+
+  export type CommentAvgOrderByAggregateInput = {
+    likeCount?: SortOrder
   }
 
   export type CommentMaxOrderByAggregateInput = {
@@ -41813,8 +42012,10 @@ export namespace Prisma {
     parentCommentId?: SortOrder
     idempotencyKey?: SortOrder
     body?: SortOrder
+    likeCount?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
+    deletedAt?: SortOrder
   }
 
   export type CommentMinOrderByAggregateInput = {
@@ -41824,8 +42025,14 @@ export namespace Prisma {
     parentCommentId?: SortOrder
     idempotencyKey?: SortOrder
     body?: SortOrder
+    likeCount?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
+    deletedAt?: SortOrder
+  }
+
+  export type CommentSumOrderByAggregateInput = {
+    likeCount?: SortOrder
   }
 
   export type UuidNullableWithAggregatesFilter<$PrismaModel = never> = {
@@ -44553,8 +44760,10 @@ export namespace Prisma {
     authorId: string
     idempotencyKey: string
     body: string
+    likeCount?: number
     createdAt?: Date | string
     updatedAt?: Date | string
+    deletedAt?: Date | string | null
     parent?: CommentCreateNestedOneWithoutRepliesInput
     replies?: CommentCreateNestedManyWithoutParentInput
     likes?: CommentLikeCreateNestedManyWithoutCommentInput
@@ -44567,8 +44776,10 @@ export namespace Prisma {
     parentCommentId?: string | null
     idempotencyKey: string
     body: string
+    likeCount?: number
     createdAt?: Date | string
     updatedAt?: Date | string
+    deletedAt?: Date | string | null
     replies?: CommentUncheckedCreateNestedManyWithoutParentInput
     likes?: CommentLikeUncheckedCreateNestedManyWithoutCommentInput
     mentions?: CommentMentionUncheckedCreateNestedManyWithoutCommentInput
@@ -44768,8 +44979,10 @@ export namespace Prisma {
     parentCommentId?: UuidNullableFilter<"Comment"> | string | null
     idempotencyKey?: UuidFilter<"Comment"> | string
     body?: StringFilter<"Comment"> | string
+    likeCount?: IntFilter<"Comment"> | number
     createdAt?: DateTimeFilter<"Comment"> | Date | string
     updatedAt?: DateTimeFilter<"Comment"> | Date | string
+    deletedAt?: DateTimeNullableFilter<"Comment"> | Date | string | null
   }
 
   export type FeedItemUpsertWithWhereUniqueWithoutPostInput = {
@@ -44887,6 +45100,9 @@ export namespace Prisma {
     archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
     version?: number
+    commentCount?: number
+    likeCount?: number
+    shareCount?: number
     createdAt?: Date | string
     updatedAt?: Date | string
     media?: PostMediaCreateNestedManyWithoutPostInput
@@ -44912,6 +45128,9 @@ export namespace Prisma {
     archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
     version?: number
+    commentCount?: number
+    likeCount?: number
+    shareCount?: number
     createdAt?: Date | string
     updatedAt?: Date | string
     media?: PostMediaUncheckedCreateNestedManyWithoutPostInput
@@ -44953,6 +45172,9 @@ export namespace Prisma {
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     version?: IntFieldUpdateOperationsInput | number
+    commentCount?: IntFieldUpdateOperationsInput | number
+    likeCount?: IntFieldUpdateOperationsInput | number
+    shareCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     media?: PostMediaUpdateManyWithoutPostNestedInput
@@ -44978,6 +45200,9 @@ export namespace Prisma {
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     version?: IntFieldUpdateOperationsInput | number
+    commentCount?: IntFieldUpdateOperationsInput | number
+    likeCount?: IntFieldUpdateOperationsInput | number
+    shareCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     media?: PostMediaUncheckedUpdateManyWithoutPostNestedInput
@@ -45003,6 +45228,9 @@ export namespace Prisma {
     archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
     version?: number
+    commentCount?: number
+    likeCount?: number
+    shareCount?: number
     createdAt?: Date | string
     updatedAt?: Date | string
     media?: PostMediaCreateNestedManyWithoutPostInput
@@ -45028,6 +45256,9 @@ export namespace Prisma {
     archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
     version?: number
+    commentCount?: number
+    likeCount?: number
+    shareCount?: number
     createdAt?: Date | string
     updatedAt?: Date | string
     media?: PostMediaUncheckedCreateNestedManyWithoutPostInput
@@ -45069,6 +45300,9 @@ export namespace Prisma {
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     version?: IntFieldUpdateOperationsInput | number
+    commentCount?: IntFieldUpdateOperationsInput | number
+    likeCount?: IntFieldUpdateOperationsInput | number
+    shareCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     media?: PostMediaUpdateManyWithoutPostNestedInput
@@ -45094,6 +45328,9 @@ export namespace Prisma {
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     version?: IntFieldUpdateOperationsInput | number
+    commentCount?: IntFieldUpdateOperationsInput | number
+    likeCount?: IntFieldUpdateOperationsInput | number
+    shareCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     media?: PostMediaUncheckedUpdateManyWithoutPostNestedInput
@@ -45119,6 +45356,9 @@ export namespace Prisma {
     archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
     version?: number
+    commentCount?: number
+    likeCount?: number
+    shareCount?: number
     createdAt?: Date | string
     updatedAt?: Date | string
     media?: PostMediaCreateNestedManyWithoutPostInput
@@ -45144,6 +45384,9 @@ export namespace Prisma {
     archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
     version?: number
+    commentCount?: number
+    likeCount?: number
+    shareCount?: number
     createdAt?: Date | string
     updatedAt?: Date | string
     media?: PostMediaUncheckedCreateNestedManyWithoutPostInput
@@ -45185,6 +45428,9 @@ export namespace Prisma {
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     version?: IntFieldUpdateOperationsInput | number
+    commentCount?: IntFieldUpdateOperationsInput | number
+    likeCount?: IntFieldUpdateOperationsInput | number
+    shareCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     media?: PostMediaUpdateManyWithoutPostNestedInput
@@ -45210,6 +45456,9 @@ export namespace Prisma {
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     version?: IntFieldUpdateOperationsInput | number
+    commentCount?: IntFieldUpdateOperationsInput | number
+    likeCount?: IntFieldUpdateOperationsInput | number
+    shareCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     media?: PostMediaUncheckedUpdateManyWithoutPostNestedInput
@@ -45235,6 +45484,9 @@ export namespace Prisma {
     archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
     version?: number
+    commentCount?: number
+    likeCount?: number
+    shareCount?: number
     createdAt?: Date | string
     updatedAt?: Date | string
     media?: PostMediaCreateNestedManyWithoutPostInput
@@ -45260,6 +45512,9 @@ export namespace Prisma {
     archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
     version?: number
+    commentCount?: number
+    likeCount?: number
+    shareCount?: number
     createdAt?: Date | string
     updatedAt?: Date | string
     media?: PostMediaUncheckedCreateNestedManyWithoutPostInput
@@ -45281,8 +45536,10 @@ export namespace Prisma {
     authorId: string
     idempotencyKey: string
     body: string
+    likeCount?: number
     createdAt?: Date | string
     updatedAt?: Date | string
+    deletedAt?: Date | string | null
     post: PostCreateNestedOneWithoutCommentsInput
     parent?: CommentCreateNestedOneWithoutRepliesInput
     likes?: CommentLikeCreateNestedManyWithoutCommentInput
@@ -45296,8 +45553,10 @@ export namespace Prisma {
     parentCommentId?: string | null
     idempotencyKey: string
     body: string
+    likeCount?: number
     createdAt?: Date | string
     updatedAt?: Date | string
+    deletedAt?: Date | string | null
     likes?: CommentLikeUncheckedCreateNestedManyWithoutCommentInput
     mentions?: CommentMentionUncheckedCreateNestedManyWithoutCommentInput
   }
@@ -45312,8 +45571,10 @@ export namespace Prisma {
     authorId: string
     idempotencyKey: string
     body: string
+    likeCount?: number
     createdAt?: Date | string
     updatedAt?: Date | string
+    deletedAt?: Date | string | null
     post: PostCreateNestedOneWithoutCommentsInput
     replies?: CommentCreateNestedManyWithoutParentInput
     likes?: CommentLikeCreateNestedManyWithoutCommentInput
@@ -45326,8 +45587,10 @@ export namespace Prisma {
     authorId: string
     idempotencyKey: string
     body: string
+    likeCount?: number
     createdAt?: Date | string
     updatedAt?: Date | string
+    deletedAt?: Date | string | null
     replies?: CommentUncheckedCreateNestedManyWithoutParentInput
     likes?: CommentLikeUncheckedCreateNestedManyWithoutCommentInput
     mentions?: CommentMentionUncheckedCreateNestedManyWithoutCommentInput
@@ -45408,6 +45671,9 @@ export namespace Prisma {
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     version?: IntFieldUpdateOperationsInput | number
+    commentCount?: IntFieldUpdateOperationsInput | number
+    likeCount?: IntFieldUpdateOperationsInput | number
+    shareCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     media?: PostMediaUpdateManyWithoutPostNestedInput
@@ -45433,6 +45699,9 @@ export namespace Prisma {
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     version?: IntFieldUpdateOperationsInput | number
+    commentCount?: IntFieldUpdateOperationsInput | number
+    likeCount?: IntFieldUpdateOperationsInput | number
+    shareCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     media?: PostMediaUncheckedUpdateManyWithoutPostNestedInput
@@ -45460,8 +45729,10 @@ export namespace Prisma {
     authorId?: StringFieldUpdateOperationsInput | string
     idempotencyKey?: StringFieldUpdateOperationsInput | string
     body?: StringFieldUpdateOperationsInput | string
+    likeCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     post?: PostUpdateOneRequiredWithoutCommentsNestedInput
     parent?: CommentUpdateOneWithoutRepliesNestedInput
     likes?: CommentLikeUpdateManyWithoutCommentNestedInput
@@ -45475,8 +45746,10 @@ export namespace Prisma {
     parentCommentId?: NullableStringFieldUpdateOperationsInput | string | null
     idempotencyKey?: StringFieldUpdateOperationsInput | string
     body?: StringFieldUpdateOperationsInput | string
+    likeCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     likes?: CommentLikeUncheckedUpdateManyWithoutCommentNestedInput
     mentions?: CommentMentionUncheckedUpdateManyWithoutCommentNestedInput
   }
@@ -45552,8 +45825,10 @@ export namespace Prisma {
     authorId: string
     idempotencyKey: string
     body: string
+    likeCount?: number
     createdAt?: Date | string
     updatedAt?: Date | string
+    deletedAt?: Date | string | null
     post: PostCreateNestedOneWithoutCommentsInput
     parent?: CommentCreateNestedOneWithoutRepliesInput
     replies?: CommentCreateNestedManyWithoutParentInput
@@ -45567,8 +45842,10 @@ export namespace Prisma {
     parentCommentId?: string | null
     idempotencyKey: string
     body: string
+    likeCount?: number
     createdAt?: Date | string
     updatedAt?: Date | string
+    deletedAt?: Date | string | null
     replies?: CommentUncheckedCreateNestedManyWithoutParentInput
     mentions?: CommentMentionUncheckedCreateNestedManyWithoutCommentInput
   }
@@ -45594,8 +45871,10 @@ export namespace Prisma {
     authorId?: StringFieldUpdateOperationsInput | string
     idempotencyKey?: StringFieldUpdateOperationsInput | string
     body?: StringFieldUpdateOperationsInput | string
+    likeCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     post?: PostUpdateOneRequiredWithoutCommentsNestedInput
     parent?: CommentUpdateOneWithoutRepliesNestedInput
     replies?: CommentUpdateManyWithoutParentNestedInput
@@ -45609,8 +45888,10 @@ export namespace Prisma {
     parentCommentId?: NullableStringFieldUpdateOperationsInput | string | null
     idempotencyKey?: StringFieldUpdateOperationsInput | string
     body?: StringFieldUpdateOperationsInput | string
+    likeCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     replies?: CommentUncheckedUpdateManyWithoutParentNestedInput
     mentions?: CommentMentionUncheckedUpdateManyWithoutCommentNestedInput
   }
@@ -45620,8 +45901,10 @@ export namespace Prisma {
     authorId: string
     idempotencyKey: string
     body: string
+    likeCount?: number
     createdAt?: Date | string
     updatedAt?: Date | string
+    deletedAt?: Date | string | null
     post: PostCreateNestedOneWithoutCommentsInput
     parent?: CommentCreateNestedOneWithoutRepliesInput
     replies?: CommentCreateNestedManyWithoutParentInput
@@ -45635,8 +45918,10 @@ export namespace Prisma {
     parentCommentId?: string | null
     idempotencyKey: string
     body: string
+    likeCount?: number
     createdAt?: Date | string
     updatedAt?: Date | string
+    deletedAt?: Date | string | null
     replies?: CommentUncheckedCreateNestedManyWithoutParentInput
     likes?: CommentLikeUncheckedCreateNestedManyWithoutCommentInput
   }
@@ -45662,8 +45947,10 @@ export namespace Prisma {
     authorId?: StringFieldUpdateOperationsInput | string
     idempotencyKey?: StringFieldUpdateOperationsInput | string
     body?: StringFieldUpdateOperationsInput | string
+    likeCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     post?: PostUpdateOneRequiredWithoutCommentsNestedInput
     parent?: CommentUpdateOneWithoutRepliesNestedInput
     replies?: CommentUpdateManyWithoutParentNestedInput
@@ -45677,8 +45964,10 @@ export namespace Prisma {
     parentCommentId?: NullableStringFieldUpdateOperationsInput | string | null
     idempotencyKey?: StringFieldUpdateOperationsInput | string
     body?: StringFieldUpdateOperationsInput | string
+    likeCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     replies?: CommentUncheckedUpdateManyWithoutParentNestedInput
     likes?: CommentLikeUncheckedUpdateManyWithoutCommentNestedInput
   }
@@ -45697,6 +45986,9 @@ export namespace Prisma {
     archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
     version?: number
+    commentCount?: number
+    likeCount?: number
+    shareCount?: number
     createdAt?: Date | string
     updatedAt?: Date | string
     media?: PostMediaCreateNestedManyWithoutPostInput
@@ -45722,6 +46014,9 @@ export namespace Prisma {
     archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
     version?: number
+    commentCount?: number
+    likeCount?: number
+    shareCount?: number
     createdAt?: Date | string
     updatedAt?: Date | string
     media?: PostMediaUncheckedCreateNestedManyWithoutPostInput
@@ -45763,6 +46058,9 @@ export namespace Prisma {
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     version?: IntFieldUpdateOperationsInput | number
+    commentCount?: IntFieldUpdateOperationsInput | number
+    likeCount?: IntFieldUpdateOperationsInput | number
+    shareCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     media?: PostMediaUpdateManyWithoutPostNestedInput
@@ -45788,6 +46086,9 @@ export namespace Prisma {
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     version?: IntFieldUpdateOperationsInput | number
+    commentCount?: IntFieldUpdateOperationsInput | number
+    likeCount?: IntFieldUpdateOperationsInput | number
+    shareCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     media?: PostMediaUncheckedUpdateManyWithoutPostNestedInput
@@ -45813,6 +46114,9 @@ export namespace Prisma {
     archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
     version?: number
+    commentCount?: number
+    likeCount?: number
+    shareCount?: number
     createdAt?: Date | string
     updatedAt?: Date | string
     media?: PostMediaCreateNestedManyWithoutPostInput
@@ -45838,6 +46142,9 @@ export namespace Prisma {
     archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
     version?: number
+    commentCount?: number
+    likeCount?: number
+    shareCount?: number
     createdAt?: Date | string
     updatedAt?: Date | string
     media?: PostMediaUncheckedCreateNestedManyWithoutPostInput
@@ -45879,6 +46186,9 @@ export namespace Prisma {
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     version?: IntFieldUpdateOperationsInput | number
+    commentCount?: IntFieldUpdateOperationsInput | number
+    likeCount?: IntFieldUpdateOperationsInput | number
+    shareCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     media?: PostMediaUpdateManyWithoutPostNestedInput
@@ -45904,6 +46214,9 @@ export namespace Prisma {
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     version?: IntFieldUpdateOperationsInput | number
+    commentCount?: IntFieldUpdateOperationsInput | number
+    likeCount?: IntFieldUpdateOperationsInput | number
+    shareCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     media?: PostMediaUncheckedUpdateManyWithoutPostNestedInput
@@ -47476,6 +47789,9 @@ export namespace Prisma {
     archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
     version?: number
+    commentCount?: number
+    likeCount?: number
+    shareCount?: number
     createdAt?: Date | string
     updatedAt?: Date | string
     likes?: PostLikeCreateNestedManyWithoutPostInput
@@ -47501,6 +47817,9 @@ export namespace Prisma {
     archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
     version?: number
+    commentCount?: number
+    likeCount?: number
+    shareCount?: number
     createdAt?: Date | string
     updatedAt?: Date | string
     likes?: PostLikeUncheckedCreateNestedManyWithoutPostInput
@@ -47569,6 +47888,9 @@ export namespace Prisma {
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     version?: IntFieldUpdateOperationsInput | number
+    commentCount?: IntFieldUpdateOperationsInput | number
+    likeCount?: IntFieldUpdateOperationsInput | number
+    shareCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     likes?: PostLikeUpdateManyWithoutPostNestedInput
@@ -47594,6 +47916,9 @@ export namespace Prisma {
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     version?: IntFieldUpdateOperationsInput | number
+    commentCount?: IntFieldUpdateOperationsInput | number
+    likeCount?: IntFieldUpdateOperationsInput | number
+    shareCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     likes?: PostLikeUncheckedUpdateManyWithoutPostNestedInput
@@ -47711,6 +48036,9 @@ export namespace Prisma {
     archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
     version?: number
+    commentCount?: number
+    likeCount?: number
+    shareCount?: number
     createdAt?: Date | string
     updatedAt?: Date | string
     media?: PostMediaCreateNestedManyWithoutPostInput
@@ -47736,6 +48064,9 @@ export namespace Prisma {
     archivedAt?: Date | string | null
     scheduledAt?: Date | string | null
     version?: number
+    commentCount?: number
+    likeCount?: number
+    shareCount?: number
     createdAt?: Date | string
     updatedAt?: Date | string
     media?: PostMediaUncheckedCreateNestedManyWithoutPostInput
@@ -47806,6 +48137,9 @@ export namespace Prisma {
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     version?: IntFieldUpdateOperationsInput | number
+    commentCount?: IntFieldUpdateOperationsInput | number
+    likeCount?: IntFieldUpdateOperationsInput | number
+    shareCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     media?: PostMediaUpdateManyWithoutPostNestedInput
@@ -47831,6 +48165,9 @@ export namespace Prisma {
     archivedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     scheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     version?: IntFieldUpdateOperationsInput | number
+    commentCount?: IntFieldUpdateOperationsInput | number
+    likeCount?: IntFieldUpdateOperationsInput | number
+    shareCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     media?: PostMediaUncheckedUpdateManyWithoutPostNestedInput
@@ -47864,8 +48201,10 @@ export namespace Prisma {
     parentCommentId?: string | null
     idempotencyKey: string
     body: string
+    likeCount?: number
     createdAt?: Date | string
     updatedAt?: Date | string
+    deletedAt?: Date | string | null
   }
 
   export type FeedItemCreateManyPostInput = {
@@ -47942,8 +48281,10 @@ export namespace Prisma {
     authorId?: StringFieldUpdateOperationsInput | string
     idempotencyKey?: StringFieldUpdateOperationsInput | string
     body?: StringFieldUpdateOperationsInput | string
+    likeCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     parent?: CommentUpdateOneWithoutRepliesNestedInput
     replies?: CommentUpdateManyWithoutParentNestedInput
     likes?: CommentLikeUpdateManyWithoutCommentNestedInput
@@ -47956,8 +48297,10 @@ export namespace Prisma {
     parentCommentId?: NullableStringFieldUpdateOperationsInput | string | null
     idempotencyKey?: StringFieldUpdateOperationsInput | string
     body?: StringFieldUpdateOperationsInput | string
+    likeCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     replies?: CommentUncheckedUpdateManyWithoutParentNestedInput
     likes?: CommentLikeUncheckedUpdateManyWithoutCommentNestedInput
     mentions?: CommentMentionUncheckedUpdateManyWithoutCommentNestedInput
@@ -47969,8 +48312,10 @@ export namespace Prisma {
     parentCommentId?: NullableStringFieldUpdateOperationsInput | string | null
     idempotencyKey?: StringFieldUpdateOperationsInput | string
     body?: StringFieldUpdateOperationsInput | string
+    likeCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
 
   export type FeedItemUpdateWithoutPostInput = {
@@ -48042,8 +48387,10 @@ export namespace Prisma {
     authorId: string
     idempotencyKey: string
     body: string
+    likeCount?: number
     createdAt?: Date | string
     updatedAt?: Date | string
+    deletedAt?: Date | string | null
   }
 
   export type CommentLikeCreateManyCommentInput = {
@@ -48061,8 +48408,10 @@ export namespace Prisma {
     authorId?: StringFieldUpdateOperationsInput | string
     idempotencyKey?: StringFieldUpdateOperationsInput | string
     body?: StringFieldUpdateOperationsInput | string
+    likeCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     post?: PostUpdateOneRequiredWithoutCommentsNestedInput
     replies?: CommentUpdateManyWithoutParentNestedInput
     likes?: CommentLikeUpdateManyWithoutCommentNestedInput
@@ -48075,8 +48424,10 @@ export namespace Prisma {
     authorId?: StringFieldUpdateOperationsInput | string
     idempotencyKey?: StringFieldUpdateOperationsInput | string
     body?: StringFieldUpdateOperationsInput | string
+    likeCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     replies?: CommentUncheckedUpdateManyWithoutParentNestedInput
     likes?: CommentLikeUncheckedUpdateManyWithoutCommentNestedInput
     mentions?: CommentMentionUncheckedUpdateManyWithoutCommentNestedInput
@@ -48088,8 +48439,10 @@ export namespace Prisma {
     authorId?: StringFieldUpdateOperationsInput | string
     idempotencyKey?: StringFieldUpdateOperationsInput | string
     body?: StringFieldUpdateOperationsInput | string
+    likeCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
 
   export type CommentLikeUpdateWithoutCommentInput = {

@@ -16,6 +16,8 @@ import { registerAvatarRoutes } from './routes/avatar-gw.js';
 import { registerProfileGatewayRoutes } from './routes/profile-gw.js';
 import { registerCommunityRoutes } from './routes/community.js';
 import { registerContentRoutes } from './routes/content.js';
+import { registerPostCommentsGatewayRoutes } from './routes/post-comments-gw.js';
+import { registerShareGatewayRoutes } from './routes/share-gw.js';
 import { registerCreatorRecommendationRoutes } from './routes/creator.js';
 import { registerDiscoveryRoutes } from './routes/discovery.js';
 import { registerDmGatewayRoutes } from './routes/dm-routes.js';
@@ -130,6 +132,8 @@ export const buildGateway = ({
   registerAuthRoutes(app, { authClient, accessVerifier, userClient, mediaUrlSigner });
   registerUserRoutes(app, { userClient, messagingClient, accessVerifier });
   registerContentRoutes(app, { contentClient, messagingClient, accessVerifier });
+  registerPostCommentsGatewayRoutes(app, { contentClient, messagingClient, accessVerifier, mediaUrlSigner });
+  registerShareGatewayRoutes(app, { contentClient, messagingClient, accessVerifier, mediaUrlSigner });
   registerDiscoveryRoutes(app, { contentClient, userClient, searchClient, authClient, messagingClient, accessVerifier, mediaUrlSigner });
   registerMediaRealtimeRoutes(app, { callClient, liveClient, watchClient, userClient, messagingClient, accessVerifier });
   registerPlayMatchmakingRoutes(app, { gameClient, matchmakingClient, accessVerifier });

@@ -3,6 +3,21 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
+import {
+  Clapperboard,
+  Heart,
+  Home,
+  Languages,
+  Lock,
+  LogOut,
+  Palette,
+  PlusSquare,
+  Search,
+  Send,
+  Settings,
+  User,
+  type LucideIcon,
+} from 'lucide-react';
 import { Card, Spinner, type Theme, useTheme, useToast } from '@genx/ui-kit';
 import { useAuth, useLocale } from './app-providers';
 import { AuthGate } from './auth-gate';
@@ -18,19 +33,19 @@ const THEME_OPTIONS: readonly Theme[] = ['dark', 'neon', 'cyberpunk', 'light', '
 
 interface NavItem {
   href: string;
-  icon: string;
+  Icon: LucideIcon;
   labelKey: 'nav.home' | 'nav.explore' | 'nav.reels' | 'nav.messages' | 'nav.notifications' | 'nav.profile';
   publicAnon: boolean;
   match: (pathname: string) => boolean;
 }
 
 const NAV_ITEMS: readonly NavItem[] = [
-  { href: '/', icon: '⌂', labelKey: 'nav.home', publicAnon: true, match: (p) => p === '/' || p.startsWith('/post/') },
-  { href: '/explore', icon: '⌕', labelKey: 'nav.explore', publicAnon: true, match: (p) => p.startsWith('/explore') },
-  { href: '/reels', icon: '◉', labelKey: 'nav.reels', publicAnon: true, match: (p) => p.startsWith('/reels') },
-  { href: '/messages', icon: '✉', labelKey: 'nav.messages', publicAnon: false, match: (p) => p.startsWith('/messages') },
-  { href: '/notifications', icon: '✦', labelKey: 'nav.notifications', publicAnon: false, match: (p) => p.startsWith('/notifications') },
-  { href: '/profile', icon: '☺', labelKey: 'nav.profile', publicAnon: false, match: (p) => p.startsWith('/profile') || p.startsWith('/u/') },
+  { href: '/', Icon: Home, labelKey: 'nav.home', publicAnon: true, match: (p) => p === '/' || p.startsWith('/post/') || p.startsWith('/p/') },
+  { href: '/explore', Icon: Search, labelKey: 'nav.explore', publicAnon: true, match: (p) => p.startsWith('/explore') || p.startsWith('/search') },
+  { href: '/reels', Icon: Clapperboard, labelKey: 'nav.reels', publicAnon: true, match: (p) => p.startsWith('/reels') },
+  { href: '/messages', Icon: Send, labelKey: 'nav.messages', publicAnon: false, match: (p) => p.startsWith('/messages') },
+  { href: '/notifications', Icon: Heart, labelKey: 'nav.notifications', publicAnon: false, match: (p) => p.startsWith('/notifications') },
+  { href: '/profile', Icon: User, labelKey: 'nav.profile', publicAnon: false, match: (p) => p.startsWith('/profile') || p.startsWith('/u/') },
 ];
 
 const EXTRA_SPACES: ReadonlyArray<{ href: string; label: string }> = [
@@ -52,6 +67,7 @@ const isAnonAllowedPath = (pathname: string): boolean =>
   pathname === '/reels' ||
   pathname === '/search' ||
   pathname.startsWith('/post/') ||
+  pathname.startsWith('/p/') ||
   pathname.startsWith('/notifications') ||
   pathname === '/complete-account';
 
@@ -108,8 +124,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className={styles.shell}>
       <aside className={styles.sidebar} aria-label="GenX navigation">
-        <Link href="/" className={styles.brand} aria-label="GenX home">
-          <span>G</span>enX<i>·</i>
+        <Link href="/" className={styles.brand} aria-label="GenX home" title="GenX">
+          <span>G</span>
+          <span className={styles.brandRest}>
+            enX<i>·</i>
+          </span>
         </Link>
 
         <SidebarSearch />
@@ -117,8 +136,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className={styles.sidebarScroll}>
           <nav className={styles.navList} aria-label="Primary">
             {NAV_ITEMS.map((item) => {
+              const { Icon } = item;
               const locked = isAnonymous && !item.publicAnon;
               const active = item.match(pathname);
+              const label = tr(item.labelKey);
               if (locked) {
                 return (
                   <Link
@@ -126,12 +147,15 @@ export function AppShell({ children }: { children: ReactNode }) {
                     href="/complete-account"
                     className={styles.navLink}
                     aria-disabled="true"
+                    aria-label={`${label} (${tr('guest.lockedPrompt')})`}
                     title={tr('guest.lockedPrompt')}
                     style={{ opacity: 0.55 }}
                   >
-                    <span className={styles.navIcon} aria-hidden="true">{item.icon}</span>
-                    <span>{tr(item.labelKey)}</span>
-                    <small style={{ marginLeft: 'auto', fontSize: '0.7rem' }}>🔒</small>
+                    <span className={styles.navIcon} aria-hidden="true">
+                      <Icon size={24} strokeWidth={1.75} />
+                    </span>
+                    <span className={styles.navLabel}>{label}</span>
+                    <Lock size={14} strokeWidth={1.75} className={styles.navLockIcon} aria-hidden="true" />
                   </Link>
                 );
               }
@@ -141,19 +165,26 @@ export function AppShell({ children }: { children: ReactNode }) {
                   href={navHref(item)}
                   className={`${styles.navLink} ${active ? styles.navLinkActive : ''}`}
                   aria-current={active ? 'page' : undefined}
+                  aria-label={label}
+                  title={label}
                 >
-                  {item.href === '/profile' && avatarThumb ? (
-                    <img
-                      src={avatarThumb}
-                      alt=""
-                      width={22}
-                      height={22}
-                      style={{ width: 22, height: 22, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
-                    />
-                  ) : (
-                    <span className={styles.navIcon} aria-hidden="true">{item.icon}</span>
-                  )}
-                  <span>{tr(item.labelKey)}</span>
+                  <span className={styles.navIcon} aria-hidden="true">
+                    {item.href === '/profile' && avatarThumb ? (
+                      <img
+                        src={avatarThumb}
+                        alt=""
+                        width={24}
+                        height={24}
+                        className={styles.navAvatar}
+                      />
+                    ) : (
+                      <Icon size={24} strokeWidth={active ? 2.1 : 1.75} />
+                    )}
+                    {item.href === '/notifications' && unreadNotificationCount > 0 && (
+                      <span className={styles.navRailDot} aria-hidden="true" />
+                    )}
+                  </span>
+                  <span className={styles.navLabel}>{label}</span>
                   {item.href === '/notifications' && unreadNotificationCount > 0 && (
                     <span className={styles.navBadge}>{unreadNotificationCount > 9 ? '9+' : unreadNotificationCount}</span>
                   )}
@@ -165,6 +196,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 type="button"
                 className={styles.navLink}
                 aria-disabled="true"
+                aria-label={`${tr('nav.upload')} (${tr('guest.lockedPrompt')})`}
                 title={tr('guest.lockedPrompt')}
                 style={{ opacity: 0.55 }}
                 onClick={() => {
@@ -172,19 +204,25 @@ export function AppShell({ children }: { children: ReactNode }) {
                   router.push('/complete-account');
                 }}
               >
-                <span className={styles.navIcon} aria-hidden="true">＋</span>
-                <span>{tr('nav.upload')}</span>
-                <small style={{ marginLeft: 'auto', fontSize: '0.7rem' }}>🔒</small>
+                <span className={styles.navIcon} aria-hidden="true">
+                  <PlusSquare size={24} strokeWidth={1.75} />
+                </span>
+                <span className={styles.navLabel}>{tr('nav.upload')}</span>
+                <Lock size={14} strokeWidth={1.75} className={styles.navLockIcon} aria-hidden="true" />
               </button>
             ) : (
               <button
                 type="button"
                 className={`${styles.navLink} ${uploadOpen ? styles.navLinkActive : ''}`}
                 aria-expanded={uploadOpen}
+                aria-label={tr('nav.upload')}
+                title={tr('nav.upload')}
                 onClick={() => setUploadOpen(true)}
               >
-                <span className={styles.navIcon} aria-hidden="true">＋</span>
-                <span>{tr('nav.upload')}</span>
+                <span className={styles.navIcon} aria-hidden="true">
+                  <PlusSquare size={24} strokeWidth={uploadOpen ? 2.1 : 1.75} />
+                </span>
+                <span className={styles.navLabel}>{tr('nav.upload')}</span>
               </button>
             )}
           </nav>
@@ -243,12 +281,57 @@ export function AppShell({ children }: { children: ReactNode }) {
               className={styles.bottomBtn}
               onClick={toggleLocale}
               aria-label={locale === 'en' ? 'Switch language to Hindi' : 'Switch language to English'}
+              title={locale === 'en' ? 'EN / हि' : 'हि / EN'}
             >
               {locale === 'en' ? 'EN / हि' : 'हि / EN'}
             </button>
 
-            <button type="button" className={styles.bottomBtn} onClick={() => void signOut()}>
+            <button
+              type="button"
+              className={styles.bottomBtn}
+              onClick={() => void signOut()}
+              aria-label={tr('auth.signOut')}
+              title={tr('auth.signOut')}
+            >
               {tr('auth.signOut')}
+            </button>
+          </div>
+
+          <div className={styles.railControls}>
+            <Link
+              href={isAnonymous ? '/complete-account' : '/settings'}
+              className={styles.railControlBtn}
+              aria-label="Settings"
+              title="Settings"
+            >
+              <Settings size={20} strokeWidth={1.75} aria-hidden="true" />
+            </Link>
+            <button
+              type="button"
+              className={styles.railControlBtn}
+              onClick={toggleTheme}
+              aria-label={`Switch theme (${tr(`themes.${theme}`)})`}
+              title={`Theme: ${tr(`themes.${theme}`)}`}
+            >
+              <Palette size={20} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className={styles.railControlBtn}
+              onClick={toggleLocale}
+              aria-label={locale === 'en' ? 'Switch language to Hindi' : 'Switch language to English'}
+              title={locale === 'en' ? 'EN / हि' : 'हि / EN'}
+            >
+              <Languages size={20} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className={styles.railControlBtn}
+              onClick={() => void signOut()}
+              aria-label={tr('auth.signOut')}
+              title={tr('auth.signOut')}
+            >
+              <LogOut size={20} strokeWidth={1.75} aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -294,6 +377,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <nav className={styles.bottomBar} aria-label="Mobile navigation">
         {NAV_ITEMS.map((item) => {
+          const { Icon } = item;
           const locked = isAnonymous && !item.publicAnon;
           const active = item.match(pathname);
           const label = tr(item.labelKey);
@@ -305,19 +389,23 @@ export function AppShell({ children }: { children: ReactNode }) {
               aria-current={active && !locked ? 'page' : undefined}
               aria-disabled={locked || undefined}
               aria-label={locked ? `${label} (${tr('guest.lockedPrompt')})` : label}
-              title={locked ? tr('guest.lockedPrompt') : undefined}
+              title={locked ? tr('guest.lockedPrompt') : label}
               style={locked ? { opacity: 0.5 } : undefined}
             >
-              <span aria-hidden="true">
-                {locked ? '🔒' : item.href === '/profile' && avatarThumb ? (
+              <span className={styles.bottomIconWrap} aria-hidden="true">
+                {locked ? (
+                  <Lock size={22} strokeWidth={1.75} />
+                ) : item.href === '/profile' && avatarThumb ? (
                   <img
                     src={avatarThumb}
                     alt=""
-                    width={20}
-                    height={20}
-                    style={{ width: 20, height: 20, borderRadius: '50%', objectFit: 'cover', verticalAlign: 'middle' }}
+                    width={22}
+                    height={22}
+                    style={{ width: 22, height: 22, borderRadius: '50%', objectFit: 'cover', verticalAlign: 'middle' }}
                   />
-                ) : item.icon}
+                ) : (
+                  <Icon size={22} strokeWidth={active ? 2.1 : 1.75} />
+                )}
               </span>
               <span>{label}</span>
             </Link>
@@ -336,7 +424,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               router.push('/complete-account');
             }}
           >
-            <span aria-hidden="true">🔒</span>
+            <span className={styles.bottomIconWrap} aria-hidden="true">
+              <Lock size={22} strokeWidth={1.75} />
+            </span>
             <span>{tr('nav.upload')}</span>
           </button>
         ) : (
@@ -347,7 +437,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             aria-expanded={uploadOpen}
             onClick={() => setUploadOpen(true)}
           >
-            <span aria-hidden="true">＋</span>
+            <span className={styles.bottomIconWrap} aria-hidden="true">
+              <PlusSquare size={22} strokeWidth={uploadOpen ? 2.1 : 1.75} />
+            </span>
             <span>{tr('nav.upload')}</span>
           </button>
         )}

@@ -135,6 +135,9 @@ exports.Prisma.PostScalarFieldEnum = {
   archivedAt: 'archivedAt',
   scheduledAt: 'scheduledAt',
   version: 'version',
+  commentCount: 'commentCount',
+  likeCount: 'likeCount',
+  shareCount: 'shareCount',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -174,8 +177,10 @@ exports.Prisma.CommentScalarFieldEnum = {
   parentCommentId: 'parentCommentId',
   idempotencyKey: 'idempotencyKey',
   body: 'body',
+  likeCount: 'likeCount',
   createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
+  updatedAt: 'updatedAt',
+  deletedAt: 'deletedAt'
 };
 
 exports.Prisma.CommentLikeScalarFieldEnum = {

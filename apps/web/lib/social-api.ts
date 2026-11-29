@@ -51,6 +51,8 @@ import type {
   SearchResponse,
   SearchType,
   SendMessageInput,
+  SharePostResponseDto,
+  ShareRecipientDto,
   StarredMessageRecord,
   StoryAudience,
   StoryDetail,
@@ -166,17 +168,19 @@ export const socialApi = {
   feed: (cursor?: string, limit = 20): Promise<Page<FeedPost>> =>
     request<Page<FeedPost>>(`/v1/feed${qs({ cursor, limit })}`),
   getPost: (postId: string): Promise<PostDetail> =>
-    request<PostDetail>(`/v1/posts/${encodeURIComponent(postId)}`),
+    request<PostDetail>(`/posts/${encodeURIComponent(postId)}`),
   myPosts: (cursor?: string, limit = 20): Promise<Page<FeedPost>> =>
     request<Page<FeedPost>>(`/v1/posts/me${qs({ cursor, limit })}`),
   like: (postId: string): Promise<void> =>
     request('/v1/posts/like', { method: 'POST', body: JSON.stringify({ postId, idempotencyKey: idempotencyKey() }) }),
   unlike: (postId: string): Promise<void> =>
     request('/v1/posts/unlike', { method: 'POST', body: JSON.stringify({ postId, idempotencyKey: idempotencyKey() }) }),
-  likeComment: (commentId: string): Promise<void> =>
-    request('/v1/comments/like', { method: 'POST', body: JSON.stringify({ commentId, idempotencyKey: idempotencyKey() }) }),
-  unlikeComment: (commentId: string): Promise<void> =>
-    request('/v1/comments/unlike', { method: 'POST', body: JSON.stringify({ commentId, idempotencyKey: idempotencyKey() }) }),
+  likeComment: (commentId: string): Promise<{ ok: boolean; commentId: string; postId: string; liked: boolean; likeCount: number }> =>
+    request(`/comments/${encodeURIComponent(commentId)}/like`, { method: 'POST', body: JSON.stringify({}) }),
+  unlikeComment: (commentId: string): Promise<{ ok: boolean; commentId: string; postId: string; liked: boolean; likeCount: number }> =>
+    request(`/comments/${encodeURIComponent(commentId)}/like`, { method: 'DELETE' }),
+  deleteComment: (commentId: string): Promise<{ ok: boolean; id: string; postId: string; commentCount: number }> =>
+    request(`/comments/${encodeURIComponent(commentId)}`, { method: 'DELETE' }),
   save: (postId: string): Promise<void> =>
     request('/v1/posts/save', { method: 'POST', body: JSON.stringify({ postId, idempotencyKey: idempotencyKey() }) }),
   unsave: (postId: string): Promise<void> =>
@@ -195,13 +199,12 @@ export const socialApi = {
     request('/v1/posts/pin', { method: 'POST', body: JSON.stringify({ postId, idempotencyKey: idempotencyKey() }) }),
   unpin: (postId: string): Promise<void> =>
     request('/v1/posts/unpin', { method: 'POST', body: JSON.stringify({ postId, idempotencyKey: idempotencyKey() }) }),
-  comment: (postId: string, body: string, parentCommentId?: string): Promise<CommentRecord> =>
-    request<CommentRecord>('/v1/comments', {
+  comment: (postId: string, body: string, parentId?: string): Promise<CommentRecord> =>
+    request<CommentRecord>(`/posts/${encodeURIComponent(postId)}/comments`, {
       method: 'POST',
       body: JSON.stringify({
-        postId,
         body,
-        ...(parentCommentId ? { parentCommentId } : {}),
+        ...(parentId ? { parentId } : {}),
         idempotencyKey: idempotencyKey(),
       }),
     }),
@@ -212,8 +215,23 @@ export const socialApi = {
     limit = 20,
   ): Promise<Page<CommentRecord>> =>
     request<Page<CommentRecord>>(
-      `/v1/posts/${encodeURIComponent(postId)}/comments${qs({ parentCommentId, cursor, limit })}`,
+      `/posts/${encodeURIComponent(postId)}/comments${qs({ parentCommentId, cursor, limit })}`,
     ),
+  getCommentReplies: (
+    commentId: string,
+    cursor?: string,
+    limit = 20,
+  ): Promise<Page<CommentRecord>> =>
+    request<Page<CommentRecord>>(
+      `/comments/${encodeURIComponent(commentId)}/replies${qs({ cursor, limit })}`,
+    ),
+  getShareRecipients: (query = '', options?: { signal?: AbortSignal }): Promise<{ items: ShareRecipientDto[] }> =>
+    request<{ items: ShareRecipientDto[] }>(`/share/recipients${qs({ query })}`, options),
+  sharePost: (postId: string, recipientIds: string[], message?: string): Promise<SharePostResponseDto> =>
+    request<SharePostResponseDto>(`/posts/${encodeURIComponent(postId)}/share`, {
+      method: 'POST',
+      body: JSON.stringify({ recipientIds, ...(message?.trim() ? { message: message.trim() } : {}) }),
+    }),
   createCollection: (name: string, isPrivate = true): Promise<CollectionRecord> =>
     request<CollectionRecord>('/v1/collections', {
       method: 'POST',

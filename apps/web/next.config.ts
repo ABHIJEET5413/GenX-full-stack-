@@ -19,6 +19,8 @@ const nextConfig: NextConfig = {
       { source: '/me/:path*', destination: `${gatewayOrigin}/me/:path*` },
       { source: '/usernames/:path*', destination: `${gatewayOrigin}/usernames/:path*` },
       { source: '/posts/:path*', destination: `${gatewayOrigin}/posts/:path*` },
+      { source: '/comments/:path*', destination: `${gatewayOrigin}/comments/:path*` },
+      { source: '/share/:path*', destination: `${gatewayOrigin}/share/:path*` },
     ];
   },
   webpack: (config) => {

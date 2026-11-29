@@ -139,7 +139,7 @@ export default function ReelsPage() {
                       >
                         {(savedIds[reel.id] ?? reel.isSavedByMe) ? '🔖 Saved' : '▱ Save'}
                       </Button>
-                      <Link href={`/post/${reel.id}`} style={{ alignSelf: 'center', fontSize: '0.85rem' }}>
+                      <Link href={`/p/${reel.id}`} scroll={false} style={{ alignSelf: 'center', fontSize: '0.85rem' }}>
                         Comments →
                       </Link>
                     </div>

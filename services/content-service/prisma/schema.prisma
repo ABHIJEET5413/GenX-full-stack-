@@ -22,6 +22,9 @@ model Post {
   archivedAt      DateTime?
   scheduledAt     DateTime?
   version         Int              @default(1)
+  commentCount    Int              @default(0)
+  likeCount       Int              @default(0)
+  shareCount      Int              @default(0)
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
   media           PostMedia[]
@@ -90,8 +93,10 @@ model Comment {
   parentCommentId String?          @db.Uuid
   idempotencyKey  String           @db.Uuid
   body            String
+  likeCount       Int              @default(0)
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
+  deletedAt       DateTime?
   post            Post             @relation(fields: [postId], references: [id], onDelete: Cascade)
   parent          Comment?         @relation("CommentReplies", fields: [parentCommentId], references: [id], onDelete: Cascade)
   replies         Comment[]        @relation("CommentReplies")
@@ -100,6 +105,7 @@ model Comment {
 
   @@unique([authorId, idempotencyKey])
   @@index([postId, parentCommentId, createdAt, id])
+  @@index([postId, parentCommentId, deletedAt, createdAt, id])
   @@index([postId])
 }
 

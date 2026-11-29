@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
 import {
   internalNotificationEventSchema,
   markNotificationReadSchema,
@@ -8,15 +9,28 @@ import {
 } from '@genx/shared-types';
 import type { NotificationInbox } from './notification-inbox.js';
 import type { NotificationService } from './notification-v2.js';
+import type { PostRealtimeEventType } from './post-realtime.js';
 
 const caller = (value: string | string[] | undefined): string | undefined =>
   typeof value === 'string' && /^[0-9a-f-]{36}$/i.test(value) ? value : undefined;
+
+const internalPostRealtimeSchema = z.object({
+  type: z.enum(['comment-new', 'comment-deleted', 'comment-like']),
+  postId: z.string().uuid(),
+  payload: z.record(z.string(), z.unknown()),
+}).strict();
 
 export const registerNotificationRoutes = (
   app: FastifyInstance,
   notifications: NotificationService | undefined,
   inbox?: NotificationInbox | undefined,
+  onPostEvent?: (event: { type: PostRealtimeEventType; postId: string; payload: Record<string, unknown> }) => void,
 ): void => {
+  app.post('/internal/realtime/post-event', { schema: { body: internalPostRealtimeSchema } }, async (request, reply) => {
+    const parsed = internalPostRealtimeSchema.parse(request.body);
+    onPostEvent?.(parsed);
+    return reply.code(204).send();
+  });
   app.post('/internal/notifications/events', { schema: { body: internalNotificationEventSchema } }, async (request, reply) => {
     if (!notifications) return reply.code(204).send();
     try {

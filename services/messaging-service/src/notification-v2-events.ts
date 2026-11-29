@@ -293,6 +293,20 @@ export async function processNotificationEvent(
     return;
   }
 
+  if (event.kind === 'COMMENT_DELETED' && event.commentId) {
+    const doomed = await ctx.prisma.notification.findMany({
+      where: { targetCommentId: event.commentId },
+      select: { id: true, recipientId: true },
+    });
+    if (doomed.length > 0) {
+      await ctx.prisma.notification.deleteMany({ where: { id: { in: doomed.map((r) => r.id) } } });
+      for (const row of doomed) {
+        await ctx.emitUpdatedSummary(t, row.recipientId, { deletedId: row.id });
+      }
+    }
+    return;
+  }
+
   if ((event.kind === 'FOLLOW' || event.kind === 'FOLLOW_REQUEST') && event.actorId) {
     if (!(await ctx.canNotifyActor(t, event.recipientId, event.actorId))) return;
     if (!(await ctx.isCategoryEnabled(event.recipientId, event.kind))) return;

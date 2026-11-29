@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useToast } from '@genx/ui-kit';
 import { formatLikeCount, normalizeFeedAuthor } from '../lib/feed-format';
+import { subscribePostSync } from '../lib/post-sync-bus';
 import {
   hydrateFeedPostExtras,
   resolveCommentsWithAuthors,
@@ -18,6 +19,7 @@ import { PostComments } from './post-card/post-comments';
 import { PostHeader } from './post-card/post-header';
 import { PostMedia } from './post-card/post-media';
 import { PostMenuModal } from './post-card/post-menu-modal';
+import { ShareModal } from './share-modal/share-modal';
 import styles from './post-card/post-card.module.css';
 
 interface PostCardProps {
@@ -56,6 +58,7 @@ export function PostCard({
   const [menuOpen, setMenuOpen] = useState(false);
   const [collectionsOpen, setCollectionsOpen] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -76,6 +79,34 @@ export function PostCard({
       active = false;
     };
   }, [post.id, post.authorId, isAnonymousView]);
+
+  useEffect(() => {
+    return subscribePostSync((ev) => {
+      if (ev.type === 'like' && ev.postId === post.id) {
+        setLiked(ev.liked);
+        setLikeCount(ev.likeCount);
+      } else if (ev.type === 'save' && ev.postId === post.id) {
+        setSaved(ev.saved);
+      } else if (ev.type === 'comment-added' && ev.postId === post.id) {
+        setCommentCount(ev.commentCount);
+        const added = ev.comment;
+        if (added && !(added.parentId ?? added.parentCommentId)) {
+          setPreviewComments((prev) => {
+            if (prev.some((c) => c.id === added.id)) return prev;
+            const uname = added.author?.username ?? added.authorUsername ?? 'you';
+            return [...prev.slice(-1), { ...added, resolvedUsername: uname }];
+          });
+        }
+      } else if (ev.type === 'comment-removed' && ev.postId === post.id) {
+        setCommentCount(ev.commentCount);
+        if (ev.commentId) {
+          setPreviewComments((prev) => prev.filter((c) => c.id !== ev.commentId));
+        }
+      } else if (ev.type === 'post-deleted' && ev.postId === post.id) {
+        onDeleted?.(post.id);
+      }
+    });
+  }, [post.id, onDeleted]);
 
   const resolvedAuthor = normalizeFeedAuthor(
     post.authorId,
@@ -123,14 +154,14 @@ export function PostCard({
 
   const handleShare = async () => {
     const shareUrl =
-      typeof window !== 'undefined' ? `${window.location.origin}/post/${post.id}` : `/post/${post.id}`;
+      typeof window !== 'undefined' ? `${window.location.origin}/p/${post.id}` : `/p/${post.id}`;
     try {
       if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(shareUrl);
       }
       addToast('success', tr('feed.linkCopied'));
     } catch {
-      addToast('success', shareUrl);
+      addToast('error', tr('feed.postUnavailable'));
     }
   };
 
@@ -240,7 +271,7 @@ export function PostCard({
             likeBusy={likeBusy}
             onToggleLike={() => void toggleLike(false)}
             onToggleSave={() => void toggleSave()}
-            onShare={() => void handleShare()}
+            onShare={() => setShareOpen(true)}
             onOpenCollections={() => setCollectionsOpen(true)}
           />
 
@@ -274,28 +305,31 @@ export function PostCard({
       )}
 
       {!isAnonymousView && (
-        <PostMenuModal
-          menuOpen={menuOpen}
-          collectionsOpen={collectionsOpen}
-          confirmDeleteOpen={confirmDeleteOpen}
-          isOwnPost={isOwnPost}
-          pinned={pinned}
-          archived={archived}
-          profileHref={resolvedAuthor.handleHref}
-          collections={collections}
-          busy={menuBusy}
-          onCloseMenu={() => setMenuOpen(false)}
-          onCloseCollections={() => setCollectionsOpen(false)}
-          onOpenCollections={() => setCollectionsOpen(true)}
-          onCloseDeleteConfirm={() => setConfirmDeleteOpen(false)}
-          onOpenDeleteConfirm={() => setConfirmDeleteOpen(true)}
-          onTogglePin={() => void handleTogglePin()}
-          onToggleArchive={() => void handleToggleArchive()}
-          onDeletePost={() => void handleDeletePost()}
-          onCopyLink={() => void handleShare()}
-          onPickCollection={handlePickCollection}
-          onCreateCollection={onCreateCollection}
-        />
+        <>
+          <PostMenuModal
+            menuOpen={menuOpen}
+            collectionsOpen={collectionsOpen}
+            confirmDeleteOpen={confirmDeleteOpen}
+            isOwnPost={isOwnPost}
+            pinned={pinned}
+            archived={archived}
+            profileHref={resolvedAuthor.handleHref}
+            collections={collections}
+            busy={menuBusy}
+            onCloseMenu={() => setMenuOpen(false)}
+            onCloseCollections={() => setCollectionsOpen(false)}
+            onOpenCollections={() => setCollectionsOpen(true)}
+            onCloseDeleteConfirm={() => setConfirmDeleteOpen(false)}
+            onOpenDeleteConfirm={() => setConfirmDeleteOpen(true)}
+            onTogglePin={() => void handleTogglePin()}
+            onToggleArchive={() => void handleToggleArchive()}
+            onDeletePost={() => void handleDeletePost()}
+            onCopyLink={() => void handleShare()}
+            onPickCollection={handlePickCollection}
+            onCreateCollection={onCreateCollection}
+          />
+          <ShareModal open={shareOpen} postId={post.id} onClose={() => setShareOpen(false)} />
+        </>
       )}
     </article>
   );

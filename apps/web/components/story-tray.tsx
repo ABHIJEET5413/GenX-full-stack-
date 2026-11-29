@@ -172,8 +172,8 @@ export function StoryTray() {
                   <img
                     src={myAvatar}
                     alt={tr('feed.yourStory')}
-                    width={61}
-                    height={61}
+                    width={56}
+                    height={56}
                     className={styles.avatarImg}
                   />
                 ) : (
@@ -218,8 +218,8 @@ export function StoryTray() {
                     <img
                       src={group.avatarUrl}
                       alt={group.username}
-                      width={61}
-                      height={61}
+                      width={56}
+                      height={56}
                       className={styles.avatarImg}
                       loading="lazy"
                       decoding="async"

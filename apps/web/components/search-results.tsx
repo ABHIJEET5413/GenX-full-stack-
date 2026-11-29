@@ -146,7 +146,7 @@ export function PostResultCard({
   const caption = post.caption ?? noCaptionLabel;
   const isVideo = post.thumbnailType?.startsWith('video/') ?? false;
   return (
-    <Link href={`/post/${post.id}`} className={styles.postCardLink}>
+    <Link href={`/p/${post.id}`} scroll={false} className={styles.postCardLink}>
       <Card variant="flat" padding={14} className={styles.postCard}>
         {post.thumbnailUrl ? (
           isVideo ? (

@@ -6,6 +6,9 @@ import { authFromSocketToken, extractSocketToken, type RealtimeSessionValidator 
 import type { DmMessageView } from './dm-types.js';
 import type { SentDmEventPayload } from './dm-service.js';
 import type { DmCallCoordinator } from './call-realtime.js';
+import { canViewerJoinPostRoom, postRoom, type PostRealtimeEventType } from './post-realtime.js';
+import type { DmReadService } from './dm-read-queries.js';
+import type { PrismaClient } from './generated/prisma/index.js';
 import type { PresenceRecord, PresenceStatus, PresenceStore, PresenceVisibilityCheck } from './presence.js';
 import type { MessageRecord, MessagingRepository } from './repository.js';
 
@@ -24,6 +27,8 @@ interface ClientEvents {
   'typing:start': (input: ConvIdInput) => void;
   'typing:stop': (input: ConvIdInput) => void;
   'presence:heartbeat': (input: HeartbeatInput, callback?: (result: HeartbeatResult) => void) => void;
+  'post:join': (input: { postId: string }, callback?: (result: { ok: boolean }) => void) => void;
+  'post:leave': (input: { postId: string }) => void;
 }
 export type RealtimeMessage = Omit<MessageRecord, 'createdAt' | 'editedAt' | 'unsentAt' | 'vanishAt'> & {
   createdAt: string;
@@ -55,6 +60,9 @@ interface ServerEvents {
   'presence:update': (input: PresenceRecord) => void;
   'presence:online': (input: { userId: string; online: true; lastActiveAt: string }) => void;
   'presence:offline': (input: { userId: string; online: false; lastActiveAt: string }) => void;
+  'comment-new': (payload: Record<string, unknown>) => void;
+  'comment-deleted': (payload: Record<string, unknown>) => void;
+  'comment-like': (payload: Record<string, unknown>) => void;
 }
 interface SocketData {
   userId: string;
@@ -68,6 +76,8 @@ export type RealtimeGatewayOptions = {
   presenceStore?: PresenceStore | undefined;
   presenceVisibilityCheck?: PresenceVisibilityCheck | undefined;
   dmPresence?: DmPresenceHelper | undefined;
+  dmReader?: DmReadService | undefined;
+  prisma?: PrismaClient | undefined;
   callCoordinator?: DmCallCoordinator | undefined;
   sessionValidator?: RealtimeSessionValidator | undefined;
 };
@@ -186,6 +196,15 @@ export const broadcastFollowAccepted = (
   io.to(userRoom(requesterId)).emit('follow:accepted', payload);
 };
 
+export const broadcastPostRealtimeEvent = (
+  io: MessagingRealtimeServer,
+  type: PostRealtimeEventType,
+  postId: string,
+  payload: Record<string, unknown>,
+): void => {
+  io.to(postRoom(postId)).emit(type, payload);
+};
+
 export const hasActiveConversationView = (
   io: MessagingRealtimeServer,
   userId: string,
@@ -257,7 +276,7 @@ export const attachRealtimeGateway = (
   const options: RealtimeGatewayOptions = isPresenceStore(presenceOrOptions)
     ? { presenceStore: presenceOrOptions }
     : (presenceOrOptions ?? {});
-  const { presenceStore, presenceVisibilityCheck, dmPresence, callCoordinator, sessionValidator } = options;
+  const { presenceStore, presenceVisibilityCheck, dmPresence, dmReader, prisma, callCoordinator, sessionValidator } = options;
   const typingThrottle = new Map<string, number>();
 
   const resolvedOrigin = typeof webOrigin === 'string' && webOrigin.includes(',')
@@ -307,6 +326,29 @@ export const attachRealtimeGateway = (
       }
       await socket.join(room(parsed.data.conversationId));
       if (typeof callback === 'function') callback({ ok: true });
+    });
+
+    const postJoinSchema = z.object({ postId: z.string().uuid() }).strict();
+    socket.on('post:join', async (input, callback) => {
+      const parsed = postJoinSchema.safeParse(input);
+      if (!parsed.success) {
+        if (typeof callback === 'function') callback({ ok: false });
+        return;
+      }
+      const ok = await canViewerJoinPostRoom(prisma, dmReader, socket.data.userId, parsed.data.postId);
+      if (!ok) {
+        if (typeof callback === 'function') callback({ ok: false });
+        return;
+      }
+      await socket.join(postRoom(parsed.data.postId));
+      if (typeof callback === 'function') callback({ ok: true });
+    });
+
+    socket.on('post:leave', async (input) => {
+      const parsed = postJoinSchema.safeParse(input);
+      if (parsed.success) {
+        await socket.leave(postRoom(parsed.data.postId));
+      }
     });
 
     socket.on('conversation:active', async (input) => {

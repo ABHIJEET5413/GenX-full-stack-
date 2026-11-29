@@ -113,20 +113,22 @@ export function DmMessageBubble({
             </div>
           ) : (
             <>
-              {msg.type === 'POST_SHARE' && msg.sharedPost && (
-                msg.sharedPost.isPrivateRestricted ? (
-                  <Link href={`/u/${msg.sharedPost.authorUsername}`} className={`${s.sharedCard} ${s.sharedPrivateCard}`}>
-                    <div className={s.sharedTop}>@{msg.sharedPost.authorUsername}</div>
+              {msg.type === 'POST_SHARE' && (
+                !msg.sharedPost || msg.sharedPost.isPrivateRestricted ? (
+                  <div className={`${s.sharedCard} ${s.sharedPrivateCard}`}>
+                    {msg.sharedPost?.authorUsername && (
+                      <div className={s.sharedTop}>@{msg.sharedPost.authorUsername}</div>
+                    )}
                     <div className={s.sharedPrivateBody}>
                       <span className={s.sharedPrivateIcon} aria-hidden="true">🔒</span>
-                      <strong className={s.sharedPrivateTitle}>{tr('messages.privatePostTitle')}</strong>
+                      <strong className={s.sharedPrivateTitle}>{tr('feed.postUnavailable')}</strong>
                       <span className={s.sharedPrivateDesc}>
-                        {tr('messages.privatePostDesc').replace('{username}', msg.sharedPost.authorUsername)}
+                        {tr('feed.postUnavailableDesc')}
                       </span>
                     </div>
-                  </Link>
+                  </div>
                 ) : (
-                  <Link href={`/post/${msg.sharedPost.id}`} className={s.sharedCard}>
+                  <Link href={`/p/${msg.sharedPost.id}`} scroll={false} className={s.sharedCard}>
                     <div className={s.sharedTop}>@{msg.sharedPost.authorUsername}</div>
                     {msg.sharedPost.thumbnailUrl && (
                       <div className={s.sharedMediaWrap}>

@@ -38,6 +38,8 @@ import type { DmCallCoordinator } from './call-realtime.js';
 import { BlockedInteractionError } from './dm-types.js';
 import { registerDmRoutes, type DmRealtimeHooks } from './routes-dm.js';
 import { registerNotificationRoutes } from './routes-notifications.js';
+import type { PostRealtimeEventType } from './post-realtime.js';
+import type { PrismaClient } from './generated/prisma/index.js';
 import type { PresenceRecord, PresenceStore, PresenceVisibilityCheck } from './presence.js';
 import {
   ConversationAccessError,
@@ -53,6 +55,7 @@ import {
 
 export type AppDependencies = {
   repository: MessagingRepository;
+  prisma?: PrismaClient | undefined;
   inbox?: NotificationInbox | undefined;
   notifications?: NotificationService | undefined;
   dmReader?: DmReadService | undefined;
@@ -60,6 +63,7 @@ export type AppDependencies = {
   dmHooks?: DmRealtimeHooks | undefined;
   callCoordinator?: DmCallCoordinator | undefined;
   onMessageSent?: ((message: MessageRecord) => void) | undefined;
+  onPostEvent?: ((event: { type: PostRealtimeEventType; postId: string; payload: Record<string, unknown> }) => void) | undefined;
   linkPreviewFetcher?: LinkPreviewFetcher | undefined;
   presenceStore?: PresenceStore | undefined;
   presenceVisibilityCheck?: PresenceVisibilityCheck | undefined;
@@ -71,6 +75,7 @@ const caller = (value: string | string[] | undefined): string | undefined =>
 
 export const buildApp = ({
   repository,
+  prisma,
   inbox,
   notifications,
   dmReader,
@@ -78,6 +83,7 @@ export const buildApp = ({
   dmHooks,
   callCoordinator,
   onMessageSent,
+  onPostEvent,
   linkPreviewFetcher,
   presenceStore,
   presenceVisibilityCheck,
@@ -142,7 +148,7 @@ export const buildApp = ({
     }
   });
 
-  registerDmRoutes(app, { dmReader, dmMutations, ...(dmHooks ? { hooks: dmHooks } : {}), ...(callCoordinator ? { callCoordinator } : {}) });
+  registerDmRoutes(app, { prisma, dmReader, dmMutations, ...(dmHooks ? { hooks: dmHooks } : {}), ...(callCoordinator ? { callCoordinator } : {}) });
 
   app.post('/v1/message-requests', { schema: { body: createMessageRequestSchema } }, async (request, reply) => {
     const requesterId = caller(request.headers['x-genx-user-id']);
@@ -296,7 +302,7 @@ export const buildApp = ({
     }
   });
 
-  registerNotificationRoutes(app, notifications, inbox);
+  registerNotificationRoutes(app, notifications, inbox, onPostEvent);
 
   app.post('/v1/messages/receipt', { schema: { body: messageReceiptSchema } }, async (request, reply) => {
     const readerId = caller(request.headers['x-genx-user-id']);

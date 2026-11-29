@@ -1,10 +1,9 @@
 .feedShell {
-  width: 100%;
-  max-width: 470px;
-  margin: 0 auto;
+  width: min(100%, 470px);
+  margin-inline: auto;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0;
 }
 
 .guestNotice {
@@ -124,8 +123,8 @@
 @media (max-width: 600px) {
   .feedShell {
     max-width: none;
-    width: calc(100% + 28px);
-    margin-inline: -14px;
+    width: 100%;
+    margin-inline: 0;
   }
 
   .guestNotice {

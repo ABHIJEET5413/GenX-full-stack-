@@ -8,9 +8,25 @@ import styles from './post-card.module.css';
 interface PostMediaProps {
   media: MediaAttachment[];
   onDoubleTapLike?: (() => void) | undefined;
+  clampAspect?: boolean | undefined;
+  stageClassName?: string | undefined;
 }
 
-export function PostMedia({ media, onDoubleTapLike }: PostMediaProps) {
+export const clampFeedAspectRatio = (width: number, height: number): string => {
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+    return '4 / 5';
+  }
+  const raw = width / height;
+  const clamped = Math.min(1.91, Math.max(0.8, raw));
+  return String(Number(clamped.toFixed(4)));
+};
+
+export function PostMedia({
+  media,
+  onDoubleTapLike,
+  clampAspect = true,
+  stageClassName,
+}: PostMediaProps) {
   const [index, setIndex] = useState(0);
   const [showAlt, setShowAlt] = useState(false);
   const [loadedByIdx, setLoadedByIdx] = useState<Record<number, boolean>>({});
@@ -100,8 +116,8 @@ export function PostMedia({ media, onDoubleTapLike }: PostMediaProps) {
     >
       <div
         ref={stageRef}
-        className={styles.mediaStage}
-        style={{ aspectRatio }}
+        className={stageClassName ? `${styles.mediaStage} ${stageClassName}` : styles.mediaStage}
+        style={clampAspect ? { aspectRatio } : undefined}
         onDoubleClick={(e) => {
           if (isInteractiveTarget(e.target)) return;
           triggerHeartPop();
@@ -134,7 +150,7 @@ export function PostMedia({ media, onDoubleTapLike }: PostMediaProps) {
                 if (v.videoWidth > 0 && v.videoHeight > 0) {
                   setRatioByIdx((prevMap) => ({
                     ...prevMap,
-                    [safeIndex]: `${v.videoWidth} / ${v.videoHeight}`,
+                    [safeIndex]: clampFeedAspectRatio(v.videoWidth, v.videoHeight),
                   }));
                 }
               }}
@@ -148,7 +164,6 @@ export function PostMedia({ media, onDoubleTapLike }: PostMediaProps) {
                 alt=""
                 aria-hidden="true"
                 className={styles.mediaBackdrop}
-                loading="lazy"
                 decoding="async"
               />
               <img
@@ -163,7 +178,7 @@ export function PostMedia({ media, onDoubleTapLike }: PostMediaProps) {
                   if (img.naturalWidth > 0 && img.naturalHeight > 0) {
                     setRatioByIdx((prevMap) => ({
                       ...prevMap,
-                      [safeIndex]: `${img.naturalWidth} / ${img.naturalHeight}`,
+                      [safeIndex]: clampFeedAspectRatio(img.naturalWidth, img.naturalHeight),
                     }));
                   }
                 }}

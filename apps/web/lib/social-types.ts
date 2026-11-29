@@ -7,10 +7,15 @@ export type MediaAttachment = {
 };
 
 export type PublicAuthor = {
+  id?: string;
   name: string;
   username?: string;
   avatarUrl?: string | null;
   verifiedBadge?: boolean;
+  verified?: boolean;
+  isPrivate?: boolean;
+  isFollowedByMe?: boolean;
+  followStatus?: 'NONE' | 'PENDING' | 'FOLLOWING';
   activeStoryId?: string | null;
 };
 
@@ -23,10 +28,13 @@ export type FeedPost = {
   location: string | null;
   likeCount?: number;
   commentCount?: number;
+  shareCount?: number;
   pinnedAt?: string | null;
   status?: string;
   isLikedByMe?: boolean;
+  likedByMe?: boolean;
   isSavedByMe?: boolean;
+  savedByMe?: boolean;
   createdAt: string;
   media: MediaAttachment[];
 };
@@ -37,8 +45,11 @@ export type PostDetail = FeedPost & {
   scheduledAt: string | null;
   likeCount: number;
   commentCount: number;
+  shareCount?: number;
   isLikedByMe?: boolean;
+  likedByMe?: boolean;
   isSavedByMe?: boolean;
+  savedByMe?: boolean;
 };
 
 export type CreatedPost = {
@@ -49,17 +60,52 @@ export type CreatedPost = {
   scheduledAt?: string | null;
 };
 
+export type CommentAuthorDto = {
+  id: string;
+  username: string;
+  name: string;
+  avatarUrl: string | null;
+  verified: boolean;
+  verifiedBadge?: boolean;
+  isPrivate?: boolean;
+};
+
 export type CommentRecord = {
   id: string;
   postId: string;
   authorId: string;
+  author?: CommentAuthorDto;
   authorUsername?: string;
   authorName?: string;
+  parentId?: string | null;
   parentCommentId: string | null;
   body: string;
   likeCount?: number;
+  likedByMe?: boolean;
   isLikedByMe?: boolean;
+  replyCount?: number;
+  replies?: CommentRecord[];
+  commentCount?: number;
+  pending?: boolean;
+  failed?: boolean;
   createdAt: string;
+};
+
+export type ShareRecipientDto = {
+  id: string;
+  username: string;
+  name: string;
+  avatarUrl: string | null;
+  verified: boolean;
+  isRecentChat: boolean;
+};
+
+export type SharePostResponseDto = {
+  ok: true;
+  postId: string;
+  sentCount: number;
+  shareCount?: number;
+  recipients: Array<{ recipientId: string; conversationId: string }>;
 };
 
 export type CollectionRecord = {

@@ -186,7 +186,7 @@ export function ProfilePostModal({
               </svg>
               {saved ? tr('profileV2.unsaveAction') : tr('profileV2.saveAction')}
             </Button>
-            <Link href={`/post/${post.id}`} onClick={onClose} style={{ fontSize: '0.84rem', color: 'var(--accent)' }}>
+            <Link href={`/p/${post.id}`} onClick={onClose} style={{ fontSize: '0.84rem', color: 'var(--accent)' }}>
               Open thread →
             </Link>
             {isOwnPost && (

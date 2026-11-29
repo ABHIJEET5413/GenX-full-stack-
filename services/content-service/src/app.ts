@@ -28,6 +28,8 @@ import { registerStoryRoutes } from './routes/stories.js';
 import { registerDiscoveryRoutes } from './routes/discovery.js';
 import { PrivateGridForbiddenError } from './profile-content.js';
 import { registerProfileContentRoutes } from './routes-profile-content.js';
+import type { PrismaClient } from './generated/prisma/index.js';
+import { registerV2CommentRoutes } from './routes/comments.js';
 
 const userIdFrom = (value: string | string[] | undefined): string | undefined => typeof value === 'string' && /^[0-9a-f-]{36}$/i.test(value) ? value : undefined;
 type MediaUrlSigner = { createDownload(objectKey: string): string };
@@ -39,21 +41,22 @@ const presentPage = (page: PostPage, signer?: MediaUrlSigner) => ({ ...page, ite
 
 export type AppDependencies = {
   repository: ContentRepository & ContentMediaRepository;
-  media?: MediaService;
-  multipart?: MultipartMediaService;
-  completion?: MediaCompletionService;
-  feed?: CacheAsideFeedReader;
-  mediaUrls?: MediaUrlSigner;
-  stories?: StoryRepository;
-  collections?: CollectionRepository;
-  discovery?: DiscoveryRepository;
+  prisma?: PrismaClient | undefined;
+  media?: MediaService | undefined;
+  multipart?: MultipartMediaService | undefined;
+  completion?: MediaCompletionService | undefined;
+  feed?: CacheAsideFeedReader | undefined;
+  mediaUrls?: MediaUrlSigner | undefined;
+  stories?: StoryRepository | undefined;
+  collections?: CollectionRepository | undefined;
+  discovery?: DiscoveryRepository | undefined;
 };
 
-export const buildApp = ({ repository, media, multipart, completion, feed, mediaUrls, stories, collections, discovery }: AppDependencies): FastifyInstance => {
+export const buildApp = ({ repository, prisma, media, multipart, completion, feed, mediaUrls, stories, collections, discovery }: AppDependencies): FastifyInstance => {
   const app = Fastify({ logger: true, genReqId: () => crypto.randomUUID() }).withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler); app.setSerializerCompiler(serializerCompiler);
 
-  const anonymousPublicPrefixes = ['/v1/feed', '/v1/explore', '/explore/trending', '/v1/reels', '/v1/hashtags', '/v1/posts/', '/health/'];
+  const anonymousPublicPrefixes = ['/v1/feed', '/v1/explore', '/explore/trending', '/v1/reels', '/v1/hashtags', '/v1/posts/', '/v2/posts/', '/health/'];
   app.addHook('onRequest', async (request, reply) => {
     if (request.headers['x-genx-account-type'] !== 'ANONYMOUS') return;
     const path = request.url.split('?')[0] ?? '';
@@ -133,6 +136,9 @@ export const buildApp = ({ repository, media, multipart, completion, feed, media
   registerStoryRoutes(app, stories, mediaUrls);
   registerDiscoveryRoutes(app, discovery, mediaUrls);
   registerProfileContentRoutes(app, repository, mediaUrls);
+  if (prisma) {
+    registerV2CommentRoutes(app, prisma, mediaUrls, () => discovery?.invalidateTrendingCache?.());
+  }
   app.get('/v1/posts/me', { schema: { querystring: contentListQuerySchema } }, async (request, reply) => {
     const authorId = userIdFrom(request.headers['x-genx-user-id']);
     if (!authorId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });

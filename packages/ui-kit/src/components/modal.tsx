@@ -30,6 +30,7 @@ function getFocusableElements(container: HTMLElement): HTMLElement[] {
 export function Modal({ open, onClose, title, size = 'md', variant = 'dialog', footer, children }: ModalProps) {
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const restoreKeyboardFocusRef = useRef(false);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
@@ -37,6 +38,7 @@ export function Modal({ open, onClose, title, size = 'md', variant = 'dialog', f
     if (!open) return;
 
     previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    restoreKeyboardFocusRef.current = false;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
@@ -49,7 +51,12 @@ export function Modal({ open, onClose, title, size = 'md', variant = 'dialog', f
       }
     });
 
+    const handlePointerDown = () => {
+      restoreKeyboardFocusRef.current = false;
+    };
+
     const handleKeyDown = (event: KeyboardEvent) => {
+      restoreKeyboardFocusRef.current = true;
       if (event.key === 'Escape') {
         event.preventDefault();
         onCloseRef.current();
@@ -82,12 +89,16 @@ export function Modal({ open, onClose, title, size = 'md', variant = 'dialog', f
       }
     };
 
+    document.addEventListener('pointerdown', handlePointerDown);
     document.addEventListener('keydown', handleKeyDown);
     return () => {
       window.cancelAnimationFrame(rafId);
+      document.removeEventListener('pointerdown', handlePointerDown);
       document.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = prevOverflow;
-      previousFocusRef.current?.focus?.();
+      if (restoreKeyboardFocusRef.current) {
+        previousFocusRef.current?.focus?.({ preventScroll: true });
+      }
     };
   }, [open]);
 

@@ -6,9 +6,13 @@ import {
   dmIdParamsSchema,
   dmReactBodySchema,
   dmSendMessageBodySchema,
+  sharePostBodySchema,
+  shareRecipientsQuerySchema,
 } from '@genx/shared-types';
+import type { PrismaClient } from './generated/prisma/index.js';
 import type { DmReadService } from './dm-read-queries.js';
 import type { DmMutationService, SentDmEventPayload } from './dm-service.js';
+import { listShareRecipients, sendPostShareBatch } from './share-service.js';
 import type { DmCallCoordinator } from './call-realtime.js';
 import { z } from 'zod';
 import {
@@ -60,9 +64,9 @@ const handleDmError = (error: unknown, reply: FastifyReply) => {
 
 export const registerDmRoutes = (
   app: FastifyInstance,
-  deps: { dmReader?: DmReadService | undefined; dmMutations?: DmMutationService | undefined; hooks?: DmRealtimeHooks; callCoordinator?: DmCallCoordinator | undefined },
+  deps: { prisma?: PrismaClient | undefined; dmReader?: DmReadService | undefined; dmMutations?: DmMutationService | undefined; hooks?: DmRealtimeHooks; callCoordinator?: DmCallCoordinator | undefined },
 ): void => {
-  const { dmReader, dmMutations, hooks, callCoordinator } = deps;
+  const { prisma, dmReader, dmMutations, hooks, callCoordinator } = deps;
 
   const callSyncSchema = z.object({ callId: z.string().uuid(), actorId: z.string().uuid().optional() }).strict();
   app.post('/internal/calls/sync', { schema: { body: callSyncSchema } }, async (request, reply) => {
@@ -198,6 +202,31 @@ export const registerDmRoutes = (
         reactions: res.reactions,
       });
       return reply.code(200).send({ messageId: params.id, reactions: res.reactions });
+    } catch (error: unknown) {
+      return handleDmError(error, reply);
+    }
+  });
+
+  app.get('/v1/share/recipients', { schema: { querystring: shareRecipientsQuerySchema } }, async (request, reply) => {
+    const viewerId = caller(request.headers['x-genx-user-id']);
+    if (!viewerId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
+    if (!prisma || !dmReader) return reply.code(503).send({ code: 'MESSAGING_PERSISTENCE_UNAVAILABLE' });
+    const { query } = shareRecipientsQuerySchema.parse(request.query);
+    try {
+      return await listShareRecipients(prisma, dmReader, viewerId, query);
+    } catch (error: unknown) {
+      return handleDmError(error, reply);
+    }
+  });
+
+  const shareSendSchema = sharePostBodySchema.extend({ postId: z.string().uuid() }).strict();
+  app.post('/v1/share/send', { schema: { body: shareSendSchema } }, async (request, reply) => {
+    const senderId = caller(request.headers['x-genx-user-id']);
+    if (!senderId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
+    if (!dmMutations) return reply.code(503).send({ code: 'MESSAGING_PERSISTENCE_UNAVAILABLE' });
+    const body = shareSendSchema.parse(request.body);
+    try {
+      return await sendPostShareBatch(dmMutations, senderId, body, hooks?.onDmSent);
     } catch (error: unknown) {
       return handleDmError(error, reply);
     }

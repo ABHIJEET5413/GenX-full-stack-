@@ -96,7 +96,8 @@ export function PostHeader({
                   ·
                 </span>
                 <Link
-                  href={`/post/${encodeURIComponent(postId)}`}
+                  href={`/p/${encodeURIComponent(postId)}`}
+                  scroll={false}
                   className={styles.relTimeLink}
                   title={fullDate}
                 >

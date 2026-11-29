@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { PrismaClient, type Prisma } from './generated/prisma/index.js';
 import type { CommentPage, ContentMediaRepository, ContentRepository, CreateComment, CreatedComment, CreatePost, CreatedPost, PostDetail, PostPage } from './repository.js';
 import type { MultipartRepository } from './media.js';
@@ -186,26 +187,34 @@ export class PrismaContentRepository implements ContentRepository, ContentMediaR
       if (prior) { if (prior.postId === postId && prior.action === 'UNLIKE') return; throw new IdempotencyConflictError(); }
       const post = await database.post.findUnique({ where: { id: postId }, select: { id: true } });
       if (!post) throw new PostNotFoundError();
-      await database.postLike.deleteMany({ where: { postId, userId } });
+      const deleted = await database.postLike.deleteMany({ where: { postId, userId } });
+      if ((deleted as { count?: number } | undefined)?.count && typeof (database.post as { updateMany?: unknown }).updateMany === 'function') {
+        await database.post.updateMany({ where: { id: postId, likeCount: { gt: 0 } }, data: { likeCount: { decrement: 1 } } });
+      }
       await database.postMutation.create({ data: { authorId: userId, postId, action: 'UNLIKE', idempotencyKey } });
       await database.outboxEvent.create({ data: { topic: 'content.post.unliked.v1', aggregateId: postId, payload: { postId, userId, idempotencyKey } } });
     });
   }
 
   async likeComment(userId: string, commentId: string, _idempotencyKey: string): Promise<void> {
-    const comment = await this.prisma.comment.findUnique({ where: { id: commentId }, select: { id: true } });
-    if (!comment) throw new CommentNotFoundError();
-    await this.prisma.commentLike.upsert({
-      where: { commentId_userId: { commentId, userId } },
-      create: { commentId, userId },
-      update: {},
-    });
+    const comment = await this.prisma.comment.findUnique({ where: { id: commentId }, select: { id: true, deletedAt: true } });
+    if (!comment || comment.deletedAt) throw new CommentNotFoundError();
+    const prior = await this.prisma.commentLike.findUnique({ where: { commentId_userId: { commentId, userId } }, select: { commentId: true } });
+    if (!prior) {
+      await this.prisma.commentLike.create({ data: { commentId, userId } });
+      if (typeof (this.prisma.comment as { updateMany?: unknown }).updateMany === 'function') {
+        await this.prisma.comment.updateMany({ where: { id: commentId }, data: { likeCount: { increment: 1 } } });
+      }
+    }
   }
 
   async unlikeComment(userId: string, commentId: string, _idempotencyKey: string): Promise<void> {
-    const comment = await this.prisma.comment.findUnique({ where: { id: commentId }, select: { id: true } });
-    if (!comment) throw new CommentNotFoundError();
-    await this.prisma.commentLike.deleteMany({ where: { commentId, userId } });
+    const comment = await this.prisma.comment.findUnique({ where: { id: commentId }, select: { id: true, deletedAt: true } });
+    if (!comment || comment.deletedAt) throw new CommentNotFoundError();
+    const removed = await this.prisma.commentLike.deleteMany({ where: { commentId, userId } });
+    if ((removed as { count?: number } | undefined)?.count && typeof (this.prisma.comment as { updateMany?: unknown }).updateMany === 'function') {
+      await this.prisma.comment.updateMany({ where: { id: commentId, likeCount: { gt: 0 } }, data: { likeCount: { decrement: 1 } } });
+    }
   }
 
   private async engage(userId: string, postId: string, idempotencyKey: string, action: 'LIKE' | 'SAVE'): Promise<void> {
@@ -218,8 +227,14 @@ export class PrismaContentRepository implements ContentRepository, ContentMediaR
         ? await database.postLike.findUnique({ where: { postId_userId: { postId, userId } }, select: { postId: true } })
         : await database.postSave.findUnique({ where: { postId_userId: { postId, userId } }, select: { postId: true } });
       if (!existing) {
-        if (action === 'LIKE') await database.postLike.create({ data: { postId, userId } });
-        else await database.postSave.create({ data: { postId, userId } });
+        if (action === 'LIKE') {
+          await database.postLike.create({ data: { postId, userId } });
+          if (typeof (database.post as { updateMany?: unknown }).updateMany === 'function') {
+            await database.post.updateMany({ where: { id: postId }, data: { likeCount: { increment: 1 } } });
+          }
+        } else {
+          await database.postSave.create({ data: { postId, userId } });
+        }
         await database.outboxEvent.create({ data: { topic: action === 'LIKE' ? 'content.post.liked.v1' : 'content.post.saved.v1', aggregateId: postId, payload: { postId, userId, idempotencyKey } } });
       }
       await database.postMutation.create({ data: { authorId: userId, postId, action, idempotencyKey } });
@@ -232,16 +247,22 @@ export class PrismaContentRepository implements ContentRepository, ContentMediaR
   async unpin(authorId: string, postId: string, idempotencyKey: string): Promise<void> { await this.mutatePost(authorId, postId, idempotencyKey, 'UNPIN'); }
 
   async createComment(authorId: string, input: CreateComment): Promise<CreatedComment> {
+    const idempotencyKey = input.idempotencyKey ?? randomUUID();
     return this.prisma.$transaction(async (database: Prisma.TransactionClient) => {
-      const existing = await database.comment.findUnique({ where: { authorId_idempotencyKey: { authorId, idempotencyKey: input.idempotencyKey } }, select: { id: true, postId: true, authorId: true, parentCommentId: true, body: true, createdAt: true } });
+      const existing = await database.comment.findUnique({ where: { authorId_idempotencyKey: { authorId, idempotencyKey } }, select: { id: true, postId: true, authorId: true, parentCommentId: true, body: true, createdAt: true } });
       if (existing) return existing;
       const post = await database.post.findUnique({ where: { id: input.postId }, select: { id: true } });
       if (!post) throw new PostNotFoundError();
-      if (input.parentCommentId) {
-        const parent = await database.comment.findFirst({ where: { id: input.parentCommentId, postId: input.postId }, select: { id: true } });
+      let effectiveParentId = input.parentCommentId ?? input.parentId ?? null;
+      if (effectiveParentId) {
+        const parent = await database.comment.findFirst({ where: { id: effectiveParentId, postId: input.postId, deletedAt: null }, select: { id: true, parentCommentId: true } });
         if (!parent) throw new ParentCommentInvalidError();
+        if (parent.parentCommentId) effectiveParentId = parent.parentCommentId;
       }
-      const comment = await database.comment.create({ data: { postId: input.postId, authorId, parentCommentId: input.parentCommentId ?? null, idempotencyKey: input.idempotencyKey, body: input.body }, select: { id: true, postId: true, authorId: true, parentCommentId: true, body: true, createdAt: true } });
+      const comment = await database.comment.create({ data: { postId: input.postId, authorId, parentCommentId: effectiveParentId, idempotencyKey, body: input.body }, select: { id: true, postId: true, authorId: true, parentCommentId: true, body: true, createdAt: true } });
+      if (typeof (database.post as { updateMany?: unknown }).updateMany === 'function') {
+        await database.post.updateMany({ where: { id: input.postId }, data: { commentCount: { increment: 1 } } });
+      }
       const extracted = extractHashtagsAndMentions(input.body);
       if (extracted.mentions.length) {
         await database.commentMention.createMany({
@@ -249,7 +270,7 @@ export class PrismaContentRepository implements ContentRepository, ContentMediaR
           skipDuplicates: true,
         });
       }
-      await database.outboxEvent.create({ data: { topic: 'content.comment.created.v1', aggregateId: comment.id, payload: { commentId: comment.id, postId: comment.postId, authorId, parentCommentId: comment.parentCommentId, mentions: extracted.mentions, idempotencyKey: input.idempotencyKey } } });
+      await database.outboxEvent.create({ data: { topic: 'content.comment.created.v1', aggregateId: comment.id, payload: { commentId: comment.id, postId: comment.postId, authorId, parentCommentId: comment.parentCommentId, mentions: extracted.mentions, idempotencyKey } } });
       return comment;
     });
   }
@@ -257,7 +278,7 @@ export class PrismaContentRepository implements ContentRepository, ContentMediaR
   async listComments(postId: string, parentCommentId: string | undefined, cursor: string | undefined, limit: number, viewerId?: string): Promise<CommentPage> {
     const key = cursor ? decodeKeysetCursor(cursor) : undefined;
     const rows = await this.prisma.comment.findMany({
-      where: { postId, parentCommentId: parentCommentId ?? null, ...(key ? { OR: [{ createdAt: { lt: key.createdAt } }, { createdAt: key.createdAt, id: { lt: key.id } }] } : {}) },
+      where: { postId, parentCommentId: parentCommentId ?? null, deletedAt: null, ...(key ? { OR: [{ createdAt: { lt: key.createdAt } }, { createdAt: key.createdAt, id: { lt: key.id } }] } : {}) },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: limit + 1,
       select: {

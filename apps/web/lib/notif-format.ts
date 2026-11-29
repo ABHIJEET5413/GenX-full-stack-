@@ -99,10 +99,10 @@ export const notificationHref = (item: NotificationViewDto): string | null => {
   if (!item.target) return `/u/${item.actor.id}`;
   switch (item.target.kind) {
     case 'POST':
-    case 'REEL':
-      return `/post/${item.target.id}${item.target.commentId ? `#comment-${item.target.commentId}` : ''}`;
     case 'COMMENT':
-      return `/post/${item.target.id}${item.target.commentId ? `#comment-${item.target.commentId}` : ''}`;
+      return `/p/${item.target.id}${item.target.commentId ? `?comment=${encodeURIComponent(item.target.commentId)}` : ''}`;
+    case 'REEL':
+      return `/p/${item.target.id}${item.target.commentId ? `?comment=${encodeURIComponent(item.target.commentId)}` : ''}`;
     case 'CONVERSATION':
     case 'CALL':
       return item.target.conversationId ? `/messages/${item.target.conversationId}` : `/u/${item.actor.id}`;

@@ -59,7 +59,8 @@ export function PostActions({
         </button>
 
         <Link
-          href={`/post/${encodeURIComponent(postId)}`}
+          href={`/p/${encodeURIComponent(postId)}`}
+          scroll={false}
           className={styles.actionBtn}
           aria-label={tr('feed.comment')}
         >

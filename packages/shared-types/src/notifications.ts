@@ -56,6 +56,7 @@ export const internalNotificationEventSchema = z.object({
     'LIKE_COMMENT',
     'UNLIKE_COMMENT',
     'COMMENT',
+    'COMMENT_DELETED',
     'REPLY',
     'MENTION',
     'FOLLOW',

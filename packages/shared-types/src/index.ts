@@ -73,8 +73,31 @@ export const completeUploadSchema = z.object({ mediaId: z.string().uuid(), idemp
 export const contentListQuerySchema = z.object({ cursor: z.string().min(1).max(256).optional(), limit: z.coerce.number().int().min(1).max(50).default(20) }).strict();
 export const postActionSchema = z.object({ postId: z.string().uuid(), idempotencyKey: z.string().uuid() }).strict();
 export const postParamsSchema = z.object({ postId: z.string().uuid() }).strict();
-export const createCommentSchema = z.object({ postId: z.string().uuid(), parentCommentId: z.string().uuid().optional(), body: z.string().trim().min(1).max(2_000), idempotencyKey: z.string().uuid() }).strict();
-export const commentListQuerySchema = contentListQuerySchema.extend({ parentCommentId: z.string().uuid().optional() });
+export const commentParamsSchema = z.object({ commentId: z.string().uuid() }).strict();
+export const idParamsSchema = z.object({ id: z.string().uuid() }).strict();
+export const createCommentSchema = z.object({
+  postId: z.string().uuid(),
+  parentCommentId: z.string().uuid().optional(),
+  parentId: z.string().uuid().optional(),
+  body: z.string().trim().min(1).max(2_200),
+  idempotencyKey: z.string().uuid().optional(),
+}).strict();
+export const postCreateCommentBodySchema = z.object({
+  body: z.string().trim().min(1).max(2_200),
+  parentId: z.string().uuid().optional(),
+  parentCommentId: z.string().uuid().optional(),
+  idempotencyKey: z.string().uuid().optional(),
+}).strict();
+export const commentListQuerySchema = contentListQuerySchema.extend({
+  parentCommentId: z.string().uuid().optional(),
+  parentId: z.string().uuid().optional(),
+});
+export const commentLikeOptionalBodySchema = z.object({ idempotencyKey: z.string().uuid().optional() }).strict();
+export const shareRecipientsQuerySchema = z.object({ query: z.string().trim().max(100).default('') }).strict();
+export const sharePostBodySchema = z.object({
+  recipientIds: z.array(z.string().uuid()).min(1).max(15),
+  message: z.string().trim().max(1_000).optional(),
+}).strict();
 export const feedListQuerySchema = contentListQuerySchema;
 export const createStorySchema = z.object({ idempotencyKey: z.string().uuid(), mediaIds: z.array(z.string().uuid()).min(1).max(10), audience: z.enum(['PUBLIC', 'FOLLOWERS', 'CLOSE_FRIENDS', 'CUSTOM']), audienceUserIds: z.array(z.string().uuid()).max(50).optional(), expiresAt: z.coerce.date().optional() }).strict().superRefine((input, context) => {
   if (new Set(input.mediaIds).size !== input.mediaIds.length) context.addIssue({ code: z.ZodIssueCode.custom, message: 'Media IDs must be unique', path: ['mediaIds'] });

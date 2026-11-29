@@ -192,7 +192,8 @@ export class DmMutationService {
     if (detail.status === 'PENDING') {
       if (detail.myRole !== 'SENDER') throw new MessageRequestPendingError();
       const hasMedia = (input.mediaUrls?.length ?? 0) > 0;
-      if (input.type !== 'TEXT' || hasMedia || input.sharedPostId) {
+      const isAllowedType = input.type === 'TEXT' || (input.type === 'POST_SHARE' && Boolean(input.sharedPostId));
+      if (!isAllowedType || hasMedia) {
         throw new MessageRequestPendingError();
       }
       if (detail.sentByMeCount >= 1) {
