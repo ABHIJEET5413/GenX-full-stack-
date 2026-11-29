@@ -9,11 +9,13 @@ import { useAuth, useLocale } from '../../components/app-providers';
 import { AppShell, LockedFeatureNotice } from '../../components/app-shell';
 import { PrivacyNotifCard } from '../../components/privacy-notif-card';
 import { PrivacySessionsCard } from '../../components/privacy-sessions-card';
+import { SettingsInteractionsCard } from '../../components/settings-interactions-card';
 import { SettingsRelationships } from '../../components/settings-relationships';
 import styles from './settings.module.css';
 
 type SettingsSection =
   | 'privacy'
+  | 'interactions'
   | 'relationships'
   | 'notifications'
   | 'nearby'
@@ -151,6 +153,7 @@ export default function SettingsPage() {
 
   const navItems: Array<{ id: SettingsSection; label: string }> = [
     { id: 'privacy', label: tr('settingsPage.sectionPrivacy') },
+    { id: 'interactions', label: tr('profileV2.interactionsTitle') },
     { id: 'relationships', label: tr('settingsPage.sectionRelationships') },
     { id: 'notifications', label: tr('settingsPage.sectionNotifications') },
     { id: 'nearby', label: tr('settingsPage.sectionNearby') },
@@ -233,6 +236,9 @@ export default function SettingsPage() {
                 </>
               )}
 
+              {section === 'interactions' && (
+                <SettingsInteractionsCard onOpenRelationships={() => setSection('relationships')} />
+              )}
               {section === 'relationships' && <SettingsRelationships />}
               {section === 'notifications' && <PrivacyNotifCard />}
 

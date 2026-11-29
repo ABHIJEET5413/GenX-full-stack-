@@ -32,6 +32,7 @@ export function PostModalView({
   onOpenShare,
   onPrevPost,
   onNextPost,
+  onClose,
 }: {
   postId: string;
   isModal: boolean;
@@ -39,6 +40,7 @@ export function PostModalView({
   onOpenShare?: (postId: string) => void;
   onPrevPost?: () => void;
   onNextPost?: () => void;
+  onClose?: () => void;
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -56,13 +58,14 @@ export function PostModalView({
   const handleClose = useCallback(() => {
     if (closingRef.current) return;
     closingRef.current = true;
+    if (onClose) { onClose(); return; }
     if (hasInAppPreviousPage()) {
       router.back();
     } else {
       markHomeScrollRestorePending();
       router.replace('/');
     }
-  }, [router]);
+  }, [router, onClose]);
 
   const ctrl = usePostCommentsController(postId, user, isAnonymous, handleClose);
   const viewerActions = usePostViewerActions(postId, ctrl.post, ctrl.setFollowStatus, handleClose);

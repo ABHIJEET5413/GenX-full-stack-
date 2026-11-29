@@ -1,6 +1,6 @@
 # GenX Rebuild Progress
 
-- **Current Phase:** Phase 3.2 — Home (**Completed & Verified**) -> Starting **Phase 3.3 (Profile & Settings)**
+- **Current Phase:** Phase 3.3 — Profile & Settings (**Completed & Verified**) -> Starting **Phase 3.4 (Explore & Search)**
 - **Active Branch:** `feat/ig-parity-rebuild` (branched from `refactor/slim-codebase`)
 - **Last Updated:** 2026-11-29
 
@@ -25,9 +25,15 @@
   - Upgraded `StoryTray` (`ringCloseFriends`, `StoryTraySkeleton`, `+` opens unified Upload Studio in `STORY` mode) and `/stories/[id]` (`StoryViewerStage` with 5s auto-advance, hold-to-pause, keyboard `ArrowLeft`/`ArrowRight`/`Space`/`Escape`/`M`, horizontal swipe, `Mute`/`Report`/`Viewers`/`Highlight` sheet).
   - Rebuilt Home layout (`LiveFeed`, `HomeRightRail`, `InlineSuggestionsCard`) with `For you` / `Following` switcher, `"New posts"` pill, `PostCardSkeleton`, `EmptyState`, and `"You're all caught up"` marker.
   - Verified with `corepack pnpm guards` (5/5), `@genx/i18n` (4/4), `@genx/content-service` (47/47 unit+boundary), `@genx/web` (27/27 + `tsc` + `next build`), and Playwright (`home.spec.ts`, `upload-and-viewer.spec.ts`, `design-system.spec.ts` — 3/3 suites passing across desktop/tablet/mobile with all 4 screenshots reviewed).
+- **Phase 3.3 — Profile & Settings:**
+  - Added `profileV2.*` i18n keys (`en.ts`/`hi.ts`, `@genx/i18n` 4/4 PASS).
+  - Built modular Profile components (`apps/web/components/profile/*`): `ProfileHighlightsRow` (list, `+ New` modal, reorder, `/stories/[id]` link), `ProfileMutualsLine` (`Followed by`), and `ProfileSavedCollections` (`All posts`, collection filter pills, `+ New collection`).
+  - Added `apps/web/app/u/[username]/tagged/page.tsx`, upgraded `ProfileGridSection` with Lucide icons (`Pin`, `Clapperboard`, `Layers`, hover stats), and wired `ProfileView` to open `<PostModalView />` with prev/next keyboard/arrow cycling and `post-sync-bus` updates.
+  - Added `SettingsInteractionsCard` (`comments`, `tags`, `mentions`, `hide story from`) on `/settings` and `Stories` tab on `/archive`.
+  - Verified with `corepack pnpm guards` (5/5), `@genx/web` (27/27 + `tsc` + `next build`), and Playwright (`profile.spec.ts`, `home.spec.ts`, `upload-and-viewer.spec.ts`, `design-system.spec.ts` — 4/4 passing with all 4 screenshots reviewed).
 
 ## Next Step
-- **Phase 3.3 — Profile & Settings:** Plan and implement clickable Profile story ring, bio `#tag`/`@mention` links, `"Followed by"` mutuals, Followers/Following search + remove-follower, Highlights row UI (create/edit/delete/view), Saved Collections grid + Tagged tab, hover stats + unified `PostModalView` preview, and Story Privacy / Comment-Tag-Mention / Story Archive controls.
+- **Phase 3.4 — Explore & Search:** Plan and implement 5-tile asymmetric mosaic, hover stats, next/prev shared Post Viewer, "Not interested", debounced recent searches + clear/remove, places/locations, dedicated Hashtag/Location Top+Recent views, Suggested Accounts page, and Redis TLS readiness fix if applicable.
 
 ## Known Blockers / Environment Constraints
 - `.env` points at production cloud services (Neon, Upstash, Supabase, LiveKit) — never run migrations, seeds, or destructive scripts against `.env` (apply `20261129230000_post_settings_and_upload_meta` manually per [docs/MIGRATION_NOTES.md](./MIGRATION_NOTES.md)).

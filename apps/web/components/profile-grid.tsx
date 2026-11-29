@@ -2,10 +2,24 @@
 
 import Link from 'next/link';
 import type { RefObject } from 'react';
+import {
+  Bookmark,
+  Camera,
+  Clapperboard,
+  Grid3x3,
+  Heart,
+  Layers,
+  Lock,
+  MessageCircle,
+  Pin,
+  UserSquare2,
+} from 'lucide-react';
 import { Button } from '@genx/ui-kit';
 import type { ProfileGridPostItem, ProfileV2View } from '../lib/social-api';
 import { useLocale } from './app-providers';
 import styles from './profile-view.module.css';
+
+export type ProfileTabKind = 'posts' | 'reels' | 'saved' | 'tagged';
 
 export function ProfileGridSection({
   profile,
@@ -20,7 +34,7 @@ export function ProfileGridSection({
   onOpenUpload,
 }: {
   profile: ProfileV2View;
-  tab: 'posts' | 'reels' | 'saved';
+  tab: ProfileTabKind;
   items: ProfileGridPostItem[];
   loadingGrid: boolean;
   loadingMore: boolean;
@@ -35,39 +49,38 @@ export function ProfileGridSection({
   if (!profile.canViewPosts) {
     return (
       <div className={styles.stateCard}>
-        <div className={styles.circleBadge} aria-hidden="true">🔒</div>
+        <div className={styles.circleBadge} aria-hidden="true">
+          <Lock size={24} strokeWidth={1.75} />
+        </div>
         <strong>{tr('profileV2.privateTitle')}</strong>
         <span style={{ color: 'var(--muted)' }}>{tr('profileV2.privateDesc')}</span>
       </div>
     );
   }
 
+  const EmptyIcon = tab === 'saved' ? Bookmark : tab === 'reels' ? Clapperboard : tab === 'tagged' ? UserSquare2 : Camera;
+
   return (
     <>
       <nav className={styles.tabs} aria-label="Profile sections">
         <Link href={`/u/${profile.username}`} className={`${styles.tabLink} ${tab === 'posts' ? styles.tabActive : ''}`}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-            <rect x="3" y="3" width="7" height="7" />
-            <rect x="14" y="3" width="7" height="7" />
-            <rect x="3" y="14" width="7" height="7" />
-            <rect x="14" y="14" width="7" height="7" />
-          </svg>
+          <Grid3x3 size={14} strokeWidth={2} aria-hidden="true" />
           <span>{tr('profileV2.tabPosts')}</span>
         </Link>
         <Link href={`/u/${profile.username}/reels`} className={`${styles.tabLink} ${tab === 'reels' ? styles.tabActive : ''}`}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-            <polygon points="5 3 19 12 5 21 5 3" />
-          </svg>
+          <Clapperboard size={14} strokeWidth={2} aria-hidden="true" />
           <span>{tr('profileV2.tabReels')}</span>
         </Link>
         {profile.isOwnProfile && (
           <Link href={`/u/${profile.username}/saved`} className={`${styles.tabLink} ${tab === 'saved' ? styles.tabActive : ''}`}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
-            </svg>
+            <Bookmark size={14} strokeWidth={2} aria-hidden="true" />
             <span>{tr('profileV2.tabSaved')}</span>
           </Link>
         )}
+        <Link href={`/u/${profile.username}/tagged`} className={`${styles.tabLink} ${tab === 'tagged' ? styles.tabActive : ''}`}>
+          <UserSquare2 size={14} strokeWidth={2} aria-hidden="true" />
+          <span>{tr('profileV2.tabTagged')}</span>
+        </Link>
       </nav>
 
       {loadingGrid ? (
@@ -86,9 +99,14 @@ export function ProfileGridSection({
       ) : items.length === 0 ? (
         <div className={styles.stateCard}>
           <div className={styles.circleBadge} aria-hidden="true">
-            {tab === 'saved' ? '🔖' : tab === 'reels' ? '▶' : '📷'}
+            <EmptyIcon size={24} strokeWidth={1.65} />
           </div>
-          {profile.isOwnProfile ? (
+          {tab === 'tagged' ? (
+            <>
+              <h2 style={{ margin: 0 }}>{tr('profileV2.emptyTaggedTitle')}</h2>
+              <p style={{ margin: 0, color: 'var(--muted)' }}>{tr('profileV2.emptyTaggedDesc')}</p>
+            </>
+          ) : profile.isOwnProfile ? (
             <>
               <h2 style={{ margin: 0 }}>
                 {tab === 'saved'
@@ -133,17 +151,32 @@ export function ProfileGridSection({
                     first.contentType.startsWith('video/') || post.kind === 'REEL' ? (
                       <video src={first.url} className={styles.tileMedia} muted playsInline />
                     ) : (
-                      <img src={first.url} alt={first.altText ?? post.caption ?? 'Post'} loading="lazy" className={styles.tileMedia} />
+                      <img
+                        src={first.url}
+                        alt={first.altText ?? post.caption ?? 'Post'}
+                        loading="lazy"
+                        className={styles.tileMedia}
+                      />
                     )
                   ) : null}
-                  {(post.isCarousel || post.kind === 'REEL') && (
+                  {(post.pinnedAt || post.isCarousel || post.kind === 'REEL') && (
                     <span className={styles.tileBadge} aria-hidden="true">
-                      {post.kind === 'REEL' ? '▶' : '⧉'}
+                      {post.pinnedAt ? (
+                        <Pin size={14} strokeWidth={2.2} />
+                      ) : post.kind === 'REEL' ? (
+                        <Clapperboard size={14} strokeWidth={2.2} />
+                      ) : (
+                        <Layers size={14} strokeWidth={2.2} />
+                      )}
                     </span>
                   )}
                   <span className={styles.tileHover}>
-                    <span>♥ {post.likeCount}</span>
-                    <span>💬 {post.commentCount}</span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                      <Heart size={15} fill="currentColor" strokeWidth={1.8} /> {post.likeCount}
+                    </span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                      <MessageCircle size={15} fill="currentColor" strokeWidth={1.8} /> {post.commentCount}
+                    </span>
                   </span>
                 </button>
               );
