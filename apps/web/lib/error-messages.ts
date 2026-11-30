@@ -29,6 +29,9 @@ export function formatApiError(error: unknown, fallback = 'Something went wrong.
     case 'ACCOUNT_EXISTS':
     case 'USERNAME_TAKEN':
       return 'That username or email is already in use.';
+    case 'SERVER_WAKING_UP':
+    case 'AUTH_SERVICE_UNAVAILABLE':
+      return 'GenX servers are waking up from sleep. Wait a few seconds and try again.';
     case 'OFFLINE':
     case 'UPLOAD_OFFLINE':
       return 'GenX is unreachable. Check your connection and try again.';

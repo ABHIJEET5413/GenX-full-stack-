@@ -41,72 +41,147 @@ const notifyAuthChanged = (expired = false) => {
   }
 };
 
+const COLD_START_STATUSES = new Set([502, 503, 504]);
+const COLD_START_CODES = new Set(['AUTH_SERVICE_UNAVAILABLE', 'UPSTREAM_TIMEOUT', 'GATEWAY_TIMEOUT']);
+const DEFAULT_COLD_START_DELAYS_MS = [2500, 4500];
+
+const isColdStartResponse = (status: number, code: string): boolean =>
+  COLD_START_STATUSES.has(status) || COLD_START_CODES.has(code);
+
+const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
+export type ColdStartRetryOptions = {
+  onWakingUp?: ((attempt: number) => void) | undefined;
+  retryDelaysMs?: readonly number[] | undefined;
+};
+
 const request = async <T>(
   path: string,
-  options: { method?: 'GET' | 'POST'; body?: unknown; auth?: boolean } = {},
+  options: {
+    method?: 'GET' | 'POST';
+    body?: unknown;
+    auth?: boolean;
+    retryOnColdStart?: boolean;
+    onWakingUp?: ((attempt: number) => void) | undefined;
+    retryDelaysMs?: readonly number[] | undefined;
+  } = {},
 ): Promise<GatewayResult<T>> => {
   const headers: Record<string, string> = {};
   if (options.body !== undefined) headers['content-type'] = 'application/json';
-  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     return { ok: false, code: 'OFFLINE', message: 'GenX is unreachable. Check your connection and try again.' };
   }
 
-  try {
-    const response = await fetch(`${endpoint()}${path}`, {
-      method: options.method ?? 'POST',
-      headers,
-      credentials: 'include',
-      ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
-    });
-    if (response.status === 204) {
-      return { ok: true, data: undefined as T };
-    }
-    const text = await response.text();
-    let data: unknown = undefined;
-    if (text) {
-      try {
-        data = JSON.parse(text);
-      } catch {
-        data = undefined;
+  const delays = options.retryOnColdStart ? (options.retryDelaysMs ?? DEFAULT_COLD_START_DELAYS_MS) : [];
+
+  for (let attempt = 0; attempt <= delays.length; attempt += 1) {
+    try {
+      const response = await fetch(`${endpoint()}${path}`, {
+        method: options.method ?? 'POST',
+        headers,
+        credentials: 'include',
+        ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
+      });
+      if (response.status === 204) {
+        return { ok: true, data: undefined as T };
       }
+      const text = await response.text();
+      let data: unknown = undefined;
+      if (text) {
+        try {
+          data = JSON.parse(text);
+        } catch {
+          data = undefined;
+        }
+      }
+      if (response.ok) return { ok: true, data: data as T };
+      const error = (data ?? {}) as { code?: unknown; message?: unknown };
+      const code = typeof error.code === 'string' ? error.code : 'REQUEST_FAILED';
+
+      if (isColdStartResponse(response.status, code)) {
+        if (attempt < delays.length) {
+          options.onWakingUp?.(attempt + 1);
+          await sleep(delays[attempt]!);
+          continue;
+        }
+        return {
+          ok: false,
+          code: 'SERVER_WAKING_UP',
+          message: 'GenX servers are waking up from sleep. Wait a few seconds and try again.',
+        };
+      }
+
+      if (
+        response.status === 401 &&
+        !path.startsWith('/auth/me') &&
+        !path.startsWith('/v1/auth/refresh') &&
+        !path.startsWith('/auth/login') &&
+        !path.startsWith('/auth/password/change')
+      ) {
+        notifyAuthChanged(true);
+      }
+      return {
+        ok: false,
+        code,
+        message: typeof error.message === 'string' ? error.message : 'Please try again.',
+      };
+    } catch {
+      if (attempt < delays.length && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+        options.onWakingUp?.(attempt + 1);
+        await sleep(delays[attempt]!);
+        continue;
+      }
+      return {
+        ok: false,
+        code: 'OFFLINE',
+        message: 'GenX is unreachable. Check your connection and try again.',
+      };
     }
-    if (response.ok) return { ok: true, data: data as T };
-    const error = (data ?? {}) as { code?: unknown; message?: unknown };
-    const code = typeof error.code === 'string' ? error.code : 'REQUEST_FAILED';
-    if (response.status === 401 && !path.startsWith('/auth/me') && !path.startsWith('/v1/auth/refresh') && !path.startsWith('/auth/login') && !path.startsWith('/auth/password/change')) {
-      notifyAuthChanged(true);
-    }
-    return {
-      ok: false,
-      code,
-      message: typeof error.message === 'string' ? error.message : 'Please try again.',
-    };
-  } catch {
-    return {
-      ok: false,
-      code: 'OFFLINE',
-      message: 'GenX is unreachable. Check your connection and try again.',
-    };
   }
+
+  return {
+    ok: false,
+    code: 'SERVER_WAKING_UP',
+    message: 'GenX servers are waking up from sleep. Wait a few seconds and try again.',
+  };
 };
 
 export const gateway = {
-  signup: (input: {
-    name: string;
-    username: string;
-    dob: string;
-    email: string;
-    password: string;
-    confirmPassword: string;
-  }): Promise<GatewayResult<AuthSession>> =>
-    request<AuthSession>('/auth/signup', { body: input }),
-  anonymous: (username: string): Promise<GatewayResult<AuthSession>> =>
+  signup: (
+    input: {
+      name: string;
+      username: string;
+      dob: string;
+      email: string;
+      password: string;
+      confirmPassword: string;
+    },
+    retry?: ColdStartRetryOptions,
+  ): Promise<GatewayResult<AuthSession>> =>
+    request<AuthSession>('/auth/signup', {
+      body: input,
+      retryOnColdStart: true,
+      onWakingUp: retry?.onWakingUp,
+      retryDelaysMs: retry?.retryDelaysMs,
+    }),
+  anonymous: (username: string, retry?: ColdStartRetryOptions): Promise<GatewayResult<AuthSession>> =>
     request<AuthSession>('/auth/anonymous', {
       body: { username },
+      retryOnColdStart: true,
+      onWakingUp: retry?.onWakingUp,
+      retryDelaysMs: retry?.retryDelaysMs,
     }),
-  loginV2: (identifier: string, password: string, totpCode?: string): Promise<GatewayResult<AuthSession>> =>
+  loginV2: (
+    identifier: string,
+    password: string,
+    totpCode?: string,
+    retry?: ColdStartRetryOptions,
+  ): Promise<GatewayResult<AuthSession>> =>
     request<AuthSession>('/auth/login', {
       body: { identifier, password, ...(totpCode ? { totpCode } : {}) },
+      retryOnColdStart: true,
+      onWakingUp: retry?.onWakingUp,
+      retryDelaysMs: retry?.retryDelaysMs,
     }),
   completeAccount: (input: {
     name: string;

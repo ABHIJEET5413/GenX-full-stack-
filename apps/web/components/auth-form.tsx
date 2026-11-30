@@ -36,9 +36,21 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
   const [needsTotp, setNeedsTotp] = useState(false);
 
   const [busy, setBusy] = useState(false);
+  const [statusHint, setStatusHint] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const resetMessages = () => setError(null);
+  const resetMessages = () => {
+    setError(null);
+    setStatusHint(null);
+  };
+
+  const handleWakingUp = (attempt: number) => {
+    setStatusHint(
+      attempt === 1
+        ? 'Waking up GenX servers, please wait…'
+        : 'Still starting GenX servers, retrying automatically…',
+    );
+  };
 
   const handleLoginSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -49,8 +61,11 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
       return;
     }
     setBusy(true);
-    const res = await gateway.loginV2(trimmedIdentifier, password, totpCode.trim() || undefined);
+    const res = await gateway.loginV2(trimmedIdentifier, password, totpCode.trim() || undefined, {
+      onWakingUp: handleWakingUp,
+    });
     setBusy(false);
+    setStatusHint(null);
     if (!res.ok) {
       if (res.code === 'SECOND_FACTOR_REQUIRED') setNeedsTotp(true);
       setError(formatApiError(new Error(res.code), res.message));
@@ -75,15 +90,19 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
     if (password !== confirmPassword) return setError('Passwords do not match.');
 
     setBusy(true);
-    const res = await gateway.signup({
-      name: name.trim(),
-      username: normalizedUsername,
-      dob,
-      email: normalizedEmail,
-      password,
-      confirmPassword,
-    });
+    const res = await gateway.signup(
+      {
+        name: name.trim(),
+        username: normalizedUsername,
+        dob,
+        email: normalizedEmail,
+        password,
+        confirmPassword,
+      },
+      { onWakingUp: handleWakingUp },
+    );
     setBusy(false);
+    setStatusHint(null);
 
     if (!res.ok) {
       setError(formatApiError(new Error(res.code), res.message));
@@ -103,8 +122,9 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
       return;
     }
     setBusy(true);
-    const res = await gateway.anonymous(normalizedUsername);
+    const res = await gateway.anonymous(normalizedUsername, { onWakingUp: handleWakingUp });
     setBusy(false);
+    setStatusHint(null);
     if (!res.ok) {
       setError(formatApiError(new Error(res.code), res.message));
       return;
@@ -167,9 +187,10 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
                   maxLength={6}
                 />
               )}
+              {statusHint && <p className={styles.description} role="status" aria-live="polite" style={{ margin: 0 }}>{statusHint}</p>}
               {error && <p className={styles.error} role="alert">{error}</p>}
               <Button type="submit" disabled={busy} fullWidth>
-                {busy ? 'Signing in…' : tr('auth.signIn')}
+                {busy ? (statusHint ? 'Waking up server…' : 'Signing in…') : tr('auth.signIn')}
               </Button>
             </form>
             <p className={styles.switch}>
@@ -259,9 +280,10 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
                 required
                 autoComplete="new-password"
               />
+              {statusHint && <p className={styles.description} role="status" aria-live="polite" style={{ margin: 0 }}>{statusHint}</p>}
               {error && <p className={styles.error} role="alert">{error}</p>}
               <Button type="submit" disabled={busy} fullWidth>
-                {busy ? 'Creating account…' : tr('auth.createAccount')}
+                {busy ? (statusHint ? 'Waking up server…' : 'Creating account…') : tr('auth.createAccount')}
               </Button>
             </form>
             <p className={styles.switch}>
@@ -288,9 +310,10 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
                 onChange={(e) => setUsername(e.target.value)}
                 required
               />
+              {statusHint && <p className={styles.description} role="status" aria-live="polite" style={{ margin: 0 }}>{statusHint}</p>}
               {error && <p className={styles.error} role="alert">{error}</p>}
               <Button type="submit" disabled={busy} fullWidth>
-                {busy ? 'Starting guest session…' : tr('auth.enterAsGuest')}
+                {busy ? (statusHint ? 'Waking up server…' : 'Starting guest session…') : tr('auth.enterAsGuest')}
               </Button>
             </form>
             <p className={styles.switch}>
