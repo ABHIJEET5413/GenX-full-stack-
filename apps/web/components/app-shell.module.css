@@ -354,6 +354,43 @@
   display: none;
 }
 
+.playDivider {
+  height: 1px;
+  margin: 8px 6px;
+  background: linear-gradient(90deg, transparent, var(--line), transparent);
+}
+
+.playNavLink {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--accentCyan, #00e5ff) 11%, transparent) 0%,
+    color-mix(in srgb, var(--accentViolet, #8b5cf6) 11%, transparent) 100%
+  );
+  border-color: color-mix(in srgb, var(--accentCyan, #00e5ff) 24%, transparent);
+}
+
+.playNavLink:hover {
+  border-color: color-mix(in srgb, var(--accentCyan, #00e5ff) 52%, transparent);
+  box-shadow: 0 6px 18px rgba(0, 229, 255, 0.16);
+}
+
+.playNavLink .navIcon {
+  color: var(--accentCyan, #00e5ff);
+}
+
+.playWorldTag {
+  margin-left: auto;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--accentCyan, #00e5ff);
+  background: rgba(0, 229, 255, 0.12);
+  border: 1px solid rgba(0, 229, 255, 0.28);
+}
+
 .navBadge {
   margin-left: auto;
   min-width: 20px;
@@ -602,6 +639,7 @@
   .navLabel,
   .navLockIcon,
   .navBadge,
+  .playWorldTag,
   .controlRow,
   .bottomActions {
     display: none;

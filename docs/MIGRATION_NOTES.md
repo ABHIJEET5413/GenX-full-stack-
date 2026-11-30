@@ -43,3 +43,28 @@ ALTER TABLE "PostMedia"
 ```
 
 *(If reverting the Prisma migration history record after rolling back columns, remove row `20261129230000_post_settings_and_upload_meta` from `"_prisma_migrations"`.)*
+
+---
+
+## 2. Play World — `game-service` (`20261130120000_play_world_runs_presence_rooms`)
+
+Adds additive tables `"PlayRunSession"`, `"PlayWeeklyStanding"`, `"PlayRoom"`, and `"PlayInvite"` in the `games` schema (`GAME_DATABASE_URL`) for Neon Rail Rush run tracking, ISO-week weekly leaderboards, couple rooms, follower invites, and matchmaking.
+
+- **Migration file:** [migration.sql](file:///c:/Users/abhij/OneDrive/Desktop/major%20project/GENx/services/game-service/prisma/migrations/20261130120000_play_world_runs_presence_rooms/migration.sql)
+
+### Apply Command (Run Manually in Production Maintenance Window)
+
+```bash
+corepack pnpm --filter @genx/game-service exec prisma migrate deploy
+```
+
+### Reversible Rollback SQL
+
+```sql
+DROP TABLE IF EXISTS "PlayInvite";
+DROP TABLE IF EXISTS "PlayRoom";
+DROP TABLE IF EXISTS "PlayWeeklyStanding";
+DROP TABLE IF EXISTS "PlayRunSession";
+```
+
+*(If reverting the Prisma migration history record after dropping tables, remove row `20261130120000_play_world_runs_presence_rooms` from `"_prisma_migrations"`.)*

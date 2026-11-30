@@ -1,10 +1,10 @@
 # Current state
 
-- Session update: Completed **Phase 4 (Cross-Cutting Polish & Final Verification)** on branch `feat/ig-parity-rebuild` — all 7 Instagram-parity sections (Home, Explore, Reels, Messages, Notifications, Profile, Upload) plus `@genx/ui-kit` Atelier Obsidian/Alabaster design system verified green (`guards` 5/5, 138 unit/boundary tests across shared packages/services/web, `tsc` + `next build` across 32 routes, and 23/23 executed Playwright E2E checks across all 8 specs with 0 failures).
-- Current phase: Phase 4 Complete — Ready for operator review, manual production migration (`docs/MIGRATION_NOTES.md`), and merge/deploy
-- NEXT STEP: Review `feat/ig-parity-rebuild` commits, apply additive `content-service` migration `20261129230000_post_settings_and_upload_meta` manually against production Neon Postgres, and deploy.
-- Last green commit: `feat/ig-parity-rebuild` (`49c3816`, Phase 4 docs update ready to commit)
-- In-flight branch: `feat/ig-parity-rebuild`
+- Session update: Rebuilt **GenX Play World (`/play`)** on `main` — dedicated Play entry below Upload in `AppShell` separated by a divider, glowing portal dive animation, Online Games vs Couple Games (Normal Romantic Mode + 18+ age-gated NSFW After-Dark Mode) with adaptive Web Audio music & settings toggle, flagship 3D endless runner (**Neon Rail Rush** with trains, climbable ramps, coins, 5 power-ups including Jetpack/Hoverboard, and Chasing Track Monster), ISO-weekly resetting Competitive Leaderboard, strictly Play-scoped online presence (45s TTL + `sendBeacon` leave), and username/follower invites + room codes + random matchmaking (zero UUIDs). Verified green (`guards` 5/5, `@genx/shared-types` 9/9, `@genx/game-service` 12/12 + `tsc`, `@genx/api-gateway` 37/37, `@genx/web` 40/40 Vitest + `tsc` + `next build`, and Playwright E2E `play.spec.ts` + `home.spec.ts` across desktop & mobile with visual screenshot QA).
+- Current phase: GenX Play World Complete — Ready for operator review, manual additive `game-service` migration (`docs/MIGRATION_NOTES.md`), and push/deploy
+- NEXT STEP: Apply additive `game-service` migration `20261130120000_play_world_runs_presence_rooms` against production Neon Postgres (`docs/MIGRATION_NOTES.md`), then push `main` to deploy.
+- Last green commit: `main` (Play World commit ready)
+- In-flight branch: `main`
 - Completed (Deployment & Live Verification):
   - Vercel web frontend deployed at `https://gen-x-full-stack.vercel.app`; Neon PostgreSQL schemas migrated (`prisma migrate deploy` incl. `20261129021500_comments_counters_soft_delete` in `content`).
   - Live Playwright + Socket.io E2E verification passed all 5 suites (`http500s: 0`, Neon Postgres + Cloudflare R2 + built Next.js + Socket.io) covering 6 viewports (`1920..390px`), zoom levels (`90..125%`), 4 themes, EN/हि, depth-1 replies, live multi-user comments/likes/deletes, notifications deep-link, Share modal, DM `POST_SHARE` + unavailable fallback, private post gating, `429` rate limits, and block exclusion.

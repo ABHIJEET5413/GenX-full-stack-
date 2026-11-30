@@ -17,6 +17,9 @@ import {
   TurnConflictError,
   type GameRepository,
 } from './repository.js';
+import { PlayPresenceManager } from './play-presence-store.js';
+import { registerPlayWorldRoutes } from './play-world-routes.js';
+import type { PlayWorldRepository } from './play-world-service.js';
 import { MatchBusyError } from './state-store.js';
 
 const caller = (value: string | string[] | undefined): string | undefined =>
@@ -31,7 +34,15 @@ const handleDomainError = (err: unknown) => {
   return null;
 };
 
-export const buildApp = ({ repository }: { repository: GameRepository }) => {
+export const buildApp = ({
+  repository,
+  playWorld,
+  presence,
+}: {
+  repository: GameRepository;
+  playWorld?: PlayWorldRepository | undefined;
+  presence?: PlayPresenceManager | undefined;
+}) => {
   const logger = createLogger({ service: 'game-service' });
   const app = Fastify({ loggerInstance: logger, genReqId: () => crypto.randomUUID() }).withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler);
@@ -133,6 +144,8 @@ export const buildApp = ({ repository }: { repository: GameRepository }) => {
       return reply.code(503).send({ code: 'GAME_PERSISTENCE_UNAVAILABLE' });
     }
   });
+
+  registerPlayWorldRoutes(app, { playWorld, presence });
 
   return app;
 };

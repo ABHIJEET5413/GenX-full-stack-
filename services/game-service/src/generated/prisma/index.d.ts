@@ -43,6 +43,26 @@ export type OutboxEvent = $Result.DefaultSelection<Prisma.$OutboxEventPayload>
  * 
  */
 export type GameOperation = $Result.DefaultSelection<Prisma.$GameOperationPayload>
+/**
+ * Model PlayRunSession
+ * 
+ */
+export type PlayRunSession = $Result.DefaultSelection<Prisma.$PlayRunSessionPayload>
+/**
+ * Model PlayWeeklyStanding
+ * 
+ */
+export type PlayWeeklyStanding = $Result.DefaultSelection<Prisma.$PlayWeeklyStandingPayload>
+/**
+ * Model PlayRoom
+ * 
+ */
+export type PlayRoom = $Result.DefaultSelection<Prisma.$PlayRoomPayload>
+/**
+ * Model PlayInvite
+ * 
+ */
+export type PlayInvite = $Result.DefaultSelection<Prisma.$PlayInvitePayload>
 
 /**
  * ##  Prisma Client ʲˢ
@@ -221,6 +241,46 @@ export class PrismaClient<
     * ```
     */
   get gameOperation(): Prisma.GameOperationDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.playRunSession`: Exposes CRUD operations for the **PlayRunSession** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more PlayRunSessions
+    * const playRunSessions = await prisma.playRunSession.findMany()
+    * ```
+    */
+  get playRunSession(): Prisma.PlayRunSessionDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.playWeeklyStanding`: Exposes CRUD operations for the **PlayWeeklyStanding** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more PlayWeeklyStandings
+    * const playWeeklyStandings = await prisma.playWeeklyStanding.findMany()
+    * ```
+    */
+  get playWeeklyStanding(): Prisma.PlayWeeklyStandingDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.playRoom`: Exposes CRUD operations for the **PlayRoom** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more PlayRooms
+    * const playRooms = await prisma.playRoom.findMany()
+    * ```
+    */
+  get playRoom(): Prisma.PlayRoomDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.playInvite`: Exposes CRUD operations for the **PlayInvite** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more PlayInvites
+    * const playInvites = await prisma.playInvite.findMany()
+    * ```
+    */
+  get playInvite(): Prisma.PlayInviteDelegate<ExtArgs, ClientOptions>;
 }
 
 export namespace Prisma {
@@ -667,7 +727,11 @@ export namespace Prisma {
     GameMove: 'GameMove',
     PlayerRating: 'PlayerRating',
     OutboxEvent: 'OutboxEvent',
-    GameOperation: 'GameOperation'
+    GameOperation: 'GameOperation',
+    PlayRunSession: 'PlayRunSession',
+    PlayWeeklyStanding: 'PlayWeeklyStanding',
+    PlayRoom: 'PlayRoom',
+    PlayInvite: 'PlayInvite'
   };
 
   export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -686,7 +750,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "gameMatch" | "gameParticipant" | "gameMove" | "playerRating" | "outboxEvent" | "gameOperation"
+      modelProps: "gameMatch" | "gameParticipant" | "gameMove" | "playerRating" | "outboxEvent" | "gameOperation" | "playRunSession" | "playWeeklyStanding" | "playRoom" | "playInvite"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -1134,6 +1198,302 @@ export namespace Prisma {
           }
         }
       }
+      PlayRunSession: {
+        payload: Prisma.$PlayRunSessionPayload<ExtArgs>
+        fields: Prisma.PlayRunSessionFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.PlayRunSessionFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PlayRunSessionPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.PlayRunSessionFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PlayRunSessionPayload>
+          }
+          findFirst: {
+            args: Prisma.PlayRunSessionFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PlayRunSessionPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.PlayRunSessionFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PlayRunSessionPayload>
+          }
+          findMany: {
+            args: Prisma.PlayRunSessionFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PlayRunSessionPayload>[]
+          }
+          create: {
+            args: Prisma.PlayRunSessionCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PlayRunSessionPayload>
+          }
+          createMany: {
+            args: Prisma.PlayRunSessionCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.PlayRunSessionCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PlayRunSessionPayload>[]
+          }
+          delete: {
+            args: Prisma.PlayRunSessionDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PlayRunSessionPayload>
+          }
+          update: {
+            args: Prisma.PlayRunSessionUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PlayRunSessionPayload>
+          }
+          deleteMany: {
+            args: Prisma.PlayRunSessionDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.PlayRunSessionUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.PlayRunSessionUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PlayRunSessionPayload>[]
+          }
+          upsert: {
+            args: Prisma.PlayRunSessionUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PlayRunSessionPayload>
+          }
+          aggregate: {
+            args: Prisma.PlayRunSessionAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregatePlayRunSession>
+          }
+          groupBy: {
+            args: Prisma.PlayRunSessionGroupByArgs<ExtArgs>
+            result: $Utils.Optional<PlayRunSessionGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.PlayRunSessionCountArgs<ExtArgs>
+            result: $Utils.Optional<PlayRunSessionCountAggregateOutputType> | number
+          }
+        }
+      }
+      PlayWeeklyStanding: {
+        payload: Prisma.$PlayWeeklyStandingPayload<ExtArgs>
+        fields: Prisma.PlayWeeklyStandingFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.PlayWeeklyStandingFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PlayWeeklyStandingPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.PlayWeeklyStandingFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PlayWeeklyStandingPayload>
+          }
+          findFirst: {
+            args: Prisma.PlayWeeklyStandingFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PlayWeeklyStandingPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.PlayWeeklyStandingFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PlayWeeklyStandingPayload>
+          }
+          findMany: {
+            args: Prisma.PlayWeeklyStandingFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PlayWeeklyStandingPayload>[]
+          }
+          create: {
+            args: Prisma.PlayWeeklyStandingCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PlayWeeklyStandingPayload>
+          }
+          createMany: {
+            args: Prisma.PlayWeeklyStandingCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.PlayWeeklyStandingCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PlayWeeklyStandingPayload>[]
+          }
+          delete: {
+            args: Prisma.PlayWeeklyStandingDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PlayWeeklyStandingPayload>
+          }
+          update: {
+            args: Prisma.PlayWeeklyStandingUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PlayWeeklyStandingPayload>
+          }
+          deleteMany: {
+            args: Prisma.PlayWeeklyStandingDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.PlayWeeklyStandingUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.PlayWeeklyStandingUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PlayWeeklyStandingPayload>[]
+          }
+          upsert: {
+            args: Prisma.PlayWeeklyStandingUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PlayWeeklyStandingPayload>
+          }
+          aggregate: {
+            args: Prisma.PlayWeeklyStandingAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregatePlayWeeklyStanding>
+          }
+          groupBy: {
+            args: Prisma.PlayWeeklyStandingGroupByArgs<ExtArgs>
+            result: $Utils.Optional<PlayWeeklyStandingGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.PlayWeeklyStandingCountArgs<ExtArgs>
+            result: $Utils.Optional<PlayWeeklyStandingCountAggregateOutputType> | number
+          }
+        }
+      }
+      PlayRoom: {
+        payload: Prisma.$PlayRoomPayload<ExtArgs>
+        fields: Prisma.PlayRoomFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.PlayRoomFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PlayRoomPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.PlayRoomFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PlayRoomPayload>
+          }
+          findFirst: {
+            args: Prisma.PlayRoomFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PlayRoomPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.PlayRoomFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PlayRoomPayload>
+          }
+          findMany: {
+            args: Prisma.PlayRoomFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PlayRoomPayload>[]
+          }
+          create: {
+            args: Prisma.PlayRoomCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PlayRoomPayload>
+          }
+          createMany: {
+            args: Prisma.PlayRoomCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.PlayRoomCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PlayRoomPayload>[]
+          }
+          delete: {
+            args: Prisma.PlayRoomDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PlayRoomPayload>
+          }
+          update: {
+            args: Prisma.PlayRoomUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PlayRoomPayload>
+          }
+          deleteMany: {
+            args: Prisma.PlayRoomDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.PlayRoomUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.PlayRoomUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PlayRoomPayload>[]
+          }
+          upsert: {
+            args: Prisma.PlayRoomUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PlayRoomPayload>
+          }
+          aggregate: {
+            args: Prisma.PlayRoomAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregatePlayRoom>
+          }
+          groupBy: {
+            args: Prisma.PlayRoomGroupByArgs<ExtArgs>
+            result: $Utils.Optional<PlayRoomGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.PlayRoomCountArgs<ExtArgs>
+            result: $Utils.Optional<PlayRoomCountAggregateOutputType> | number
+          }
+        }
+      }
+      PlayInvite: {
+        payload: Prisma.$PlayInvitePayload<ExtArgs>
+        fields: Prisma.PlayInviteFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.PlayInviteFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PlayInvitePayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.PlayInviteFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PlayInvitePayload>
+          }
+          findFirst: {
+            args: Prisma.PlayInviteFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PlayInvitePayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.PlayInviteFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PlayInvitePayload>
+          }
+          findMany: {
+            args: Prisma.PlayInviteFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PlayInvitePayload>[]
+          }
+          create: {
+            args: Prisma.PlayInviteCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PlayInvitePayload>
+          }
+          createMany: {
+            args: Prisma.PlayInviteCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.PlayInviteCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PlayInvitePayload>[]
+          }
+          delete: {
+            args: Prisma.PlayInviteDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PlayInvitePayload>
+          }
+          update: {
+            args: Prisma.PlayInviteUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PlayInvitePayload>
+          }
+          deleteMany: {
+            args: Prisma.PlayInviteDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.PlayInviteUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.PlayInviteUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PlayInvitePayload>[]
+          }
+          upsert: {
+            args: Prisma.PlayInviteUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PlayInvitePayload>
+          }
+          aggregate: {
+            args: Prisma.PlayInviteAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregatePlayInvite>
+          }
+          groupBy: {
+            args: Prisma.PlayInviteGroupByArgs<ExtArgs>
+            result: $Utils.Optional<PlayInviteGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.PlayInviteCountArgs<ExtArgs>
+            result: $Utils.Optional<PlayInviteCountAggregateOutputType> | number
+          }
+        }
+      }
     }
   } & {
     other: {
@@ -1236,6 +1596,10 @@ export namespace Prisma {
     playerRating?: PlayerRatingOmit
     outboxEvent?: OutboxEventOmit
     gameOperation?: GameOperationOmit
+    playRunSession?: PlayRunSessionOmit
+    playWeeklyStanding?: PlayWeeklyStandingOmit
+    playRoom?: PlayRoomOmit
+    playInvite?: PlayInviteOmit
   }
 
   /* Types for Logging */
@@ -1348,6 +1712,37 @@ export namespace Prisma {
    */
   export type GameMatchCountOutputTypeCountMovesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: GameMoveWhereInput
+  }
+
+
+  /**
+   * Count Type PlayRoomCountOutputType
+   */
+
+  export type PlayRoomCountOutputType = {
+    invites: number
+  }
+
+  export type PlayRoomCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    invites?: boolean | PlayRoomCountOutputTypeCountInvitesArgs
+  }
+
+  // Custom InputTypes
+  /**
+   * PlayRoomCountOutputType without action
+   */
+  export type PlayRoomCountOutputTypeDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayRoomCountOutputType
+     */
+    select?: PlayRoomCountOutputTypeSelect<ExtArgs> | null
+  }
+
+  /**
+   * PlayRoomCountOutputType without action
+   */
+  export type PlayRoomCountOutputTypeCountInvitesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: PlayInviteWhereInput
   }
 
 
@@ -7877,6 +8272,4515 @@ export namespace Prisma {
 
 
   /**
+   * Model PlayRunSession
+   */
+
+  export type AggregatePlayRunSession = {
+    _count: PlayRunSessionCountAggregateOutputType | null
+    _avg: PlayRunSessionAvgAggregateOutputType | null
+    _sum: PlayRunSessionSumAggregateOutputType | null
+    _min: PlayRunSessionMinAggregateOutputType | null
+    _max: PlayRunSessionMaxAggregateOutputType | null
+  }
+
+  export type PlayRunSessionAvgAggregateOutputType = {
+    score: number | null
+    coins: number | null
+    distance: number | null
+    maxMultiplier: number | null
+    durationMs: number | null
+  }
+
+  export type PlayRunSessionSumAggregateOutputType = {
+    score: number | null
+    coins: number | null
+    distance: number | null
+    maxMultiplier: number | null
+    durationMs: number | null
+  }
+
+  export type PlayRunSessionMinAggregateOutputType = {
+    id: string | null
+    userId: string | null
+    gameKey: string | null
+    weekKey: string | null
+    status: string | null
+    score: number | null
+    coins: number | null
+    distance: number | null
+    maxMultiplier: number | null
+    durationMs: number | null
+    idempotencyKey: string | null
+    startedAt: Date | null
+    finishedAt: Date | null
+  }
+
+  export type PlayRunSessionMaxAggregateOutputType = {
+    id: string | null
+    userId: string | null
+    gameKey: string | null
+    weekKey: string | null
+    status: string | null
+    score: number | null
+    coins: number | null
+    distance: number | null
+    maxMultiplier: number | null
+    durationMs: number | null
+    idempotencyKey: string | null
+    startedAt: Date | null
+    finishedAt: Date | null
+  }
+
+  export type PlayRunSessionCountAggregateOutputType = {
+    id: number
+    userId: number
+    gameKey: number
+    weekKey: number
+    status: number
+    score: number
+    coins: number
+    distance: number
+    maxMultiplier: number
+    durationMs: number
+    idempotencyKey: number
+    startedAt: number
+    finishedAt: number
+    _all: number
+  }
+
+
+  export type PlayRunSessionAvgAggregateInputType = {
+    score?: true
+    coins?: true
+    distance?: true
+    maxMultiplier?: true
+    durationMs?: true
+  }
+
+  export type PlayRunSessionSumAggregateInputType = {
+    score?: true
+    coins?: true
+    distance?: true
+    maxMultiplier?: true
+    durationMs?: true
+  }
+
+  export type PlayRunSessionMinAggregateInputType = {
+    id?: true
+    userId?: true
+    gameKey?: true
+    weekKey?: true
+    status?: true
+    score?: true
+    coins?: true
+    distance?: true
+    maxMultiplier?: true
+    durationMs?: true
+    idempotencyKey?: true
+    startedAt?: true
+    finishedAt?: true
+  }
+
+  export type PlayRunSessionMaxAggregateInputType = {
+    id?: true
+    userId?: true
+    gameKey?: true
+    weekKey?: true
+    status?: true
+    score?: true
+    coins?: true
+    distance?: true
+    maxMultiplier?: true
+    durationMs?: true
+    idempotencyKey?: true
+    startedAt?: true
+    finishedAt?: true
+  }
+
+  export type PlayRunSessionCountAggregateInputType = {
+    id?: true
+    userId?: true
+    gameKey?: true
+    weekKey?: true
+    status?: true
+    score?: true
+    coins?: true
+    distance?: true
+    maxMultiplier?: true
+    durationMs?: true
+    idempotencyKey?: true
+    startedAt?: true
+    finishedAt?: true
+    _all?: true
+  }
+
+  export type PlayRunSessionAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which PlayRunSession to aggregate.
+     */
+    where?: PlayRunSessionWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PlayRunSessions to fetch.
+     */
+    orderBy?: PlayRunSessionOrderByWithRelationInput | PlayRunSessionOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: PlayRunSessionWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PlayRunSessions from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PlayRunSessions.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned PlayRunSessions
+    **/
+    _count?: true | PlayRunSessionCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: PlayRunSessionAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: PlayRunSessionSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: PlayRunSessionMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: PlayRunSessionMaxAggregateInputType
+  }
+
+  export type GetPlayRunSessionAggregateType<T extends PlayRunSessionAggregateArgs> = {
+        [P in keyof T & keyof AggregatePlayRunSession]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregatePlayRunSession[P]>
+      : GetScalarType<T[P], AggregatePlayRunSession[P]>
+  }
+
+
+
+
+  export type PlayRunSessionGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: PlayRunSessionWhereInput
+    orderBy?: PlayRunSessionOrderByWithAggregationInput | PlayRunSessionOrderByWithAggregationInput[]
+    by: PlayRunSessionScalarFieldEnum[] | PlayRunSessionScalarFieldEnum
+    having?: PlayRunSessionScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: PlayRunSessionCountAggregateInputType | true
+    _avg?: PlayRunSessionAvgAggregateInputType
+    _sum?: PlayRunSessionSumAggregateInputType
+    _min?: PlayRunSessionMinAggregateInputType
+    _max?: PlayRunSessionMaxAggregateInputType
+  }
+
+  export type PlayRunSessionGroupByOutputType = {
+    id: string
+    userId: string
+    gameKey: string
+    weekKey: string
+    status: string
+    score: number
+    coins: number
+    distance: number
+    maxMultiplier: number
+    durationMs: number
+    idempotencyKey: string | null
+    startedAt: Date
+    finishedAt: Date | null
+    _count: PlayRunSessionCountAggregateOutputType | null
+    _avg: PlayRunSessionAvgAggregateOutputType | null
+    _sum: PlayRunSessionSumAggregateOutputType | null
+    _min: PlayRunSessionMinAggregateOutputType | null
+    _max: PlayRunSessionMaxAggregateOutputType | null
+  }
+
+  type GetPlayRunSessionGroupByPayload<T extends PlayRunSessionGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<PlayRunSessionGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof PlayRunSessionGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], PlayRunSessionGroupByOutputType[P]>
+            : GetScalarType<T[P], PlayRunSessionGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type PlayRunSessionSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    gameKey?: boolean
+    weekKey?: boolean
+    status?: boolean
+    score?: boolean
+    coins?: boolean
+    distance?: boolean
+    maxMultiplier?: boolean
+    durationMs?: boolean
+    idempotencyKey?: boolean
+    startedAt?: boolean
+    finishedAt?: boolean
+  }, ExtArgs["result"]["playRunSession"]>
+
+  export type PlayRunSessionSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    gameKey?: boolean
+    weekKey?: boolean
+    status?: boolean
+    score?: boolean
+    coins?: boolean
+    distance?: boolean
+    maxMultiplier?: boolean
+    durationMs?: boolean
+    idempotencyKey?: boolean
+    startedAt?: boolean
+    finishedAt?: boolean
+  }, ExtArgs["result"]["playRunSession"]>
+
+  export type PlayRunSessionSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    gameKey?: boolean
+    weekKey?: boolean
+    status?: boolean
+    score?: boolean
+    coins?: boolean
+    distance?: boolean
+    maxMultiplier?: boolean
+    durationMs?: boolean
+    idempotencyKey?: boolean
+    startedAt?: boolean
+    finishedAt?: boolean
+  }, ExtArgs["result"]["playRunSession"]>
+
+  export type PlayRunSessionSelectScalar = {
+    id?: boolean
+    userId?: boolean
+    gameKey?: boolean
+    weekKey?: boolean
+    status?: boolean
+    score?: boolean
+    coins?: boolean
+    distance?: boolean
+    maxMultiplier?: boolean
+    durationMs?: boolean
+    idempotencyKey?: boolean
+    startedAt?: boolean
+    finishedAt?: boolean
+  }
+
+  export type PlayRunSessionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "gameKey" | "weekKey" | "status" | "score" | "coins" | "distance" | "maxMultiplier" | "durationMs" | "idempotencyKey" | "startedAt" | "finishedAt", ExtArgs["result"]["playRunSession"]>
+
+  export type $PlayRunSessionPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "PlayRunSession"
+    objects: {}
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      userId: string
+      gameKey: string
+      weekKey: string
+      status: string
+      score: number
+      coins: number
+      distance: number
+      maxMultiplier: number
+      durationMs: number
+      idempotencyKey: string | null
+      startedAt: Date
+      finishedAt: Date | null
+    }, ExtArgs["result"]["playRunSession"]>
+    composites: {}
+  }
+
+  type PlayRunSessionGetPayload<S extends boolean | null | undefined | PlayRunSessionDefaultArgs> = $Result.GetResult<Prisma.$PlayRunSessionPayload, S>
+
+  type PlayRunSessionCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<PlayRunSessionFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: PlayRunSessionCountAggregateInputType | true
+    }
+
+  export interface PlayRunSessionDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['PlayRunSession'], meta: { name: 'PlayRunSession' } }
+    /**
+     * Find zero or one PlayRunSession that matches the filter.
+     * @param {PlayRunSessionFindUniqueArgs} args - Arguments to find a PlayRunSession
+     * @example
+     * // Get one PlayRunSession
+     * const playRunSession = await prisma.playRunSession.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends PlayRunSessionFindUniqueArgs>(args: SelectSubset<T, PlayRunSessionFindUniqueArgs<ExtArgs>>): Prisma__PlayRunSessionClient<$Result.GetResult<Prisma.$PlayRunSessionPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one PlayRunSession that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {PlayRunSessionFindUniqueOrThrowArgs} args - Arguments to find a PlayRunSession
+     * @example
+     * // Get one PlayRunSession
+     * const playRunSession = await prisma.playRunSession.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends PlayRunSessionFindUniqueOrThrowArgs>(args: SelectSubset<T, PlayRunSessionFindUniqueOrThrowArgs<ExtArgs>>): Prisma__PlayRunSessionClient<$Result.GetResult<Prisma.$PlayRunSessionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first PlayRunSession that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PlayRunSessionFindFirstArgs} args - Arguments to find a PlayRunSession
+     * @example
+     * // Get one PlayRunSession
+     * const playRunSession = await prisma.playRunSession.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends PlayRunSessionFindFirstArgs>(args?: SelectSubset<T, PlayRunSessionFindFirstArgs<ExtArgs>>): Prisma__PlayRunSessionClient<$Result.GetResult<Prisma.$PlayRunSessionPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first PlayRunSession that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PlayRunSessionFindFirstOrThrowArgs} args - Arguments to find a PlayRunSession
+     * @example
+     * // Get one PlayRunSession
+     * const playRunSession = await prisma.playRunSession.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends PlayRunSessionFindFirstOrThrowArgs>(args?: SelectSubset<T, PlayRunSessionFindFirstOrThrowArgs<ExtArgs>>): Prisma__PlayRunSessionClient<$Result.GetResult<Prisma.$PlayRunSessionPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more PlayRunSessions that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PlayRunSessionFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all PlayRunSessions
+     * const playRunSessions = await prisma.playRunSession.findMany()
+     * 
+     * // Get first 10 PlayRunSessions
+     * const playRunSessions = await prisma.playRunSession.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const playRunSessionWithIdOnly = await prisma.playRunSession.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends PlayRunSessionFindManyArgs>(args?: SelectSubset<T, PlayRunSessionFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PlayRunSessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a PlayRunSession.
+     * @param {PlayRunSessionCreateArgs} args - Arguments to create a PlayRunSession.
+     * @example
+     * // Create one PlayRunSession
+     * const PlayRunSession = await prisma.playRunSession.create({
+     *   data: {
+     *     // ... data to create a PlayRunSession
+     *   }
+     * })
+     * 
+     */
+    create<T extends PlayRunSessionCreateArgs>(args: SelectSubset<T, PlayRunSessionCreateArgs<ExtArgs>>): Prisma__PlayRunSessionClient<$Result.GetResult<Prisma.$PlayRunSessionPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many PlayRunSessions.
+     * @param {PlayRunSessionCreateManyArgs} args - Arguments to create many PlayRunSessions.
+     * @example
+     * // Create many PlayRunSessions
+     * const playRunSession = await prisma.playRunSession.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends PlayRunSessionCreateManyArgs>(args?: SelectSubset<T, PlayRunSessionCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many PlayRunSessions and returns the data saved in the database.
+     * @param {PlayRunSessionCreateManyAndReturnArgs} args - Arguments to create many PlayRunSessions.
+     * @example
+     * // Create many PlayRunSessions
+     * const playRunSession = await prisma.playRunSession.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many PlayRunSessions and only return the `id`
+     * const playRunSessionWithIdOnly = await prisma.playRunSession.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends PlayRunSessionCreateManyAndReturnArgs>(args?: SelectSubset<T, PlayRunSessionCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PlayRunSessionPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a PlayRunSession.
+     * @param {PlayRunSessionDeleteArgs} args - Arguments to delete one PlayRunSession.
+     * @example
+     * // Delete one PlayRunSession
+     * const PlayRunSession = await prisma.playRunSession.delete({
+     *   where: {
+     *     // ... filter to delete one PlayRunSession
+     *   }
+     * })
+     * 
+     */
+    delete<T extends PlayRunSessionDeleteArgs>(args: SelectSubset<T, PlayRunSessionDeleteArgs<ExtArgs>>): Prisma__PlayRunSessionClient<$Result.GetResult<Prisma.$PlayRunSessionPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one PlayRunSession.
+     * @param {PlayRunSessionUpdateArgs} args - Arguments to update one PlayRunSession.
+     * @example
+     * // Update one PlayRunSession
+     * const playRunSession = await prisma.playRunSession.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends PlayRunSessionUpdateArgs>(args: SelectSubset<T, PlayRunSessionUpdateArgs<ExtArgs>>): Prisma__PlayRunSessionClient<$Result.GetResult<Prisma.$PlayRunSessionPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more PlayRunSessions.
+     * @param {PlayRunSessionDeleteManyArgs} args - Arguments to filter PlayRunSessions to delete.
+     * @example
+     * // Delete a few PlayRunSessions
+     * const { count } = await prisma.playRunSession.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends PlayRunSessionDeleteManyArgs>(args?: SelectSubset<T, PlayRunSessionDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more PlayRunSessions.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PlayRunSessionUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many PlayRunSessions
+     * const playRunSession = await prisma.playRunSession.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends PlayRunSessionUpdateManyArgs>(args: SelectSubset<T, PlayRunSessionUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more PlayRunSessions and returns the data updated in the database.
+     * @param {PlayRunSessionUpdateManyAndReturnArgs} args - Arguments to update many PlayRunSessions.
+     * @example
+     * // Update many PlayRunSessions
+     * const playRunSession = await prisma.playRunSession.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more PlayRunSessions and only return the `id`
+     * const playRunSessionWithIdOnly = await prisma.playRunSession.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends PlayRunSessionUpdateManyAndReturnArgs>(args: SelectSubset<T, PlayRunSessionUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PlayRunSessionPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one PlayRunSession.
+     * @param {PlayRunSessionUpsertArgs} args - Arguments to update or create a PlayRunSession.
+     * @example
+     * // Update or create a PlayRunSession
+     * const playRunSession = await prisma.playRunSession.upsert({
+     *   create: {
+     *     // ... data to create a PlayRunSession
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the PlayRunSession we want to update
+     *   }
+     * })
+     */
+    upsert<T extends PlayRunSessionUpsertArgs>(args: SelectSubset<T, PlayRunSessionUpsertArgs<ExtArgs>>): Prisma__PlayRunSessionClient<$Result.GetResult<Prisma.$PlayRunSessionPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of PlayRunSessions.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PlayRunSessionCountArgs} args - Arguments to filter PlayRunSessions to count.
+     * @example
+     * // Count the number of PlayRunSessions
+     * const count = await prisma.playRunSession.count({
+     *   where: {
+     *     // ... the filter for the PlayRunSessions we want to count
+     *   }
+     * })
+    **/
+    count<T extends PlayRunSessionCountArgs>(
+      args?: Subset<T, PlayRunSessionCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], PlayRunSessionCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a PlayRunSession.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PlayRunSessionAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends PlayRunSessionAggregateArgs>(args: Subset<T, PlayRunSessionAggregateArgs>): Prisma.PrismaPromise<GetPlayRunSessionAggregateType<T>>
+
+    /**
+     * Group by PlayRunSession.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PlayRunSessionGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends PlayRunSessionGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: PlayRunSessionGroupByArgs['orderBy'] }
+        : { orderBy?: PlayRunSessionGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, PlayRunSessionGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetPlayRunSessionGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the PlayRunSession model
+   */
+  readonly fields: PlayRunSessionFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for PlayRunSession.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__PlayRunSessionClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the PlayRunSession model
+   */
+  interface PlayRunSessionFieldRefs {
+    readonly id: FieldRef<"PlayRunSession", 'String'>
+    readonly userId: FieldRef<"PlayRunSession", 'String'>
+    readonly gameKey: FieldRef<"PlayRunSession", 'String'>
+    readonly weekKey: FieldRef<"PlayRunSession", 'String'>
+    readonly status: FieldRef<"PlayRunSession", 'String'>
+    readonly score: FieldRef<"PlayRunSession", 'Int'>
+    readonly coins: FieldRef<"PlayRunSession", 'Int'>
+    readonly distance: FieldRef<"PlayRunSession", 'Int'>
+    readonly maxMultiplier: FieldRef<"PlayRunSession", 'Int'>
+    readonly durationMs: FieldRef<"PlayRunSession", 'Int'>
+    readonly idempotencyKey: FieldRef<"PlayRunSession", 'String'>
+    readonly startedAt: FieldRef<"PlayRunSession", 'DateTime'>
+    readonly finishedAt: FieldRef<"PlayRunSession", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * PlayRunSession findUnique
+   */
+  export type PlayRunSessionFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayRunSession
+     */
+    select?: PlayRunSessionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayRunSession
+     */
+    omit?: PlayRunSessionOmit<ExtArgs> | null
+    /**
+     * Filter, which PlayRunSession to fetch.
+     */
+    where: PlayRunSessionWhereUniqueInput
+  }
+
+  /**
+   * PlayRunSession findUniqueOrThrow
+   */
+  export type PlayRunSessionFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayRunSession
+     */
+    select?: PlayRunSessionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayRunSession
+     */
+    omit?: PlayRunSessionOmit<ExtArgs> | null
+    /**
+     * Filter, which PlayRunSession to fetch.
+     */
+    where: PlayRunSessionWhereUniqueInput
+  }
+
+  /**
+   * PlayRunSession findFirst
+   */
+  export type PlayRunSessionFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayRunSession
+     */
+    select?: PlayRunSessionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayRunSession
+     */
+    omit?: PlayRunSessionOmit<ExtArgs> | null
+    /**
+     * Filter, which PlayRunSession to fetch.
+     */
+    where?: PlayRunSessionWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PlayRunSessions to fetch.
+     */
+    orderBy?: PlayRunSessionOrderByWithRelationInput | PlayRunSessionOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for PlayRunSessions.
+     */
+    cursor?: PlayRunSessionWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PlayRunSessions from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PlayRunSessions.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of PlayRunSessions.
+     */
+    distinct?: PlayRunSessionScalarFieldEnum | PlayRunSessionScalarFieldEnum[]
+  }
+
+  /**
+   * PlayRunSession findFirstOrThrow
+   */
+  export type PlayRunSessionFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayRunSession
+     */
+    select?: PlayRunSessionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayRunSession
+     */
+    omit?: PlayRunSessionOmit<ExtArgs> | null
+    /**
+     * Filter, which PlayRunSession to fetch.
+     */
+    where?: PlayRunSessionWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PlayRunSessions to fetch.
+     */
+    orderBy?: PlayRunSessionOrderByWithRelationInput | PlayRunSessionOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for PlayRunSessions.
+     */
+    cursor?: PlayRunSessionWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PlayRunSessions from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PlayRunSessions.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of PlayRunSessions.
+     */
+    distinct?: PlayRunSessionScalarFieldEnum | PlayRunSessionScalarFieldEnum[]
+  }
+
+  /**
+   * PlayRunSession findMany
+   */
+  export type PlayRunSessionFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayRunSession
+     */
+    select?: PlayRunSessionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayRunSession
+     */
+    omit?: PlayRunSessionOmit<ExtArgs> | null
+    /**
+     * Filter, which PlayRunSessions to fetch.
+     */
+    where?: PlayRunSessionWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PlayRunSessions to fetch.
+     */
+    orderBy?: PlayRunSessionOrderByWithRelationInput | PlayRunSessionOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing PlayRunSessions.
+     */
+    cursor?: PlayRunSessionWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PlayRunSessions from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PlayRunSessions.
+     */
+    skip?: number
+    distinct?: PlayRunSessionScalarFieldEnum | PlayRunSessionScalarFieldEnum[]
+  }
+
+  /**
+   * PlayRunSession create
+   */
+  export type PlayRunSessionCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayRunSession
+     */
+    select?: PlayRunSessionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayRunSession
+     */
+    omit?: PlayRunSessionOmit<ExtArgs> | null
+    /**
+     * The data needed to create a PlayRunSession.
+     */
+    data: XOR<PlayRunSessionCreateInput, PlayRunSessionUncheckedCreateInput>
+  }
+
+  /**
+   * PlayRunSession createMany
+   */
+  export type PlayRunSessionCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many PlayRunSessions.
+     */
+    data: PlayRunSessionCreateManyInput | PlayRunSessionCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * PlayRunSession createManyAndReturn
+   */
+  export type PlayRunSessionCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayRunSession
+     */
+    select?: PlayRunSessionSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayRunSession
+     */
+    omit?: PlayRunSessionOmit<ExtArgs> | null
+    /**
+     * The data used to create many PlayRunSessions.
+     */
+    data: PlayRunSessionCreateManyInput | PlayRunSessionCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * PlayRunSession update
+   */
+  export type PlayRunSessionUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayRunSession
+     */
+    select?: PlayRunSessionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayRunSession
+     */
+    omit?: PlayRunSessionOmit<ExtArgs> | null
+    /**
+     * The data needed to update a PlayRunSession.
+     */
+    data: XOR<PlayRunSessionUpdateInput, PlayRunSessionUncheckedUpdateInput>
+    /**
+     * Choose, which PlayRunSession to update.
+     */
+    where: PlayRunSessionWhereUniqueInput
+  }
+
+  /**
+   * PlayRunSession updateMany
+   */
+  export type PlayRunSessionUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update PlayRunSessions.
+     */
+    data: XOR<PlayRunSessionUpdateManyMutationInput, PlayRunSessionUncheckedUpdateManyInput>
+    /**
+     * Filter which PlayRunSessions to update
+     */
+    where?: PlayRunSessionWhereInput
+    /**
+     * Limit how many PlayRunSessions to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * PlayRunSession updateManyAndReturn
+   */
+  export type PlayRunSessionUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayRunSession
+     */
+    select?: PlayRunSessionSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayRunSession
+     */
+    omit?: PlayRunSessionOmit<ExtArgs> | null
+    /**
+     * The data used to update PlayRunSessions.
+     */
+    data: XOR<PlayRunSessionUpdateManyMutationInput, PlayRunSessionUncheckedUpdateManyInput>
+    /**
+     * Filter which PlayRunSessions to update
+     */
+    where?: PlayRunSessionWhereInput
+    /**
+     * Limit how many PlayRunSessions to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * PlayRunSession upsert
+   */
+  export type PlayRunSessionUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayRunSession
+     */
+    select?: PlayRunSessionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayRunSession
+     */
+    omit?: PlayRunSessionOmit<ExtArgs> | null
+    /**
+     * The filter to search for the PlayRunSession to update in case it exists.
+     */
+    where: PlayRunSessionWhereUniqueInput
+    /**
+     * In case the PlayRunSession found by the `where` argument doesn't exist, create a new PlayRunSession with this data.
+     */
+    create: XOR<PlayRunSessionCreateInput, PlayRunSessionUncheckedCreateInput>
+    /**
+     * In case the PlayRunSession was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<PlayRunSessionUpdateInput, PlayRunSessionUncheckedUpdateInput>
+  }
+
+  /**
+   * PlayRunSession delete
+   */
+  export type PlayRunSessionDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayRunSession
+     */
+    select?: PlayRunSessionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayRunSession
+     */
+    omit?: PlayRunSessionOmit<ExtArgs> | null
+    /**
+     * Filter which PlayRunSession to delete.
+     */
+    where: PlayRunSessionWhereUniqueInput
+  }
+
+  /**
+   * PlayRunSession deleteMany
+   */
+  export type PlayRunSessionDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which PlayRunSessions to delete
+     */
+    where?: PlayRunSessionWhereInput
+    /**
+     * Limit how many PlayRunSessions to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * PlayRunSession without action
+   */
+  export type PlayRunSessionDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayRunSession
+     */
+    select?: PlayRunSessionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayRunSession
+     */
+    omit?: PlayRunSessionOmit<ExtArgs> | null
+  }
+
+
+  /**
+   * Model PlayWeeklyStanding
+   */
+
+  export type AggregatePlayWeeklyStanding = {
+    _count: PlayWeeklyStandingCountAggregateOutputType | null
+    _avg: PlayWeeklyStandingAvgAggregateOutputType | null
+    _sum: PlayWeeklyStandingSumAggregateOutputType | null
+    _min: PlayWeeklyStandingMinAggregateOutputType | null
+    _max: PlayWeeklyStandingMaxAggregateOutputType | null
+  }
+
+  export type PlayWeeklyStandingAvgAggregateOutputType = {
+    bestScore: number | null
+    totalScore: number | null
+    totalCoins: number | null
+    runsCount: number | null
+  }
+
+  export type PlayWeeklyStandingSumAggregateOutputType = {
+    bestScore: number | null
+    totalScore: number | null
+    totalCoins: number | null
+    runsCount: number | null
+  }
+
+  export type PlayWeeklyStandingMinAggregateOutputType = {
+    weekKey: string | null
+    gameKey: string | null
+    userId: string | null
+    bestScore: number | null
+    totalScore: number | null
+    totalCoins: number | null
+    runsCount: number | null
+    username: string | null
+    displayName: string | null
+    avatarUrl: string | null
+    updatedAt: Date | null
+  }
+
+  export type PlayWeeklyStandingMaxAggregateOutputType = {
+    weekKey: string | null
+    gameKey: string | null
+    userId: string | null
+    bestScore: number | null
+    totalScore: number | null
+    totalCoins: number | null
+    runsCount: number | null
+    username: string | null
+    displayName: string | null
+    avatarUrl: string | null
+    updatedAt: Date | null
+  }
+
+  export type PlayWeeklyStandingCountAggregateOutputType = {
+    weekKey: number
+    gameKey: number
+    userId: number
+    bestScore: number
+    totalScore: number
+    totalCoins: number
+    runsCount: number
+    username: number
+    displayName: number
+    avatarUrl: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type PlayWeeklyStandingAvgAggregateInputType = {
+    bestScore?: true
+    totalScore?: true
+    totalCoins?: true
+    runsCount?: true
+  }
+
+  export type PlayWeeklyStandingSumAggregateInputType = {
+    bestScore?: true
+    totalScore?: true
+    totalCoins?: true
+    runsCount?: true
+  }
+
+  export type PlayWeeklyStandingMinAggregateInputType = {
+    weekKey?: true
+    gameKey?: true
+    userId?: true
+    bestScore?: true
+    totalScore?: true
+    totalCoins?: true
+    runsCount?: true
+    username?: true
+    displayName?: true
+    avatarUrl?: true
+    updatedAt?: true
+  }
+
+  export type PlayWeeklyStandingMaxAggregateInputType = {
+    weekKey?: true
+    gameKey?: true
+    userId?: true
+    bestScore?: true
+    totalScore?: true
+    totalCoins?: true
+    runsCount?: true
+    username?: true
+    displayName?: true
+    avatarUrl?: true
+    updatedAt?: true
+  }
+
+  export type PlayWeeklyStandingCountAggregateInputType = {
+    weekKey?: true
+    gameKey?: true
+    userId?: true
+    bestScore?: true
+    totalScore?: true
+    totalCoins?: true
+    runsCount?: true
+    username?: true
+    displayName?: true
+    avatarUrl?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type PlayWeeklyStandingAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which PlayWeeklyStanding to aggregate.
+     */
+    where?: PlayWeeklyStandingWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PlayWeeklyStandings to fetch.
+     */
+    orderBy?: PlayWeeklyStandingOrderByWithRelationInput | PlayWeeklyStandingOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: PlayWeeklyStandingWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PlayWeeklyStandings from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PlayWeeklyStandings.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned PlayWeeklyStandings
+    **/
+    _count?: true | PlayWeeklyStandingCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: PlayWeeklyStandingAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: PlayWeeklyStandingSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: PlayWeeklyStandingMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: PlayWeeklyStandingMaxAggregateInputType
+  }
+
+  export type GetPlayWeeklyStandingAggregateType<T extends PlayWeeklyStandingAggregateArgs> = {
+        [P in keyof T & keyof AggregatePlayWeeklyStanding]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregatePlayWeeklyStanding[P]>
+      : GetScalarType<T[P], AggregatePlayWeeklyStanding[P]>
+  }
+
+
+
+
+  export type PlayWeeklyStandingGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: PlayWeeklyStandingWhereInput
+    orderBy?: PlayWeeklyStandingOrderByWithAggregationInput | PlayWeeklyStandingOrderByWithAggregationInput[]
+    by: PlayWeeklyStandingScalarFieldEnum[] | PlayWeeklyStandingScalarFieldEnum
+    having?: PlayWeeklyStandingScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: PlayWeeklyStandingCountAggregateInputType | true
+    _avg?: PlayWeeklyStandingAvgAggregateInputType
+    _sum?: PlayWeeklyStandingSumAggregateInputType
+    _min?: PlayWeeklyStandingMinAggregateInputType
+    _max?: PlayWeeklyStandingMaxAggregateInputType
+  }
+
+  export type PlayWeeklyStandingGroupByOutputType = {
+    weekKey: string
+    gameKey: string
+    userId: string
+    bestScore: number
+    totalScore: number
+    totalCoins: number
+    runsCount: number
+    username: string | null
+    displayName: string | null
+    avatarUrl: string | null
+    updatedAt: Date
+    _count: PlayWeeklyStandingCountAggregateOutputType | null
+    _avg: PlayWeeklyStandingAvgAggregateOutputType | null
+    _sum: PlayWeeklyStandingSumAggregateOutputType | null
+    _min: PlayWeeklyStandingMinAggregateOutputType | null
+    _max: PlayWeeklyStandingMaxAggregateOutputType | null
+  }
+
+  type GetPlayWeeklyStandingGroupByPayload<T extends PlayWeeklyStandingGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<PlayWeeklyStandingGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof PlayWeeklyStandingGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], PlayWeeklyStandingGroupByOutputType[P]>
+            : GetScalarType<T[P], PlayWeeklyStandingGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type PlayWeeklyStandingSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    weekKey?: boolean
+    gameKey?: boolean
+    userId?: boolean
+    bestScore?: boolean
+    totalScore?: boolean
+    totalCoins?: boolean
+    runsCount?: boolean
+    username?: boolean
+    displayName?: boolean
+    avatarUrl?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["playWeeklyStanding"]>
+
+  export type PlayWeeklyStandingSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    weekKey?: boolean
+    gameKey?: boolean
+    userId?: boolean
+    bestScore?: boolean
+    totalScore?: boolean
+    totalCoins?: boolean
+    runsCount?: boolean
+    username?: boolean
+    displayName?: boolean
+    avatarUrl?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["playWeeklyStanding"]>
+
+  export type PlayWeeklyStandingSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    weekKey?: boolean
+    gameKey?: boolean
+    userId?: boolean
+    bestScore?: boolean
+    totalScore?: boolean
+    totalCoins?: boolean
+    runsCount?: boolean
+    username?: boolean
+    displayName?: boolean
+    avatarUrl?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["playWeeklyStanding"]>
+
+  export type PlayWeeklyStandingSelectScalar = {
+    weekKey?: boolean
+    gameKey?: boolean
+    userId?: boolean
+    bestScore?: boolean
+    totalScore?: boolean
+    totalCoins?: boolean
+    runsCount?: boolean
+    username?: boolean
+    displayName?: boolean
+    avatarUrl?: boolean
+    updatedAt?: boolean
+  }
+
+  export type PlayWeeklyStandingOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"weekKey" | "gameKey" | "userId" | "bestScore" | "totalScore" | "totalCoins" | "runsCount" | "username" | "displayName" | "avatarUrl" | "updatedAt", ExtArgs["result"]["playWeeklyStanding"]>
+
+  export type $PlayWeeklyStandingPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "PlayWeeklyStanding"
+    objects: {}
+    scalars: $Extensions.GetPayloadResult<{
+      weekKey: string
+      gameKey: string
+      userId: string
+      bestScore: number
+      totalScore: number
+      totalCoins: number
+      runsCount: number
+      username: string | null
+      displayName: string | null
+      avatarUrl: string | null
+      updatedAt: Date
+    }, ExtArgs["result"]["playWeeklyStanding"]>
+    composites: {}
+  }
+
+  type PlayWeeklyStandingGetPayload<S extends boolean | null | undefined | PlayWeeklyStandingDefaultArgs> = $Result.GetResult<Prisma.$PlayWeeklyStandingPayload, S>
+
+  type PlayWeeklyStandingCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<PlayWeeklyStandingFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: PlayWeeklyStandingCountAggregateInputType | true
+    }
+
+  export interface PlayWeeklyStandingDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['PlayWeeklyStanding'], meta: { name: 'PlayWeeklyStanding' } }
+    /**
+     * Find zero or one PlayWeeklyStanding that matches the filter.
+     * @param {PlayWeeklyStandingFindUniqueArgs} args - Arguments to find a PlayWeeklyStanding
+     * @example
+     * // Get one PlayWeeklyStanding
+     * const playWeeklyStanding = await prisma.playWeeklyStanding.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends PlayWeeklyStandingFindUniqueArgs>(args: SelectSubset<T, PlayWeeklyStandingFindUniqueArgs<ExtArgs>>): Prisma__PlayWeeklyStandingClient<$Result.GetResult<Prisma.$PlayWeeklyStandingPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one PlayWeeklyStanding that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {PlayWeeklyStandingFindUniqueOrThrowArgs} args - Arguments to find a PlayWeeklyStanding
+     * @example
+     * // Get one PlayWeeklyStanding
+     * const playWeeklyStanding = await prisma.playWeeklyStanding.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends PlayWeeklyStandingFindUniqueOrThrowArgs>(args: SelectSubset<T, PlayWeeklyStandingFindUniqueOrThrowArgs<ExtArgs>>): Prisma__PlayWeeklyStandingClient<$Result.GetResult<Prisma.$PlayWeeklyStandingPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first PlayWeeklyStanding that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PlayWeeklyStandingFindFirstArgs} args - Arguments to find a PlayWeeklyStanding
+     * @example
+     * // Get one PlayWeeklyStanding
+     * const playWeeklyStanding = await prisma.playWeeklyStanding.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends PlayWeeklyStandingFindFirstArgs>(args?: SelectSubset<T, PlayWeeklyStandingFindFirstArgs<ExtArgs>>): Prisma__PlayWeeklyStandingClient<$Result.GetResult<Prisma.$PlayWeeklyStandingPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first PlayWeeklyStanding that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PlayWeeklyStandingFindFirstOrThrowArgs} args - Arguments to find a PlayWeeklyStanding
+     * @example
+     * // Get one PlayWeeklyStanding
+     * const playWeeklyStanding = await prisma.playWeeklyStanding.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends PlayWeeklyStandingFindFirstOrThrowArgs>(args?: SelectSubset<T, PlayWeeklyStandingFindFirstOrThrowArgs<ExtArgs>>): Prisma__PlayWeeklyStandingClient<$Result.GetResult<Prisma.$PlayWeeklyStandingPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more PlayWeeklyStandings that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PlayWeeklyStandingFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all PlayWeeklyStandings
+     * const playWeeklyStandings = await prisma.playWeeklyStanding.findMany()
+     * 
+     * // Get first 10 PlayWeeklyStandings
+     * const playWeeklyStandings = await prisma.playWeeklyStanding.findMany({ take: 10 })
+     * 
+     * // Only select the `weekKey`
+     * const playWeeklyStandingWithWeekKeyOnly = await prisma.playWeeklyStanding.findMany({ select: { weekKey: true } })
+     * 
+     */
+    findMany<T extends PlayWeeklyStandingFindManyArgs>(args?: SelectSubset<T, PlayWeeklyStandingFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PlayWeeklyStandingPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a PlayWeeklyStanding.
+     * @param {PlayWeeklyStandingCreateArgs} args - Arguments to create a PlayWeeklyStanding.
+     * @example
+     * // Create one PlayWeeklyStanding
+     * const PlayWeeklyStanding = await prisma.playWeeklyStanding.create({
+     *   data: {
+     *     // ... data to create a PlayWeeklyStanding
+     *   }
+     * })
+     * 
+     */
+    create<T extends PlayWeeklyStandingCreateArgs>(args: SelectSubset<T, PlayWeeklyStandingCreateArgs<ExtArgs>>): Prisma__PlayWeeklyStandingClient<$Result.GetResult<Prisma.$PlayWeeklyStandingPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many PlayWeeklyStandings.
+     * @param {PlayWeeklyStandingCreateManyArgs} args - Arguments to create many PlayWeeklyStandings.
+     * @example
+     * // Create many PlayWeeklyStandings
+     * const playWeeklyStanding = await prisma.playWeeklyStanding.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends PlayWeeklyStandingCreateManyArgs>(args?: SelectSubset<T, PlayWeeklyStandingCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many PlayWeeklyStandings and returns the data saved in the database.
+     * @param {PlayWeeklyStandingCreateManyAndReturnArgs} args - Arguments to create many PlayWeeklyStandings.
+     * @example
+     * // Create many PlayWeeklyStandings
+     * const playWeeklyStanding = await prisma.playWeeklyStanding.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many PlayWeeklyStandings and only return the `weekKey`
+     * const playWeeklyStandingWithWeekKeyOnly = await prisma.playWeeklyStanding.createManyAndReturn({
+     *   select: { weekKey: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends PlayWeeklyStandingCreateManyAndReturnArgs>(args?: SelectSubset<T, PlayWeeklyStandingCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PlayWeeklyStandingPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a PlayWeeklyStanding.
+     * @param {PlayWeeklyStandingDeleteArgs} args - Arguments to delete one PlayWeeklyStanding.
+     * @example
+     * // Delete one PlayWeeklyStanding
+     * const PlayWeeklyStanding = await prisma.playWeeklyStanding.delete({
+     *   where: {
+     *     // ... filter to delete one PlayWeeklyStanding
+     *   }
+     * })
+     * 
+     */
+    delete<T extends PlayWeeklyStandingDeleteArgs>(args: SelectSubset<T, PlayWeeklyStandingDeleteArgs<ExtArgs>>): Prisma__PlayWeeklyStandingClient<$Result.GetResult<Prisma.$PlayWeeklyStandingPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one PlayWeeklyStanding.
+     * @param {PlayWeeklyStandingUpdateArgs} args - Arguments to update one PlayWeeklyStanding.
+     * @example
+     * // Update one PlayWeeklyStanding
+     * const playWeeklyStanding = await prisma.playWeeklyStanding.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends PlayWeeklyStandingUpdateArgs>(args: SelectSubset<T, PlayWeeklyStandingUpdateArgs<ExtArgs>>): Prisma__PlayWeeklyStandingClient<$Result.GetResult<Prisma.$PlayWeeklyStandingPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more PlayWeeklyStandings.
+     * @param {PlayWeeklyStandingDeleteManyArgs} args - Arguments to filter PlayWeeklyStandings to delete.
+     * @example
+     * // Delete a few PlayWeeklyStandings
+     * const { count } = await prisma.playWeeklyStanding.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends PlayWeeklyStandingDeleteManyArgs>(args?: SelectSubset<T, PlayWeeklyStandingDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more PlayWeeklyStandings.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PlayWeeklyStandingUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many PlayWeeklyStandings
+     * const playWeeklyStanding = await prisma.playWeeklyStanding.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends PlayWeeklyStandingUpdateManyArgs>(args: SelectSubset<T, PlayWeeklyStandingUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more PlayWeeklyStandings and returns the data updated in the database.
+     * @param {PlayWeeklyStandingUpdateManyAndReturnArgs} args - Arguments to update many PlayWeeklyStandings.
+     * @example
+     * // Update many PlayWeeklyStandings
+     * const playWeeklyStanding = await prisma.playWeeklyStanding.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more PlayWeeklyStandings and only return the `weekKey`
+     * const playWeeklyStandingWithWeekKeyOnly = await prisma.playWeeklyStanding.updateManyAndReturn({
+     *   select: { weekKey: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends PlayWeeklyStandingUpdateManyAndReturnArgs>(args: SelectSubset<T, PlayWeeklyStandingUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PlayWeeklyStandingPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one PlayWeeklyStanding.
+     * @param {PlayWeeklyStandingUpsertArgs} args - Arguments to update or create a PlayWeeklyStanding.
+     * @example
+     * // Update or create a PlayWeeklyStanding
+     * const playWeeklyStanding = await prisma.playWeeklyStanding.upsert({
+     *   create: {
+     *     // ... data to create a PlayWeeklyStanding
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the PlayWeeklyStanding we want to update
+     *   }
+     * })
+     */
+    upsert<T extends PlayWeeklyStandingUpsertArgs>(args: SelectSubset<T, PlayWeeklyStandingUpsertArgs<ExtArgs>>): Prisma__PlayWeeklyStandingClient<$Result.GetResult<Prisma.$PlayWeeklyStandingPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of PlayWeeklyStandings.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PlayWeeklyStandingCountArgs} args - Arguments to filter PlayWeeklyStandings to count.
+     * @example
+     * // Count the number of PlayWeeklyStandings
+     * const count = await prisma.playWeeklyStanding.count({
+     *   where: {
+     *     // ... the filter for the PlayWeeklyStandings we want to count
+     *   }
+     * })
+    **/
+    count<T extends PlayWeeklyStandingCountArgs>(
+      args?: Subset<T, PlayWeeklyStandingCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], PlayWeeklyStandingCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a PlayWeeklyStanding.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PlayWeeklyStandingAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends PlayWeeklyStandingAggregateArgs>(args: Subset<T, PlayWeeklyStandingAggregateArgs>): Prisma.PrismaPromise<GetPlayWeeklyStandingAggregateType<T>>
+
+    /**
+     * Group by PlayWeeklyStanding.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PlayWeeklyStandingGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends PlayWeeklyStandingGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: PlayWeeklyStandingGroupByArgs['orderBy'] }
+        : { orderBy?: PlayWeeklyStandingGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, PlayWeeklyStandingGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetPlayWeeklyStandingGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the PlayWeeklyStanding model
+   */
+  readonly fields: PlayWeeklyStandingFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for PlayWeeklyStanding.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__PlayWeeklyStandingClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the PlayWeeklyStanding model
+   */
+  interface PlayWeeklyStandingFieldRefs {
+    readonly weekKey: FieldRef<"PlayWeeklyStanding", 'String'>
+    readonly gameKey: FieldRef<"PlayWeeklyStanding", 'String'>
+    readonly userId: FieldRef<"PlayWeeklyStanding", 'String'>
+    readonly bestScore: FieldRef<"PlayWeeklyStanding", 'Int'>
+    readonly totalScore: FieldRef<"PlayWeeklyStanding", 'Int'>
+    readonly totalCoins: FieldRef<"PlayWeeklyStanding", 'Int'>
+    readonly runsCount: FieldRef<"PlayWeeklyStanding", 'Int'>
+    readonly username: FieldRef<"PlayWeeklyStanding", 'String'>
+    readonly displayName: FieldRef<"PlayWeeklyStanding", 'String'>
+    readonly avatarUrl: FieldRef<"PlayWeeklyStanding", 'String'>
+    readonly updatedAt: FieldRef<"PlayWeeklyStanding", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * PlayWeeklyStanding findUnique
+   */
+  export type PlayWeeklyStandingFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayWeeklyStanding
+     */
+    select?: PlayWeeklyStandingSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayWeeklyStanding
+     */
+    omit?: PlayWeeklyStandingOmit<ExtArgs> | null
+    /**
+     * Filter, which PlayWeeklyStanding to fetch.
+     */
+    where: PlayWeeklyStandingWhereUniqueInput
+  }
+
+  /**
+   * PlayWeeklyStanding findUniqueOrThrow
+   */
+  export type PlayWeeklyStandingFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayWeeklyStanding
+     */
+    select?: PlayWeeklyStandingSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayWeeklyStanding
+     */
+    omit?: PlayWeeklyStandingOmit<ExtArgs> | null
+    /**
+     * Filter, which PlayWeeklyStanding to fetch.
+     */
+    where: PlayWeeklyStandingWhereUniqueInput
+  }
+
+  /**
+   * PlayWeeklyStanding findFirst
+   */
+  export type PlayWeeklyStandingFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayWeeklyStanding
+     */
+    select?: PlayWeeklyStandingSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayWeeklyStanding
+     */
+    omit?: PlayWeeklyStandingOmit<ExtArgs> | null
+    /**
+     * Filter, which PlayWeeklyStanding to fetch.
+     */
+    where?: PlayWeeklyStandingWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PlayWeeklyStandings to fetch.
+     */
+    orderBy?: PlayWeeklyStandingOrderByWithRelationInput | PlayWeeklyStandingOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for PlayWeeklyStandings.
+     */
+    cursor?: PlayWeeklyStandingWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PlayWeeklyStandings from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PlayWeeklyStandings.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of PlayWeeklyStandings.
+     */
+    distinct?: PlayWeeklyStandingScalarFieldEnum | PlayWeeklyStandingScalarFieldEnum[]
+  }
+
+  /**
+   * PlayWeeklyStanding findFirstOrThrow
+   */
+  export type PlayWeeklyStandingFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayWeeklyStanding
+     */
+    select?: PlayWeeklyStandingSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayWeeklyStanding
+     */
+    omit?: PlayWeeklyStandingOmit<ExtArgs> | null
+    /**
+     * Filter, which PlayWeeklyStanding to fetch.
+     */
+    where?: PlayWeeklyStandingWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PlayWeeklyStandings to fetch.
+     */
+    orderBy?: PlayWeeklyStandingOrderByWithRelationInput | PlayWeeklyStandingOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for PlayWeeklyStandings.
+     */
+    cursor?: PlayWeeklyStandingWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PlayWeeklyStandings from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PlayWeeklyStandings.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of PlayWeeklyStandings.
+     */
+    distinct?: PlayWeeklyStandingScalarFieldEnum | PlayWeeklyStandingScalarFieldEnum[]
+  }
+
+  /**
+   * PlayWeeklyStanding findMany
+   */
+  export type PlayWeeklyStandingFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayWeeklyStanding
+     */
+    select?: PlayWeeklyStandingSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayWeeklyStanding
+     */
+    omit?: PlayWeeklyStandingOmit<ExtArgs> | null
+    /**
+     * Filter, which PlayWeeklyStandings to fetch.
+     */
+    where?: PlayWeeklyStandingWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PlayWeeklyStandings to fetch.
+     */
+    orderBy?: PlayWeeklyStandingOrderByWithRelationInput | PlayWeeklyStandingOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing PlayWeeklyStandings.
+     */
+    cursor?: PlayWeeklyStandingWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PlayWeeklyStandings from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PlayWeeklyStandings.
+     */
+    skip?: number
+    distinct?: PlayWeeklyStandingScalarFieldEnum | PlayWeeklyStandingScalarFieldEnum[]
+  }
+
+  /**
+   * PlayWeeklyStanding create
+   */
+  export type PlayWeeklyStandingCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayWeeklyStanding
+     */
+    select?: PlayWeeklyStandingSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayWeeklyStanding
+     */
+    omit?: PlayWeeklyStandingOmit<ExtArgs> | null
+    /**
+     * The data needed to create a PlayWeeklyStanding.
+     */
+    data: XOR<PlayWeeklyStandingCreateInput, PlayWeeklyStandingUncheckedCreateInput>
+  }
+
+  /**
+   * PlayWeeklyStanding createMany
+   */
+  export type PlayWeeklyStandingCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many PlayWeeklyStandings.
+     */
+    data: PlayWeeklyStandingCreateManyInput | PlayWeeklyStandingCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * PlayWeeklyStanding createManyAndReturn
+   */
+  export type PlayWeeklyStandingCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayWeeklyStanding
+     */
+    select?: PlayWeeklyStandingSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayWeeklyStanding
+     */
+    omit?: PlayWeeklyStandingOmit<ExtArgs> | null
+    /**
+     * The data used to create many PlayWeeklyStandings.
+     */
+    data: PlayWeeklyStandingCreateManyInput | PlayWeeklyStandingCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * PlayWeeklyStanding update
+   */
+  export type PlayWeeklyStandingUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayWeeklyStanding
+     */
+    select?: PlayWeeklyStandingSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayWeeklyStanding
+     */
+    omit?: PlayWeeklyStandingOmit<ExtArgs> | null
+    /**
+     * The data needed to update a PlayWeeklyStanding.
+     */
+    data: XOR<PlayWeeklyStandingUpdateInput, PlayWeeklyStandingUncheckedUpdateInput>
+    /**
+     * Choose, which PlayWeeklyStanding to update.
+     */
+    where: PlayWeeklyStandingWhereUniqueInput
+  }
+
+  /**
+   * PlayWeeklyStanding updateMany
+   */
+  export type PlayWeeklyStandingUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update PlayWeeklyStandings.
+     */
+    data: XOR<PlayWeeklyStandingUpdateManyMutationInput, PlayWeeklyStandingUncheckedUpdateManyInput>
+    /**
+     * Filter which PlayWeeklyStandings to update
+     */
+    where?: PlayWeeklyStandingWhereInput
+    /**
+     * Limit how many PlayWeeklyStandings to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * PlayWeeklyStanding updateManyAndReturn
+   */
+  export type PlayWeeklyStandingUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayWeeklyStanding
+     */
+    select?: PlayWeeklyStandingSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayWeeklyStanding
+     */
+    omit?: PlayWeeklyStandingOmit<ExtArgs> | null
+    /**
+     * The data used to update PlayWeeklyStandings.
+     */
+    data: XOR<PlayWeeklyStandingUpdateManyMutationInput, PlayWeeklyStandingUncheckedUpdateManyInput>
+    /**
+     * Filter which PlayWeeklyStandings to update
+     */
+    where?: PlayWeeklyStandingWhereInput
+    /**
+     * Limit how many PlayWeeklyStandings to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * PlayWeeklyStanding upsert
+   */
+  export type PlayWeeklyStandingUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayWeeklyStanding
+     */
+    select?: PlayWeeklyStandingSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayWeeklyStanding
+     */
+    omit?: PlayWeeklyStandingOmit<ExtArgs> | null
+    /**
+     * The filter to search for the PlayWeeklyStanding to update in case it exists.
+     */
+    where: PlayWeeklyStandingWhereUniqueInput
+    /**
+     * In case the PlayWeeklyStanding found by the `where` argument doesn't exist, create a new PlayWeeklyStanding with this data.
+     */
+    create: XOR<PlayWeeklyStandingCreateInput, PlayWeeklyStandingUncheckedCreateInput>
+    /**
+     * In case the PlayWeeklyStanding was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<PlayWeeklyStandingUpdateInput, PlayWeeklyStandingUncheckedUpdateInput>
+  }
+
+  /**
+   * PlayWeeklyStanding delete
+   */
+  export type PlayWeeklyStandingDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayWeeklyStanding
+     */
+    select?: PlayWeeklyStandingSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayWeeklyStanding
+     */
+    omit?: PlayWeeklyStandingOmit<ExtArgs> | null
+    /**
+     * Filter which PlayWeeklyStanding to delete.
+     */
+    where: PlayWeeklyStandingWhereUniqueInput
+  }
+
+  /**
+   * PlayWeeklyStanding deleteMany
+   */
+  export type PlayWeeklyStandingDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which PlayWeeklyStandings to delete
+     */
+    where?: PlayWeeklyStandingWhereInput
+    /**
+     * Limit how many PlayWeeklyStandings to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * PlayWeeklyStanding without action
+   */
+  export type PlayWeeklyStandingDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayWeeklyStanding
+     */
+    select?: PlayWeeklyStandingSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayWeeklyStanding
+     */
+    omit?: PlayWeeklyStandingOmit<ExtArgs> | null
+  }
+
+
+  /**
+   * Model PlayRoom
+   */
+
+  export type AggregatePlayRoom = {
+    _count: PlayRoomCountAggregateOutputType | null
+    _min: PlayRoomMinAggregateOutputType | null
+    _max: PlayRoomMaxAggregateOutputType | null
+  }
+
+  export type PlayRoomMinAggregateOutputType = {
+    id: string | null
+    code: string | null
+    realm: string | null
+    gameKey: string | null
+    hostUserId: string | null
+    guestUserId: string | null
+    status: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type PlayRoomMaxAggregateOutputType = {
+    id: string | null
+    code: string | null
+    realm: string | null
+    gameKey: string | null
+    hostUserId: string | null
+    guestUserId: string | null
+    status: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type PlayRoomCountAggregateOutputType = {
+    id: number
+    code: number
+    realm: number
+    gameKey: number
+    hostUserId: number
+    guestUserId: number
+    status: number
+    state: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type PlayRoomMinAggregateInputType = {
+    id?: true
+    code?: true
+    realm?: true
+    gameKey?: true
+    hostUserId?: true
+    guestUserId?: true
+    status?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type PlayRoomMaxAggregateInputType = {
+    id?: true
+    code?: true
+    realm?: true
+    gameKey?: true
+    hostUserId?: true
+    guestUserId?: true
+    status?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type PlayRoomCountAggregateInputType = {
+    id?: true
+    code?: true
+    realm?: true
+    gameKey?: true
+    hostUserId?: true
+    guestUserId?: true
+    status?: true
+    state?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type PlayRoomAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which PlayRoom to aggregate.
+     */
+    where?: PlayRoomWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PlayRooms to fetch.
+     */
+    orderBy?: PlayRoomOrderByWithRelationInput | PlayRoomOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: PlayRoomWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PlayRooms from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PlayRooms.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned PlayRooms
+    **/
+    _count?: true | PlayRoomCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: PlayRoomMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: PlayRoomMaxAggregateInputType
+  }
+
+  export type GetPlayRoomAggregateType<T extends PlayRoomAggregateArgs> = {
+        [P in keyof T & keyof AggregatePlayRoom]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregatePlayRoom[P]>
+      : GetScalarType<T[P], AggregatePlayRoom[P]>
+  }
+
+
+
+
+  export type PlayRoomGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: PlayRoomWhereInput
+    orderBy?: PlayRoomOrderByWithAggregationInput | PlayRoomOrderByWithAggregationInput[]
+    by: PlayRoomScalarFieldEnum[] | PlayRoomScalarFieldEnum
+    having?: PlayRoomScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: PlayRoomCountAggregateInputType | true
+    _min?: PlayRoomMinAggregateInputType
+    _max?: PlayRoomMaxAggregateInputType
+  }
+
+  export type PlayRoomGroupByOutputType = {
+    id: string
+    code: string
+    realm: string
+    gameKey: string
+    hostUserId: string
+    guestUserId: string | null
+    status: string
+    state: JsonValue
+    createdAt: Date
+    updatedAt: Date
+    _count: PlayRoomCountAggregateOutputType | null
+    _min: PlayRoomMinAggregateOutputType | null
+    _max: PlayRoomMaxAggregateOutputType | null
+  }
+
+  type GetPlayRoomGroupByPayload<T extends PlayRoomGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<PlayRoomGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof PlayRoomGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], PlayRoomGroupByOutputType[P]>
+            : GetScalarType<T[P], PlayRoomGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type PlayRoomSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    code?: boolean
+    realm?: boolean
+    gameKey?: boolean
+    hostUserId?: boolean
+    guestUserId?: boolean
+    status?: boolean
+    state?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    invites?: boolean | PlayRoom$invitesArgs<ExtArgs>
+    _count?: boolean | PlayRoomCountOutputTypeDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["playRoom"]>
+
+  export type PlayRoomSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    code?: boolean
+    realm?: boolean
+    gameKey?: boolean
+    hostUserId?: boolean
+    guestUserId?: boolean
+    status?: boolean
+    state?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["playRoom"]>
+
+  export type PlayRoomSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    code?: boolean
+    realm?: boolean
+    gameKey?: boolean
+    hostUserId?: boolean
+    guestUserId?: boolean
+    status?: boolean
+    state?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["playRoom"]>
+
+  export type PlayRoomSelectScalar = {
+    id?: boolean
+    code?: boolean
+    realm?: boolean
+    gameKey?: boolean
+    hostUserId?: boolean
+    guestUserId?: boolean
+    status?: boolean
+    state?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type PlayRoomOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "code" | "realm" | "gameKey" | "hostUserId" | "guestUserId" | "status" | "state" | "createdAt" | "updatedAt", ExtArgs["result"]["playRoom"]>
+  export type PlayRoomInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    invites?: boolean | PlayRoom$invitesArgs<ExtArgs>
+    _count?: boolean | PlayRoomCountOutputTypeDefaultArgs<ExtArgs>
+  }
+  export type PlayRoomIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
+  export type PlayRoomIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
+
+  export type $PlayRoomPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "PlayRoom"
+    objects: {
+      invites: Prisma.$PlayInvitePayload<ExtArgs>[]
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      code: string
+      realm: string
+      gameKey: string
+      hostUserId: string
+      guestUserId: string | null
+      status: string
+      state: Prisma.JsonValue
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["playRoom"]>
+    composites: {}
+  }
+
+  type PlayRoomGetPayload<S extends boolean | null | undefined | PlayRoomDefaultArgs> = $Result.GetResult<Prisma.$PlayRoomPayload, S>
+
+  type PlayRoomCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<PlayRoomFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: PlayRoomCountAggregateInputType | true
+    }
+
+  export interface PlayRoomDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['PlayRoom'], meta: { name: 'PlayRoom' } }
+    /**
+     * Find zero or one PlayRoom that matches the filter.
+     * @param {PlayRoomFindUniqueArgs} args - Arguments to find a PlayRoom
+     * @example
+     * // Get one PlayRoom
+     * const playRoom = await prisma.playRoom.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends PlayRoomFindUniqueArgs>(args: SelectSubset<T, PlayRoomFindUniqueArgs<ExtArgs>>): Prisma__PlayRoomClient<$Result.GetResult<Prisma.$PlayRoomPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one PlayRoom that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {PlayRoomFindUniqueOrThrowArgs} args - Arguments to find a PlayRoom
+     * @example
+     * // Get one PlayRoom
+     * const playRoom = await prisma.playRoom.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends PlayRoomFindUniqueOrThrowArgs>(args: SelectSubset<T, PlayRoomFindUniqueOrThrowArgs<ExtArgs>>): Prisma__PlayRoomClient<$Result.GetResult<Prisma.$PlayRoomPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first PlayRoom that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PlayRoomFindFirstArgs} args - Arguments to find a PlayRoom
+     * @example
+     * // Get one PlayRoom
+     * const playRoom = await prisma.playRoom.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends PlayRoomFindFirstArgs>(args?: SelectSubset<T, PlayRoomFindFirstArgs<ExtArgs>>): Prisma__PlayRoomClient<$Result.GetResult<Prisma.$PlayRoomPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first PlayRoom that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PlayRoomFindFirstOrThrowArgs} args - Arguments to find a PlayRoom
+     * @example
+     * // Get one PlayRoom
+     * const playRoom = await prisma.playRoom.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends PlayRoomFindFirstOrThrowArgs>(args?: SelectSubset<T, PlayRoomFindFirstOrThrowArgs<ExtArgs>>): Prisma__PlayRoomClient<$Result.GetResult<Prisma.$PlayRoomPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more PlayRooms that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PlayRoomFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all PlayRooms
+     * const playRooms = await prisma.playRoom.findMany()
+     * 
+     * // Get first 10 PlayRooms
+     * const playRooms = await prisma.playRoom.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const playRoomWithIdOnly = await prisma.playRoom.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends PlayRoomFindManyArgs>(args?: SelectSubset<T, PlayRoomFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PlayRoomPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a PlayRoom.
+     * @param {PlayRoomCreateArgs} args - Arguments to create a PlayRoom.
+     * @example
+     * // Create one PlayRoom
+     * const PlayRoom = await prisma.playRoom.create({
+     *   data: {
+     *     // ... data to create a PlayRoom
+     *   }
+     * })
+     * 
+     */
+    create<T extends PlayRoomCreateArgs>(args: SelectSubset<T, PlayRoomCreateArgs<ExtArgs>>): Prisma__PlayRoomClient<$Result.GetResult<Prisma.$PlayRoomPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many PlayRooms.
+     * @param {PlayRoomCreateManyArgs} args - Arguments to create many PlayRooms.
+     * @example
+     * // Create many PlayRooms
+     * const playRoom = await prisma.playRoom.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends PlayRoomCreateManyArgs>(args?: SelectSubset<T, PlayRoomCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many PlayRooms and returns the data saved in the database.
+     * @param {PlayRoomCreateManyAndReturnArgs} args - Arguments to create many PlayRooms.
+     * @example
+     * // Create many PlayRooms
+     * const playRoom = await prisma.playRoom.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many PlayRooms and only return the `id`
+     * const playRoomWithIdOnly = await prisma.playRoom.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends PlayRoomCreateManyAndReturnArgs>(args?: SelectSubset<T, PlayRoomCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PlayRoomPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a PlayRoom.
+     * @param {PlayRoomDeleteArgs} args - Arguments to delete one PlayRoom.
+     * @example
+     * // Delete one PlayRoom
+     * const PlayRoom = await prisma.playRoom.delete({
+     *   where: {
+     *     // ... filter to delete one PlayRoom
+     *   }
+     * })
+     * 
+     */
+    delete<T extends PlayRoomDeleteArgs>(args: SelectSubset<T, PlayRoomDeleteArgs<ExtArgs>>): Prisma__PlayRoomClient<$Result.GetResult<Prisma.$PlayRoomPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one PlayRoom.
+     * @param {PlayRoomUpdateArgs} args - Arguments to update one PlayRoom.
+     * @example
+     * // Update one PlayRoom
+     * const playRoom = await prisma.playRoom.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends PlayRoomUpdateArgs>(args: SelectSubset<T, PlayRoomUpdateArgs<ExtArgs>>): Prisma__PlayRoomClient<$Result.GetResult<Prisma.$PlayRoomPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more PlayRooms.
+     * @param {PlayRoomDeleteManyArgs} args - Arguments to filter PlayRooms to delete.
+     * @example
+     * // Delete a few PlayRooms
+     * const { count } = await prisma.playRoom.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends PlayRoomDeleteManyArgs>(args?: SelectSubset<T, PlayRoomDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more PlayRooms.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PlayRoomUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many PlayRooms
+     * const playRoom = await prisma.playRoom.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends PlayRoomUpdateManyArgs>(args: SelectSubset<T, PlayRoomUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more PlayRooms and returns the data updated in the database.
+     * @param {PlayRoomUpdateManyAndReturnArgs} args - Arguments to update many PlayRooms.
+     * @example
+     * // Update many PlayRooms
+     * const playRoom = await prisma.playRoom.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more PlayRooms and only return the `id`
+     * const playRoomWithIdOnly = await prisma.playRoom.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends PlayRoomUpdateManyAndReturnArgs>(args: SelectSubset<T, PlayRoomUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PlayRoomPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one PlayRoom.
+     * @param {PlayRoomUpsertArgs} args - Arguments to update or create a PlayRoom.
+     * @example
+     * // Update or create a PlayRoom
+     * const playRoom = await prisma.playRoom.upsert({
+     *   create: {
+     *     // ... data to create a PlayRoom
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the PlayRoom we want to update
+     *   }
+     * })
+     */
+    upsert<T extends PlayRoomUpsertArgs>(args: SelectSubset<T, PlayRoomUpsertArgs<ExtArgs>>): Prisma__PlayRoomClient<$Result.GetResult<Prisma.$PlayRoomPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of PlayRooms.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PlayRoomCountArgs} args - Arguments to filter PlayRooms to count.
+     * @example
+     * // Count the number of PlayRooms
+     * const count = await prisma.playRoom.count({
+     *   where: {
+     *     // ... the filter for the PlayRooms we want to count
+     *   }
+     * })
+    **/
+    count<T extends PlayRoomCountArgs>(
+      args?: Subset<T, PlayRoomCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], PlayRoomCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a PlayRoom.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PlayRoomAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends PlayRoomAggregateArgs>(args: Subset<T, PlayRoomAggregateArgs>): Prisma.PrismaPromise<GetPlayRoomAggregateType<T>>
+
+    /**
+     * Group by PlayRoom.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PlayRoomGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends PlayRoomGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: PlayRoomGroupByArgs['orderBy'] }
+        : { orderBy?: PlayRoomGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, PlayRoomGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetPlayRoomGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the PlayRoom model
+   */
+  readonly fields: PlayRoomFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for PlayRoom.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__PlayRoomClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    invites<T extends PlayRoom$invitesArgs<ExtArgs> = {}>(args?: Subset<T, PlayRoom$invitesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PlayInvitePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the PlayRoom model
+   */
+  interface PlayRoomFieldRefs {
+    readonly id: FieldRef<"PlayRoom", 'String'>
+    readonly code: FieldRef<"PlayRoom", 'String'>
+    readonly realm: FieldRef<"PlayRoom", 'String'>
+    readonly gameKey: FieldRef<"PlayRoom", 'String'>
+    readonly hostUserId: FieldRef<"PlayRoom", 'String'>
+    readonly guestUserId: FieldRef<"PlayRoom", 'String'>
+    readonly status: FieldRef<"PlayRoom", 'String'>
+    readonly state: FieldRef<"PlayRoom", 'Json'>
+    readonly createdAt: FieldRef<"PlayRoom", 'DateTime'>
+    readonly updatedAt: FieldRef<"PlayRoom", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * PlayRoom findUnique
+   */
+  export type PlayRoomFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayRoom
+     */
+    select?: PlayRoomSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayRoom
+     */
+    omit?: PlayRoomOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PlayRoomInclude<ExtArgs> | null
+    /**
+     * Filter, which PlayRoom to fetch.
+     */
+    where: PlayRoomWhereUniqueInput
+  }
+
+  /**
+   * PlayRoom findUniqueOrThrow
+   */
+  export type PlayRoomFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayRoom
+     */
+    select?: PlayRoomSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayRoom
+     */
+    omit?: PlayRoomOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PlayRoomInclude<ExtArgs> | null
+    /**
+     * Filter, which PlayRoom to fetch.
+     */
+    where: PlayRoomWhereUniqueInput
+  }
+
+  /**
+   * PlayRoom findFirst
+   */
+  export type PlayRoomFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayRoom
+     */
+    select?: PlayRoomSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayRoom
+     */
+    omit?: PlayRoomOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PlayRoomInclude<ExtArgs> | null
+    /**
+     * Filter, which PlayRoom to fetch.
+     */
+    where?: PlayRoomWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PlayRooms to fetch.
+     */
+    orderBy?: PlayRoomOrderByWithRelationInput | PlayRoomOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for PlayRooms.
+     */
+    cursor?: PlayRoomWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PlayRooms from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PlayRooms.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of PlayRooms.
+     */
+    distinct?: PlayRoomScalarFieldEnum | PlayRoomScalarFieldEnum[]
+  }
+
+  /**
+   * PlayRoom findFirstOrThrow
+   */
+  export type PlayRoomFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayRoom
+     */
+    select?: PlayRoomSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayRoom
+     */
+    omit?: PlayRoomOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PlayRoomInclude<ExtArgs> | null
+    /**
+     * Filter, which PlayRoom to fetch.
+     */
+    where?: PlayRoomWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PlayRooms to fetch.
+     */
+    orderBy?: PlayRoomOrderByWithRelationInput | PlayRoomOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for PlayRooms.
+     */
+    cursor?: PlayRoomWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PlayRooms from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PlayRooms.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of PlayRooms.
+     */
+    distinct?: PlayRoomScalarFieldEnum | PlayRoomScalarFieldEnum[]
+  }
+
+  /**
+   * PlayRoom findMany
+   */
+  export type PlayRoomFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayRoom
+     */
+    select?: PlayRoomSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayRoom
+     */
+    omit?: PlayRoomOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PlayRoomInclude<ExtArgs> | null
+    /**
+     * Filter, which PlayRooms to fetch.
+     */
+    where?: PlayRoomWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PlayRooms to fetch.
+     */
+    orderBy?: PlayRoomOrderByWithRelationInput | PlayRoomOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing PlayRooms.
+     */
+    cursor?: PlayRoomWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PlayRooms from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PlayRooms.
+     */
+    skip?: number
+    distinct?: PlayRoomScalarFieldEnum | PlayRoomScalarFieldEnum[]
+  }
+
+  /**
+   * PlayRoom create
+   */
+  export type PlayRoomCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayRoom
+     */
+    select?: PlayRoomSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayRoom
+     */
+    omit?: PlayRoomOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PlayRoomInclude<ExtArgs> | null
+    /**
+     * The data needed to create a PlayRoom.
+     */
+    data: XOR<PlayRoomCreateInput, PlayRoomUncheckedCreateInput>
+  }
+
+  /**
+   * PlayRoom createMany
+   */
+  export type PlayRoomCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many PlayRooms.
+     */
+    data: PlayRoomCreateManyInput | PlayRoomCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * PlayRoom createManyAndReturn
+   */
+  export type PlayRoomCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayRoom
+     */
+    select?: PlayRoomSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayRoom
+     */
+    omit?: PlayRoomOmit<ExtArgs> | null
+    /**
+     * The data used to create many PlayRooms.
+     */
+    data: PlayRoomCreateManyInput | PlayRoomCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * PlayRoom update
+   */
+  export type PlayRoomUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayRoom
+     */
+    select?: PlayRoomSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayRoom
+     */
+    omit?: PlayRoomOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PlayRoomInclude<ExtArgs> | null
+    /**
+     * The data needed to update a PlayRoom.
+     */
+    data: XOR<PlayRoomUpdateInput, PlayRoomUncheckedUpdateInput>
+    /**
+     * Choose, which PlayRoom to update.
+     */
+    where: PlayRoomWhereUniqueInput
+  }
+
+  /**
+   * PlayRoom updateMany
+   */
+  export type PlayRoomUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update PlayRooms.
+     */
+    data: XOR<PlayRoomUpdateManyMutationInput, PlayRoomUncheckedUpdateManyInput>
+    /**
+     * Filter which PlayRooms to update
+     */
+    where?: PlayRoomWhereInput
+    /**
+     * Limit how many PlayRooms to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * PlayRoom updateManyAndReturn
+   */
+  export type PlayRoomUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayRoom
+     */
+    select?: PlayRoomSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayRoom
+     */
+    omit?: PlayRoomOmit<ExtArgs> | null
+    /**
+     * The data used to update PlayRooms.
+     */
+    data: XOR<PlayRoomUpdateManyMutationInput, PlayRoomUncheckedUpdateManyInput>
+    /**
+     * Filter which PlayRooms to update
+     */
+    where?: PlayRoomWhereInput
+    /**
+     * Limit how many PlayRooms to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * PlayRoom upsert
+   */
+  export type PlayRoomUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayRoom
+     */
+    select?: PlayRoomSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayRoom
+     */
+    omit?: PlayRoomOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PlayRoomInclude<ExtArgs> | null
+    /**
+     * The filter to search for the PlayRoom to update in case it exists.
+     */
+    where: PlayRoomWhereUniqueInput
+    /**
+     * In case the PlayRoom found by the `where` argument doesn't exist, create a new PlayRoom with this data.
+     */
+    create: XOR<PlayRoomCreateInput, PlayRoomUncheckedCreateInput>
+    /**
+     * In case the PlayRoom was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<PlayRoomUpdateInput, PlayRoomUncheckedUpdateInput>
+  }
+
+  /**
+   * PlayRoom delete
+   */
+  export type PlayRoomDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayRoom
+     */
+    select?: PlayRoomSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayRoom
+     */
+    omit?: PlayRoomOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PlayRoomInclude<ExtArgs> | null
+    /**
+     * Filter which PlayRoom to delete.
+     */
+    where: PlayRoomWhereUniqueInput
+  }
+
+  /**
+   * PlayRoom deleteMany
+   */
+  export type PlayRoomDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which PlayRooms to delete
+     */
+    where?: PlayRoomWhereInput
+    /**
+     * Limit how many PlayRooms to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * PlayRoom.invites
+   */
+  export type PlayRoom$invitesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayInvite
+     */
+    select?: PlayInviteSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayInvite
+     */
+    omit?: PlayInviteOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PlayInviteInclude<ExtArgs> | null
+    where?: PlayInviteWhereInput
+    orderBy?: PlayInviteOrderByWithRelationInput | PlayInviteOrderByWithRelationInput[]
+    cursor?: PlayInviteWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: PlayInviteScalarFieldEnum | PlayInviteScalarFieldEnum[]
+  }
+
+  /**
+   * PlayRoom without action
+   */
+  export type PlayRoomDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayRoom
+     */
+    select?: PlayRoomSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayRoom
+     */
+    omit?: PlayRoomOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PlayRoomInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model PlayInvite
+   */
+
+  export type AggregatePlayInvite = {
+    _count: PlayInviteCountAggregateOutputType | null
+    _min: PlayInviteMinAggregateOutputType | null
+    _max: PlayInviteMaxAggregateOutputType | null
+  }
+
+  export type PlayInviteMinAggregateOutputType = {
+    id: string | null
+    roomId: string | null
+    fromUserId: string | null
+    fromUsername: string | null
+    toUserId: string | null
+    realm: string | null
+    gameKey: string | null
+    status: string | null
+    createdAt: Date | null
+  }
+
+  export type PlayInviteMaxAggregateOutputType = {
+    id: string | null
+    roomId: string | null
+    fromUserId: string | null
+    fromUsername: string | null
+    toUserId: string | null
+    realm: string | null
+    gameKey: string | null
+    status: string | null
+    createdAt: Date | null
+  }
+
+  export type PlayInviteCountAggregateOutputType = {
+    id: number
+    roomId: number
+    fromUserId: number
+    fromUsername: number
+    toUserId: number
+    realm: number
+    gameKey: number
+    status: number
+    createdAt: number
+    _all: number
+  }
+
+
+  export type PlayInviteMinAggregateInputType = {
+    id?: true
+    roomId?: true
+    fromUserId?: true
+    fromUsername?: true
+    toUserId?: true
+    realm?: true
+    gameKey?: true
+    status?: true
+    createdAt?: true
+  }
+
+  export type PlayInviteMaxAggregateInputType = {
+    id?: true
+    roomId?: true
+    fromUserId?: true
+    fromUsername?: true
+    toUserId?: true
+    realm?: true
+    gameKey?: true
+    status?: true
+    createdAt?: true
+  }
+
+  export type PlayInviteCountAggregateInputType = {
+    id?: true
+    roomId?: true
+    fromUserId?: true
+    fromUsername?: true
+    toUserId?: true
+    realm?: true
+    gameKey?: true
+    status?: true
+    createdAt?: true
+    _all?: true
+  }
+
+  export type PlayInviteAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which PlayInvite to aggregate.
+     */
+    where?: PlayInviteWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PlayInvites to fetch.
+     */
+    orderBy?: PlayInviteOrderByWithRelationInput | PlayInviteOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: PlayInviteWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PlayInvites from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PlayInvites.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned PlayInvites
+    **/
+    _count?: true | PlayInviteCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: PlayInviteMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: PlayInviteMaxAggregateInputType
+  }
+
+  export type GetPlayInviteAggregateType<T extends PlayInviteAggregateArgs> = {
+        [P in keyof T & keyof AggregatePlayInvite]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregatePlayInvite[P]>
+      : GetScalarType<T[P], AggregatePlayInvite[P]>
+  }
+
+
+
+
+  export type PlayInviteGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: PlayInviteWhereInput
+    orderBy?: PlayInviteOrderByWithAggregationInput | PlayInviteOrderByWithAggregationInput[]
+    by: PlayInviteScalarFieldEnum[] | PlayInviteScalarFieldEnum
+    having?: PlayInviteScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: PlayInviteCountAggregateInputType | true
+    _min?: PlayInviteMinAggregateInputType
+    _max?: PlayInviteMaxAggregateInputType
+  }
+
+  export type PlayInviteGroupByOutputType = {
+    id: string
+    roomId: string
+    fromUserId: string
+    fromUsername: string | null
+    toUserId: string
+    realm: string
+    gameKey: string
+    status: string
+    createdAt: Date
+    _count: PlayInviteCountAggregateOutputType | null
+    _min: PlayInviteMinAggregateOutputType | null
+    _max: PlayInviteMaxAggregateOutputType | null
+  }
+
+  type GetPlayInviteGroupByPayload<T extends PlayInviteGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<PlayInviteGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof PlayInviteGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], PlayInviteGroupByOutputType[P]>
+            : GetScalarType<T[P], PlayInviteGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type PlayInviteSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    roomId?: boolean
+    fromUserId?: boolean
+    fromUsername?: boolean
+    toUserId?: boolean
+    realm?: boolean
+    gameKey?: boolean
+    status?: boolean
+    createdAt?: boolean
+    room?: boolean | PlayRoomDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["playInvite"]>
+
+  export type PlayInviteSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    roomId?: boolean
+    fromUserId?: boolean
+    fromUsername?: boolean
+    toUserId?: boolean
+    realm?: boolean
+    gameKey?: boolean
+    status?: boolean
+    createdAt?: boolean
+    room?: boolean | PlayRoomDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["playInvite"]>
+
+  export type PlayInviteSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    roomId?: boolean
+    fromUserId?: boolean
+    fromUsername?: boolean
+    toUserId?: boolean
+    realm?: boolean
+    gameKey?: boolean
+    status?: boolean
+    createdAt?: boolean
+    room?: boolean | PlayRoomDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["playInvite"]>
+
+  export type PlayInviteSelectScalar = {
+    id?: boolean
+    roomId?: boolean
+    fromUserId?: boolean
+    fromUsername?: boolean
+    toUserId?: boolean
+    realm?: boolean
+    gameKey?: boolean
+    status?: boolean
+    createdAt?: boolean
+  }
+
+  export type PlayInviteOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "roomId" | "fromUserId" | "fromUsername" | "toUserId" | "realm" | "gameKey" | "status" | "createdAt", ExtArgs["result"]["playInvite"]>
+  export type PlayInviteInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    room?: boolean | PlayRoomDefaultArgs<ExtArgs>
+  }
+  export type PlayInviteIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    room?: boolean | PlayRoomDefaultArgs<ExtArgs>
+  }
+  export type PlayInviteIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    room?: boolean | PlayRoomDefaultArgs<ExtArgs>
+  }
+
+  export type $PlayInvitePayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "PlayInvite"
+    objects: {
+      room: Prisma.$PlayRoomPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      roomId: string
+      fromUserId: string
+      fromUsername: string | null
+      toUserId: string
+      realm: string
+      gameKey: string
+      status: string
+      createdAt: Date
+    }, ExtArgs["result"]["playInvite"]>
+    composites: {}
+  }
+
+  type PlayInviteGetPayload<S extends boolean | null | undefined | PlayInviteDefaultArgs> = $Result.GetResult<Prisma.$PlayInvitePayload, S>
+
+  type PlayInviteCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<PlayInviteFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: PlayInviteCountAggregateInputType | true
+    }
+
+  export interface PlayInviteDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['PlayInvite'], meta: { name: 'PlayInvite' } }
+    /**
+     * Find zero or one PlayInvite that matches the filter.
+     * @param {PlayInviteFindUniqueArgs} args - Arguments to find a PlayInvite
+     * @example
+     * // Get one PlayInvite
+     * const playInvite = await prisma.playInvite.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends PlayInviteFindUniqueArgs>(args: SelectSubset<T, PlayInviteFindUniqueArgs<ExtArgs>>): Prisma__PlayInviteClient<$Result.GetResult<Prisma.$PlayInvitePayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one PlayInvite that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {PlayInviteFindUniqueOrThrowArgs} args - Arguments to find a PlayInvite
+     * @example
+     * // Get one PlayInvite
+     * const playInvite = await prisma.playInvite.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends PlayInviteFindUniqueOrThrowArgs>(args: SelectSubset<T, PlayInviteFindUniqueOrThrowArgs<ExtArgs>>): Prisma__PlayInviteClient<$Result.GetResult<Prisma.$PlayInvitePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first PlayInvite that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PlayInviteFindFirstArgs} args - Arguments to find a PlayInvite
+     * @example
+     * // Get one PlayInvite
+     * const playInvite = await prisma.playInvite.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends PlayInviteFindFirstArgs>(args?: SelectSubset<T, PlayInviteFindFirstArgs<ExtArgs>>): Prisma__PlayInviteClient<$Result.GetResult<Prisma.$PlayInvitePayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first PlayInvite that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PlayInviteFindFirstOrThrowArgs} args - Arguments to find a PlayInvite
+     * @example
+     * // Get one PlayInvite
+     * const playInvite = await prisma.playInvite.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends PlayInviteFindFirstOrThrowArgs>(args?: SelectSubset<T, PlayInviteFindFirstOrThrowArgs<ExtArgs>>): Prisma__PlayInviteClient<$Result.GetResult<Prisma.$PlayInvitePayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more PlayInvites that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PlayInviteFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all PlayInvites
+     * const playInvites = await prisma.playInvite.findMany()
+     * 
+     * // Get first 10 PlayInvites
+     * const playInvites = await prisma.playInvite.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const playInviteWithIdOnly = await prisma.playInvite.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends PlayInviteFindManyArgs>(args?: SelectSubset<T, PlayInviteFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PlayInvitePayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a PlayInvite.
+     * @param {PlayInviteCreateArgs} args - Arguments to create a PlayInvite.
+     * @example
+     * // Create one PlayInvite
+     * const PlayInvite = await prisma.playInvite.create({
+     *   data: {
+     *     // ... data to create a PlayInvite
+     *   }
+     * })
+     * 
+     */
+    create<T extends PlayInviteCreateArgs>(args: SelectSubset<T, PlayInviteCreateArgs<ExtArgs>>): Prisma__PlayInviteClient<$Result.GetResult<Prisma.$PlayInvitePayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many PlayInvites.
+     * @param {PlayInviteCreateManyArgs} args - Arguments to create many PlayInvites.
+     * @example
+     * // Create many PlayInvites
+     * const playInvite = await prisma.playInvite.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends PlayInviteCreateManyArgs>(args?: SelectSubset<T, PlayInviteCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many PlayInvites and returns the data saved in the database.
+     * @param {PlayInviteCreateManyAndReturnArgs} args - Arguments to create many PlayInvites.
+     * @example
+     * // Create many PlayInvites
+     * const playInvite = await prisma.playInvite.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many PlayInvites and only return the `id`
+     * const playInviteWithIdOnly = await prisma.playInvite.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends PlayInviteCreateManyAndReturnArgs>(args?: SelectSubset<T, PlayInviteCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PlayInvitePayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a PlayInvite.
+     * @param {PlayInviteDeleteArgs} args - Arguments to delete one PlayInvite.
+     * @example
+     * // Delete one PlayInvite
+     * const PlayInvite = await prisma.playInvite.delete({
+     *   where: {
+     *     // ... filter to delete one PlayInvite
+     *   }
+     * })
+     * 
+     */
+    delete<T extends PlayInviteDeleteArgs>(args: SelectSubset<T, PlayInviteDeleteArgs<ExtArgs>>): Prisma__PlayInviteClient<$Result.GetResult<Prisma.$PlayInvitePayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one PlayInvite.
+     * @param {PlayInviteUpdateArgs} args - Arguments to update one PlayInvite.
+     * @example
+     * // Update one PlayInvite
+     * const playInvite = await prisma.playInvite.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends PlayInviteUpdateArgs>(args: SelectSubset<T, PlayInviteUpdateArgs<ExtArgs>>): Prisma__PlayInviteClient<$Result.GetResult<Prisma.$PlayInvitePayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more PlayInvites.
+     * @param {PlayInviteDeleteManyArgs} args - Arguments to filter PlayInvites to delete.
+     * @example
+     * // Delete a few PlayInvites
+     * const { count } = await prisma.playInvite.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends PlayInviteDeleteManyArgs>(args?: SelectSubset<T, PlayInviteDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more PlayInvites.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PlayInviteUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many PlayInvites
+     * const playInvite = await prisma.playInvite.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends PlayInviteUpdateManyArgs>(args: SelectSubset<T, PlayInviteUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more PlayInvites and returns the data updated in the database.
+     * @param {PlayInviteUpdateManyAndReturnArgs} args - Arguments to update many PlayInvites.
+     * @example
+     * // Update many PlayInvites
+     * const playInvite = await prisma.playInvite.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more PlayInvites and only return the `id`
+     * const playInviteWithIdOnly = await prisma.playInvite.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends PlayInviteUpdateManyAndReturnArgs>(args: SelectSubset<T, PlayInviteUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PlayInvitePayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one PlayInvite.
+     * @param {PlayInviteUpsertArgs} args - Arguments to update or create a PlayInvite.
+     * @example
+     * // Update or create a PlayInvite
+     * const playInvite = await prisma.playInvite.upsert({
+     *   create: {
+     *     // ... data to create a PlayInvite
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the PlayInvite we want to update
+     *   }
+     * })
+     */
+    upsert<T extends PlayInviteUpsertArgs>(args: SelectSubset<T, PlayInviteUpsertArgs<ExtArgs>>): Prisma__PlayInviteClient<$Result.GetResult<Prisma.$PlayInvitePayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of PlayInvites.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PlayInviteCountArgs} args - Arguments to filter PlayInvites to count.
+     * @example
+     * // Count the number of PlayInvites
+     * const count = await prisma.playInvite.count({
+     *   where: {
+     *     // ... the filter for the PlayInvites we want to count
+     *   }
+     * })
+    **/
+    count<T extends PlayInviteCountArgs>(
+      args?: Subset<T, PlayInviteCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], PlayInviteCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a PlayInvite.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PlayInviteAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends PlayInviteAggregateArgs>(args: Subset<T, PlayInviteAggregateArgs>): Prisma.PrismaPromise<GetPlayInviteAggregateType<T>>
+
+    /**
+     * Group by PlayInvite.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PlayInviteGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends PlayInviteGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: PlayInviteGroupByArgs['orderBy'] }
+        : { orderBy?: PlayInviteGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, PlayInviteGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetPlayInviteGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the PlayInvite model
+   */
+  readonly fields: PlayInviteFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for PlayInvite.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__PlayInviteClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    room<T extends PlayRoomDefaultArgs<ExtArgs> = {}>(args?: Subset<T, PlayRoomDefaultArgs<ExtArgs>>): Prisma__PlayRoomClient<$Result.GetResult<Prisma.$PlayRoomPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the PlayInvite model
+   */
+  interface PlayInviteFieldRefs {
+    readonly id: FieldRef<"PlayInvite", 'String'>
+    readonly roomId: FieldRef<"PlayInvite", 'String'>
+    readonly fromUserId: FieldRef<"PlayInvite", 'String'>
+    readonly fromUsername: FieldRef<"PlayInvite", 'String'>
+    readonly toUserId: FieldRef<"PlayInvite", 'String'>
+    readonly realm: FieldRef<"PlayInvite", 'String'>
+    readonly gameKey: FieldRef<"PlayInvite", 'String'>
+    readonly status: FieldRef<"PlayInvite", 'String'>
+    readonly createdAt: FieldRef<"PlayInvite", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * PlayInvite findUnique
+   */
+  export type PlayInviteFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayInvite
+     */
+    select?: PlayInviteSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayInvite
+     */
+    omit?: PlayInviteOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PlayInviteInclude<ExtArgs> | null
+    /**
+     * Filter, which PlayInvite to fetch.
+     */
+    where: PlayInviteWhereUniqueInput
+  }
+
+  /**
+   * PlayInvite findUniqueOrThrow
+   */
+  export type PlayInviteFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayInvite
+     */
+    select?: PlayInviteSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayInvite
+     */
+    omit?: PlayInviteOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PlayInviteInclude<ExtArgs> | null
+    /**
+     * Filter, which PlayInvite to fetch.
+     */
+    where: PlayInviteWhereUniqueInput
+  }
+
+  /**
+   * PlayInvite findFirst
+   */
+  export type PlayInviteFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayInvite
+     */
+    select?: PlayInviteSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayInvite
+     */
+    omit?: PlayInviteOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PlayInviteInclude<ExtArgs> | null
+    /**
+     * Filter, which PlayInvite to fetch.
+     */
+    where?: PlayInviteWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PlayInvites to fetch.
+     */
+    orderBy?: PlayInviteOrderByWithRelationInput | PlayInviteOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for PlayInvites.
+     */
+    cursor?: PlayInviteWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PlayInvites from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PlayInvites.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of PlayInvites.
+     */
+    distinct?: PlayInviteScalarFieldEnum | PlayInviteScalarFieldEnum[]
+  }
+
+  /**
+   * PlayInvite findFirstOrThrow
+   */
+  export type PlayInviteFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayInvite
+     */
+    select?: PlayInviteSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayInvite
+     */
+    omit?: PlayInviteOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PlayInviteInclude<ExtArgs> | null
+    /**
+     * Filter, which PlayInvite to fetch.
+     */
+    where?: PlayInviteWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PlayInvites to fetch.
+     */
+    orderBy?: PlayInviteOrderByWithRelationInput | PlayInviteOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for PlayInvites.
+     */
+    cursor?: PlayInviteWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PlayInvites from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PlayInvites.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of PlayInvites.
+     */
+    distinct?: PlayInviteScalarFieldEnum | PlayInviteScalarFieldEnum[]
+  }
+
+  /**
+   * PlayInvite findMany
+   */
+  export type PlayInviteFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayInvite
+     */
+    select?: PlayInviteSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayInvite
+     */
+    omit?: PlayInviteOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PlayInviteInclude<ExtArgs> | null
+    /**
+     * Filter, which PlayInvites to fetch.
+     */
+    where?: PlayInviteWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PlayInvites to fetch.
+     */
+    orderBy?: PlayInviteOrderByWithRelationInput | PlayInviteOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing PlayInvites.
+     */
+    cursor?: PlayInviteWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PlayInvites from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PlayInvites.
+     */
+    skip?: number
+    distinct?: PlayInviteScalarFieldEnum | PlayInviteScalarFieldEnum[]
+  }
+
+  /**
+   * PlayInvite create
+   */
+  export type PlayInviteCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayInvite
+     */
+    select?: PlayInviteSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayInvite
+     */
+    omit?: PlayInviteOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PlayInviteInclude<ExtArgs> | null
+    /**
+     * The data needed to create a PlayInvite.
+     */
+    data: XOR<PlayInviteCreateInput, PlayInviteUncheckedCreateInput>
+  }
+
+  /**
+   * PlayInvite createMany
+   */
+  export type PlayInviteCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many PlayInvites.
+     */
+    data: PlayInviteCreateManyInput | PlayInviteCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * PlayInvite createManyAndReturn
+   */
+  export type PlayInviteCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayInvite
+     */
+    select?: PlayInviteSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayInvite
+     */
+    omit?: PlayInviteOmit<ExtArgs> | null
+    /**
+     * The data used to create many PlayInvites.
+     */
+    data: PlayInviteCreateManyInput | PlayInviteCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PlayInviteIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * PlayInvite update
+   */
+  export type PlayInviteUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayInvite
+     */
+    select?: PlayInviteSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayInvite
+     */
+    omit?: PlayInviteOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PlayInviteInclude<ExtArgs> | null
+    /**
+     * The data needed to update a PlayInvite.
+     */
+    data: XOR<PlayInviteUpdateInput, PlayInviteUncheckedUpdateInput>
+    /**
+     * Choose, which PlayInvite to update.
+     */
+    where: PlayInviteWhereUniqueInput
+  }
+
+  /**
+   * PlayInvite updateMany
+   */
+  export type PlayInviteUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update PlayInvites.
+     */
+    data: XOR<PlayInviteUpdateManyMutationInput, PlayInviteUncheckedUpdateManyInput>
+    /**
+     * Filter which PlayInvites to update
+     */
+    where?: PlayInviteWhereInput
+    /**
+     * Limit how many PlayInvites to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * PlayInvite updateManyAndReturn
+   */
+  export type PlayInviteUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayInvite
+     */
+    select?: PlayInviteSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayInvite
+     */
+    omit?: PlayInviteOmit<ExtArgs> | null
+    /**
+     * The data used to update PlayInvites.
+     */
+    data: XOR<PlayInviteUpdateManyMutationInput, PlayInviteUncheckedUpdateManyInput>
+    /**
+     * Filter which PlayInvites to update
+     */
+    where?: PlayInviteWhereInput
+    /**
+     * Limit how many PlayInvites to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PlayInviteIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * PlayInvite upsert
+   */
+  export type PlayInviteUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayInvite
+     */
+    select?: PlayInviteSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayInvite
+     */
+    omit?: PlayInviteOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PlayInviteInclude<ExtArgs> | null
+    /**
+     * The filter to search for the PlayInvite to update in case it exists.
+     */
+    where: PlayInviteWhereUniqueInput
+    /**
+     * In case the PlayInvite found by the `where` argument doesn't exist, create a new PlayInvite with this data.
+     */
+    create: XOR<PlayInviteCreateInput, PlayInviteUncheckedCreateInput>
+    /**
+     * In case the PlayInvite was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<PlayInviteUpdateInput, PlayInviteUncheckedUpdateInput>
+  }
+
+  /**
+   * PlayInvite delete
+   */
+  export type PlayInviteDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayInvite
+     */
+    select?: PlayInviteSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayInvite
+     */
+    omit?: PlayInviteOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PlayInviteInclude<ExtArgs> | null
+    /**
+     * Filter which PlayInvite to delete.
+     */
+    where: PlayInviteWhereUniqueInput
+  }
+
+  /**
+   * PlayInvite deleteMany
+   */
+  export type PlayInviteDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which PlayInvites to delete
+     */
+    where?: PlayInviteWhereInput
+    /**
+     * Limit how many PlayInvites to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * PlayInvite without action
+   */
+  export type PlayInviteDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PlayInvite
+     */
+    select?: PlayInviteSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PlayInvite
+     */
+    omit?: PlayInviteOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: PlayInviteInclude<ExtArgs> | null
+  }
+
+
+  /**
    * Enums
    */
 
@@ -7968,6 +12872,73 @@ export namespace Prisma {
   };
 
   export type GameOperationScalarFieldEnum = (typeof GameOperationScalarFieldEnum)[keyof typeof GameOperationScalarFieldEnum]
+
+
+  export const PlayRunSessionScalarFieldEnum: {
+    id: 'id',
+    userId: 'userId',
+    gameKey: 'gameKey',
+    weekKey: 'weekKey',
+    status: 'status',
+    score: 'score',
+    coins: 'coins',
+    distance: 'distance',
+    maxMultiplier: 'maxMultiplier',
+    durationMs: 'durationMs',
+    idempotencyKey: 'idempotencyKey',
+    startedAt: 'startedAt',
+    finishedAt: 'finishedAt'
+  };
+
+  export type PlayRunSessionScalarFieldEnum = (typeof PlayRunSessionScalarFieldEnum)[keyof typeof PlayRunSessionScalarFieldEnum]
+
+
+  export const PlayWeeklyStandingScalarFieldEnum: {
+    weekKey: 'weekKey',
+    gameKey: 'gameKey',
+    userId: 'userId',
+    bestScore: 'bestScore',
+    totalScore: 'totalScore',
+    totalCoins: 'totalCoins',
+    runsCount: 'runsCount',
+    username: 'username',
+    displayName: 'displayName',
+    avatarUrl: 'avatarUrl',
+    updatedAt: 'updatedAt'
+  };
+
+  export type PlayWeeklyStandingScalarFieldEnum = (typeof PlayWeeklyStandingScalarFieldEnum)[keyof typeof PlayWeeklyStandingScalarFieldEnum]
+
+
+  export const PlayRoomScalarFieldEnum: {
+    id: 'id',
+    code: 'code',
+    realm: 'realm',
+    gameKey: 'gameKey',
+    hostUserId: 'hostUserId',
+    guestUserId: 'guestUserId',
+    status: 'status',
+    state: 'state',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type PlayRoomScalarFieldEnum = (typeof PlayRoomScalarFieldEnum)[keyof typeof PlayRoomScalarFieldEnum]
+
+
+  export const PlayInviteScalarFieldEnum: {
+    id: 'id',
+    roomId: 'roomId',
+    fromUserId: 'fromUserId',
+    fromUsername: 'fromUsername',
+    toUserId: 'toUserId',
+    realm: 'realm',
+    gameKey: 'gameKey',
+    status: 'status',
+    createdAt: 'createdAt'
+  };
+
+  export type PlayInviteScalarFieldEnum = (typeof PlayInviteScalarFieldEnum)[keyof typeof PlayInviteScalarFieldEnum]
 
 
   export const SortOrder: {
@@ -8494,6 +13465,341 @@ export namespace Prisma {
     createdAt?: DateTimeWithAggregatesFilter<"GameOperation"> | Date | string
   }
 
+  export type PlayRunSessionWhereInput = {
+    AND?: PlayRunSessionWhereInput | PlayRunSessionWhereInput[]
+    OR?: PlayRunSessionWhereInput[]
+    NOT?: PlayRunSessionWhereInput | PlayRunSessionWhereInput[]
+    id?: UuidFilter<"PlayRunSession"> | string
+    userId?: UuidFilter<"PlayRunSession"> | string
+    gameKey?: StringFilter<"PlayRunSession"> | string
+    weekKey?: StringFilter<"PlayRunSession"> | string
+    status?: StringFilter<"PlayRunSession"> | string
+    score?: IntFilter<"PlayRunSession"> | number
+    coins?: IntFilter<"PlayRunSession"> | number
+    distance?: IntFilter<"PlayRunSession"> | number
+    maxMultiplier?: IntFilter<"PlayRunSession"> | number
+    durationMs?: IntFilter<"PlayRunSession"> | number
+    idempotencyKey?: UuidNullableFilter<"PlayRunSession"> | string | null
+    startedAt?: DateTimeFilter<"PlayRunSession"> | Date | string
+    finishedAt?: DateTimeNullableFilter<"PlayRunSession"> | Date | string | null
+  }
+
+  export type PlayRunSessionOrderByWithRelationInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    gameKey?: SortOrder
+    weekKey?: SortOrder
+    status?: SortOrder
+    score?: SortOrder
+    coins?: SortOrder
+    distance?: SortOrder
+    maxMultiplier?: SortOrder
+    durationMs?: SortOrder
+    idempotencyKey?: SortOrderInput | SortOrder
+    startedAt?: SortOrder
+    finishedAt?: SortOrderInput | SortOrder
+  }
+
+  export type PlayRunSessionWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    userId_idempotencyKey?: PlayRunSessionUserIdIdempotencyKeyCompoundUniqueInput
+    AND?: PlayRunSessionWhereInput | PlayRunSessionWhereInput[]
+    OR?: PlayRunSessionWhereInput[]
+    NOT?: PlayRunSessionWhereInput | PlayRunSessionWhereInput[]
+    userId?: UuidFilter<"PlayRunSession"> | string
+    gameKey?: StringFilter<"PlayRunSession"> | string
+    weekKey?: StringFilter<"PlayRunSession"> | string
+    status?: StringFilter<"PlayRunSession"> | string
+    score?: IntFilter<"PlayRunSession"> | number
+    coins?: IntFilter<"PlayRunSession"> | number
+    distance?: IntFilter<"PlayRunSession"> | number
+    maxMultiplier?: IntFilter<"PlayRunSession"> | number
+    durationMs?: IntFilter<"PlayRunSession"> | number
+    idempotencyKey?: UuidNullableFilter<"PlayRunSession"> | string | null
+    startedAt?: DateTimeFilter<"PlayRunSession"> | Date | string
+    finishedAt?: DateTimeNullableFilter<"PlayRunSession"> | Date | string | null
+  }, "id" | "userId_idempotencyKey">
+
+  export type PlayRunSessionOrderByWithAggregationInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    gameKey?: SortOrder
+    weekKey?: SortOrder
+    status?: SortOrder
+    score?: SortOrder
+    coins?: SortOrder
+    distance?: SortOrder
+    maxMultiplier?: SortOrder
+    durationMs?: SortOrder
+    idempotencyKey?: SortOrderInput | SortOrder
+    startedAt?: SortOrder
+    finishedAt?: SortOrderInput | SortOrder
+    _count?: PlayRunSessionCountOrderByAggregateInput
+    _avg?: PlayRunSessionAvgOrderByAggregateInput
+    _max?: PlayRunSessionMaxOrderByAggregateInput
+    _min?: PlayRunSessionMinOrderByAggregateInput
+    _sum?: PlayRunSessionSumOrderByAggregateInput
+  }
+
+  export type PlayRunSessionScalarWhereWithAggregatesInput = {
+    AND?: PlayRunSessionScalarWhereWithAggregatesInput | PlayRunSessionScalarWhereWithAggregatesInput[]
+    OR?: PlayRunSessionScalarWhereWithAggregatesInput[]
+    NOT?: PlayRunSessionScalarWhereWithAggregatesInput | PlayRunSessionScalarWhereWithAggregatesInput[]
+    id?: UuidWithAggregatesFilter<"PlayRunSession"> | string
+    userId?: UuidWithAggregatesFilter<"PlayRunSession"> | string
+    gameKey?: StringWithAggregatesFilter<"PlayRunSession"> | string
+    weekKey?: StringWithAggregatesFilter<"PlayRunSession"> | string
+    status?: StringWithAggregatesFilter<"PlayRunSession"> | string
+    score?: IntWithAggregatesFilter<"PlayRunSession"> | number
+    coins?: IntWithAggregatesFilter<"PlayRunSession"> | number
+    distance?: IntWithAggregatesFilter<"PlayRunSession"> | number
+    maxMultiplier?: IntWithAggregatesFilter<"PlayRunSession"> | number
+    durationMs?: IntWithAggregatesFilter<"PlayRunSession"> | number
+    idempotencyKey?: UuidNullableWithAggregatesFilter<"PlayRunSession"> | string | null
+    startedAt?: DateTimeWithAggregatesFilter<"PlayRunSession"> | Date | string
+    finishedAt?: DateTimeNullableWithAggregatesFilter<"PlayRunSession"> | Date | string | null
+  }
+
+  export type PlayWeeklyStandingWhereInput = {
+    AND?: PlayWeeklyStandingWhereInput | PlayWeeklyStandingWhereInput[]
+    OR?: PlayWeeklyStandingWhereInput[]
+    NOT?: PlayWeeklyStandingWhereInput | PlayWeeklyStandingWhereInput[]
+    weekKey?: StringFilter<"PlayWeeklyStanding"> | string
+    gameKey?: StringFilter<"PlayWeeklyStanding"> | string
+    userId?: UuidFilter<"PlayWeeklyStanding"> | string
+    bestScore?: IntFilter<"PlayWeeklyStanding"> | number
+    totalScore?: IntFilter<"PlayWeeklyStanding"> | number
+    totalCoins?: IntFilter<"PlayWeeklyStanding"> | number
+    runsCount?: IntFilter<"PlayWeeklyStanding"> | number
+    username?: StringNullableFilter<"PlayWeeklyStanding"> | string | null
+    displayName?: StringNullableFilter<"PlayWeeklyStanding"> | string | null
+    avatarUrl?: StringNullableFilter<"PlayWeeklyStanding"> | string | null
+    updatedAt?: DateTimeFilter<"PlayWeeklyStanding"> | Date | string
+  }
+
+  export type PlayWeeklyStandingOrderByWithRelationInput = {
+    weekKey?: SortOrder
+    gameKey?: SortOrder
+    userId?: SortOrder
+    bestScore?: SortOrder
+    totalScore?: SortOrder
+    totalCoins?: SortOrder
+    runsCount?: SortOrder
+    username?: SortOrderInput | SortOrder
+    displayName?: SortOrderInput | SortOrder
+    avatarUrl?: SortOrderInput | SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type PlayWeeklyStandingWhereUniqueInput = Prisma.AtLeast<{
+    weekKey_gameKey_userId?: PlayWeeklyStandingWeekKeyGameKeyUserIdCompoundUniqueInput
+    AND?: PlayWeeklyStandingWhereInput | PlayWeeklyStandingWhereInput[]
+    OR?: PlayWeeklyStandingWhereInput[]
+    NOT?: PlayWeeklyStandingWhereInput | PlayWeeklyStandingWhereInput[]
+    weekKey?: StringFilter<"PlayWeeklyStanding"> | string
+    gameKey?: StringFilter<"PlayWeeklyStanding"> | string
+    userId?: UuidFilter<"PlayWeeklyStanding"> | string
+    bestScore?: IntFilter<"PlayWeeklyStanding"> | number
+    totalScore?: IntFilter<"PlayWeeklyStanding"> | number
+    totalCoins?: IntFilter<"PlayWeeklyStanding"> | number
+    runsCount?: IntFilter<"PlayWeeklyStanding"> | number
+    username?: StringNullableFilter<"PlayWeeklyStanding"> | string | null
+    displayName?: StringNullableFilter<"PlayWeeklyStanding"> | string | null
+    avatarUrl?: StringNullableFilter<"PlayWeeklyStanding"> | string | null
+    updatedAt?: DateTimeFilter<"PlayWeeklyStanding"> | Date | string
+  }, "weekKey_gameKey_userId">
+
+  export type PlayWeeklyStandingOrderByWithAggregationInput = {
+    weekKey?: SortOrder
+    gameKey?: SortOrder
+    userId?: SortOrder
+    bestScore?: SortOrder
+    totalScore?: SortOrder
+    totalCoins?: SortOrder
+    runsCount?: SortOrder
+    username?: SortOrderInput | SortOrder
+    displayName?: SortOrderInput | SortOrder
+    avatarUrl?: SortOrderInput | SortOrder
+    updatedAt?: SortOrder
+    _count?: PlayWeeklyStandingCountOrderByAggregateInput
+    _avg?: PlayWeeklyStandingAvgOrderByAggregateInput
+    _max?: PlayWeeklyStandingMaxOrderByAggregateInput
+    _min?: PlayWeeklyStandingMinOrderByAggregateInput
+    _sum?: PlayWeeklyStandingSumOrderByAggregateInput
+  }
+
+  export type PlayWeeklyStandingScalarWhereWithAggregatesInput = {
+    AND?: PlayWeeklyStandingScalarWhereWithAggregatesInput | PlayWeeklyStandingScalarWhereWithAggregatesInput[]
+    OR?: PlayWeeklyStandingScalarWhereWithAggregatesInput[]
+    NOT?: PlayWeeklyStandingScalarWhereWithAggregatesInput | PlayWeeklyStandingScalarWhereWithAggregatesInput[]
+    weekKey?: StringWithAggregatesFilter<"PlayWeeklyStanding"> | string
+    gameKey?: StringWithAggregatesFilter<"PlayWeeklyStanding"> | string
+    userId?: UuidWithAggregatesFilter<"PlayWeeklyStanding"> | string
+    bestScore?: IntWithAggregatesFilter<"PlayWeeklyStanding"> | number
+    totalScore?: IntWithAggregatesFilter<"PlayWeeklyStanding"> | number
+    totalCoins?: IntWithAggregatesFilter<"PlayWeeklyStanding"> | number
+    runsCount?: IntWithAggregatesFilter<"PlayWeeklyStanding"> | number
+    username?: StringNullableWithAggregatesFilter<"PlayWeeklyStanding"> | string | null
+    displayName?: StringNullableWithAggregatesFilter<"PlayWeeklyStanding"> | string | null
+    avatarUrl?: StringNullableWithAggregatesFilter<"PlayWeeklyStanding"> | string | null
+    updatedAt?: DateTimeWithAggregatesFilter<"PlayWeeklyStanding"> | Date | string
+  }
+
+  export type PlayRoomWhereInput = {
+    AND?: PlayRoomWhereInput | PlayRoomWhereInput[]
+    OR?: PlayRoomWhereInput[]
+    NOT?: PlayRoomWhereInput | PlayRoomWhereInput[]
+    id?: UuidFilter<"PlayRoom"> | string
+    code?: StringFilter<"PlayRoom"> | string
+    realm?: StringFilter<"PlayRoom"> | string
+    gameKey?: StringFilter<"PlayRoom"> | string
+    hostUserId?: UuidFilter<"PlayRoom"> | string
+    guestUserId?: UuidNullableFilter<"PlayRoom"> | string | null
+    status?: StringFilter<"PlayRoom"> | string
+    state?: JsonFilter<"PlayRoom">
+    createdAt?: DateTimeFilter<"PlayRoom"> | Date | string
+    updatedAt?: DateTimeFilter<"PlayRoom"> | Date | string
+    invites?: PlayInviteListRelationFilter
+  }
+
+  export type PlayRoomOrderByWithRelationInput = {
+    id?: SortOrder
+    code?: SortOrder
+    realm?: SortOrder
+    gameKey?: SortOrder
+    hostUserId?: SortOrder
+    guestUserId?: SortOrderInput | SortOrder
+    status?: SortOrder
+    state?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    invites?: PlayInviteOrderByRelationAggregateInput
+  }
+
+  export type PlayRoomWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    code?: string
+    AND?: PlayRoomWhereInput | PlayRoomWhereInput[]
+    OR?: PlayRoomWhereInput[]
+    NOT?: PlayRoomWhereInput | PlayRoomWhereInput[]
+    realm?: StringFilter<"PlayRoom"> | string
+    gameKey?: StringFilter<"PlayRoom"> | string
+    hostUserId?: UuidFilter<"PlayRoom"> | string
+    guestUserId?: UuidNullableFilter<"PlayRoom"> | string | null
+    status?: StringFilter<"PlayRoom"> | string
+    state?: JsonFilter<"PlayRoom">
+    createdAt?: DateTimeFilter<"PlayRoom"> | Date | string
+    updatedAt?: DateTimeFilter<"PlayRoom"> | Date | string
+    invites?: PlayInviteListRelationFilter
+  }, "id" | "code">
+
+  export type PlayRoomOrderByWithAggregationInput = {
+    id?: SortOrder
+    code?: SortOrder
+    realm?: SortOrder
+    gameKey?: SortOrder
+    hostUserId?: SortOrder
+    guestUserId?: SortOrderInput | SortOrder
+    status?: SortOrder
+    state?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: PlayRoomCountOrderByAggregateInput
+    _max?: PlayRoomMaxOrderByAggregateInput
+    _min?: PlayRoomMinOrderByAggregateInput
+  }
+
+  export type PlayRoomScalarWhereWithAggregatesInput = {
+    AND?: PlayRoomScalarWhereWithAggregatesInput | PlayRoomScalarWhereWithAggregatesInput[]
+    OR?: PlayRoomScalarWhereWithAggregatesInput[]
+    NOT?: PlayRoomScalarWhereWithAggregatesInput | PlayRoomScalarWhereWithAggregatesInput[]
+    id?: UuidWithAggregatesFilter<"PlayRoom"> | string
+    code?: StringWithAggregatesFilter<"PlayRoom"> | string
+    realm?: StringWithAggregatesFilter<"PlayRoom"> | string
+    gameKey?: StringWithAggregatesFilter<"PlayRoom"> | string
+    hostUserId?: UuidWithAggregatesFilter<"PlayRoom"> | string
+    guestUserId?: UuidNullableWithAggregatesFilter<"PlayRoom"> | string | null
+    status?: StringWithAggregatesFilter<"PlayRoom"> | string
+    state?: JsonWithAggregatesFilter<"PlayRoom">
+    createdAt?: DateTimeWithAggregatesFilter<"PlayRoom"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"PlayRoom"> | Date | string
+  }
+
+  export type PlayInviteWhereInput = {
+    AND?: PlayInviteWhereInput | PlayInviteWhereInput[]
+    OR?: PlayInviteWhereInput[]
+    NOT?: PlayInviteWhereInput | PlayInviteWhereInput[]
+    id?: UuidFilter<"PlayInvite"> | string
+    roomId?: UuidFilter<"PlayInvite"> | string
+    fromUserId?: UuidFilter<"PlayInvite"> | string
+    fromUsername?: StringNullableFilter<"PlayInvite"> | string | null
+    toUserId?: UuidFilter<"PlayInvite"> | string
+    realm?: StringFilter<"PlayInvite"> | string
+    gameKey?: StringFilter<"PlayInvite"> | string
+    status?: StringFilter<"PlayInvite"> | string
+    createdAt?: DateTimeFilter<"PlayInvite"> | Date | string
+    room?: XOR<PlayRoomScalarRelationFilter, PlayRoomWhereInput>
+  }
+
+  export type PlayInviteOrderByWithRelationInput = {
+    id?: SortOrder
+    roomId?: SortOrder
+    fromUserId?: SortOrder
+    fromUsername?: SortOrderInput | SortOrder
+    toUserId?: SortOrder
+    realm?: SortOrder
+    gameKey?: SortOrder
+    status?: SortOrder
+    createdAt?: SortOrder
+    room?: PlayRoomOrderByWithRelationInput
+  }
+
+  export type PlayInviteWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: PlayInviteWhereInput | PlayInviteWhereInput[]
+    OR?: PlayInviteWhereInput[]
+    NOT?: PlayInviteWhereInput | PlayInviteWhereInput[]
+    roomId?: UuidFilter<"PlayInvite"> | string
+    fromUserId?: UuidFilter<"PlayInvite"> | string
+    fromUsername?: StringNullableFilter<"PlayInvite"> | string | null
+    toUserId?: UuidFilter<"PlayInvite"> | string
+    realm?: StringFilter<"PlayInvite"> | string
+    gameKey?: StringFilter<"PlayInvite"> | string
+    status?: StringFilter<"PlayInvite"> | string
+    createdAt?: DateTimeFilter<"PlayInvite"> | Date | string
+    room?: XOR<PlayRoomScalarRelationFilter, PlayRoomWhereInput>
+  }, "id">
+
+  export type PlayInviteOrderByWithAggregationInput = {
+    id?: SortOrder
+    roomId?: SortOrder
+    fromUserId?: SortOrder
+    fromUsername?: SortOrderInput | SortOrder
+    toUserId?: SortOrder
+    realm?: SortOrder
+    gameKey?: SortOrder
+    status?: SortOrder
+    createdAt?: SortOrder
+    _count?: PlayInviteCountOrderByAggregateInput
+    _max?: PlayInviteMaxOrderByAggregateInput
+    _min?: PlayInviteMinOrderByAggregateInput
+  }
+
+  export type PlayInviteScalarWhereWithAggregatesInput = {
+    AND?: PlayInviteScalarWhereWithAggregatesInput | PlayInviteScalarWhereWithAggregatesInput[]
+    OR?: PlayInviteScalarWhereWithAggregatesInput[]
+    NOT?: PlayInviteScalarWhereWithAggregatesInput | PlayInviteScalarWhereWithAggregatesInput[]
+    id?: UuidWithAggregatesFilter<"PlayInvite"> | string
+    roomId?: UuidWithAggregatesFilter<"PlayInvite"> | string
+    fromUserId?: UuidWithAggregatesFilter<"PlayInvite"> | string
+    fromUsername?: StringNullableWithAggregatesFilter<"PlayInvite"> | string | null
+    toUserId?: UuidWithAggregatesFilter<"PlayInvite"> | string
+    realm?: StringWithAggregatesFilter<"PlayInvite"> | string
+    gameKey?: StringWithAggregatesFilter<"PlayInvite"> | string
+    status?: StringWithAggregatesFilter<"PlayInvite"> | string
+    createdAt?: DateTimeWithAggregatesFilter<"PlayInvite"> | Date | string
+  }
+
   export type GameMatchCreateInput = {
     id?: string
     kind: string
@@ -8931,6 +14237,394 @@ export namespace Prisma {
     idempotencyKey?: StringFieldUpdateOperationsInput | string
     matchId?: StringFieldUpdateOperationsInput | string
     action?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PlayRunSessionCreateInput = {
+    id?: string
+    userId: string
+    gameKey: string
+    weekKey: string
+    status?: string
+    score?: number
+    coins?: number
+    distance?: number
+    maxMultiplier?: number
+    durationMs?: number
+    idempotencyKey?: string | null
+    startedAt?: Date | string
+    finishedAt?: Date | string | null
+  }
+
+  export type PlayRunSessionUncheckedCreateInput = {
+    id?: string
+    userId: string
+    gameKey: string
+    weekKey: string
+    status?: string
+    score?: number
+    coins?: number
+    distance?: number
+    maxMultiplier?: number
+    durationMs?: number
+    idempotencyKey?: string | null
+    startedAt?: Date | string
+    finishedAt?: Date | string | null
+  }
+
+  export type PlayRunSessionUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    gameKey?: StringFieldUpdateOperationsInput | string
+    weekKey?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    score?: IntFieldUpdateOperationsInput | number
+    coins?: IntFieldUpdateOperationsInput | number
+    distance?: IntFieldUpdateOperationsInput | number
+    maxMultiplier?: IntFieldUpdateOperationsInput | number
+    durationMs?: IntFieldUpdateOperationsInput | number
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
+    startedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    finishedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  }
+
+  export type PlayRunSessionUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    gameKey?: StringFieldUpdateOperationsInput | string
+    weekKey?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    score?: IntFieldUpdateOperationsInput | number
+    coins?: IntFieldUpdateOperationsInput | number
+    distance?: IntFieldUpdateOperationsInput | number
+    maxMultiplier?: IntFieldUpdateOperationsInput | number
+    durationMs?: IntFieldUpdateOperationsInput | number
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
+    startedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    finishedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  }
+
+  export type PlayRunSessionCreateManyInput = {
+    id?: string
+    userId: string
+    gameKey: string
+    weekKey: string
+    status?: string
+    score?: number
+    coins?: number
+    distance?: number
+    maxMultiplier?: number
+    durationMs?: number
+    idempotencyKey?: string | null
+    startedAt?: Date | string
+    finishedAt?: Date | string | null
+  }
+
+  export type PlayRunSessionUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    gameKey?: StringFieldUpdateOperationsInput | string
+    weekKey?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    score?: IntFieldUpdateOperationsInput | number
+    coins?: IntFieldUpdateOperationsInput | number
+    distance?: IntFieldUpdateOperationsInput | number
+    maxMultiplier?: IntFieldUpdateOperationsInput | number
+    durationMs?: IntFieldUpdateOperationsInput | number
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
+    startedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    finishedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  }
+
+  export type PlayRunSessionUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    gameKey?: StringFieldUpdateOperationsInput | string
+    weekKey?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    score?: IntFieldUpdateOperationsInput | number
+    coins?: IntFieldUpdateOperationsInput | number
+    distance?: IntFieldUpdateOperationsInput | number
+    maxMultiplier?: IntFieldUpdateOperationsInput | number
+    durationMs?: IntFieldUpdateOperationsInput | number
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
+    startedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    finishedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  }
+
+  export type PlayWeeklyStandingCreateInput = {
+    weekKey: string
+    gameKey: string
+    userId: string
+    bestScore?: number
+    totalScore?: number
+    totalCoins?: number
+    runsCount?: number
+    username?: string | null
+    displayName?: string | null
+    avatarUrl?: string | null
+    updatedAt?: Date | string
+  }
+
+  export type PlayWeeklyStandingUncheckedCreateInput = {
+    weekKey: string
+    gameKey: string
+    userId: string
+    bestScore?: number
+    totalScore?: number
+    totalCoins?: number
+    runsCount?: number
+    username?: string | null
+    displayName?: string | null
+    avatarUrl?: string | null
+    updatedAt?: Date | string
+  }
+
+  export type PlayWeeklyStandingUpdateInput = {
+    weekKey?: StringFieldUpdateOperationsInput | string
+    gameKey?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    bestScore?: IntFieldUpdateOperationsInput | number
+    totalScore?: IntFieldUpdateOperationsInput | number
+    totalCoins?: IntFieldUpdateOperationsInput | number
+    runsCount?: IntFieldUpdateOperationsInput | number
+    username?: NullableStringFieldUpdateOperationsInput | string | null
+    displayName?: NullableStringFieldUpdateOperationsInput | string | null
+    avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PlayWeeklyStandingUncheckedUpdateInput = {
+    weekKey?: StringFieldUpdateOperationsInput | string
+    gameKey?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    bestScore?: IntFieldUpdateOperationsInput | number
+    totalScore?: IntFieldUpdateOperationsInput | number
+    totalCoins?: IntFieldUpdateOperationsInput | number
+    runsCount?: IntFieldUpdateOperationsInput | number
+    username?: NullableStringFieldUpdateOperationsInput | string | null
+    displayName?: NullableStringFieldUpdateOperationsInput | string | null
+    avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PlayWeeklyStandingCreateManyInput = {
+    weekKey: string
+    gameKey: string
+    userId: string
+    bestScore?: number
+    totalScore?: number
+    totalCoins?: number
+    runsCount?: number
+    username?: string | null
+    displayName?: string | null
+    avatarUrl?: string | null
+    updatedAt?: Date | string
+  }
+
+  export type PlayWeeklyStandingUpdateManyMutationInput = {
+    weekKey?: StringFieldUpdateOperationsInput | string
+    gameKey?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    bestScore?: IntFieldUpdateOperationsInput | number
+    totalScore?: IntFieldUpdateOperationsInput | number
+    totalCoins?: IntFieldUpdateOperationsInput | number
+    runsCount?: IntFieldUpdateOperationsInput | number
+    username?: NullableStringFieldUpdateOperationsInput | string | null
+    displayName?: NullableStringFieldUpdateOperationsInput | string | null
+    avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PlayWeeklyStandingUncheckedUpdateManyInput = {
+    weekKey?: StringFieldUpdateOperationsInput | string
+    gameKey?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    bestScore?: IntFieldUpdateOperationsInput | number
+    totalScore?: IntFieldUpdateOperationsInput | number
+    totalCoins?: IntFieldUpdateOperationsInput | number
+    runsCount?: IntFieldUpdateOperationsInput | number
+    username?: NullableStringFieldUpdateOperationsInput | string | null
+    displayName?: NullableStringFieldUpdateOperationsInput | string | null
+    avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PlayRoomCreateInput = {
+    id?: string
+    code: string
+    realm: string
+    gameKey: string
+    hostUserId: string
+    guestUserId?: string | null
+    status?: string
+    state?: JsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    invites?: PlayInviteCreateNestedManyWithoutRoomInput
+  }
+
+  export type PlayRoomUncheckedCreateInput = {
+    id?: string
+    code: string
+    realm: string
+    gameKey: string
+    hostUserId: string
+    guestUserId?: string | null
+    status?: string
+    state?: JsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    invites?: PlayInviteUncheckedCreateNestedManyWithoutRoomInput
+  }
+
+  export type PlayRoomUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    code?: StringFieldUpdateOperationsInput | string
+    realm?: StringFieldUpdateOperationsInput | string
+    gameKey?: StringFieldUpdateOperationsInput | string
+    hostUserId?: StringFieldUpdateOperationsInput | string
+    guestUserId?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: StringFieldUpdateOperationsInput | string
+    state?: JsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    invites?: PlayInviteUpdateManyWithoutRoomNestedInput
+  }
+
+  export type PlayRoomUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    code?: StringFieldUpdateOperationsInput | string
+    realm?: StringFieldUpdateOperationsInput | string
+    gameKey?: StringFieldUpdateOperationsInput | string
+    hostUserId?: StringFieldUpdateOperationsInput | string
+    guestUserId?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: StringFieldUpdateOperationsInput | string
+    state?: JsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    invites?: PlayInviteUncheckedUpdateManyWithoutRoomNestedInput
+  }
+
+  export type PlayRoomCreateManyInput = {
+    id?: string
+    code: string
+    realm: string
+    gameKey: string
+    hostUserId: string
+    guestUserId?: string | null
+    status?: string
+    state?: JsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type PlayRoomUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    code?: StringFieldUpdateOperationsInput | string
+    realm?: StringFieldUpdateOperationsInput | string
+    gameKey?: StringFieldUpdateOperationsInput | string
+    hostUserId?: StringFieldUpdateOperationsInput | string
+    guestUserId?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: StringFieldUpdateOperationsInput | string
+    state?: JsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PlayRoomUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    code?: StringFieldUpdateOperationsInput | string
+    realm?: StringFieldUpdateOperationsInput | string
+    gameKey?: StringFieldUpdateOperationsInput | string
+    hostUserId?: StringFieldUpdateOperationsInput | string
+    guestUserId?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: StringFieldUpdateOperationsInput | string
+    state?: JsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PlayInviteCreateInput = {
+    id?: string
+    fromUserId: string
+    fromUsername?: string | null
+    toUserId: string
+    realm: string
+    gameKey: string
+    status?: string
+    createdAt?: Date | string
+    room: PlayRoomCreateNestedOneWithoutInvitesInput
+  }
+
+  export type PlayInviteUncheckedCreateInput = {
+    id?: string
+    roomId: string
+    fromUserId: string
+    fromUsername?: string | null
+    toUserId: string
+    realm: string
+    gameKey: string
+    status?: string
+    createdAt?: Date | string
+  }
+
+  export type PlayInviteUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    fromUserId?: StringFieldUpdateOperationsInput | string
+    fromUsername?: NullableStringFieldUpdateOperationsInput | string | null
+    toUserId?: StringFieldUpdateOperationsInput | string
+    realm?: StringFieldUpdateOperationsInput | string
+    gameKey?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    room?: PlayRoomUpdateOneRequiredWithoutInvitesNestedInput
+  }
+
+  export type PlayInviteUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    roomId?: StringFieldUpdateOperationsInput | string
+    fromUserId?: StringFieldUpdateOperationsInput | string
+    fromUsername?: NullableStringFieldUpdateOperationsInput | string | null
+    toUserId?: StringFieldUpdateOperationsInput | string
+    realm?: StringFieldUpdateOperationsInput | string
+    gameKey?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PlayInviteCreateManyInput = {
+    id?: string
+    roomId: string
+    fromUserId: string
+    fromUsername?: string | null
+    toUserId: string
+    realm: string
+    gameKey: string
+    status?: string
+    createdAt?: Date | string
+  }
+
+  export type PlayInviteUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    fromUserId?: StringFieldUpdateOperationsInput | string
+    fromUsername?: NullableStringFieldUpdateOperationsInput | string | null
+    toUserId?: StringFieldUpdateOperationsInput | string
+    realm?: StringFieldUpdateOperationsInput | string
+    gameKey?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PlayInviteUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    roomId?: StringFieldUpdateOperationsInput | string
+    fromUserId?: StringFieldUpdateOperationsInput | string
+    fromUsername?: NullableStringFieldUpdateOperationsInput | string | null
+    toUserId?: StringFieldUpdateOperationsInput | string
+    realm?: StringFieldUpdateOperationsInput | string
+    gameKey?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -9417,6 +15111,258 @@ export namespace Prisma {
     createdAt?: SortOrder
   }
 
+  export type PlayRunSessionUserIdIdempotencyKeyCompoundUniqueInput = {
+    userId: string
+    idempotencyKey: string
+  }
+
+  export type PlayRunSessionCountOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    gameKey?: SortOrder
+    weekKey?: SortOrder
+    status?: SortOrder
+    score?: SortOrder
+    coins?: SortOrder
+    distance?: SortOrder
+    maxMultiplier?: SortOrder
+    durationMs?: SortOrder
+    idempotencyKey?: SortOrder
+    startedAt?: SortOrder
+    finishedAt?: SortOrder
+  }
+
+  export type PlayRunSessionAvgOrderByAggregateInput = {
+    score?: SortOrder
+    coins?: SortOrder
+    distance?: SortOrder
+    maxMultiplier?: SortOrder
+    durationMs?: SortOrder
+  }
+
+  export type PlayRunSessionMaxOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    gameKey?: SortOrder
+    weekKey?: SortOrder
+    status?: SortOrder
+    score?: SortOrder
+    coins?: SortOrder
+    distance?: SortOrder
+    maxMultiplier?: SortOrder
+    durationMs?: SortOrder
+    idempotencyKey?: SortOrder
+    startedAt?: SortOrder
+    finishedAt?: SortOrder
+  }
+
+  export type PlayRunSessionMinOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    gameKey?: SortOrder
+    weekKey?: SortOrder
+    status?: SortOrder
+    score?: SortOrder
+    coins?: SortOrder
+    distance?: SortOrder
+    maxMultiplier?: SortOrder
+    durationMs?: SortOrder
+    idempotencyKey?: SortOrder
+    startedAt?: SortOrder
+    finishedAt?: SortOrder
+  }
+
+  export type PlayRunSessionSumOrderByAggregateInput = {
+    score?: SortOrder
+    coins?: SortOrder
+    distance?: SortOrder
+    maxMultiplier?: SortOrder
+    durationMs?: SortOrder
+  }
+
+  export type StringNullableFilter<$PrismaModel = never> = {
+    equals?: string | StringFieldRefInput<$PrismaModel> | null
+    in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    notIn?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    lt?: string | StringFieldRefInput<$PrismaModel>
+    lte?: string | StringFieldRefInput<$PrismaModel>
+    gt?: string | StringFieldRefInput<$PrismaModel>
+    gte?: string | StringFieldRefInput<$PrismaModel>
+    contains?: string | StringFieldRefInput<$PrismaModel>
+    startsWith?: string | StringFieldRefInput<$PrismaModel>
+    endsWith?: string | StringFieldRefInput<$PrismaModel>
+    mode?: QueryMode
+    not?: NestedStringNullableFilter<$PrismaModel> | string | null
+  }
+
+  export type PlayWeeklyStandingWeekKeyGameKeyUserIdCompoundUniqueInput = {
+    weekKey: string
+    gameKey: string
+    userId: string
+  }
+
+  export type PlayWeeklyStandingCountOrderByAggregateInput = {
+    weekKey?: SortOrder
+    gameKey?: SortOrder
+    userId?: SortOrder
+    bestScore?: SortOrder
+    totalScore?: SortOrder
+    totalCoins?: SortOrder
+    runsCount?: SortOrder
+    username?: SortOrder
+    displayName?: SortOrder
+    avatarUrl?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type PlayWeeklyStandingAvgOrderByAggregateInput = {
+    bestScore?: SortOrder
+    totalScore?: SortOrder
+    totalCoins?: SortOrder
+    runsCount?: SortOrder
+  }
+
+  export type PlayWeeklyStandingMaxOrderByAggregateInput = {
+    weekKey?: SortOrder
+    gameKey?: SortOrder
+    userId?: SortOrder
+    bestScore?: SortOrder
+    totalScore?: SortOrder
+    totalCoins?: SortOrder
+    runsCount?: SortOrder
+    username?: SortOrder
+    displayName?: SortOrder
+    avatarUrl?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type PlayWeeklyStandingMinOrderByAggregateInput = {
+    weekKey?: SortOrder
+    gameKey?: SortOrder
+    userId?: SortOrder
+    bestScore?: SortOrder
+    totalScore?: SortOrder
+    totalCoins?: SortOrder
+    runsCount?: SortOrder
+    username?: SortOrder
+    displayName?: SortOrder
+    avatarUrl?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type PlayWeeklyStandingSumOrderByAggregateInput = {
+    bestScore?: SortOrder
+    totalScore?: SortOrder
+    totalCoins?: SortOrder
+    runsCount?: SortOrder
+  }
+
+  export type StringNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: string | StringFieldRefInput<$PrismaModel> | null
+    in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    notIn?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    lt?: string | StringFieldRefInput<$PrismaModel>
+    lte?: string | StringFieldRefInput<$PrismaModel>
+    gt?: string | StringFieldRefInput<$PrismaModel>
+    gte?: string | StringFieldRefInput<$PrismaModel>
+    contains?: string | StringFieldRefInput<$PrismaModel>
+    startsWith?: string | StringFieldRefInput<$PrismaModel>
+    endsWith?: string | StringFieldRefInput<$PrismaModel>
+    mode?: QueryMode
+    not?: NestedStringNullableWithAggregatesFilter<$PrismaModel> | string | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedStringNullableFilter<$PrismaModel>
+    _max?: NestedStringNullableFilter<$PrismaModel>
+  }
+
+  export type PlayInviteListRelationFilter = {
+    every?: PlayInviteWhereInput
+    some?: PlayInviteWhereInput
+    none?: PlayInviteWhereInput
+  }
+
+  export type PlayInviteOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type PlayRoomCountOrderByAggregateInput = {
+    id?: SortOrder
+    code?: SortOrder
+    realm?: SortOrder
+    gameKey?: SortOrder
+    hostUserId?: SortOrder
+    guestUserId?: SortOrder
+    status?: SortOrder
+    state?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type PlayRoomMaxOrderByAggregateInput = {
+    id?: SortOrder
+    code?: SortOrder
+    realm?: SortOrder
+    gameKey?: SortOrder
+    hostUserId?: SortOrder
+    guestUserId?: SortOrder
+    status?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type PlayRoomMinOrderByAggregateInput = {
+    id?: SortOrder
+    code?: SortOrder
+    realm?: SortOrder
+    gameKey?: SortOrder
+    hostUserId?: SortOrder
+    guestUserId?: SortOrder
+    status?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type PlayRoomScalarRelationFilter = {
+    is?: PlayRoomWhereInput
+    isNot?: PlayRoomWhereInput
+  }
+
+  export type PlayInviteCountOrderByAggregateInput = {
+    id?: SortOrder
+    roomId?: SortOrder
+    fromUserId?: SortOrder
+    fromUsername?: SortOrder
+    toUserId?: SortOrder
+    realm?: SortOrder
+    gameKey?: SortOrder
+    status?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type PlayInviteMaxOrderByAggregateInput = {
+    id?: SortOrder
+    roomId?: SortOrder
+    fromUserId?: SortOrder
+    fromUsername?: SortOrder
+    toUserId?: SortOrder
+    realm?: SortOrder
+    gameKey?: SortOrder
+    status?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type PlayInviteMinOrderByAggregateInput = {
+    id?: SortOrder
+    roomId?: SortOrder
+    fromUserId?: SortOrder
+    fromUsername?: SortOrder
+    toUserId?: SortOrder
+    realm?: SortOrder
+    gameKey?: SortOrder
+    status?: SortOrder
+    createdAt?: SortOrder
+  }
+
   export type GameParticipantCreateNestedManyWithoutMatchInput = {
     create?: XOR<GameParticipantCreateWithoutMatchInput, GameParticipantUncheckedCreateWithoutMatchInput> | GameParticipantCreateWithoutMatchInput[] | GameParticipantUncheckedCreateWithoutMatchInput[]
     connectOrCreate?: GameParticipantCreateOrConnectWithoutMatchInput | GameParticipantCreateOrConnectWithoutMatchInput[]
@@ -9551,6 +15497,62 @@ export namespace Prisma {
 
   export type NullableDateTimeFieldUpdateOperationsInput = {
     set?: Date | string | null
+  }
+
+  export type PlayInviteCreateNestedManyWithoutRoomInput = {
+    create?: XOR<PlayInviteCreateWithoutRoomInput, PlayInviteUncheckedCreateWithoutRoomInput> | PlayInviteCreateWithoutRoomInput[] | PlayInviteUncheckedCreateWithoutRoomInput[]
+    connectOrCreate?: PlayInviteCreateOrConnectWithoutRoomInput | PlayInviteCreateOrConnectWithoutRoomInput[]
+    createMany?: PlayInviteCreateManyRoomInputEnvelope
+    connect?: PlayInviteWhereUniqueInput | PlayInviteWhereUniqueInput[]
+  }
+
+  export type PlayInviteUncheckedCreateNestedManyWithoutRoomInput = {
+    create?: XOR<PlayInviteCreateWithoutRoomInput, PlayInviteUncheckedCreateWithoutRoomInput> | PlayInviteCreateWithoutRoomInput[] | PlayInviteUncheckedCreateWithoutRoomInput[]
+    connectOrCreate?: PlayInviteCreateOrConnectWithoutRoomInput | PlayInviteCreateOrConnectWithoutRoomInput[]
+    createMany?: PlayInviteCreateManyRoomInputEnvelope
+    connect?: PlayInviteWhereUniqueInput | PlayInviteWhereUniqueInput[]
+  }
+
+  export type PlayInviteUpdateManyWithoutRoomNestedInput = {
+    create?: XOR<PlayInviteCreateWithoutRoomInput, PlayInviteUncheckedCreateWithoutRoomInput> | PlayInviteCreateWithoutRoomInput[] | PlayInviteUncheckedCreateWithoutRoomInput[]
+    connectOrCreate?: PlayInviteCreateOrConnectWithoutRoomInput | PlayInviteCreateOrConnectWithoutRoomInput[]
+    upsert?: PlayInviteUpsertWithWhereUniqueWithoutRoomInput | PlayInviteUpsertWithWhereUniqueWithoutRoomInput[]
+    createMany?: PlayInviteCreateManyRoomInputEnvelope
+    set?: PlayInviteWhereUniqueInput | PlayInviteWhereUniqueInput[]
+    disconnect?: PlayInviteWhereUniqueInput | PlayInviteWhereUniqueInput[]
+    delete?: PlayInviteWhereUniqueInput | PlayInviteWhereUniqueInput[]
+    connect?: PlayInviteWhereUniqueInput | PlayInviteWhereUniqueInput[]
+    update?: PlayInviteUpdateWithWhereUniqueWithoutRoomInput | PlayInviteUpdateWithWhereUniqueWithoutRoomInput[]
+    updateMany?: PlayInviteUpdateManyWithWhereWithoutRoomInput | PlayInviteUpdateManyWithWhereWithoutRoomInput[]
+    deleteMany?: PlayInviteScalarWhereInput | PlayInviteScalarWhereInput[]
+  }
+
+  export type PlayInviteUncheckedUpdateManyWithoutRoomNestedInput = {
+    create?: XOR<PlayInviteCreateWithoutRoomInput, PlayInviteUncheckedCreateWithoutRoomInput> | PlayInviteCreateWithoutRoomInput[] | PlayInviteUncheckedCreateWithoutRoomInput[]
+    connectOrCreate?: PlayInviteCreateOrConnectWithoutRoomInput | PlayInviteCreateOrConnectWithoutRoomInput[]
+    upsert?: PlayInviteUpsertWithWhereUniqueWithoutRoomInput | PlayInviteUpsertWithWhereUniqueWithoutRoomInput[]
+    createMany?: PlayInviteCreateManyRoomInputEnvelope
+    set?: PlayInviteWhereUniqueInput | PlayInviteWhereUniqueInput[]
+    disconnect?: PlayInviteWhereUniqueInput | PlayInviteWhereUniqueInput[]
+    delete?: PlayInviteWhereUniqueInput | PlayInviteWhereUniqueInput[]
+    connect?: PlayInviteWhereUniqueInput | PlayInviteWhereUniqueInput[]
+    update?: PlayInviteUpdateWithWhereUniqueWithoutRoomInput | PlayInviteUpdateWithWhereUniqueWithoutRoomInput[]
+    updateMany?: PlayInviteUpdateManyWithWhereWithoutRoomInput | PlayInviteUpdateManyWithWhereWithoutRoomInput[]
+    deleteMany?: PlayInviteScalarWhereInput | PlayInviteScalarWhereInput[]
+  }
+
+  export type PlayRoomCreateNestedOneWithoutInvitesInput = {
+    create?: XOR<PlayRoomCreateWithoutInvitesInput, PlayRoomUncheckedCreateWithoutInvitesInput>
+    connectOrCreate?: PlayRoomCreateOrConnectWithoutInvitesInput
+    connect?: PlayRoomWhereUniqueInput
+  }
+
+  export type PlayRoomUpdateOneRequiredWithoutInvitesNestedInput = {
+    create?: XOR<PlayRoomCreateWithoutInvitesInput, PlayRoomUncheckedCreateWithoutInvitesInput>
+    connectOrCreate?: PlayRoomCreateOrConnectWithoutInvitesInput
+    upsert?: PlayRoomUpsertWithoutInvitesInput
+    connect?: PlayRoomWhereUniqueInput
+    update?: XOR<XOR<PlayRoomUpdateToOneWithWhereWithoutInvitesInput, PlayRoomUpdateWithoutInvitesInput>, PlayRoomUncheckedUpdateWithoutInvitesInput>
   }
 
   export type NestedUuidFilter<$PrismaModel = never> = {
@@ -9768,6 +15770,23 @@ export namespace Prisma {
     _count?: NestedIntNullableFilter<$PrismaModel>
     _min?: NestedDateTimeNullableFilter<$PrismaModel>
     _max?: NestedDateTimeNullableFilter<$PrismaModel>
+  }
+
+  export type NestedStringNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: string | StringFieldRefInput<$PrismaModel> | null
+    in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    notIn?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    lt?: string | StringFieldRefInput<$PrismaModel>
+    lte?: string | StringFieldRefInput<$PrismaModel>
+    gt?: string | StringFieldRefInput<$PrismaModel>
+    gte?: string | StringFieldRefInput<$PrismaModel>
+    contains?: string | StringFieldRefInput<$PrismaModel>
+    startsWith?: string | StringFieldRefInput<$PrismaModel>
+    endsWith?: string | StringFieldRefInput<$PrismaModel>
+    not?: NestedStringNullableWithAggregatesFilter<$PrismaModel> | string | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedStringNullableFilter<$PrismaModel>
+    _max?: NestedStringNullableFilter<$PrismaModel>
   }
 
   export type GameParticipantCreateWithoutMatchInput = {
@@ -10041,6 +16060,137 @@ export namespace Prisma {
     players?: GameParticipantUncheckedUpdateManyWithoutMatchNestedInput
   }
 
+  export type PlayInviteCreateWithoutRoomInput = {
+    id?: string
+    fromUserId: string
+    fromUsername?: string | null
+    toUserId: string
+    realm: string
+    gameKey: string
+    status?: string
+    createdAt?: Date | string
+  }
+
+  export type PlayInviteUncheckedCreateWithoutRoomInput = {
+    id?: string
+    fromUserId: string
+    fromUsername?: string | null
+    toUserId: string
+    realm: string
+    gameKey: string
+    status?: string
+    createdAt?: Date | string
+  }
+
+  export type PlayInviteCreateOrConnectWithoutRoomInput = {
+    where: PlayInviteWhereUniqueInput
+    create: XOR<PlayInviteCreateWithoutRoomInput, PlayInviteUncheckedCreateWithoutRoomInput>
+  }
+
+  export type PlayInviteCreateManyRoomInputEnvelope = {
+    data: PlayInviteCreateManyRoomInput | PlayInviteCreateManyRoomInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type PlayInviteUpsertWithWhereUniqueWithoutRoomInput = {
+    where: PlayInviteWhereUniqueInput
+    update: XOR<PlayInviteUpdateWithoutRoomInput, PlayInviteUncheckedUpdateWithoutRoomInput>
+    create: XOR<PlayInviteCreateWithoutRoomInput, PlayInviteUncheckedCreateWithoutRoomInput>
+  }
+
+  export type PlayInviteUpdateWithWhereUniqueWithoutRoomInput = {
+    where: PlayInviteWhereUniqueInput
+    data: XOR<PlayInviteUpdateWithoutRoomInput, PlayInviteUncheckedUpdateWithoutRoomInput>
+  }
+
+  export type PlayInviteUpdateManyWithWhereWithoutRoomInput = {
+    where: PlayInviteScalarWhereInput
+    data: XOR<PlayInviteUpdateManyMutationInput, PlayInviteUncheckedUpdateManyWithoutRoomInput>
+  }
+
+  export type PlayInviteScalarWhereInput = {
+    AND?: PlayInviteScalarWhereInput | PlayInviteScalarWhereInput[]
+    OR?: PlayInviteScalarWhereInput[]
+    NOT?: PlayInviteScalarWhereInput | PlayInviteScalarWhereInput[]
+    id?: UuidFilter<"PlayInvite"> | string
+    roomId?: UuidFilter<"PlayInvite"> | string
+    fromUserId?: UuidFilter<"PlayInvite"> | string
+    fromUsername?: StringNullableFilter<"PlayInvite"> | string | null
+    toUserId?: UuidFilter<"PlayInvite"> | string
+    realm?: StringFilter<"PlayInvite"> | string
+    gameKey?: StringFilter<"PlayInvite"> | string
+    status?: StringFilter<"PlayInvite"> | string
+    createdAt?: DateTimeFilter<"PlayInvite"> | Date | string
+  }
+
+  export type PlayRoomCreateWithoutInvitesInput = {
+    id?: string
+    code: string
+    realm: string
+    gameKey: string
+    hostUserId: string
+    guestUserId?: string | null
+    status?: string
+    state?: JsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type PlayRoomUncheckedCreateWithoutInvitesInput = {
+    id?: string
+    code: string
+    realm: string
+    gameKey: string
+    hostUserId: string
+    guestUserId?: string | null
+    status?: string
+    state?: JsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type PlayRoomCreateOrConnectWithoutInvitesInput = {
+    where: PlayRoomWhereUniqueInput
+    create: XOR<PlayRoomCreateWithoutInvitesInput, PlayRoomUncheckedCreateWithoutInvitesInput>
+  }
+
+  export type PlayRoomUpsertWithoutInvitesInput = {
+    update: XOR<PlayRoomUpdateWithoutInvitesInput, PlayRoomUncheckedUpdateWithoutInvitesInput>
+    create: XOR<PlayRoomCreateWithoutInvitesInput, PlayRoomUncheckedCreateWithoutInvitesInput>
+    where?: PlayRoomWhereInput
+  }
+
+  export type PlayRoomUpdateToOneWithWhereWithoutInvitesInput = {
+    where?: PlayRoomWhereInput
+    data: XOR<PlayRoomUpdateWithoutInvitesInput, PlayRoomUncheckedUpdateWithoutInvitesInput>
+  }
+
+  export type PlayRoomUpdateWithoutInvitesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    code?: StringFieldUpdateOperationsInput | string
+    realm?: StringFieldUpdateOperationsInput | string
+    gameKey?: StringFieldUpdateOperationsInput | string
+    hostUserId?: StringFieldUpdateOperationsInput | string
+    guestUserId?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: StringFieldUpdateOperationsInput | string
+    state?: JsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PlayRoomUncheckedUpdateWithoutInvitesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    code?: StringFieldUpdateOperationsInput | string
+    realm?: StringFieldUpdateOperationsInput | string
+    gameKey?: StringFieldUpdateOperationsInput | string
+    hostUserId?: StringFieldUpdateOperationsInput | string
+    guestUserId?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: StringFieldUpdateOperationsInput | string
+    state?: JsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
   export type GameParticipantCreateManyMatchInput = {
     userId: string
     role?: string
@@ -10106,6 +16256,50 @@ export namespace Prisma {
     turn?: IntFieldUpdateOperationsInput | number
     action?: JsonNullValueInput | InputJsonValue
     resultState?: JsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PlayInviteCreateManyRoomInput = {
+    id?: string
+    fromUserId: string
+    fromUsername?: string | null
+    toUserId: string
+    realm: string
+    gameKey: string
+    status?: string
+    createdAt?: Date | string
+  }
+
+  export type PlayInviteUpdateWithoutRoomInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    fromUserId?: StringFieldUpdateOperationsInput | string
+    fromUsername?: NullableStringFieldUpdateOperationsInput | string | null
+    toUserId?: StringFieldUpdateOperationsInput | string
+    realm?: StringFieldUpdateOperationsInput | string
+    gameKey?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PlayInviteUncheckedUpdateWithoutRoomInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    fromUserId?: StringFieldUpdateOperationsInput | string
+    fromUsername?: NullableStringFieldUpdateOperationsInput | string | null
+    toUserId?: StringFieldUpdateOperationsInput | string
+    realm?: StringFieldUpdateOperationsInput | string
+    gameKey?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PlayInviteUncheckedUpdateManyWithoutRoomInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    fromUserId?: StringFieldUpdateOperationsInput | string
+    fromUsername?: NullableStringFieldUpdateOperationsInput | string | null
+    toUserId?: StringFieldUpdateOperationsInput | string
+    realm?: StringFieldUpdateOperationsInput | string
+    gameKey?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 

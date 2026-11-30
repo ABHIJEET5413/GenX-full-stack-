@@ -3,18 +3,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
-import {
-  Clapperboard,
-  Heart,
-  Home,
-  Lock,
-  Menu,
-  PlusSquare,
-  Search,
-  Send,
-  User,
-  type LucideIcon,
-} from 'lucide-react';
+import { Clapperboard, Gamepad2, Heart, Home, Lock, Menu, PlusSquare, Search, Send, User, type LucideIcon } from 'lucide-react';
 import { Card, Spinner, useTheme, useToast } from '@genx/ui-kit';
 import { useAuth, useLocale } from './app-providers';
 import { AppShellMoreMenu } from './app-shell-more-menu';
@@ -222,6 +211,28 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <span className={styles.navLabel}>{tr('nav.upload')}</span>
               </button>
             )}
+
+            <div className={styles.playDivider} role="separator" />
+
+            <Link
+              href={isAnonymous ? '/complete-account' : '/play'}
+              className={`${styles.navLink} ${styles.playNavLink} ${!isAnonymous && pathname.startsWith('/play') ? styles.navLinkActive : ''}`}
+              aria-current={!isAnonymous && pathname.startsWith('/play') ? 'page' : undefined}
+              aria-disabled={isAnonymous || undefined}
+              aria-label={isAnonymous ? `${tr('nav.play')} (${tr('guest.lockedPrompt')})` : tr('nav.play')}
+              title={isAnonymous ? tr('guest.lockedPrompt') : tr('nav.play')}
+              style={isAnonymous ? { opacity: 0.55 } : undefined}
+            >
+              <span className={styles.navIcon} aria-hidden="true">
+                <Gamepad2 size={20} strokeWidth={pathname.startsWith('/play') ? 2.2 : 1.85} />
+              </span>
+              <span className={styles.navLabel}>{tr('nav.play')}</span>
+              {isAnonymous ? (
+                <Lock size={14} strokeWidth={1.75} className={styles.navLockIcon} aria-hidden="true" />
+              ) : (
+                <span className={styles.playWorldTag} aria-hidden="true">WORLD</span>
+              )}
+            </Link>
           </nav>
         </div>
 
@@ -247,6 +258,12 @@ export function AppShell({ children }: { children: ReactNode }) {
             <GenXLogo />
           </Link>
           <div className={styles.mobileControls}>
+            {!isAnonymous && (
+              <Link href="/play" className={styles.langToggle} aria-label={tr('nav.play')}>
+                <Gamepad2 size={15} style={{ marginRight: 4 }} aria-hidden="true" />
+                {tr('nav.play')}
+              </Link>
+            )}
             <button
               type="button"
               className={styles.langToggle}

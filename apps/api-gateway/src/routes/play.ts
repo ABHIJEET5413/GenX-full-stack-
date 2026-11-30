@@ -10,6 +10,15 @@ import {
   gameMoveSchema,
   joinGameMatchSchema,
   leaderboardQuerySchema,
+  playInviteParamsSchema,
+  playInviteRespondSchema,
+  playLeaderboardQuerySchema,
+  playMatchmakeSchema,
+  playPresenceHeartbeatSchema,
+  playRoomCreateSchema,
+  playRoomJoinSchema,
+  playRunFinishSchema,
+  playRunStartSchema,
   rematchGameSchema,
 } from '@genx/shared-types';
 import type { AccessVerifier } from '../access-verifier.js';
@@ -114,6 +123,51 @@ export const registerPlayMatchmakingRoutes = (
     },
     { querystring: leaderboardQuerySchema },
   );
+
+  // Play World (isolated presence, 3D runner runs, weekly leaderboard, couple rooms & matchmaking)
+  registerProtectedPost(app, '/v1/play/presence/heartbeat', playPresenceHeartbeatSchema, gameClient, accessVerifier, GAME_DOWN);
+  app.post('/v1/play/presence/leave', async (request, reply) => {
+    if (!gameClient || !accessVerifier) return reply.code(503).send({ code: GAME_DOWN, requestId: request.id });
+    const identity = await requireNormalUser(request, reply, accessVerifier);
+    if (!identity) return reply;
+    try {
+      const result: ServiceResult = await gameClient.request('/v1/play/presence/leave', identity.userId, request.id, {});
+      return reply.code(result.status).send(result.body);
+    } catch {
+      return reply.code(503).send({ code: GAME_DOWN, requestId: request.id });
+    }
+  });
+  registerProtectedGet(app, '/v1/play/presence/online', gameClient, accessVerifier, GAME_DOWN, () => '/v1/play/presence/online');
+  registerProtectedPost(app, '/v1/play/runs/start', playRunStartSchema, gameClient, accessVerifier, GAME_DOWN);
+  registerProtectedPost(app, '/v1/play/runs/finish', playRunFinishSchema, gameClient, accessVerifier, GAME_DOWN);
+  registerProtectedGet(
+    app,
+    '/v1/play/leaderboard',
+    gameClient,
+    accessVerifier,
+    GAME_DOWN,
+    (req) => {
+      const query = playLeaderboardQuerySchema.parse(req.query);
+      const qs = new URLSearchParams({ gameKey: query.gameKey, limit: String(query.limit) });
+      if (query.weekKey) qs.set('weekKey', query.weekKey);
+      if (query.cursor) qs.set('cursor', query.cursor);
+      return `/v1/play/leaderboard?${qs.toString()}`;
+    },
+    { querystring: playLeaderboardQuerySchema },
+  );
+  registerProtectedPost(app, '/v1/play/rooms', playRoomCreateSchema, gameClient, accessVerifier, GAME_DOWN);
+  registerProtectedPost(app, '/v1/play/rooms/join', playRoomJoinSchema, gameClient, accessVerifier, GAME_DOWN);
+  registerProtectedGet(app, '/v1/play/invites', gameClient, accessVerifier, GAME_DOWN, () => '/v1/play/invites');
+  postDynamic(
+    app,
+    '/v1/play/invites/:inviteId/respond',
+    gameClient,
+    accessVerifier,
+    GAME_DOWN,
+    (req) => `/v1/play/invites/${playInviteParamsSchema.parse(req.params).inviteId}/respond`,
+    { params: playInviteParamsSchema, body: playInviteRespondSchema },
+  );
+  registerProtectedPost(app, '/v1/play/matchmaking/enqueue', playMatchmakeSchema, gameClient, accessVerifier, GAME_DOWN);
 
   // Blind-date Matchmaking
   registerProtectedPost(app, '/v1/matchmaking/queue', blindDatePrefsSchema, matchmakingClient, accessVerifier, MATCH_DOWN);

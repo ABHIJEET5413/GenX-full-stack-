@@ -183,6 +183,61 @@ exports.Prisma.GameOperationScalarFieldEnum = {
   createdAt: 'createdAt'
 };
 
+exports.Prisma.PlayRunSessionScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  gameKey: 'gameKey',
+  weekKey: 'weekKey',
+  status: 'status',
+  score: 'score',
+  coins: 'coins',
+  distance: 'distance',
+  maxMultiplier: 'maxMultiplier',
+  durationMs: 'durationMs',
+  idempotencyKey: 'idempotencyKey',
+  startedAt: 'startedAt',
+  finishedAt: 'finishedAt'
+};
+
+exports.Prisma.PlayWeeklyStandingScalarFieldEnum = {
+  weekKey: 'weekKey',
+  gameKey: 'gameKey',
+  userId: 'userId',
+  bestScore: 'bestScore',
+  totalScore: 'totalScore',
+  totalCoins: 'totalCoins',
+  runsCount: 'runsCount',
+  username: 'username',
+  displayName: 'displayName',
+  avatarUrl: 'avatarUrl',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.PlayRoomScalarFieldEnum = {
+  id: 'id',
+  code: 'code',
+  realm: 'realm',
+  gameKey: 'gameKey',
+  hostUserId: 'hostUserId',
+  guestUserId: 'guestUserId',
+  status: 'status',
+  state: 'state',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.PlayInviteScalarFieldEnum = {
+  id: 'id',
+  roomId: 'roomId',
+  fromUserId: 'fromUserId',
+  fromUsername: 'fromUsername',
+  toUserId: 'toUserId',
+  realm: 'realm',
+  gameKey: 'gameKey',
+  status: 'status',
+  createdAt: 'createdAt'
+};
+
 exports.Prisma.SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -215,7 +270,11 @@ exports.Prisma.ModelName = {
   GameMove: 'GameMove',
   PlayerRating: 'PlayerRating',
   OutboxEvent: 'OutboxEvent',
-  GameOperation: 'GameOperation'
+  GameOperation: 'GameOperation',
+  PlayRunSession: 'PlayRunSession',
+  PlayWeeklyStanding: 'PlayWeeklyStanding',
+  PlayRoom: 'PlayRoom',
+  PlayInvite: 'PlayInvite'
 };
 
 /**
