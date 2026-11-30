@@ -17,7 +17,7 @@ import {
   playRunFinishSchema,
   playRunStartSchema,
 } from '@genx/shared-types';
-import { PlayPresenceManager } from './play-presence-store.js';
+import { PlayPresenceManager, PlayRateLimiter } from './play-presence-store.js';
 import {
   PlayIntegrityError,
   PlayNotFoundError,
@@ -32,6 +32,8 @@ export function registerPlayWorldRoutes<L extends FastifyBaseLogger>(
   { playWorld, presence }: { playWorld?: PlayWorldRepository | undefined; presence?: PlayPresenceManager | undefined },
 ): void {
   const pres = presence ?? new PlayPresenceManager();
+  const runStartLimiter = new PlayRateLimiter(40, 60_000);
+  const runFinishLimiter = new PlayRateLimiter(30, 60_000);
 
   app.post('/v1/play/presence/heartbeat', { schema: { body: playPresenceHeartbeatSchema } }, async (request, reply) => {
     const userId = caller(request.headers['x-genx-user-id']);
@@ -53,9 +55,37 @@ export function registerPlayWorldRoutes<L extends FastifyBaseLogger>(
     return pres.listOnline();
   });
 
+  app.get('/v1/play/hub/summary', async (request, reply) => {
+    const userId = caller(request.headers['x-genx-user-id']);
+    if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
+    const online = await pres.listOnline();
+    if (!playWorld) {
+      return {
+        weekKey: '',
+        nextResetAt: '',
+        onlineCount: online.onlineCount,
+        countsByGame: online.countsByGame,
+        myStatsByGame: {},
+      };
+    }
+    try {
+      const stats = await playWorld.getMyHubStats(userId);
+      return {
+        ...stats,
+        onlineCount: online.onlineCount,
+        countsByGame: online.countsByGame,
+      };
+    } catch {
+      return reply.code(503).send({ code: 'PLAY_PERSISTENCE_UNAVAILABLE' });
+    }
+  });
+
   app.post('/v1/play/runs/start', { schema: { body: playRunStartSchema } }, async (request, reply) => {
     const userId = caller(request.headers['x-genx-user-id']);
     if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
+    if (!runStartLimiter.allow(userId)) {
+      return reply.code(429).send({ code: 'RATE_LIMITED', message: 'Too many game runs started. Please pause briefly.' });
+    }
     if (!playWorld) return reply.code(503).send({ code: 'PLAY_WORLD_UNAVAILABLE' });
     const body = playRunStartSchema.parse(request.body);
     try {
@@ -68,6 +98,9 @@ export function registerPlayWorldRoutes<L extends FastifyBaseLogger>(
   app.post('/v1/play/runs/finish', { schema: { body: playRunFinishSchema } }, async (request, reply) => {
     const userId = caller(request.headers['x-genx-user-id']);
     if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
+    if (!runFinishLimiter.allow(userId)) {
+      return reply.code(429).send({ code: 'RATE_LIMITED', message: 'Score submission rate limit exceeded.' });
+    }
     if (!playWorld) return reply.code(503).send({ code: 'PLAY_WORLD_UNAVAILABLE' });
     const body = playRunFinishSchema.parse(request.body);
     try {

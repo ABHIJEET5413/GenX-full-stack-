@@ -3,8 +3,17 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Clock, Coins, Crown, RefreshCw, Trophy } from 'lucide-react';
 import { Avatar, Button, EmptyState, Skeleton } from '@genx/ui-kit';
-import { playApi, type PlayLeaderboardDto } from '../../lib/play-api';
+import { useAuth } from '../app-providers';
+import { playApi, type PlayLeaderboardKey, type PlayLeaderboardResponse } from '../../lib/play-api';
 import s from './play-world.module.css';
+
+const LEADERBOARD_SCOPES: Array<{ key: PlayLeaderboardKey; label: string }> = [
+  { key: 'OVERALL', label: 'Overall' },
+  { key: 'NEON_RAIL_RUSH', label: 'Rail Rush' },
+  { key: 'APEX_TOWER_3D', label: 'Apex Tower' },
+  { key: 'VOID_STRIKERS', label: 'Void Strikers' },
+  { key: 'PRISM_BREAKER', label: 'Prism Breaker' },
+];
 
 function formatResetCountdown(iso: string): string {
   const diff = Math.max(0, Date.parse(iso) - Date.now());
@@ -15,21 +24,18 @@ function formatResetCountdown(iso: string): string {
 }
 
 export function PlayLeaderboardPanel({ refreshKey }: { refreshKey: number }) {
-  const [gameKey, setGameKey] = useState<'OVERALL' | 'NEON_RAIL_RUSH'>('OVERALL');
-  const [data, setData] = useState<PlayLeaderboardDto | null>(null);
+  const { user } = useAuth();
+  const [gameKey, setGameKey] = useState<PlayLeaderboardKey>('OVERALL');
+  const [data, setData] = useState<PlayLeaderboardResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
 
-  const load = useCallback(async (scope: 'OVERALL' | 'NEON_RAIL_RUSH', cursor?: string) => {
+  const load = useCallback(async (scope: PlayLeaderboardKey, cursor?: string) => {
     if (cursor) setLoadingMore(true);
     else setLoading(true);
     try {
       const res = await playApi.leaderboard(scope, cursor, 20);
-      setData((prev) =>
-        cursor && prev
-          ? { ...res, items: [...prev.items, ...res.items] }
-          : res,
-      );
+      setData((prev) => (cursor && prev ? { ...res, items: [...prev.items, ...res.items] } : res));
     } catch {
       if (!cursor) setData(null);
     } finally {
@@ -50,7 +56,7 @@ export function PlayLeaderboardPanel({ refreshKey }: { refreshKey: number }) {
         <div>
           <h2 className={s.sectionTitle}>Weekly Rankings</h2>
           <p className={s.sectionSub}>
-            {data ? `Season ${data.weekKey} · Resets every Monday` : 'Compete across all Online Games every week'}
+            {data ? `Season ${data.weekKey} · Resets every Monday` : 'Overall score across all 4 Online Games'}
           </p>
         </div>
         <div className={s.lbMeta}>
@@ -67,24 +73,18 @@ export function PlayLeaderboardPanel({ refreshKey }: { refreshKey: number }) {
       </div>
 
       <div className={s.pillBar} role="tablist" aria-label="Leaderboard scope">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={gameKey === 'OVERALL'}
-          className={`${s.pillBtn} ${gameKey === 'OVERALL' ? s.pillBtnActive : ''}`}
-          onClick={() => setGameKey('OVERALL')}
-        >
-          Overall Score
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={gameKey === 'NEON_RAIL_RUSH'}
-          className={`${s.pillBtn} ${gameKey === 'NEON_RAIL_RUSH' ? s.pillBtnActive : ''}`}
-          onClick={() => setGameKey('NEON_RAIL_RUSH')}
-        >
-          Neon Rail Rush
-        </button>
+        {LEADERBOARD_SCOPES.map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            role="tab"
+            aria-selected={gameKey === tab.key}
+            className={`${s.pillBtn} ${gameKey === tab.key ? s.pillBtnActive : ''}`}
+            onClick={() => setGameKey(tab.key)}
+          >
+            {tab.label}
+          </button>
+        ))}
       </div>
 
       {loading && (
@@ -97,7 +97,7 @@ export function PlayLeaderboardPanel({ refreshKey }: { refreshKey: number }) {
         <EmptyState
           icon={<Trophy size={26} />}
           title="No weekly scores yet"
-          description="Finish a run in Neon Rail Rush to claim #1 on this week's leaderboard!"
+          description="Play any game in the library to claim #1 on this week's leaderboard!"
         />
       )}
 
@@ -119,18 +119,25 @@ export function PlayLeaderboardPanel({ refreshKey }: { refreshKey: number }) {
 
       {!loading && data && data.items.length > 0 && (
         <ul className={s.lbList}>
-          {data.items.map((row) => (
-            <li key={row.userId} className={s.lbRow}>
-              <span className={s.lbRankNum}>#{row.rank}</span>
-              <Avatar size="sm" name={row.displayName} {...(row.avatarUrl ? { src: row.avatarUrl } : {})} />
-              <div className={s.lbUser}>
-                <strong>@{row.username}</strong>
-                <span>{row.runsCount} runs · <Coins size={11} style={{ verticalAlign: '-1px' }} /> {row.totalCoins}</span>
-              </div>
-              <span className={s.tierBadge}>{row.tier}</span>
-              <strong className={s.lbScore}>{row.bestScore.toLocaleString()}</strong>
-            </li>
-          ))}
+          {data.items.map((row) => {
+            const isMe = row.userId === user?.id;
+            return (
+              <li
+                key={row.userId}
+                className={s.lbRow}
+                style={isMe ? { borderColor: 'rgba(56, 189, 248, 0.65)', background: 'rgba(56, 189, 248, 0.1)' } : undefined}
+              >
+                <span className={s.lbRankNum}>#{row.rank}</span>
+                <Avatar size="sm" name={row.displayName} {...(row.avatarUrl ? { src: row.avatarUrl } : {})} />
+                <div className={s.lbUser}>
+                  <strong>@{row.username}{isMe ? ' (You)' : ''}</strong>
+                  <span>{row.runsCount} runs · <Coins size={11} style={{ verticalAlign: '-1px' }} /> {row.totalCoins}</span>
+                </div>
+                <span className={s.tierBadge}>{row.tier}</span>
+                <strong className={s.lbScore}>{row.bestScore.toLocaleString()}</strong>
+              </li>
+            );
+          })}
         </ul>
       )}
 

@@ -1,74 +1,66 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   activateHoverboard,
   createInitialRunnerState,
   steerLane,
-  stepRunner,
+  stepRunnerState,
   triggerJump,
   triggerRoll,
 } from './runner-engine';
-import { JETPACK_Y } from './runner-types';
+import { LANE_WIDTH, THEME_DISTANCE } from './runner-types';
 
-describe('Neon Rail Rush runner engine', () => {
-  it('steers across 3 lanes, jumps, rolls, and accumulates score & distance', () => {
+describe('Neon Rail Rush 3D simulation engine', () => {
+  it('steers lanes, buffers jump/roll, collects coins, and cycles 3 environments', () => {
     const state = createInitialRunnerState();
-    state.phase = 'RUNNING';
+    state.phase = 'PLAYING';
     state.obstacles = [];
 
-    steerLane(state, -1);
-    expect(state.lane).toBe(-1);
-    steerLane(state, -1);
-    expect(state.lane).toBe(-1);
     steerLane(state, 1);
-    expect(state.lane).toBe(0);
+    expect(state.lane).toBe(1);
+    expect(state.telemetry.laneSwitches).toBe(1);
 
     triggerJump(state);
     expect(state.vy).toBeGreaterThan(10);
-    stepRunner(state, 0.04);
-    expect(state.y).toBeGreaterThan(0);
-    expect(state.distance).toBeGreaterThan(0);
+    expect(state.telemetry.jumps).toBe(1);
+
+    // Place a coin directly in front of player
+    state.coinsList = [{ id: 99, lane: 1, x: LANE_WIDTH, y: 1.0, z: 0.4, collected: false }];
+    for (let i = 0; i < 30; i += 1) {
+      stepRunnerState(state, 0.03);
+    }
+    expect(state.coins).toBeGreaterThanOrEqual(1);
     expect(state.score).toBeGreaterThan(0);
 
     triggerRoll(state);
     expect(state.rollTimer).toBeGreaterThan(0);
-    expect(state.vy).toBeLessThan(0);
+
+    // Theme automatically advances once distance crosses THEME_DISTANCE
+    state.distance = THEME_DISTANCE + 10;
+    stepRunnerState(state, 0.03);
+    expect(state.theme).toBe('NEON_SUBWAY');
   });
 
-  it('collects coins, activates jetpack aerial flight, saves crashes with hoverboard, and ends on monster catch', () => {
+  it('hoverboard absorbs frontal train crash; second stumble when monster is close triggers game over', () => {
     const state = createInitialRunnerState();
-    state.phase = 'RUNNING';
-    state.obstacles = [];
-    state.coinsList = [{ id: 1, lane: 0, x: 0, y: 0.9, z: 0.5, collected: false }];
-    state.powerupItems = [{ id: 2, kind: 'JETPACK', lane: 0, y: 0.9, z: 0.6, collected: false }];
-
-    const onCoin = vi.fn();
-    const onPowerup = vi.fn();
-    stepRunner(state, 0.03, { onCoin, onPowerup });
-    expect(state.coins).toBe(1);
-    expect(onCoin).toHaveBeenCalledTimes(1);
-    expect(onPowerup).toHaveBeenCalledWith('JETPACK');
-    expect(state.powerups.jetpack).toBeGreaterThan(0);
-
-    for (let i = 0; i < 20; i += 1) stepRunner(state, 0.04);
-    expect(state.y).toBeGreaterThan(JETPACK_Y * 0.7);
-
-    // Disable jetpack, put on hoverboard, crash -> saved!
-    state.powerups.jetpack = 0;
-    state.y = 0;
-    state.invulnTimer = 0;
+    state.phase = 'PLAYING';
+    state.obstacles = [
+      { id: 1, kind: 'TRAIN_STATIC', variant: 'COMMUTER', lane: 0, z: 0.5, length: 16, height: 3.1, speed: 0, paletteIndex: 0 },
+    ];
     expect(activateHoverboard(state)).toBe(true);
-    state.obstacles = [{ id: 9, kind: 'BARRIER_LOW', lane: 0, z: 0.4, length: 1.5, height: 1.25, color: '#ef4444', accent: '#fff', hit: false }];
-    const onShieldSave = vi.fn();
-    stepRunner(state, 0.02, { onShieldSave });
-    expect(onShieldSave).toHaveBeenCalledTimes(1);
-    expect(state.phase).toBe('RUNNING');
+    let saved = false;
+    stepRunnerState(state, 0.02, { onShieldSave: () => { saved = true; } });
+    expect(saved).toBe(true);
+    expect(state.phase).toBe('PLAYING');
 
-    // Crash without hoverboard -> Game Over
+    // Clear invuln and force close monster stumble -> caught game over
     state.invulnTimer = 0;
-    state.obstacles = [{ id: 10, kind: 'TRAIN_STATIC', lane: 0, z: 0.4, length: 10, height: 2.55, color: '#2563eb', accent: '#fff', hit: false }];
-    const onGameOver = vi.fn();
-    stepRunner(state, 0.02, { onGameOver });
+    state.monsterDist = 1.4;
+    state.obstacles = [
+      { id: 2, kind: 'BARRIER_LOW', variant: 'COMMUTER', lane: 0, z: 0.5, length: 1.4, height: 1.25, speed: 0, paletteIndex: 0 },
+    ];
+    let ended = false;
+    stepRunnerState(state, 0.02, { onGameOver: () => { ended = true; } });
+    expect(ended).toBe(true);
     expect(state.phase).toBe('OVER');
-    expect(onGameOver).toHaveBeenCalledTimes(1);
   });
 });

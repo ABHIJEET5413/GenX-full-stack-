@@ -1,6 +1,13 @@
 import crypto from 'node:crypto';
-import type { PlayGameKey, PlayTier } from '@genx/shared-types';
+import type { OnlineGameKey, PlayGameKey, PlayLeaderboardGameKey, PlayTier } from '@genx/shared-types';
 import type { PrismaClient } from './generated/prisma/index.js';
+import {
+  queryMyPlayHubStats,
+  queryPlayLeaderboard,
+  type PlayHubGameStat,
+  type PlayLeaderboardPage,
+  type PlayStandingView,
+} from './play-leaderboard-service.js';
 import {
   createPlayRoom,
   joinPlayRoomByCode,
@@ -15,34 +22,19 @@ import {
   computePlayTier,
   getIsoWeekKey,
   getNextWeeklyResetIso,
-  getPreviousIsoWeekKey,
+  signRunToken,
   validateRunIntegrity,
+  verifyRunToken,
 } from './play-week.js';
 
-export { PlayNotFoundError, type PlayInviteView, type PlayRoomView };
-
-export interface PlayStandingView {
-  rank: number;
-  userId: string;
-  username: string;
-  displayName: string;
-  avatarUrl: string | null;
-  bestScore: number;
-  totalScore: number;
-  totalCoins: number;
-  runsCount: number;
-  tier: PlayTier;
-}
-
-export interface PlayLeaderboardPage {
-  weekKey: string;
-  gameKey: 'OVERALL' | 'NEON_RAIL_RUSH';
-  nextResetAt: string;
-  items: PlayStandingView[];
-  nextCursor?: string | undefined;
-  myStanding: PlayStandingView | null;
-  lastWeekChampions: PlayStandingView[];
-}
+export {
+  PlayNotFoundError,
+  type PlayHubGameStat,
+  type PlayInviteView,
+  type PlayLeaderboardPage,
+  type PlayRoomView,
+  type PlayStandingView,
+};
 
 export interface PlayRunFinishResult {
   runId: string;
@@ -65,27 +57,17 @@ export class PlayIntegrityError extends Error {
   }
 }
 
-const encodeStandingCursor = (bestScore: number, userId: string): string =>
-  Buffer.from(JSON.stringify({ bestScore, userId }), 'utf8').toString('base64url');
-
-const decodeStandingCursor = (cursor: string): { bestScore: number; userId: string } => {
-  const parsed = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8')) as {
-    bestScore?: unknown;
-    userId?: unknown;
-  };
-  if (typeof parsed.bestScore !== 'number' || typeof parsed.userId !== 'string') {
-    throw new Error('Invalid leaderboard cursor');
-  }
-  return { bestScore: parsed.bestScore, userId: parsed.userId };
-};
-
 export interface PlayWorldRepository {
-  startRun(userId: string, gameKey: 'NEON_RAIL_RUSH'): Promise<{ runId: string; weekKey: string; startedAt: string }>;
+  startRun(
+    userId: string,
+    gameKey: OnlineGameKey,
+  ): Promise<{ runId: string; runToken: string; weekKey: string; startedAt: string }>;
   finishRun(
     userId: string,
     input: {
       runId: string;
-      gameKey: 'NEON_RAIL_RUSH';
+      runToken?: string | undefined;
+      gameKey: OnlineGameKey;
       score: number;
       coins: number;
       distance: number;
@@ -99,11 +81,12 @@ export interface PlayWorldRepository {
   ): Promise<PlayRunFinishResult>;
   getLeaderboard(
     userId: string,
-    gameKey: 'OVERALL' | 'NEON_RAIL_RUSH',
+    gameKey: PlayLeaderboardGameKey,
     weekKey?: string,
     cursor?: string,
     limit?: number,
   ): Promise<PlayLeaderboardPage>;
+  getMyHubStats(userId: string): Promise<{ weekKey: string; nextResetAt: string; myStatsByGame: Record<string, PlayHubGameStat> }>;
   createRoom(
     userId: string,
     input: {
@@ -130,19 +113,28 @@ export interface PlayWorldRepository {
 export class PrismaPlayWorldRepository implements PlayWorldRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
-  async startRun(userId: string, gameKey: 'NEON_RAIL_RUSH') {
+  async startRun(userId: string, gameKey: OnlineGameKey) {
     const weekKey = getIsoWeekKey();
+    const startedAt = new Date();
     const row = await this.prisma.playRunSession.create({
-      data: { id: crypto.randomUUID(), userId, gameKey, weekKey, status: 'ACTIVE' },
+      data: { id: crypto.randomUUID(), userId, gameKey, weekKey, status: 'ACTIVE', startedAt },
     });
-    return { runId: row.id, weekKey: row.weekKey, startedAt: row.startedAt.toISOString() };
+    const runToken = signRunToken({
+      runId: row.id,
+      userId,
+      gameKey,
+      weekKey: row.weekKey,
+      startedAtMs: row.startedAt.getTime(),
+    });
+    return { runId: row.id, runToken, weekKey: row.weekKey, startedAt: row.startedAt.toISOString() };
   }
 
   async finishRun(
     userId: string,
     input: {
       runId: string;
-      gameKey: 'NEON_RAIL_RUSH';
+      runToken?: string | undefined;
+      gameKey: OnlineGameKey;
       score: number;
       coins: number;
       distance: number;
@@ -154,10 +146,9 @@ export class PrismaPlayWorldRepository implements PlayWorldRepository {
       avatarUrl?: string | null | undefined;
     },
   ): Promise<PlayRunFinishResult> {
-    const check = validateRunIntegrity(input);
-    if (!check.ok) throw new PlayIntegrityError(check.reason);
+    const tokenCheck = verifyRunToken(input.runToken, { runId: input.runId, userId, gameKey: input.gameKey });
+    if (!tokenCheck.ok) throw new PlayIntegrityError(tokenCheck.reason);
 
-    const weekKey = getIsoWeekKey();
     const nextResetAt = getNextWeeklyResetIso();
     const fallbackName = input.username?.trim() || `player_${userId.slice(0, 6)}`;
     const displayName = input.displayName?.trim() || fallbackName;
@@ -168,11 +159,11 @@ export class PrismaPlayWorldRepository implements PlayWorldRepository {
       });
       if (existingByKey) {
         const standing = await tx.playWeeklyStanding.findUnique({
-          where: { weekKey_gameKey_userId: { weekKey: existingByKey.weekKey, gameKey: 'OVERALL', userId } },
+          where: { weekKey_gameKey_userId: { weekKey: existingByKey.weekKey, gameKey: input.gameKey, userId } },
         });
         const best = standing?.bestScore ?? existingByKey.score;
         const higherCount = await tx.playWeeklyStanding.count({
-          where: { weekKey: existingByKey.weekKey, gameKey: 'OVERALL', bestScore: { gt: best } },
+          where: { weekKey: existingByKey.weekKey, gameKey: input.gameKey, bestScore: { gt: best } },
         });
         return {
           runId: existingByKey.id,
@@ -190,79 +181,97 @@ export class PrismaPlayWorldRepository implements PlayWorldRepository {
       }
 
       const session = await tx.playRunSession.findUnique({ where: { id: input.runId } });
-      const activeWeek = session?.weekKey ?? weekKey;
-      if (session && session.userId === userId) {
-        await tx.playRunSession.update({
-          where: { id: session.id },
-          data: {
-            status: 'FINISHED',
-            score: input.score,
-            coins: input.coins,
-            distance: input.distance,
-            maxMultiplier: input.maxMultiplier,
-            durationMs: input.durationMs,
-            idempotencyKey: input.idempotencyKey,
-            finishedAt: new Date(),
-          },
-        });
-      } else {
-        await tx.playRunSession.create({
-          data: {
-            id: input.runId,
-            userId,
-            gameKey: input.gameKey,
-            weekKey: activeWeek,
-            status: 'FINISHED',
-            score: input.score,
-            coins: input.coins,
-            distance: input.distance,
-            maxMultiplier: input.maxMultiplier,
-            durationMs: input.durationMs,
-            idempotencyKey: input.idempotencyKey,
-            finishedAt: new Date(),
-          },
-        });
+      if (!session || session.userId !== userId || session.gameKey !== input.gameKey) {
+        throw new PlayIntegrityError('Run session not found or belongs to another player');
+      }
+      if (session.status !== 'ACTIVE') {
+        throw new PlayIntegrityError('Run session has already been finalized (replay rejected)');
       }
 
+      const serverElapsedMs = Date.now() - session.startedAt.getTime();
+      const check = validateRunIntegrity({ ...input, serverElapsedMs });
+      if (!check.ok) throw new PlayIntegrityError(check.reason);
+
+      const updated = await tx.playRunSession.updateMany({
+        where: { id: session.id, userId, status: 'ACTIVE' },
+        data: {
+          status: 'FINISHED',
+          score: input.score,
+          coins: input.coins,
+          distance: input.distance,
+          maxMultiplier: input.maxMultiplier,
+          durationMs: input.durationMs,
+          idempotencyKey: input.idempotencyKey,
+          finishedAt: new Date(),
+        },
+      });
+      if (updated.count !== 1) throw new PlayIntegrityError('Concurrent replay submission rejected');
+
+      const activeWeek = session.weekKey;
       const prevGame = await tx.playWeeklyStanding.findUnique({
         where: { weekKey_gameKey_userId: { weekKey: activeWeek, gameKey: input.gameKey, userId } },
       });
-      const isNewBest = !prevGame || input.score > prevGame.bestScore;
-      const nextBest = Math.max(prevGame?.bestScore ?? 0, input.score);
+      const prevBest = prevGame?.bestScore ?? 0;
+      const isNewBest = input.score > prevBest;
+      const nextBest = Math.max(prevBest, input.score);
+      const bestDelta = Math.max(0, nextBest - prevBest);
 
-      for (const bucket of [input.gameKey, 'OVERALL'] as const) {
-        const prev = await tx.playWeeklyStanding.findUnique({
-          where: { weekKey_gameKey_userId: { weekKey: activeWeek, gameKey: bucket, userId } },
-        });
-        const bucketBest = Math.max(prev?.bestScore ?? 0, input.score);
-        await tx.playWeeklyStanding.upsert({
-          where: { weekKey_gameKey_userId: { weekKey: activeWeek, gameKey: bucket, userId } },
-          create: {
-            weekKey: activeWeek,
-            gameKey: bucket,
-            userId,
-            bestScore: bucketBest,
-            totalScore: input.score,
-            totalCoins: input.coins,
-            runsCount: 1,
-            username: fallbackName,
-            displayName,
-            avatarUrl: input.avatarUrl ?? null,
-          },
-          update: {
-            bestScore: bucketBest,
-            totalScore: { increment: input.score },
-            totalCoins: { increment: input.coins },
-            runsCount: { increment: 1 },
-            username: fallbackName,
-            displayName,
-            ...(input.avatarUrl !== undefined ? { avatarUrl: input.avatarUrl } : {}),
-          },
-        });
-      }
+      await tx.playWeeklyStanding.upsert({
+        where: { weekKey_gameKey_userId: { weekKey: activeWeek, gameKey: input.gameKey, userId } },
+        create: {
+          weekKey: activeWeek,
+          gameKey: input.gameKey,
+          userId,
+          bestScore: nextBest,
+          totalScore: input.score,
+          totalCoins: input.coins,
+          runsCount: 1,
+          username: fallbackName,
+          displayName,
+          avatarUrl: input.avatarUrl ?? null,
+        },
+        update: {
+          bestScore: nextBest,
+          totalScore: { increment: input.score },
+          totalCoins: { increment: input.coins },
+          runsCount: { increment: 1 },
+          username: fallbackName,
+          displayName,
+          ...(input.avatarUrl !== undefined ? { avatarUrl: input.avatarUrl } : {}),
+        },
+      });
+
+      const prevOverall = await tx.playWeeklyStanding.findUnique({
+        where: { weekKey_gameKey_userId: { weekKey: activeWeek, gameKey: 'OVERALL', userId } },
+      });
+      const overallBest = (prevOverall?.bestScore ?? 0) + bestDelta;
+      await tx.playWeeklyStanding.upsert({
+        where: { weekKey_gameKey_userId: { weekKey: activeWeek, gameKey: 'OVERALL', userId } },
+        create: {
+          weekKey: activeWeek,
+          gameKey: 'OVERALL',
+          userId,
+          bestScore: overallBest,
+          totalScore: input.score,
+          totalCoins: input.coins,
+          runsCount: 1,
+          username: fallbackName,
+          displayName,
+          avatarUrl: input.avatarUrl ?? null,
+        },
+        update: {
+          bestScore: overallBest,
+          totalScore: { increment: input.score },
+          totalCoins: { increment: input.coins },
+          runsCount: { increment: 1 },
+          username: fallbackName,
+          displayName,
+          ...(input.avatarUrl !== undefined ? { avatarUrl: input.avatarUrl } : {}),
+        },
+      });
 
       const higher = await tx.playWeeklyStanding.count({
-        where: { weekKey: activeWeek, gameKey: 'OVERALL', bestScore: { gt: nextBest } },
+        where: { weekKey: activeWeek, gameKey: input.gameKey, bestScore: { gt: nextBest } },
       });
       return {
         runId: input.runId,
@@ -280,111 +289,15 @@ export class PrismaPlayWorldRepository implements PlayWorldRepository {
     });
   }
 
-  async getLeaderboard(
-    userId: string,
-    gameKey: 'OVERALL' | 'NEON_RAIL_RUSH',
-    requestedWeek?: string,
-    cursor?: string,
-    limit = 20,
-  ): Promise<PlayLeaderboardPage> {
-    const weekKey = requestedWeek ?? getIsoWeekKey();
-    const prevWeek = getPreviousIsoWeekKey();
-    const decoded = cursor ? decodeStandingCursor(cursor) : undefined;
-    const rows = await this.prisma.playWeeklyStanding.findMany({
-      where: {
-        weekKey,
-        gameKey,
-        ...(decoded
-          ? {
-              OR: [
-                { bestScore: { lt: decoded.bestScore } },
-                { bestScore: decoded.bestScore, userId: { gt: decoded.userId } },
-              ],
-            }
-          : {}),
-      },
-      orderBy: [{ bestScore: 'desc' }, { userId: 'asc' }],
-      take: limit + 1,
-    });
-    const hasMore = rows.length > limit;
-    const slice = rows.slice(0, limit);
-    const baseRankOffset = decoded
-      ? await this.prisma.playWeeklyStanding.count({
-          where: {
-            weekKey,
-            gameKey,
-            OR: [
-              { bestScore: { gt: decoded.bestScore } },
-              { bestScore: decoded.bestScore, userId: { lte: decoded.userId } },
-            ],
-          },
-        })
-      : 0;
-
-    const mapStanding = (r: (typeof slice)[number], rank: number): PlayStandingView => ({
-      rank,
-      userId: r.userId,
-      username: r.username || `player_${r.userId.slice(0, 6)}`,
-      displayName: r.displayName || r.username || `Player ${r.userId.slice(0, 6)}`,
-      avatarUrl: r.avatarUrl ?? null,
-      bestScore: r.bestScore,
-      totalScore: r.totalScore,
-      totalCoins: r.totalCoins,
-      runsCount: r.runsCount,
-      tier: computePlayTier(r.bestScore),
-    });
-
-    const items = slice.map((r, idx) => mapStanding(r, baseRankOffset + idx + 1));
-    const myRow = await this.prisma.playWeeklyStanding.findUnique({
-      where: { weekKey_gameKey_userId: { weekKey, gameKey, userId } },
-    });
-    let myStanding: PlayStandingView | null = null;
-    if (myRow) {
-      const above = await this.prisma.playWeeklyStanding.count({
-        where: { weekKey, gameKey, bestScore: { gt: myRow.bestScore } },
-      });
-      myStanding = mapStanding(myRow, above + 1);
-    }
-
-    const prevChampsRaw = await this.prisma.playWeeklyStanding.findMany({
-      where: { weekKey: prevWeek, gameKey },
-      orderBy: [{ bestScore: 'desc' }, { userId: 'asc' }],
-      take: 3,
-    });
-    const lastWeekChampions = prevChampsRaw.map((r, idx) => mapStanding(r, idx + 1));
-    const lastItem = slice[slice.length - 1];
-
-    return {
-      weekKey,
-      gameKey,
-      nextResetAt: getNextWeeklyResetIso(),
-      items,
-      ...(hasMore && lastItem ? { nextCursor: encodeStandingCursor(lastItem.bestScore, lastItem.userId) } : {}),
-      myStanding,
-      lastWeekChampions,
-    };
+  getLeaderboard(userId: string, gameKey: PlayLeaderboardGameKey, requestedWeek?: string, cursor?: string, limit = 20) {
+    return queryPlayLeaderboard(this.prisma, userId, gameKey, requestedWeek, cursor, limit);
   }
-
-  createRoom(
-    userId: string,
-    input: { realm: 'ONLINE' | 'COUPLE_NORMAL' | 'COUPLE_NSFW'; gameKey: PlayGameKey; inviteeUserId?: string | undefined; fromUsername?: string | undefined },
-  ) {
+  getMyHubStats(userId: string) { return queryMyPlayHubStats(this.prisma, userId); }
+  createRoom(userId: string, input: { realm: 'ONLINE' | 'COUPLE_NORMAL' | 'COUPLE_NSFW'; gameKey: PlayGameKey; inviteeUserId?: string | undefined; fromUsername?: string | undefined }) {
     return createPlayRoom(this.prisma, userId, input);
   }
-
-  joinRoomByCode(userId: string, code: string) {
-    return joinPlayRoomByCode(this.prisma, userId, code);
-  }
-
-  listPendingInvites(userId: string) {
-    return listPendingPlayInvites(this.prisma, userId);
-  }
-
-  respondInvite(userId: string, inviteId: string, action: 'ACCEPT' | 'DECLINE') {
-    return respondPlayInvite(this.prisma, userId, inviteId, action);
-  }
-
-  matchmake(userId: string, realm: 'ONLINE' | 'COUPLE_NORMAL' | 'COUPLE_NSFW', gameKey: PlayGameKey) {
-    return matchmakePlayRoom(this.prisma, userId, realm, gameKey);
-  }
+  joinRoomByCode(userId: string, code: string) { return joinPlayRoomByCode(this.prisma, userId, code); }
+  listPendingInvites(userId: string) { return listPendingPlayInvites(this.prisma, userId); }
+  respondInvite(userId: string, inviteId: string, action: 'ACCEPT' | 'DECLINE') { return respondPlayInvite(this.prisma, userId, inviteId, action); }
+  matchmake(userId: string, realm: 'ONLINE' | 'COUPLE_NORMAL' | 'COUPLE_NSFW', gameKey: PlayGameKey) { return matchmakePlayRoom(this.prisma, userId, realm, gameKey); }
 }

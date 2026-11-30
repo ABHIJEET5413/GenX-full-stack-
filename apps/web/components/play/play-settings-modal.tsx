@@ -1,8 +1,15 @@
 'use client';
 
-import { Music, Sparkles, Volume2 } from 'lucide-react';
+import { Gauge, Music, Sparkles, Volume2 } from 'lucide-react';
 import { Modal, Switch } from '@genx/ui-kit';
-import type { PlayAudioSettings } from '../../lib/play-audio';
+import type { PlayAudioSettings, PlayQualityTier } from '../../lib/play-audio';
+
+const QUALITIES: Array<{ value: PlayQualityTier; label: string }> = [
+  { value: 'AUTO', label: 'Auto' },
+  { value: 'HIGH', label: 'High' },
+  { value: 'MEDIUM', label: 'Med' },
+  { value: 'LOW', label: 'Low' },
+];
 
 const rowStyle = {
   display: 'flex',
@@ -90,6 +97,37 @@ export function PlaySettingsModal({
             style={{ width: '100%', accentColor: 'var(--accent)' }}
           />
         </label>
+
+        <div style={rowStyle}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <Gauge size={17} style={{ color: '#22c55e' }} aria-hidden="true" />
+            <div>
+              <strong style={{ display: 'block', fontSize: '0.9rem' }}>Graphics quality</strong>
+              <span style={{ fontSize: '0.76rem', color: 'var(--muted)' }}>Auto scales resolution &amp; effects to hold 60 fps</span>
+            </div>
+          </div>
+          <div style={{ display: 'inline-flex', gap: 4 }}>
+            {QUALITIES.map((q) => (
+              <button
+                key={q.value}
+                type="button"
+                onClick={() => onChange({ ...settings, quality: q.value })}
+                style={{
+                  padding: '5px 8px',
+                  borderRadius: 8,
+                  border: '1px solid var(--line)',
+                  background: settings.quality === q.value ? 'var(--accent)' : 'transparent',
+                  color: settings.quality === q.value ? '#fff' : 'inherit',
+                  fontSize: '0.74rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                {q.label}
+              </button>
+            ))}
+          </div>
+        </div>
 
         <div style={rowStyle}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>

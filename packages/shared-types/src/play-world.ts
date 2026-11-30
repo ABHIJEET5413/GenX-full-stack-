@@ -1,9 +1,25 @@
 import { z } from 'zod';
 
 export const playRealmSchema = z.enum(['HUB', 'ONLINE', 'COUPLE_NORMAL', 'COUPLE_NSFW']);
+export const onlineGameKeySchema = z.enum([
+  'NEON_RAIL_RUSH',
+  'APEX_TOWER_3D',
+  'VOID_STRIKERS',
+  'PRISM_BREAKER',
+]);
+export const playLeaderboardGameKeySchema = z.enum([
+  'OVERALL',
+  'NEON_RAIL_RUSH',
+  'APEX_TOWER_3D',
+  'VOID_STRIKERS',
+  'PRISM_BREAKER',
+]);
 export const playGameKeySchema = z.enum([
   'OVERALL',
   'NEON_RAIL_RUSH',
+  'APEX_TOWER_3D',
+  'VOID_STRIKERS',
+  'PRISM_BREAKER',
   'COUPLE_SPARK',
   'COUPLE_TRUTH_DARE',
   'COUPLE_AFTER_DARK',
@@ -13,6 +29,7 @@ export const playTierSchema = z.enum(['BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'D
 
 export const playPresenceHeartbeatSchema = z.object({
   realm: playRealmSchema.default('HUB'),
+  gameKey: z.string().trim().min(1).max(32).default('HUB'),
   activity: z.string().trim().min(1).max(64).default('In Play Hub'),
   username: z.string().trim().min(1).max(40).optional(),
   displayName: z.string().trim().min(1).max(80).optional(),
@@ -20,12 +37,13 @@ export const playPresenceHeartbeatSchema = z.object({
 }).strict();
 
 export const playRunStartSchema = z.object({
-  gameKey: z.enum(['NEON_RAIL_RUSH']).default('NEON_RAIL_RUSH'),
+  gameKey: onlineGameKeySchema.default('NEON_RAIL_RUSH'),
 }).strict();
 
 export const playRunFinishSchema = z.object({
   runId: z.string().uuid(),
-  gameKey: z.enum(['NEON_RAIL_RUSH']).default('NEON_RAIL_RUSH'),
+  runToken: z.string().min(16).max(512).optional(),
+  gameKey: onlineGameKeySchema.default('NEON_RAIL_RUSH'),
   score: z.number().int().min(0).max(5_000_000),
   coins: z.number().int().min(0).max(250_000),
   distance: z.number().int().min(0).max(500_000),
@@ -38,7 +56,7 @@ export const playRunFinishSchema = z.object({
 }).strict();
 
 export const playLeaderboardQuerySchema = z.object({
-  gameKey: z.enum(['OVERALL', 'NEON_RAIL_RUSH']).default('OVERALL'),
+  gameKey: playLeaderboardGameKeySchema.default('OVERALL'),
   weekKey: z.string().regex(/^\d{4}-W\d{2}$/).optional(),
   cursor: z.string().min(1).max(256).optional(),
   limit: z.coerce.number().int().min(1).max(50).default(20),
@@ -74,5 +92,7 @@ export const playMatchmakeSchema = z.object({
 }).strict();
 
 export type PlayRealm = z.infer<typeof playRealmSchema>;
+export type OnlineGameKey = z.infer<typeof onlineGameKeySchema>;
+export type PlayLeaderboardGameKey = z.infer<typeof playLeaderboardGameKeySchema>;
 export type PlayGameKey = z.infer<typeof playGameKeySchema>;
 export type PlayTier = z.infer<typeof playTierSchema>;
