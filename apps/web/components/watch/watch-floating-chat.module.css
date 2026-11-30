@@ -1,0 +1,160 @@
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 24;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.messagesStack {
+  position: absolute;
+  left: 18px;
+  bottom: 96px;
+  width: min(360px, 72vw);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.bubble {
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: rgba(10, 12, 22, 0.78);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f8f8ff;
+  font-size: 0.86rem;
+  line-height: 1.35;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
+  animation: watchFloatIn 0.24s ease-out, watchFadeOut 0.7s ease-in 5.8s forwards;
+  word-break: break-word;
+}
+
+.sender {
+  font-weight: 800;
+  color: #ff69b4;
+  margin-right: 6px;
+}
+
+.composerWrap {
+  position: absolute;
+  left: 18px;
+  bottom: 96px;
+  width: min(420px, calc(100% - 36px));
+  pointer-events: auto;
+  z-index: 32;
+}
+
+.composerForm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 14px;
+  border-radius: 14px;
+  background: rgba(12, 13, 24, 0.92);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 46, 147, 0.55);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+}
+
+.composerInput {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: #fff;
+  font-size: 0.9rem;
+  outline: none;
+}
+
+.composerInput::placeholder {
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.composerSend {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: none;
+  background: linear-gradient(135deg, #ff2e93, #8b5cf6);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.reactionsLayer {
+  position: absolute;
+  right: 24px;
+  bottom: 92px;
+  width: 110px;
+  height: 240px;
+  pointer-events: none;
+}
+
+.reactionBurst {
+  position: absolute;
+  bottom: 0;
+  font-size: 2rem;
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.55));
+  animation: watchReactionRise 2.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.hint {
+  position: absolute;
+  left: 18px;
+  bottom: 66px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(8, 10, 18, 0.65);
+  color: rgba(255, 255, 255, 0.74);
+  font-size: 0.72rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+@keyframes watchFloatIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes watchFadeOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes watchReactionRise {
+  0% {
+    opacity: 0;
+    transform: translateY(0) scale(0.6);
+  }
+  18% {
+    opacity: 1;
+    transform: translateY(-38px) scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-210px) scale(0.95);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bubble,
+  .reactionBurst {
+    animation: none;
+  }
+}

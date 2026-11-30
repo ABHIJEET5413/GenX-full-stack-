@@ -59,6 +59,21 @@ export const buildApp = ({ repository }: { repository: TrustRepository }) => {
     return repository.getPrivacy(userId);
   });
 
+  app.get('/v1/privacy/users/:targetUserId/watch-invite-policy', async (request, reply) => {
+    const userId = caller(request.headers['x-genx-user-id']);
+    if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
+    const targetUserId = (request.params as { targetUserId?: string }).targetUserId;
+    if (!targetUserId || !/^[0-9a-f-]{36}$/i.test(targetUserId)) {
+      return reply.code(400).send({ code: 'INVALID_USER_ID' });
+    }
+    try {
+      const priv = await repository.getPrivacy(targetUserId);
+      return { userId: targetUserId, watchInvitePolicy: priv.watchInvitePolicy, allowStrangerDms: priv.allowStrangerDms };
+    } catch {
+      return { userId: targetUserId, watchInvitePolicy: 'EVERYONE', allowStrangerDms: true };
+    }
+  });
+
   app.post('/v1/privacy/settings', { schema: { body: updatePrivacySettingsSchema } }, async (request, reply) => {
     const userId = caller(request.headers['x-genx-user-id']);
     if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });

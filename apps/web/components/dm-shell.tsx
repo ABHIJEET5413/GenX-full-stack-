@@ -169,6 +169,16 @@ export function DmShell({
       setConversations((prev) => prev.map((c) => (c.peer.id === peerId && c.peer.showActivityStatus ? { ...c, peer: { ...c.peer, online, lastActiveAt } } : c)));
       setActiveDetail((prev) => prev && prev.peer.id === peerId && prev.peer.showActivityStatus ? { ...prev, peer: { ...prev.peer, online, lastActiveAt } } : prev);
     },
+    onWatchInviteUpdated: ({ inviteId, status, dmMessageId }) => {
+      setMessages((prev) =>
+        prev.map((m) => {
+          if (m.type !== 'WATCH_INVITE') return m;
+          const match = m.id === dmMessageId || m.mediaMeta?.inviteId === inviteId;
+          if (!match) return m;
+          return { ...m, mediaMeta: { ...(m.mediaMeta ?? {}), status } };
+        }),
+      );
+    },
   });
 
   const sendPayload = useCallback(async (payload: ComposedDmPayload, replaceTempId?: string) => {

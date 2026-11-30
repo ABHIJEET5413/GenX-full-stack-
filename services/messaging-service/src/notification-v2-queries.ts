@@ -245,29 +245,33 @@ export async function fetchNotificationsPage(
     const meta = row.metadata && typeof row.metadata === 'object' ? row.metadata : null;
     const convId = row.conversationId ?? (typeof meta?.conversationId === 'string' && meta.conversationId ? meta.conversationId : null);
     const targetKind =
-      row.targetType === 'REEL' || row.postKind === 'REEL'
-        ? 'REEL'
-        : row.targetType === 'COMMENT'
-          ? 'COMMENT'
-          : row.targetType === 'POST'
-            ? 'POST'
-            : row.targetType === 'CALL' || type === 'MISSED_CALL'
-              ? 'CALL'
-              : row.targetType === 'CONVERSATION' || type === 'MESSAGE'
-                ? 'CONVERSATION'
-                : row.targetType === 'SYSTEM' || type === 'SYSTEM'
-                  ? 'SYSTEM'
-                  : 'USER';
+      row.targetType === 'WATCH_PARTY' || type === 'WATCH_INVITE'
+        ? 'WATCH_PARTY'
+        : row.targetType === 'REEL' || row.postKind === 'REEL'
+          ? 'REEL'
+          : row.targetType === 'COMMENT'
+            ? 'COMMENT'
+            : row.targetType === 'POST'
+              ? 'POST'
+              : row.targetType === 'CALL' || type === 'MISSED_CALL'
+                ? 'CALL'
+                : row.targetType === 'CONVERSATION' || type === 'MESSAGE'
+                  ? 'CONVERSATION'
+                  : row.targetType === 'SYSTEM' || type === 'SYSTEM'
+                    ? 'SYSTEM'
+                    : 'USER';
     const targetId =
-      targetKind === 'POST' || targetKind === 'REEL'
-        ? (row.targetPostId ?? row.id)
-        : targetKind === 'COMMENT'
-          ? (row.targetPostId ?? row.targetCommentId ?? row.id)
-          : targetKind === 'CONVERSATION' || targetKind === 'CALL'
-            ? (convId ?? row.actorId)
-            : targetKind === 'USER'
-              ? row.actorId
-              : row.id;
+      targetKind === 'WATCH_PARTY'
+        ? (typeof meta?.partyId === 'string' && meta.partyId ? meta.partyId : row.id)
+        : targetKind === 'POST' || targetKind === 'REEL'
+          ? (row.targetPostId ?? row.id)
+          : targetKind === 'COMMENT'
+            ? (row.targetPostId ?? row.targetCommentId ?? row.id)
+            : targetKind === 'CONVERSATION' || targetKind === 'CALL'
+              ? (convId ?? row.actorId)
+              : targetKind === 'USER'
+                ? row.actorId
+                : row.id;
 
     const actorName = row.actorName ?? (typeof meta?.callerName === 'string' ? meta.callerName : null) ?? row.actorUsername ?? 'User';
     const actorUsername = row.actorUsername ?? (typeof meta?.callerUsername === 'string' ? meta.callerUsername : null) ?? 'user';

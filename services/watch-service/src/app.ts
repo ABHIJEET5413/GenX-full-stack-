@@ -1,91 +1,282 @@
 import Fastify from 'fastify';
 import { serializerCompiler, validatorCompiler, type ZodTypeProvider } from '@fastify/type-provider-zod';
-import { callHistoryQuerySchema, createWatchPartySchema, watchPartyChatSchema, watchPartyParamsSchema, watchPartyPlaybackSchema } from '@genx/shared-types';
+import {
+  callHistoryQuerySchema,
+  watchCreateRoomSchema,
+  watchInviteParamsSchema,
+  watchJoinRoomSchema,
+  watchLeaveRoomSchema,
+  watchMediaStateSchema,
+  watchModerationSchema,
+  watchPartyParamsSchema,
+  watchPostChatSchema,
+  watchQueueMutationSchema,
+  watchReactionSchema,
+  watchRespondInviteSchema,
+  watchSendInvitesSchema,
+  watchSyncPlaybackSchema,
+  watchUpdateSettingsSchema,
+} from '@genx/shared-types';
 import { createLogger } from '@genx/logger';
-import { PartyHostOnlyError, PartyNotFoundError, PartyVersionConflictError, type WatchRepository } from './repository.js';
+import { z } from 'zod';
+import type { WatchLiveKitTokenService } from './livekit.js';
+import { WatchRateLimiter } from './rate-limit.js';
+import {
+  InvalidWatchSourceError,
+  InviteExpiredError,
+  InviteNotFoundError,
+  MediaLimitError,
+  PartyBannedError,
+  PartyEndedError,
+  PartyFullError,
+  PartyHostOnlyError,
+  PartyInviteRequiredError,
+  PartyLockedError,
+  PartyNotFoundError,
+  PartyVersionConflictError,
+  type WatchRepository,
+} from './repository.js';
 
 const caller = (value: string | string[] | undefined): string | undefined =>
   typeof value === 'string' && /^[0-9a-f-]{36}$/i.test(value) ? value : undefined;
 
-export const buildApp = ({ repository }: { repository: WatchRepository }) => {
+const inviteRefsSchema = z.object({
+  dmConversationId: z.string().uuid().optional(),
+  dmMessageId: z.string().uuid().optional(),
+  notificationId: z.string().uuid().optional(),
+}).strict();
+
+function mapWatchError(err: unknown): { status: number; code: string; message: string } | null {
+  if (err instanceof PartyNotFoundError) return { status: 404, code: 'PARTY_NOT_FOUND', message: err.message };
+  if (err instanceof PartyInviteRequiredError) return { status: 403, code: 'ROOM_INVITE_REQUIRED', message: err.message };
+  if (err instanceof PartyBannedError) return { status: 403, code: 'ROOM_BANNED', message: err.message };
+  if (err instanceof PartyLockedError) return { status: 403, code: 'ROOM_LOCKED', message: err.message };
+  if (err instanceof PartyFullError) return { status: 409, code: 'ROOM_FULL', message: err.message };
+  if (err instanceof PartyEndedError) return { status: 410, code: 'ROOM_ENDED', message: err.message };
+  if (err instanceof PartyHostOnlyError) return { status: 403, code: 'PARTY_HOST_ONLY', message: err.message };
+  if (err instanceof PartyVersionConflictError) return { status: 409, code: 'VERSION_CONFLICT', message: err.message };
+  if (err instanceof InviteNotFoundError) return { status: 404, code: 'INVITE_NOT_FOUND', message: err.message };
+  if (err instanceof InviteExpiredError) return { status: 410, code: 'INVITE_EXPIRED', message: err.message };
+  if (err instanceof MediaLimitError) return { status: 409, code: err.kind === 'CAMERA' ? 'CAMERA_LIMIT_REACHED' : 'MIC_LIMIT_REACHED', message: err.message };
+  if (err instanceof InvalidWatchSourceError) return { status: 400, code: 'INVALID_YOUTUBE_URL', message: err.message };
+  return null;
+}
+
+export const buildApp = ({
+  repository,
+  livekit,
+  rateLimiter = new WatchRateLimiter(),
+}: {
+  repository: WatchRepository;
+  livekit?: WatchLiveKitTokenService | undefined;
+  rateLimiter?: WatchRateLimiter;
+}) => {
   const logger = createLogger({ service: 'watch-service' });
   const app = Fastify({ loggerInstance: logger, genReqId: () => crypto.randomUUID() }).withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
 
+  const handleErr = (reply: { code: (n: number) => { send: (b: unknown) => unknown } }, err: unknown) => {
+    const mapped = mapWatchError(err);
+    if (mapped) return reply.code(mapped.status).send({ code: mapped.code, message: mapped.message });
+    return reply.code(503).send({ code: 'WATCH_PERSISTENCE_UNAVAILABLE', message: 'Watch service unavailable' });
+  };
+
   app.get('/health/live', async () => ({ status: 'ok' }));
   app.get('/health/ready', async (_req, reply) =>
     (await repository.isReady()) ? { status: 'ok' } : reply.code(503).send({ code: 'NOT_READY' }));
 
-  app.post('/v1/watch/parties', { schema: { body: createWatchPartySchema } }, async (request, reply) => {
+  // Lightweight NTP-style server clock endpoint for sub-100ms YouTube sync calibration
+  app.get('/v1/watch/time', async () => ({ serverNowMs: Date.now() }));
+
+  app.post('/v1/watch/parties', { schema: { body: watchCreateRoomSchema } }, async (request, reply) => {
     const userId = caller(request.headers['x-genx-user-id']);
     if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
-    try { return reply.code(201).send(await repository.createParty(userId, createWatchPartySchema.parse(request.body))); }
-    catch { return reply.code(503).send({ code: 'WATCH_PERSISTENCE_UNAVAILABLE' }); }
+    const rl = await rateLimiter.consume(`create:${userId}`, 10, 3_600_000);
+    if (!rl.allowed) return reply.code(429).send({ code: 'RATE_LIMITED', retryAfterSeconds: rl.retryAfterSeconds });
+    try { return reply.code(201).send(await repository.createParty(userId, watchCreateRoomSchema.parse(request.body))); }
+    catch (err) { return handleErr(reply, err); }
   });
 
   app.get('/v1/watch/parties', { schema: { querystring: callHistoryQuerySchema } }, async (request, reply) => {
     const userId = caller(request.headers['x-genx-user-id']);
     if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
     const query = callHistoryQuerySchema.parse(request.query);
-    try { return await repository.listParties(query.cursor, query.limit); }
-    catch { return reply.code(503).send({ code: 'WATCH_PERSISTENCE_UNAVAILABLE' }); }
+    try { return await repository.listParties(userId, query.cursor, query.limit); }
+    catch (err) { return handleErr(reply, err); }
   });
 
   app.get('/v1/watch/parties/:partyId', { schema: { params: watchPartyParamsSchema } }, async (request, reply) => {
     const userId = caller(request.headers['x-genx-user-id']);
     if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
-    const params = watchPartyParamsSchema.parse(request.params);
+    const { partyId } = watchPartyParamsSchema.parse(request.params);
     try {
-      const party = await repository.getParty(params.partyId);
+      const party = await repository.getParty(userId, partyId);
       return party ? party : reply.code(404).send({ code: 'PARTY_NOT_FOUND' });
-    } catch { return reply.code(503).send({ code: 'WATCH_PERSISTENCE_UNAVAILABLE' }); }
+    } catch (err) { return handleErr(reply, err); }
   });
 
-  app.post('/v1/watch/parties/:partyId/join', { schema: { params: watchPartyParamsSchema } }, async (request, reply) => {
+  app.post('/v1/watch/parties/:partyId/join', { schema: { params: watchPartyParamsSchema, body: watchJoinRoomSchema.optional() } }, async (request, reply) => {
     const userId = caller(request.headers['x-genx-user-id']);
     if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
-    const params = watchPartyParamsSchema.parse(request.params);
-    try { return reply.code(200).send(await repository.joinParty(userId, params.partyId)); }
-    catch (err: unknown) {
-      if (err instanceof PartyNotFoundError) return reply.code(404).send({ code: 'PARTY_NOT_FOUND' });
-      return reply.code(503).send({ code: 'WATCH_PERSISTENCE_UNAVAILABLE' });
-    }
+    const { partyId } = watchPartyParamsSchema.parse(request.params);
+    const body = request.body ? watchJoinRoomSchema.parse(request.body) : undefined;
+    try { return reply.code(200).send(await repository.joinParty(userId, partyId, body)); }
+    catch (err) { return handleErr(reply, err); }
   });
 
-  app.post('/v1/watch/parties/:partyId/sync', { schema: { params: watchPartyParamsSchema, body: watchPartyPlaybackSchema } }, async (request, reply) => {
+  app.post('/v1/watch/parties/:partyId/leave', { schema: { params: watchPartyParamsSchema, body: watchLeaveRoomSchema.optional() } }, async (request, reply) => {
     const userId = caller(request.headers['x-genx-user-id']);
     if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
-    const params = watchPartyParamsSchema.parse(request.params);
-    try { return reply.code(200).send(await repository.syncPlayback(userId, params.partyId, watchPartyPlaybackSchema.parse(request.body))); }
-    catch (err: unknown) {
-      if (err instanceof PartyNotFoundError) return reply.code(404).send({ code: 'PARTY_NOT_FOUND' });
-      if (err instanceof PartyHostOnlyError) return reply.code(403).send({ code: 'PARTY_HOST_ONLY' });
-      if (err instanceof PartyVersionConflictError) return reply.code(409).send({ code: 'VERSION_CONFLICT' });
-      return reply.code(503).send({ code: 'WATCH_PERSISTENCE_UNAVAILABLE' });
-    }
+    const { partyId } = watchPartyParamsSchema.parse(request.params);
+    const body = request.body ? watchLeaveRoomSchema.parse(request.body) : {};
+    try { return reply.code(200).send(await repository.leaveParty(userId, partyId, Boolean(body.endRoomForAll))); }
+    catch (err) { return handleErr(reply, err); }
   });
 
-  app.post('/v1/watch/parties/:partyId/chat', { schema: { params: watchPartyParamsSchema, body: watchPartyChatSchema } }, async (request, reply) => {
+  app.post('/v1/watch/parties/:partyId/invites', { schema: { params: watchPartyParamsSchema, body: watchSendInvitesSchema } }, async (request, reply) => {
     const userId = caller(request.headers['x-genx-user-id']);
     if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
-    const params = watchPartyParamsSchema.parse(request.params);
-    const body = watchPartyChatSchema.parse(request.body);
-    try { return reply.code(201).send(await repository.postChat(userId, params.partyId, body.body, body.idempotencyKey)); }
-    catch (err: unknown) {
-      if (err instanceof PartyNotFoundError) return reply.code(404).send({ code: 'PARTY_NOT_FOUND' });
-      return reply.code(503).send({ code: 'WATCH_PERSISTENCE_UNAVAILABLE' });
-    }
+    const body = watchSendInvitesSchema.parse(request.body);
+    const rl = await rateLimiter.consume(`invite:${userId}`, 15, 600_000);
+    if (!rl.allowed) return reply.code(429).send({ code: 'RATE_LIMITED', message: 'Invite limit reached. Please slow down.', retryAfterSeconds: rl.retryAfterSeconds });
+    const { partyId } = watchPartyParamsSchema.parse(request.params);
+    try { return reply.code(201).send(await repository.createInvites(userId, partyId, body.recipientIds)); }
+    catch (err) { return handleErr(reply, err); }
+  });
+
+  app.post('/v1/watch/invites/:inviteId/refs', { schema: { params: watchInviteParamsSchema, body: inviteRefsSchema } }, async (request, reply) => {
+    const userId = caller(request.headers['x-genx-user-id']);
+    if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
+    const { inviteId } = watchInviteParamsSchema.parse(request.params);
+    const refs = inviteRefsSchema.parse(request.body);
+    try {
+      await repository.attachInviteDeliveryRefs(inviteId, {
+        ...(refs.dmConversationId ? { dmConversationId: refs.dmConversationId } : {}),
+        ...(refs.dmMessageId ? { dmMessageId: refs.dmMessageId } : {}),
+        ...(refs.notificationId ? { notificationId: refs.notificationId } : {}),
+      });
+      return { ok: true };
+    } catch (err) { return handleErr(reply, err); }
+  });
+
+  app.get('/v1/watch/invites/:inviteId', { schema: { params: watchInviteParamsSchema } }, async (request, reply) => {
+    const userId = caller(request.headers['x-genx-user-id']);
+    if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
+    const { inviteId } = watchInviteParamsSchema.parse(request.params);
+    try {
+      const found = await repository.getInvite(userId, inviteId);
+      return found ? found : reply.code(404).send({ code: 'INVITE_NOT_FOUND' });
+    } catch (err) { return handleErr(reply, err); }
+  });
+
+  app.post('/v1/watch/invites/:inviteId/respond', { schema: { params: watchInviteParamsSchema, body: watchRespondInviteSchema } }, async (request, reply) => {
+    const userId = caller(request.headers['x-genx-user-id']);
+    if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
+    const { inviteId } = watchInviteParamsSchema.parse(request.params);
+    const body = watchRespondInviteSchema.parse(request.body);
+    try { return reply.code(200).send(await repository.respondInvite(userId, inviteId, body)); }
+    catch (err) { return handleErr(reply, err); }
+  });
+
+  app.post('/v1/watch/parties/:partyId/sync', { schema: { params: watchPartyParamsSchema, body: watchSyncPlaybackSchema } }, async (request, reply) => {
+    const userId = caller(request.headers['x-genx-user-id']);
+    if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
+    const { partyId } = watchPartyParamsSchema.parse(request.params);
+    try { return reply.code(200).send(await repository.syncPlayback(userId, partyId, watchSyncPlaybackSchema.parse(request.body))); }
+    catch (err) { return handleErr(reply, err); }
+  });
+
+  app.post('/v1/watch/parties/:partyId/settings', { schema: { params: watchPartyParamsSchema, body: watchUpdateSettingsSchema } }, async (request, reply) => {
+    const userId = caller(request.headers['x-genx-user-id']);
+    if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
+    const { partyId } = watchPartyParamsSchema.parse(request.params);
+    try { return reply.code(200).send(await repository.updateSettings(userId, partyId, watchUpdateSettingsSchema.parse(request.body))); }
+    catch (err) { return handleErr(reply, err); }
+  });
+
+  app.post('/v1/watch/parties/:partyId/queue', { schema: { params: watchPartyParamsSchema, body: watchQueueMutationSchema } }, async (request, reply) => {
+    const userId = caller(request.headers['x-genx-user-id']);
+    if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
+    const { partyId } = watchPartyParamsSchema.parse(request.params);
+    try { return reply.code(200).send(await repository.mutateQueue(userId, partyId, watchQueueMutationSchema.parse(request.body))); }
+    catch (err) { return handleErr(reply, err); }
+  });
+
+  app.post('/v1/watch/parties/:partyId/moderate', { schema: { params: watchPartyParamsSchema, body: watchModerationSchema } }, async (request, reply) => {
+    const userId = caller(request.headers['x-genx-user-id']);
+    if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
+    const { partyId } = watchPartyParamsSchema.parse(request.params);
+    try { return reply.code(200).send(await repository.moderateMember(userId, partyId, watchModerationSchema.parse(request.body))); }
+    catch (err) { return handleErr(reply, err); }
+  });
+
+  app.post('/v1/watch/parties/:partyId/media-state', { schema: { params: watchPartyParamsSchema, body: watchMediaStateSchema } }, async (request, reply) => {
+    const userId = caller(request.headers['x-genx-user-id']);
+    if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
+    const { partyId } = watchPartyParamsSchema.parse(request.params);
+    try { return reply.code(200).send(await repository.updateMediaState(userId, partyId, watchMediaStateSchema.parse(request.body))); }
+    catch (err) { return handleErr(reply, err); }
+  });
+
+  app.post('/v1/watch/parties/:partyId/livekit-token', { schema: { params: watchPartyParamsSchema } }, async (request, reply) => {
+    const userId = caller(request.headers['x-genx-user-id']);
+    if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
+    const { partyId } = watchPartyParamsSchema.parse(request.params);
+    try {
+      const party = await repository.getParty(userId, partyId);
+      if (!party) return reply.code(404).send({ code: 'PARTY_NOT_FOUND' });
+      if (party.roomState !== 'ACTIVE') return reply.code(410).send({ code: 'ROOM_ENDED' });
+      const member = party.members.find((m) => m.userId === userId);
+      if (!member) return reply.code(403).send({ code: 'ROOM_INVITE_REQUIRED' });
+      if (!livekit) {
+        return {
+          configured: false,
+          url: null,
+          roomName: party.livekitRoomName ?? `genx-watch-${party.id}`,
+          token: null,
+          expiresAt: null,
+          reason: 'LIVEKIT_NOT_CONFIGURED',
+        };
+      }
+      return await livekit.createJoinToken(userId, member.displayName, party.livekitRoomName ?? `genx-watch-${party.id}`);
+    } catch (err) { return handleErr(reply, err); }
+  });
+
+  app.post('/v1/watch/parties/:partyId/reactions', { schema: { params: watchPartyParamsSchema, body: watchReactionSchema } }, async (request, reply) => {
+    const userId = caller(request.headers['x-genx-user-id']);
+    if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
+    const rl = await rateLimiter.consume(`react:${userId}`, 12, 10_000);
+    if (!rl.allowed) return reply.code(429).send({ code: 'RATE_LIMITED', retryAfterSeconds: rl.retryAfterSeconds });
+    const { partyId } = watchPartyParamsSchema.parse(request.params);
+    const { emoji } = watchReactionSchema.parse(request.body);
+    try {
+      const party = await repository.getParty(userId, partyId);
+      if (!party || party.roomState !== 'ACTIVE') return reply.code(410).send({ code: 'ROOM_ENDED' });
+      return { ok: true, partyId, userId, emoji, createdAt: new Date().toISOString() };
+    } catch (err) { return handleErr(reply, err); }
+  });
+
+  app.post('/v1/watch/parties/:partyId/chat', { schema: { params: watchPartyParamsSchema, body: watchPostChatSchema } }, async (request, reply) => {
+    const userId = caller(request.headers['x-genx-user-id']);
+    if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
+    const rl = await rateLimiter.consume(`chat:${userId}`, 20, 10_000);
+    if (!rl.allowed) return reply.code(429).send({ code: 'RATE_LIMITED', message: 'Slow down! Too many chat messages.', retryAfterSeconds: rl.retryAfterSeconds });
+    const { partyId } = watchPartyParamsSchema.parse(request.params);
+    try { return reply.code(201).send(await repository.postChat(userId, partyId, watchPostChatSchema.parse(request.body))); }
+    catch (err) { return handleErr(reply, err); }
   });
 
   app.get('/v1/watch/parties/:partyId/chat', { schema: { params: watchPartyParamsSchema, querystring: callHistoryQuerySchema } }, async (request, reply) => {
     const userId = caller(request.headers['x-genx-user-id']);
     if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
-    const params = watchPartyParamsSchema.parse(request.params);
+    const { partyId } = watchPartyParamsSchema.parse(request.params);
     const query = callHistoryQuerySchema.parse(request.query);
-    try { return await repository.listChat(params.partyId, query.cursor, query.limit); }
-    catch { return reply.code(503).send({ code: 'WATCH_PERSISTENCE_UNAVAILABLE' }); }
+    try { return await repository.listChat(userId, partyId, query.cursor, query.limit); }
+    catch (err) { return handleErr(reply, err); }
   });
+
+  app.post('/v1/watch/sweep', async () => repository.sweepInactiveRooms());
 
   return app;
 };

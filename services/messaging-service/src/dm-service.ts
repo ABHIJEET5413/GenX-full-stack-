@@ -192,7 +192,7 @@ export class DmMutationService {
     if (detail.status === 'PENDING') {
       if (detail.myRole !== 'SENDER') throw new MessageRequestPendingError();
       const hasMedia = (input.mediaUrls?.length ?? 0) > 0;
-      const isAllowedType = input.type === 'TEXT' || (input.type === 'POST_SHARE' && Boolean(input.sharedPostId));
+      const isAllowedType = input.type === 'TEXT' || input.type === 'WATCH_INVITE' || (input.type === 'POST_SHARE' && Boolean(input.sharedPostId));
       if (!isAllowedType || hasMedia) {
         throw new MessageRequestPendingError();
       }
@@ -293,7 +293,7 @@ export class DmMutationService {
         now,
       );
       await tx.messageOperation.create({ data: { senderId, idempotencyKey, messageId: msgId } });
-      if (detail.status === 'ACTIVE' && tables.notifTbl && !this.notifHook) {
+      if (detail.status === 'ACTIVE' && input.type !== 'WATCH_INVITE' && tables.notifTbl && !this.notifHook) {
         await tx.$executeRawUnsafe(
           `INSERT INTO ${tables.notifTbl} (id, "recipientId", "groupKey", type, "conversationId", "actorId", count, "latestEventAt")
            VALUES ($1::uuid, $2::uuid, $3, 'MESSAGE_RECEIVED', $4::uuid, $5::uuid, 1, $6)
@@ -352,7 +352,7 @@ export class DmMutationService {
         reactions: [],
       };
     }
-    if (detail.status === 'ACTIVE' && this.notifHook) {
+    if (detail.status === 'ACTIVE' && input.type !== 'WATCH_INVITE' && this.notifHook) {
       const previewText =
         input.type === 'IMAGE'
           ? 'Sent a photo'

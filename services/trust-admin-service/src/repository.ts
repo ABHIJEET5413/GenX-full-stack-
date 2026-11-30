@@ -1,5 +1,5 @@
 import type { CursorPage } from '@genx/cursor';
-import type { AdminRole } from './policy.js';
+import type { AdminRole, WatchInvitePolicyValue } from './policy.js';
 
 export type SafetyReportView = {
   id: string;
@@ -29,6 +29,7 @@ export type PrivacySettingsView = {
   isTeen: boolean;
   privateAccount: boolean;
   allowStrangerDms: boolean;
+  watchInvitePolicy: WatchInvitePolicyValue;
   personalizedAds: boolean;
   sensitiveContentFilter: 'STANDARD' | 'STRICT';
 };
@@ -66,7 +67,7 @@ export type TrustRepository = {
   listReports(actorRole: AdminRole, cursor: string | undefined, limit: number): Promise<CursorPage<SafetyReportView>>;
   resolveReport(actorId: string, actorRole: AdminRole, reportId: string, input: { decision: 'ACTION_TAKEN' | 'DISMISSED' | 'ESCALATED'; reason: string; idempotencyKey: string }): Promise<SafetyReportView>;
   createAppeal(userId: string, input: { reportId: string; statement: string; idempotencyKey: string }): Promise<SafetyAppealView>;
-  updatePrivacy(userId: string, input: { ageYears: number; privateAccount?: boolean | undefined; allowStrangerDms?: boolean | undefined; personalizedAds?: boolean | undefined; sensitiveContentFilter?: 'STANDARD' | 'STRICT' | undefined; idempotencyKey: string }): Promise<PrivacySettingsView>;
+  updatePrivacy(userId: string, input: { ageYears: number; privateAccount?: boolean | undefined; allowStrangerDms?: boolean | undefined; watchInvitePolicy?: WatchInvitePolicyValue | undefined; personalizedAds?: boolean | undefined; sensitiveContentFilter?: 'STANDARD' | 'STRICT' | undefined; idempotencyKey: string }): Promise<PrivacySettingsView>;
   getPrivacy(userId: string): Promise<PrivacySettingsView>;
   requestDataExport(userId: string, idempotencyKey: string): Promise<DataRightSagaView>;
   requestAccountDeletion(userId: string, idempotencyKey: string): Promise<DataRightSagaView>;

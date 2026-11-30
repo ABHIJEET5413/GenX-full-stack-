@@ -28,6 +28,7 @@ import {
   type MessagingRealtimeServer,
 } from './realtime.js';
 import { attachRedisAdapter, redisUrlFor } from './realtime-redis.js';
+import { broadcastWatchEvent, createHttpWatchAuthorizer } from './watch-realtime.js';
 import { UnavailableMessagingRepository, type MessageRecord } from './repository.js';
 
 const prisma = process.env.MESSAGING_DATABASE_URL
@@ -102,6 +103,22 @@ const app = buildApp({
     onDmRead: (payload) => { if (ioRef) broadcastDmRead(ioRef, payload); },
     onDmAccepted: (payload) => { if (ioRef) broadcastDmAccepted(ioRef, payload); },
   },
+  watchHooks: {
+    onDmSent: (payload) => { if (ioRef) broadcastDmSent(ioRef, payload); },
+    onWatchBroadcast: (ev) => {
+      if (ioRef) {
+        const extras = (ev.targetUserIds ?? []).map((uid) => `user:${uid}`);
+        broadcastWatchEvent(ioRef as never, ev.partyId, ev.event, ev.payload, extras);
+      }
+    },
+    onWatchInviteUpdated: (item) => {
+      if (ioRef) {
+        const rooms = [`user:${item.recipientId}`, `user:${item.hostId}`];
+        if (item.dmConversationId) rooms.push(`conversation:${item.dmConversationId}`);
+        broadcastWatchEvent(ioRef as never, item.partyId, 'watch:invite-updated', { ...item }, rooms);
+      }
+    },
+  },
   linkPreviewFetcher,
   ...(presenceStore ? { presenceStore } : {}),
   onMessageSent: (message) => publishMessage?.(message),
@@ -130,6 +147,8 @@ const sessionValidator = authServiceUrl
     }
   : undefined;
 
+const watchAuthorizer = createHttpWatchAuthorizer(process.env.WATCH_SERVICE_URL ?? 'http://127.0.0.1:3008');
+
 const realtime =
   process.env.ENABLE_REALTIME === 'true' && process.env.AUTH_JWT_SECRET
     ? attachRealtimeGateway(
@@ -137,7 +156,7 @@ const realtime =
         repository,
         process.env.AUTH_JWT_SECRET,
         process.env.WEB_ORIGIN ?? process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000',
-        { presenceStore, dmPresence, dmReader, prisma, callCoordinator, sessionValidator },
+        { presenceStore, dmPresence, dmReader, prisma, callCoordinator, sessionValidator, watchAuthorizer },
       )
     : undefined;
 ioRef = realtime;

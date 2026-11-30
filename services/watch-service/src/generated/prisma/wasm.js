@@ -97,13 +97,23 @@ exports.Prisma.WatchPartyScalarFieldEnum = {
   id: 'id',
   hostId: 'hostId',
   title: 'title',
+  videoTitle: 'videoTitle',
   sourceType: 'sourceType',
   sourceUrl: 'sourceUrl',
+  isPrivate: 'isPrivate',
+  roomState: 'roomState',
+  controlPolicy: 'controlPolicy',
+  locked: 'locked',
+  theme: 'theme',
+  livekitRoomName: 'livekitRoomName',
+  queue: 'queue',
   status: 'status',
   positionMs: 'positionMs',
   playbackRate: 'playbackRate',
   serverTimestampMs: 'serverTimestampMs',
   version: 'version',
+  lastActivityAt: 'lastActivityAt',
+  endedAt: 'endedAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -111,13 +121,48 @@ exports.Prisma.WatchPartyScalarFieldEnum = {
 exports.Prisma.WatchPartyMemberScalarFieldEnum = {
   partyId: 'partyId',
   userId: 'userId',
-  joinedAt: 'joinedAt'
+  role: 'role',
+  username: 'username',
+  displayName: 'displayName',
+  avatarUrl: 'avatarUrl',
+  micEnabled: 'micEnabled',
+  camEnabled: 'camEnabled',
+  active: 'active',
+  joinedAt: 'joinedAt',
+  leftAt: 'leftAt'
+};
+
+exports.Prisma.WatchPartyInviteScalarFieldEnum = {
+  id: 'id',
+  partyId: 'partyId',
+  inviterId: 'inviterId',
+  inviteeId: 'inviteeId',
+  status: 'status',
+  dmConversationId: 'dmConversationId',
+  dmMessageId: 'dmMessageId',
+  notificationId: 'notificationId',
+  expiresAt: 'expiresAt',
+  respondedAt: 'respondedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.WatchPartyBanScalarFieldEnum = {
+  partyId: 'partyId',
+  userId: 'userId',
+  bannedBy: 'bannedBy',
+  reason: 'reason',
+  createdAt: 'createdAt'
 };
 
 exports.Prisma.WatchPartyChatScalarFieldEnum = {
   id: 'id',
   partyId: 'partyId',
   senderId: 'senderId',
+  senderUsername: 'senderUsername',
+  senderDisplayName: 'senderDisplayName',
+  senderAvatarUrl: 'senderAvatarUrl',
+  kind: 'kind',
   body: 'body',
   idempotencyKey: 'idempotencyKey',
   createdAt: 'createdAt'
@@ -170,6 +215,8 @@ exports.Prisma.NullsOrder = {
 exports.Prisma.ModelName = {
   WatchParty: 'WatchParty',
   WatchPartyMember: 'WatchPartyMember',
+  WatchPartyInvite: 'WatchPartyInvite',
+  WatchPartyBan: 'WatchPartyBan',
   WatchPartyChat: 'WatchPartyChat',
   WatchOperation: 'WatchOperation',
   OutboxEvent: 'OutboxEvent'
@@ -221,13 +268,13 @@ const config = {
       }
     }
   },
-  "inlineSchema": "generator client {\n  provider = \"prisma-client-js\"\n  output   = \"../src/generated/prisma\"\n}\n\ndatasource db {\n  provider = \"postgresql\"\n  url      = env(\"WATCH_DATABASE_URL\")\n}\n\nmodel WatchParty {\n  id                String             @id @default(uuid()) @db.Uuid\n  hostId            String             @db.Uuid\n  title             String\n  sourceType        String             @db.VarChar(16)\n  sourceUrl         String\n  status            String             @default(\"PAUSED\") @db.VarChar(16)\n  positionMs        Int                @default(0)\n  playbackRate      Float              @default(1)\n  serverTimestampMs BigInt\n  version           Int                @default(1)\n  createdAt         DateTime           @default(now())\n  updatedAt         DateTime           @updatedAt\n  members           WatchPartyMember[]\n  chat              WatchPartyChat[]\n\n  @@index([createdAt, id])\n}\n\nmodel WatchPartyMember {\n  partyId  String     @db.Uuid\n  userId   String     @db.Uuid\n  joinedAt DateTime   @default(now())\n  party    WatchParty @relation(fields: [partyId], references: [id], onDelete: Cascade)\n\n  @@id([partyId, userId])\n  @@index([userId, joinedAt])\n}\n\nmodel WatchPartyChat {\n  id             String     @id @default(uuid()) @db.Uuid\n  partyId        String     @db.Uuid\n  senderId       String     @db.Uuid\n  body           String\n  idempotencyKey String     @db.Uuid\n  createdAt      DateTime   @default(now())\n  party          WatchParty @relation(fields: [partyId], references: [id], onDelete: Cascade)\n\n  @@unique([senderId, idempotencyKey])\n  @@index([partyId, createdAt, id])\n}\n\nmodel WatchOperation {\n  id             String   @id @default(uuid()) @db.Uuid\n  userId         String   @db.Uuid\n  idempotencyKey String   @db.Uuid\n  partyId        String   @db.Uuid\n  action         String   @db.VarChar(24)\n  createdAt      DateTime @default(now())\n\n  @@unique([userId, idempotencyKey])\n}\n\nmodel OutboxEvent {\n  id          String    @id @default(uuid()) @db.Uuid\n  topic       String\n  aggregateId String\n  payload     Json\n  createdAt   DateTime  @default(now())\n  publishedAt DateTime?\n\n  @@index([publishedAt, createdAt])\n}\n",
-  "inlineSchemaHash": "115c22c7657818a0e6157cc2c24f02ddc686a74c3623f1793747a559727b86b5",
+  "inlineSchema": "generator client {\n  provider = \"prisma-client-js\"\n  output   = \"../src/generated/prisma\"\n}\n\ndatasource db {\n  provider = \"postgresql\"\n  url      = env(\"WATCH_DATABASE_URL\")\n}\n\nmodel WatchParty {\n  id                String             @id @default(uuid()) @db.Uuid\n  hostId            String             @db.Uuid\n  title             String\n  videoTitle        String             @default(\"YouTube Video\")\n  sourceType        String             @db.VarChar(16)\n  sourceUrl         String\n  isPrivate         Boolean            @default(true)\n  roomState         String             @default(\"ACTIVE\") @db.VarChar(16)\n  controlPolicy     String             @default(\"HOST_ONLY\") @db.VarChar(16)\n  locked            Boolean            @default(false)\n  theme             String             @default(\"MIDNIGHT\") @db.VarChar(24)\n  livekitRoomName   String?\n  queue             Json               @default(\"[]\")\n  status            String             @default(\"PAUSED\") @db.VarChar(16)\n  positionMs        Int                @default(0)\n  playbackRate      Float              @default(1)\n  serverTimestampMs BigInt\n  version           Int                @default(1)\n  lastActivityAt    DateTime           @default(now())\n  endedAt           DateTime?\n  createdAt         DateTime           @default(now())\n  updatedAt         DateTime           @updatedAt\n  members           WatchPartyMember[]\n  chat              WatchPartyChat[]\n  invites           WatchPartyInvite[]\n  bans              WatchPartyBan[]\n\n  @@index([createdAt, id])\n  @@index([roomState, lastActivityAt])\n}\n\nmodel WatchPartyMember {\n  partyId     String     @db.Uuid\n  userId      String     @db.Uuid\n  role        String     @default(\"GUEST\") @db.VarChar(16)\n  username    String?    @db.VarChar(40)\n  displayName String?    @db.VarChar(80)\n  avatarUrl   String?\n  micEnabled  Boolean    @default(false)\n  camEnabled  Boolean    @default(false)\n  active      Boolean    @default(true)\n  joinedAt    DateTime   @default(now())\n  leftAt      DateTime?\n  party       WatchParty @relation(fields: [partyId], references: [id], onDelete: Cascade)\n\n  @@id([partyId, userId])\n  @@index([userId, joinedAt])\n  @@index([partyId, active])\n}\n\nmodel WatchPartyInvite {\n  id               String     @id @default(uuid()) @db.Uuid\n  partyId          String     @db.Uuid\n  inviterId        String     @db.Uuid\n  inviteeId        String     @db.Uuid\n  status           String     @default(\"PENDING\") @db.VarChar(16)\n  dmConversationId String?    @db.Uuid\n  dmMessageId      String?    @db.Uuid\n  notificationId   String?    @db.Uuid\n  expiresAt        DateTime\n  respondedAt      DateTime?\n  createdAt        DateTime   @default(now())\n  updatedAt        DateTime   @updatedAt\n  party            WatchParty @relation(fields: [partyId], references: [id], onDelete: Cascade)\n\n  @@unique([partyId, inviteeId])\n  @@index([inviteeId, status, createdAt])\n  @@index([partyId, status])\n}\n\nmodel WatchPartyBan {\n  partyId   String     @db.Uuid\n  userId    String     @db.Uuid\n  bannedBy  String     @db.Uuid\n  reason    String?\n  createdAt DateTime   @default(now())\n  party     WatchParty @relation(fields: [partyId], references: [id], onDelete: Cascade)\n\n  @@id([partyId, userId])\n}\n\nmodel WatchPartyChat {\n  id                String     @id @default(uuid()) @db.Uuid\n  partyId           String     @db.Uuid\n  senderId          String     @db.Uuid\n  senderUsername    String?    @db.VarChar(40)\n  senderDisplayName String?    @db.VarChar(80)\n  senderAvatarUrl   String?\n  kind              String     @default(\"TEXT\") @db.VarChar(16)\n  body              String\n  idempotencyKey    String     @db.Uuid\n  createdAt         DateTime   @default(now())\n  party             WatchParty @relation(fields: [partyId], references: [id], onDelete: Cascade)\n\n  @@unique([senderId, idempotencyKey])\n  @@index([partyId, createdAt, id])\n}\n\nmodel WatchOperation {\n  id             String   @id @default(uuid()) @db.Uuid\n  userId         String   @db.Uuid\n  idempotencyKey String   @db.Uuid\n  partyId        String   @db.Uuid\n  action         String   @db.VarChar(24)\n  createdAt      DateTime @default(now())\n\n  @@unique([userId, idempotencyKey])\n}\n\nmodel OutboxEvent {\n  id          String    @id @default(uuid()) @db.Uuid\n  topic       String\n  aggregateId String\n  payload     Json\n  createdAt   DateTime  @default(now())\n  publishedAt DateTime?\n\n  @@index([publishedAt, createdAt])\n}\n",
+  "inlineSchemaHash": "f864348b835e5f765a59a1525ce09822723f2598d59c0fe148b21ece7ff87cf3",
   "copyEngine": true
 }
 config.dirname = '/'
 
-config.runtimeDataModel = JSON.parse("{\"models\":{\"WatchParty\":{\"fields\":[{\"name\":\"id\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"hostId\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"title\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"sourceType\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"sourceUrl\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"status\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"positionMs\",\"kind\":\"scalar\",\"type\":\"Int\"},{\"name\":\"playbackRate\",\"kind\":\"scalar\",\"type\":\"Float\"},{\"name\":\"serverTimestampMs\",\"kind\":\"scalar\",\"type\":\"BigInt\"},{\"name\":\"version\",\"kind\":\"scalar\",\"type\":\"Int\"},{\"name\":\"createdAt\",\"kind\":\"scalar\",\"type\":\"DateTime\"},{\"name\":\"updatedAt\",\"kind\":\"scalar\",\"type\":\"DateTime\"},{\"name\":\"members\",\"kind\":\"object\",\"type\":\"WatchPartyMember\",\"relationName\":\"WatchPartyToWatchPartyMember\"},{\"name\":\"chat\",\"kind\":\"object\",\"type\":\"WatchPartyChat\",\"relationName\":\"WatchPartyToWatchPartyChat\"}],\"dbName\":null},\"WatchPartyMember\":{\"fields\":[{\"name\":\"partyId\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"userId\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"joinedAt\",\"kind\":\"scalar\",\"type\":\"DateTime\"},{\"name\":\"party\",\"kind\":\"object\",\"type\":\"WatchParty\",\"relationName\":\"WatchPartyToWatchPartyMember\"}],\"dbName\":null},\"WatchPartyChat\":{\"fields\":[{\"name\":\"id\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"partyId\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"senderId\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"body\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"idempotencyKey\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"createdAt\",\"kind\":\"scalar\",\"type\":\"DateTime\"},{\"name\":\"party\",\"kind\":\"object\",\"type\":\"WatchParty\",\"relationName\":\"WatchPartyToWatchPartyChat\"}],\"dbName\":null},\"WatchOperation\":{\"fields\":[{\"name\":\"id\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"userId\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"idempotencyKey\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"partyId\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"action\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"createdAt\",\"kind\":\"scalar\",\"type\":\"DateTime\"}],\"dbName\":null},\"OutboxEvent\":{\"fields\":[{\"name\":\"id\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"topic\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"aggregateId\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"payload\",\"kind\":\"scalar\",\"type\":\"Json\"},{\"name\":\"createdAt\",\"kind\":\"scalar\",\"type\":\"DateTime\"},{\"name\":\"publishedAt\",\"kind\":\"scalar\",\"type\":\"DateTime\"}],\"dbName\":null}},\"enums\":{},\"types\":{}}")
+config.runtimeDataModel = JSON.parse("{\"models\":{\"WatchParty\":{\"fields\":[{\"name\":\"id\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"hostId\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"title\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"videoTitle\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"sourceType\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"sourceUrl\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"isPrivate\",\"kind\":\"scalar\",\"type\":\"Boolean\"},{\"name\":\"roomState\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"controlPolicy\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"locked\",\"kind\":\"scalar\",\"type\":\"Boolean\"},{\"name\":\"theme\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"livekitRoomName\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"queue\",\"kind\":\"scalar\",\"type\":\"Json\"},{\"name\":\"status\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"positionMs\",\"kind\":\"scalar\",\"type\":\"Int\"},{\"name\":\"playbackRate\",\"kind\":\"scalar\",\"type\":\"Float\"},{\"name\":\"serverTimestampMs\",\"kind\":\"scalar\",\"type\":\"BigInt\"},{\"name\":\"version\",\"kind\":\"scalar\",\"type\":\"Int\"},{\"name\":\"lastActivityAt\",\"kind\":\"scalar\",\"type\":\"DateTime\"},{\"name\":\"endedAt\",\"kind\":\"scalar\",\"type\":\"DateTime\"},{\"name\":\"createdAt\",\"kind\":\"scalar\",\"type\":\"DateTime\"},{\"name\":\"updatedAt\",\"kind\":\"scalar\",\"type\":\"DateTime\"},{\"name\":\"members\",\"kind\":\"object\",\"type\":\"WatchPartyMember\",\"relationName\":\"WatchPartyToWatchPartyMember\"},{\"name\":\"chat\",\"kind\":\"object\",\"type\":\"WatchPartyChat\",\"relationName\":\"WatchPartyToWatchPartyChat\"},{\"name\":\"invites\",\"kind\":\"object\",\"type\":\"WatchPartyInvite\",\"relationName\":\"WatchPartyToWatchPartyInvite\"},{\"name\":\"bans\",\"kind\":\"object\",\"type\":\"WatchPartyBan\",\"relationName\":\"WatchPartyToWatchPartyBan\"}],\"dbName\":null},\"WatchPartyMember\":{\"fields\":[{\"name\":\"partyId\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"userId\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"role\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"username\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"displayName\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"avatarUrl\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"micEnabled\",\"kind\":\"scalar\",\"type\":\"Boolean\"},{\"name\":\"camEnabled\",\"kind\":\"scalar\",\"type\":\"Boolean\"},{\"name\":\"active\",\"kind\":\"scalar\",\"type\":\"Boolean\"},{\"name\":\"joinedAt\",\"kind\":\"scalar\",\"type\":\"DateTime\"},{\"name\":\"leftAt\",\"kind\":\"scalar\",\"type\":\"DateTime\"},{\"name\":\"party\",\"kind\":\"object\",\"type\":\"WatchParty\",\"relationName\":\"WatchPartyToWatchPartyMember\"}],\"dbName\":null},\"WatchPartyInvite\":{\"fields\":[{\"name\":\"id\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"partyId\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"inviterId\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"inviteeId\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"status\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"dmConversationId\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"dmMessageId\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"notificationId\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"expiresAt\",\"kind\":\"scalar\",\"type\":\"DateTime\"},{\"name\":\"respondedAt\",\"kind\":\"scalar\",\"type\":\"DateTime\"},{\"name\":\"createdAt\",\"kind\":\"scalar\",\"type\":\"DateTime\"},{\"name\":\"updatedAt\",\"kind\":\"scalar\",\"type\":\"DateTime\"},{\"name\":\"party\",\"kind\":\"object\",\"type\":\"WatchParty\",\"relationName\":\"WatchPartyToWatchPartyInvite\"}],\"dbName\":null},\"WatchPartyBan\":{\"fields\":[{\"name\":\"partyId\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"userId\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"bannedBy\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"reason\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"createdAt\",\"kind\":\"scalar\",\"type\":\"DateTime\"},{\"name\":\"party\",\"kind\":\"object\",\"type\":\"WatchParty\",\"relationName\":\"WatchPartyToWatchPartyBan\"}],\"dbName\":null},\"WatchPartyChat\":{\"fields\":[{\"name\":\"id\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"partyId\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"senderId\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"senderUsername\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"senderDisplayName\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"senderAvatarUrl\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"kind\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"body\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"idempotencyKey\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"createdAt\",\"kind\":\"scalar\",\"type\":\"DateTime\"},{\"name\":\"party\",\"kind\":\"object\",\"type\":\"WatchParty\",\"relationName\":\"WatchPartyToWatchPartyChat\"}],\"dbName\":null},\"WatchOperation\":{\"fields\":[{\"name\":\"id\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"userId\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"idempotencyKey\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"partyId\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"action\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"createdAt\",\"kind\":\"scalar\",\"type\":\"DateTime\"}],\"dbName\":null},\"OutboxEvent\":{\"fields\":[{\"name\":\"id\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"topic\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"aggregateId\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"payload\",\"kind\":\"scalar\",\"type\":\"Json\"},{\"name\":\"createdAt\",\"kind\":\"scalar\",\"type\":\"DateTime\"},{\"name\":\"publishedAt\",\"kind\":\"scalar\",\"type\":\"DateTime\"}],\"dbName\":null}},\"enums\":{},\"types\":{}}")
 defineDmmfProperty(exports.Prisma, config.runtimeDataModel)
 config.engineWasm = {
   getRuntime: async () => require('./query_engine_bg.js'),

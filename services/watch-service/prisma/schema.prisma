@@ -12,39 +12,96 @@ model WatchParty {
   id                String             @id @default(uuid()) @db.Uuid
   hostId            String             @db.Uuid
   title             String
+  videoTitle        String             @default("YouTube Video")
   sourceType        String             @db.VarChar(16)
   sourceUrl         String
-  status            String             @db.VarChar(16) @default("PAUSED")
+  isPrivate         Boolean            @default(true)
+  roomState         String             @default("ACTIVE") @db.VarChar(16)
+  controlPolicy     String             @default("HOST_ONLY") @db.VarChar(16)
+  locked            Boolean            @default(false)
+  theme             String             @default("MIDNIGHT") @db.VarChar(24)
+  livekitRoomName   String?
+  queue             Json               @default("[]")
+  status            String             @default("PAUSED") @db.VarChar(16)
   positionMs        Int                @default(0)
   playbackRate      Float              @default(1)
   serverTimestampMs BigInt
   version           Int                @default(1)
+  lastActivityAt    DateTime           @default(now())
+  endedAt           DateTime?
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
   members           WatchPartyMember[]
   chat              WatchPartyChat[]
+  invites           WatchPartyInvite[]
+  bans              WatchPartyBan[]
 
   @@index([createdAt, id])
+  @@index([roomState, lastActivityAt])
 }
 
 model WatchPartyMember {
-  partyId  String     @db.Uuid
-  userId   String     @db.Uuid
-  joinedAt DateTime   @default(now())
-  party    WatchParty @relation(fields: [partyId], references: [id], onDelete: Cascade)
+  partyId     String     @db.Uuid
+  userId      String     @db.Uuid
+  role        String     @default("GUEST") @db.VarChar(16)
+  username    String?    @db.VarChar(40)
+  displayName String?    @db.VarChar(80)
+  avatarUrl   String?
+  micEnabled  Boolean    @default(false)
+  camEnabled  Boolean    @default(false)
+  active      Boolean    @default(true)
+  joinedAt    DateTime   @default(now())
+  leftAt      DateTime?
+  party       WatchParty @relation(fields: [partyId], references: [id], onDelete: Cascade)
 
   @@id([partyId, userId])
   @@index([userId, joinedAt])
+  @@index([partyId, active])
+}
+
+model WatchPartyInvite {
+  id               String     @id @default(uuid()) @db.Uuid
+  partyId          String     @db.Uuid
+  inviterId        String     @db.Uuid
+  inviteeId        String     @db.Uuid
+  status           String     @default("PENDING") @db.VarChar(16)
+  dmConversationId String?    @db.Uuid
+  dmMessageId      String?    @db.Uuid
+  notificationId   String?    @db.Uuid
+  expiresAt        DateTime
+  respondedAt      DateTime?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+  party            WatchParty @relation(fields: [partyId], references: [id], onDelete: Cascade)
+
+  @@unique([partyId, inviteeId])
+  @@index([inviteeId, status, createdAt])
+  @@index([partyId, status])
+}
+
+model WatchPartyBan {
+  partyId   String     @db.Uuid
+  userId    String     @db.Uuid
+  bannedBy  String     @db.Uuid
+  reason    String?
+  createdAt DateTime   @default(now())
+  party     WatchParty @relation(fields: [partyId], references: [id], onDelete: Cascade)
+
+  @@id([partyId, userId])
 }
 
 model WatchPartyChat {
-  id             String     @id @default(uuid()) @db.Uuid
-  partyId        String     @db.Uuid
-  senderId       String     @db.Uuid
-  body           String
-  idempotencyKey String     @db.Uuid
-  createdAt      DateTime   @default(now())
-  party          WatchParty @relation(fields: [partyId], references: [id], onDelete: Cascade)
+  id                String     @id @default(uuid()) @db.Uuid
+  partyId           String     @db.Uuid
+  senderId          String     @db.Uuid
+  senderUsername    String?    @db.VarChar(40)
+  senderDisplayName String?    @db.VarChar(80)
+  senderAvatarUrl   String?
+  kind              String     @default("TEXT") @db.VarChar(16)
+  body              String
+  idempotencyKey    String     @db.Uuid
+  createdAt         DateTime   @default(now())
+  party             WatchParty @relation(fields: [partyId], references: [id], onDelete: Cascade)
 
   @@unique([senderId, idempotencyKey])
   @@index([partyId, createdAt, id])

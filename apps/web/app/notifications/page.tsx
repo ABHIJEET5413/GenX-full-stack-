@@ -121,12 +121,14 @@ export default function NotificationsPage() {
           setItems((prev) => (prev.some((i) => i.id === updated.id) ? prev.map((i) => (i.id === updated.id ? updated : i)) : [updated, ...prev]));
         }
       };
+      const onWatchInviteUpdated = (p: { inviteId?: string; status?: string }) => {
+        if (!p?.inviteId || !p?.status) return;
+        setItems((prev) => prev.map((i) => (i.type === 'WATCH_INVITE' && i.metadata?.inviteId === p.inviteId ? { ...i, metadata: { ...(i.metadata ?? {}), status: p.status } } : i)));
+      };
       sock.on('notification:new', onNew);
       sock.on('notification:updated', onUpdated);
-      return () => {
-        sock.off('notification:new', onNew);
-        sock.off('notification:updated', onUpdated);
-      };
+      sock.on('watch:invite-updated', onWatchInviteUpdated);
+      return () => { sock.off('notification:new', onNew); sock.off('notification:updated', onUpdated); sock.off('watch:invite-updated', onWatchInviteUpdated); };
     });
   }, [isNormal, reloadRequestPreview]);
 
@@ -386,12 +388,7 @@ export default function NotificationsPage() {
         )}
       </div>
 
-      <Sheet
-        open={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
-        title={tr('notifications.settingsTitle')}
-        size="md"
-      >
+      <Sheet open={settingsOpen} onClose={() => setSettingsOpen(false)} title={tr('notifications.settingsTitle')} size="md">
         <PrivacyNotifCard embedded />
       </Sheet>
     </AppShell>

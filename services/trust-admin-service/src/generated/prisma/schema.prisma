@@ -43,6 +43,7 @@ model PrivacySettings {
   isTeen                 Boolean  @default(false)
   privateAccount         Boolean  @default(false)
   allowStrangerDms       Boolean  @default(true)
+  watchInvitePolicy      String   @default("EVERYONE") @db.VarChar(16)
   personalizedAds        Boolean  @default(false)
   sensitiveContentFilter String   @default("STANDARD") @db.VarChar(16)
   updatedAt              DateTime @updatedAt

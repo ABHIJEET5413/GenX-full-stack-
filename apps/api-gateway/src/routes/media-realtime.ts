@@ -6,18 +6,15 @@ import {
   callSignalSchema,
   createCallSchema,
   createLiveStreamSchema,
-  createWatchPartySchema,
   liveStreamChatSchema,
   liveStreamParamsSchema,
   respondCallSchema,
-  watchPartyChatSchema,
-  watchPartyParamsSchema,
-  watchPartyPlaybackSchema,
 } from '@genx/shared-types';
 import type { AccessVerifier } from '../access-verifier.js';
 import type { ServiceResult } from '../http-utils.js';
 import type { MessagingServiceClient } from '../messaging-client.js';
 import { buildCursorQuery, registerProtectedGet, registerProtectedPost, requireNormalUser, type ServiceForwardClient } from './helpers.js';
+import { registerWatchTogetherRoutes } from './watch-together.js';
 
 export type MediaRealtimeClients = {
   callClient?: ServiceForwardClient | undefined;
@@ -25,7 +22,9 @@ export type MediaRealtimeClients = {
   watchClient?: ServiceForwardClient | undefined;
   userClient?: ServiceForwardClient | undefined;
   messagingClient?: MessagingServiceClient | undefined;
+  trustClient?: ServiceForwardClient | undefined;
   accessVerifier?: AccessVerifier | undefined;
+  mediaUrlSigner?: { createDownload(objectKey: string): string } | undefined;
 };
 
 const syncMessagingCall = async (
@@ -60,11 +59,10 @@ const postDynamic = (
 
 export const registerMediaRealtimeRoutes = (
   app: FastifyInstance,
-  { callClient, liveClient, watchClient, userClient, messagingClient, accessVerifier }: MediaRealtimeClients,
+  { callClient, liveClient, watchClient, userClient, messagingClient, trustClient, accessVerifier, mediaUrlSigner }: MediaRealtimeClients,
 ): void => {
   const CALL_DOWN = 'CALL_SERVICE_UNAVAILABLE';
   const LIVE_DOWN = 'LIVE_SERVICE_UNAVAILABLE';
-  const WATCH_DOWN = 'WATCH_SERVICE_UNAVAILABLE';
 
   // Calls & TURN
   registerProtectedGet(app, '/v1/calls/ice-config', callClient, accessVerifier, CALL_DOWN, () => '/v1/calls/ice-config');
@@ -194,36 +192,6 @@ export const registerMediaRealtimeRoutes = (
     { params: liveStreamParamsSchema, querystring: callHistoryQuerySchema },
   );
 
-  // Watch Parties
-  registerProtectedPost(app, '/v1/watch/parties', createWatchPartySchema, watchClient, accessVerifier, WATCH_DOWN);
-  registerProtectedGet(
-    app,
-    '/v1/watch/parties',
-    watchClient,
-    accessVerifier,
-    WATCH_DOWN,
-    (req) => `/v1/watch/parties?${buildCursorQuery(callHistoryQuerySchema.parse(req.query))}`,
-    { querystring: callHistoryQuerySchema },
-  );
-  registerProtectedGet(
-    app,
-    '/v1/watch/parties/:partyId',
-    watchClient,
-    accessVerifier,
-    WATCH_DOWN,
-    (req) => `/v1/watch/parties/${encodeURIComponent(watchPartyParamsSchema.parse(req.params).partyId)}`,
-    { params: watchPartyParamsSchema },
-  );
-  postDynamic(app, '/v1/watch/parties/:partyId/join', watchClient, accessVerifier, WATCH_DOWN, (req) => `/v1/watch/parties/${encodeURIComponent(watchPartyParamsSchema.parse(req.params).partyId)}/join`, { params: watchPartyParamsSchema });
-  postDynamic(app, '/v1/watch/parties/:partyId/sync', watchClient, accessVerifier, WATCH_DOWN, (req) => `/v1/watch/parties/${encodeURIComponent(watchPartyParamsSchema.parse(req.params).partyId)}/sync`, { params: watchPartyParamsSchema, body: watchPartyPlaybackSchema });
-  postDynamic(app, '/v1/watch/parties/:partyId/chat', watchClient, accessVerifier, WATCH_DOWN, (req) => `/v1/watch/parties/${encodeURIComponent(watchPartyParamsSchema.parse(req.params).partyId)}/chat`, { params: watchPartyParamsSchema, body: watchPartyChatSchema });
-  registerProtectedGet(
-    app,
-    '/v1/watch/parties/:partyId/chat',
-    watchClient,
-    accessVerifier,
-    WATCH_DOWN,
-    (req) => `/v1/watch/parties/${encodeURIComponent(watchPartyParamsSchema.parse(req.params).partyId)}/chat?${buildCursorQuery(callHistoryQuerySchema.parse(req.query))}`,
-    { params: watchPartyParamsSchema, querystring: callHistoryQuerySchema },
-  );
+  // Watch Together (private invite-only synchronized YouTube + LiveKit SFU rooms)
+  registerWatchTogetherRoutes(app, { watchClient, userClient, messagingClient, trustClient, accessVerifier, mediaUrlSigner });
 };

@@ -15,7 +15,7 @@ export const DM_MAX_AUDIO_BYTES = 25 * 1024 * 1024;
 export const DM_MAX_AUDIO_DURATION_MS = 5 * 60 * 1000;
 
 export const conversationFolderSchema = z.enum(['inbox', 'requests', 'archived']);
-export const dmMessageTypeSchema = z.enum(['TEXT', 'IMAGE', 'VIDEO', 'GIF', 'AUDIO', 'POST_SHARE', 'SYSTEM']);
+export const dmMessageTypeSchema = z.enum(['TEXT', 'IMAGE', 'VIDEO', 'GIF', 'AUDIO', 'POST_SHARE', 'WATCH_INVITE', 'SYSTEM']);
 export const dmReportReasonSchema = z.enum(['SPAM', 'FAKE_ACCOUNT', 'HARASSMENT', 'OTHER']);
 
 export const dmMediaAttachmentSchema = z

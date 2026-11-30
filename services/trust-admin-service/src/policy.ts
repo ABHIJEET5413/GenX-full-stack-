@@ -1,9 +1,12 @@
 export type AdminRole = 'USER' | 'TRUST_REVIEWER' | 'ADMIN';
 
+export type WatchInvitePolicyValue = 'EVERYONE' | 'FOLLOWING' | 'NOBODY';
+
 export type TeenSafetyDefaults = {
   isTeen: boolean;
   privateAccount: boolean;
   allowStrangerDms: boolean;
+  watchInvitePolicy: WatchInvitePolicyValue;
   personalizedAds: boolean;
   sensitiveContentFilter: 'STANDARD' | 'STRICT';
 };
@@ -18,6 +21,7 @@ export const computePrivacyDefaults = (
   overrides?: {
     privateAccount?: boolean | undefined;
     allowStrangerDms?: boolean | undefined;
+    watchInvitePolicy?: WatchInvitePolicyValue | undefined;
     personalizedAds?: boolean | undefined;
     sensitiveContentFilter?: 'STANDARD' | 'STRICT' | undefined;
   },
@@ -29,6 +33,7 @@ export const computePrivacyDefaults = (
       isTeen: true,
       privateAccount: true,
       allowStrangerDms: false,
+      watchInvitePolicy: overrides?.watchInvitePolicy === 'NOBODY' ? 'NOBODY' : 'FOLLOWING',
       personalizedAds: false,
       sensitiveContentFilter: 'STRICT',
     };
@@ -37,6 +42,7 @@ export const computePrivacyDefaults = (
     isTeen: false,
     privateAccount: overrides?.privateAccount ?? false,
     allowStrangerDms: overrides?.allowStrangerDms ?? true,
+    watchInvitePolicy: overrides?.watchInvitePolicy ?? 'EVERYONE',
     personalizedAds: overrides?.personalizedAds ?? false,
     sensitiveContentFilter: overrides?.sensitiveContentFilter ?? 'STANDARD',
   };

@@ -150,6 +150,7 @@ exports.Prisma.PrivacySettingsScalarFieldEnum = {
   isTeen: 'isTeen',
   privateAccount: 'privateAccount',
   allowStrangerDms: 'allowStrangerDms',
+  watchInvitePolicy: 'watchInvitePolicy',
   personalizedAds: 'personalizedAds',
   sensitiveContentFilter: 'sensitiveContentFilter',
   updatedAt: 'updatedAt'

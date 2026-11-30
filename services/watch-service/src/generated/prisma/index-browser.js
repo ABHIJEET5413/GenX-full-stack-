@@ -125,13 +125,23 @@ exports.Prisma.WatchPartyScalarFieldEnum = {
   id: 'id',
   hostId: 'hostId',
   title: 'title',
+  videoTitle: 'videoTitle',
   sourceType: 'sourceType',
   sourceUrl: 'sourceUrl',
+  isPrivate: 'isPrivate',
+  roomState: 'roomState',
+  controlPolicy: 'controlPolicy',
+  locked: 'locked',
+  theme: 'theme',
+  livekitRoomName: 'livekitRoomName',
+  queue: 'queue',
   status: 'status',
   positionMs: 'positionMs',
   playbackRate: 'playbackRate',
   serverTimestampMs: 'serverTimestampMs',
   version: 'version',
+  lastActivityAt: 'lastActivityAt',
+  endedAt: 'endedAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -139,13 +149,48 @@ exports.Prisma.WatchPartyScalarFieldEnum = {
 exports.Prisma.WatchPartyMemberScalarFieldEnum = {
   partyId: 'partyId',
   userId: 'userId',
-  joinedAt: 'joinedAt'
+  role: 'role',
+  username: 'username',
+  displayName: 'displayName',
+  avatarUrl: 'avatarUrl',
+  micEnabled: 'micEnabled',
+  camEnabled: 'camEnabled',
+  active: 'active',
+  joinedAt: 'joinedAt',
+  leftAt: 'leftAt'
+};
+
+exports.Prisma.WatchPartyInviteScalarFieldEnum = {
+  id: 'id',
+  partyId: 'partyId',
+  inviterId: 'inviterId',
+  inviteeId: 'inviteeId',
+  status: 'status',
+  dmConversationId: 'dmConversationId',
+  dmMessageId: 'dmMessageId',
+  notificationId: 'notificationId',
+  expiresAt: 'expiresAt',
+  respondedAt: 'respondedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.WatchPartyBanScalarFieldEnum = {
+  partyId: 'partyId',
+  userId: 'userId',
+  bannedBy: 'bannedBy',
+  reason: 'reason',
+  createdAt: 'createdAt'
 };
 
 exports.Prisma.WatchPartyChatScalarFieldEnum = {
   id: 'id',
   partyId: 'partyId',
   senderId: 'senderId',
+  senderUsername: 'senderUsername',
+  senderDisplayName: 'senderDisplayName',
+  senderAvatarUrl: 'senderAvatarUrl',
+  kind: 'kind',
   body: 'body',
   idempotencyKey: 'idempotencyKey',
   createdAt: 'createdAt'
@@ -198,6 +243,8 @@ exports.Prisma.NullsOrder = {
 exports.Prisma.ModelName = {
   WatchParty: 'WatchParty',
   WatchPartyMember: 'WatchPartyMember',
+  WatchPartyInvite: 'WatchPartyInvite',
+  WatchPartyBan: 'WatchPartyBan',
   WatchPartyChat: 'WatchPartyChat',
   WatchOperation: 'WatchOperation',
   OutboxEvent: 'OutboxEvent'

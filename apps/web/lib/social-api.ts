@@ -978,9 +978,9 @@ export const socialApi = {
       method: 'POST',
       body: JSON.stringify({ ...input, idempotencyKey: idempotencyKey() }),
     }),
-  privacySettings: (): Promise<{ ageYears: number; isTeen: boolean; privateAccount: boolean; allowStrangerDms: boolean }> =>
+  privacySettings: (): Promise<{ ageYears: number; isTeen: boolean; privateAccount: boolean; allowStrangerDms: boolean; watchInvitePolicy?: 'EVERYONE' | 'FOLLOWING' | 'NOBODY' }> =>
     request('/v1/privacy/settings'),
-  updatePrivacySettings: (input: { ageYears: number; privateAccount?: boolean; allowStrangerDms?: boolean }): Promise<{ ageYears: number; isTeen: boolean; privateAccount: boolean; allowStrangerDms: boolean }> =>
+  updatePrivacySettings: (input: { ageYears: number; privateAccount?: boolean; allowStrangerDms?: boolean; watchInvitePolicy?: 'EVERYONE' | 'FOLLOWING' | 'NOBODY' }): Promise<{ ageYears: number; isTeen: boolean; privateAccount: boolean; allowStrangerDms: boolean; watchInvitePolicy?: 'EVERYONE' | 'FOLLOWING' | 'NOBODY' }> =>
     request('/v1/privacy/settings', { method: 'POST', body: JSON.stringify({ ...input, idempotencyKey: idempotencyKey() }) }),
   requestDataExport: (): Promise<{ id: string; status: string }> =>
     request('/v1/privacy/export', { method: 'POST', body: JSON.stringify({ idempotencyKey: idempotencyKey() }) }),

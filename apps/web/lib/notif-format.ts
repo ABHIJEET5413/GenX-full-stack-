@@ -113,6 +113,8 @@ export const formatNotificationActionText = (item: NotificationViewDto, tr: TrFn
         time,
       });
     }
+    case 'WATCH_INVITE':
+      return tr('notifications.watchInvite');
     case 'SYSTEM':
       return tr('notifications.systemNotice', { preview });
     default:
@@ -133,6 +135,11 @@ export const notificationHref = (item: NotificationViewDto): string | null => {
     case 'CONVERSATION':
     case 'CALL':
       return item.target.conversationId ? `/messages/${item.target.conversationId}` : `/u/${item.actor.username || item.actor.id}`;
+    case 'WATCH_PARTY': {
+      const partyId = typeof item.metadata?.partyId === 'string' ? item.metadata.partyId : item.target.id;
+      const inviteId = typeof item.metadata?.inviteId === 'string' ? item.metadata.inviteId : '';
+      return `/watch?room=${encodeURIComponent(partyId)}${inviteId ? `&invite=${encodeURIComponent(inviteId)}` : ''}`;
+    }
     case 'USER':
       return `/u/${item.actor.username || item.actor.id}`;
     case 'SYSTEM':

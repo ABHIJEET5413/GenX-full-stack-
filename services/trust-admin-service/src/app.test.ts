@@ -15,9 +15,12 @@ describe('trust-admin policy, teen defaults, export/delete sagas & admin RBAC', 
       isTeen: true,
       privateAccount: true,
       allowStrangerDms: false,
+      watchInvitePolicy: 'FOLLOWING',
       personalizedAds: false,
       sensitiveContentFilter: 'STRICT',
     });
+    const adult = computePrivacyDefaults(22, { watchInvitePolicy: 'NOBODY' });
+    expect(adult.watchInvitePolicy).toBe('NOBODY');
 
     expect(canAdjudicateReport('USER', USER, TARGET)).toBe(false);
     expect(canAdjudicateReport('ADMIN', ADMIN, ADMIN)).toBe(false);
@@ -48,7 +51,7 @@ describe('trust-admin policy, teen defaults, export/delete sagas & admin RBAC', 
         statement: input.statement, status: 'PENDING', createdAt: new Date().toISOString(),
       }),
       updatePrivacy: async (userId, input) => ({ userId, ageYears: input.ageYears, ...computePrivacyDefaults(input.ageYears, input) }),
-      getPrivacy: async (userId) => ({ userId, ageYears: 24, isTeen: false, privateAccount: false, allowStrangerDms: true, personalizedAds: false, sensitiveContentFilter: 'STANDARD' }),
+      getPrivacy: async (userId) => ({ userId, ageYears: 24, isTeen: false, privateAccount: false, allowStrangerDms: true, watchInvitePolicy: 'EVERYONE', personalizedAds: false, sensitiveContentFilter: 'STANDARD' }),
       requestDataExport: async (userId) => ({ id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', userId, kind: 'EXPORT', status: 'COLLECTING', bundleUrl: null, createdAt: new Date().toISOString() }),
       requestAccountDeletion: async (userId) => ({ id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', userId, kind: 'DELETE', status: 'GRACE_PERIOD', bundleUrl: null, createdAt: new Date().toISOString() }),
       listAuditLogs: async (role) => {

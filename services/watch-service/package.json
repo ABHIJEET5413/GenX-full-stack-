@@ -19,6 +19,8 @@
     "@genx/shared-types": "workspace:*",
     "@prisma/client": "^6.2.1",
     "fastify": "^5.2.1",
+    "ioredis": "^5.4.2",
+    "jose": "^6.2.19",
     "zod": "^4.2.0"
   },
   "devDependencies": {

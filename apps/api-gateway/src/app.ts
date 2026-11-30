@@ -135,7 +135,7 @@ export const buildGateway = ({
   registerPostCommentsGatewayRoutes(app, { contentClient, messagingClient, accessVerifier, mediaUrlSigner });
   registerShareGatewayRoutes(app, { contentClient, messagingClient, accessVerifier, mediaUrlSigner });
   registerDiscoveryRoutes(app, { contentClient, userClient, searchClient, authClient, messagingClient, accessVerifier, mediaUrlSigner });
-  registerMediaRealtimeRoutes(app, { callClient, liveClient, watchClient, userClient, messagingClient, accessVerifier });
+  registerMediaRealtimeRoutes(app, { callClient, liveClient, watchClient, userClient, messagingClient, trustClient, accessVerifier, mediaUrlSigner });
   registerPlayMatchmakingRoutes(app, { gameClient, matchmakingClient, accessVerifier });
   registerCommunityRoutes(app, { communityClient, accessVerifier });
   registerCreatorRecommendationRoutes(app, { recommendationClient, accessVerifier });

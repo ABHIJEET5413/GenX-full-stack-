@@ -8,7 +8,7 @@ export const sanitizeDmText = (raw: string | null | undefined): string | null =>
 };
 
 export const normalizeMessageType = (rawType: string | null | undefined, attachmentType?: string | null): DmMessageType => {
-  if (rawType === 'IMAGE' || rawType === 'VIDEO' || rawType === 'GIF' || rawType === 'AUDIO' || rawType === 'POST_SHARE' || rawType === 'SYSTEM') {
+  if (rawType === 'IMAGE' || rawType === 'VIDEO' || rawType === 'GIF' || rawType === 'AUDIO' || rawType === 'POST_SHARE' || rawType === 'WATCH_INVITE' || rawType === 'SYSTEM') {
     return rawType;
   }
   if (attachmentType === 'IMAGE') return 'IMAGE';
@@ -91,6 +91,8 @@ export const formatInboxPreview = (
       return `${prefix}Sent a voice message`;
     case 'POST_SHARE':
       return `${prefix}Sent a post/reel`;
+    case 'WATCH_INVITE':
+      return msg.senderId === viewerId ? 'You: Invited to watch together' : 'Invited you to watch together';
     default: {
       if (msg.attachmentType === 'FILE') return `${prefix}Sent an attachment`;
       const text = msg.body?.replace(/\s+/g, ' ').trim();

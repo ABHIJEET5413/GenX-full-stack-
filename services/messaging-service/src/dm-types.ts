@@ -1,5 +1,5 @@
 export type DmFolder = 'inbox' | 'requests' | 'archived';
-export type DmMessageType = 'TEXT' | 'IMAGE' | 'VIDEO' | 'GIF' | 'AUDIO' | 'POST_SHARE' | 'SYSTEM';
+export type DmMessageType = 'TEXT' | 'IMAGE' | 'VIDEO' | 'GIF' | 'AUDIO' | 'POST_SHARE' | 'WATCH_INVITE' | 'SYSTEM';
 export type DmConversationStatus = 'ACTIVE' | 'PENDING';
 export type DmMemberRole = 'SENDER' | 'RECIPIENT' | 'MEMBER';
 

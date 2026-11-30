@@ -1,0 +1,347 @@
+.shell {
+  display: grid;
+  gap: 24px;
+  padding: 6px 0 36px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.hero {
+  position: relative;
+  border-radius: 24px;
+  padding: 26px 26px 24px;
+  border: 1px solid color-mix(in srgb, var(--accent, #ff2e93) 28%, var(--line));
+  background:
+    radial-gradient(circle at 88% 12%, color-mix(in srgb, var(--accent, #ff2e93) 20%, transparent), transparent 46%),
+    radial-gradient(circle at 12% 90%, color-mix(in srgb, var(--accentViolet, #8b5cf6) 18%, transparent), transparent 52%),
+    var(--surfaceElevated, #131320);
+  display: grid;
+  gap: 12px;
+}
+
+.badgeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.heroBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent, #ff2e93);
+  background: color-mix(in srgb, var(--accent, #ff2e93) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent, #ff2e93) 34%, transparent);
+}
+
+.capNote {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.heroTitle {
+  margin: 0;
+  font-size: clamp(1.55rem, 3vw, 2.05rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+}
+
+.heroSub {
+  margin: 0;
+  max-width: 640px;
+  font-size: 0.94rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 860px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.card {
+  min-width: 0;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--surfaceElevated, var(--surface));
+  padding: 20px;
+  display: grid;
+  gap: 16px;
+}
+
+.cardTitle {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+}
+
+.label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.input {
+  width: 100%;
+  height: 42px;
+  padding: 0 13px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-family: inherit;
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--accent, #ff2e93);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #ff2e93) 18%, transparent);
+}
+
+.previewBox {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 75%, transparent);
+}
+
+.previewThumb {
+  width: 92px;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.previewMeta {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.previewId {
+  color: var(--ink);
+  font-weight: 700;
+  font-family: var(--font-mono, monospace);
+}
+
+.starterRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.starterChip {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.starterChip:hover {
+  border-color: var(--accent, #ff2e93);
+  background: color-mix(in srgb, var(--accent, #ff2e93) 10%, var(--surface));
+}
+
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.themeGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 560px) {
+  .hero {
+    padding: 18px 16px;
+  }
+  .card {
+    padding: 14px;
+  }
+  .themeGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .roomItem {
+    gap: 10px;
+  }
+  .roomThumb {
+    width: 68px;
+  }
+}
+
+.segBtn {
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.segBtnActive {
+  color: var(--ink);
+  border-color: var(--accent, #ff2e93);
+  background: color-mix(in srgb, var(--accent, #ff2e93) 14%, var(--surface));
+}
+
+.createBtn {
+  height: 44px;
+  border: none;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #ff2e93, #8b5cf6);
+  color: #fff;
+  font-size: 0.92rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 10px 24px rgba(255, 46, 147, 0.25);
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.createBtn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.createBtn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.errorText {
+  color: #f87171;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.roomList {
+  display: grid;
+  gap: 10px;
+}
+
+.roomItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  transition: border-color 0.15s ease;
+}
+
+.roomItem:hover {
+  border-color: color-mix(in srgb, var(--accent, #ff2e93) 45%, var(--line));
+}
+
+.roomThumb {
+  width: 84px;
+  aspect-ratio: 16 / 9;
+  border-radius: 9px;
+  object-fit: cover;
+  background: #141422;
+  flex-shrink: 0;
+}
+
+.roomInfo {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  gap: 3px;
+}
+
+.roomName {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.roomMeta {
+  font-size: 0.76rem;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.enterBtn {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: none;
+  background: linear-gradient(135deg, #ff2e93, #8b5cf6);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.emptyBox {
+  padding: 26px 16px;
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  color: var(--muted);
+}
+
+.emptyBox strong {
+  color: var(--ink);
+  font-size: 0.94rem;
+}
+
+.emptyBox p {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  max-width: 300px;
+}

@@ -13,6 +13,7 @@ export type DmSocketHandlers = {
   onRequestAccepted?: (payload: { conversationId: string; acceptedBy: string; systemMessage: DmMessageView }) => void;
   onTyping?: (payload: { conversationId: string; userId: string; active: boolean }) => void;
   onPresence?: (payload: { userId: string; online: boolean; lastActiveAt: string }) => void;
+  onWatchInviteUpdated?: (payload: { inviteId: string; partyId: string; status: string; dmMessageId?: string | null; dmConversationId?: string | null }) => void;
 };
 
 export function useDmSocket(
@@ -75,6 +76,9 @@ export function useDmSocket(
           lastActiveAt: payload.updatedAt,
         });
       };
+      const onWatchInviteUpdated = (payload: { inviteId: string; partyId: string; status: string; dmMessageId?: string | null; dmConversationId?: string | null }) => {
+        handlersRef.current.onWatchInviteUpdated?.(payload);
+      };
 
       socket.on('connect', onConnect);
       socket.on('disconnect', onDisconnect);
@@ -86,6 +90,7 @@ export function useDmSocket(
       socket.on('typing:start', onTypingStart);
       socket.on('typing:stop', onTypingStop);
       socket.on('presence:update', onPresence);
+      socket.on('watch:invite-updated', onWatchInviteUpdated);
 
       return () => {
         socket.off('connect', onConnect);
@@ -98,6 +103,7 @@ export function useDmSocket(
         socket.off('typing:start', onTypingStart);
         socket.off('typing:stop', onTypingStop);
         socket.off('presence:update', onPresence);
+        socket.off('watch:invite-updated', onWatchInviteUpdated);
       };
     });
 

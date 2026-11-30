@@ -83,6 +83,32 @@ export function NotificationRow({
       );
     }
 
+    if (item.type === 'WATCH_INVITE' && targetUrl) {
+      const status = typeof item.metadata?.status === 'string' ? item.metadata.status : 'PENDING';
+      const inactive = status === 'EXPIRED' || status === 'ROOM_ENDED' || status === 'IGNORED';
+      return (
+        <Button
+          type="button"
+          size="sm"
+          disabled={inactive}
+          onClick={() => {
+            if (!item.isRead) onMarkRead(item.id);
+            router.push(targetUrl);
+          }}
+        >
+          {status === 'ACCEPTED'
+            ? tr('watch.inviteStatusJoined')
+            : status === 'IGNORED'
+              ? tr('watch.inviteStatusIgnored')
+              : status === 'ROOM_ENDED'
+                ? tr('watch.inviteStatusEnded')
+                : status === 'EXPIRED'
+                  ? tr('watch.inviteStatusExpired')
+                  : tr('notifications.watchInviteJoin')}
+        </Button>
+      );
+    }
+
     if (
       item.target &&
       (item.target.kind === 'POST' || item.target.kind === 'REEL' || item.target.kind === 'COMMENT' || isStoryType) &&

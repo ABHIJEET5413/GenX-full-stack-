@@ -36,6 +36,7 @@ export default function SettingsPage() {
   const [ageYears, setAgeYears] = useState(21);
   const [privateAccount, setPrivateAccount] = useState(false);
   const [allowStrangerDms, setAllowStrangerDms] = useState(true);
+  const [watchInvitePolicy, setWatchInvitePolicy] = useState<'EVERYONE' | 'FOLLOWING' | 'NOBODY'>('EVERYONE');
   const [presenceVisibility, setPresenceVisibility] = useState<PresenceVisibility>('EVERYONE');
   const [showActivityStatus, setShowActivityStatus] = useState(true);
   const [showNearby, setShowNearby] = useState(false);
@@ -56,6 +57,7 @@ export default function SettingsPage() {
           setAgeYears(priv.ageYears);
           setPrivateAccount(priv.privateAccount);
           setAllowStrangerDms(priv.allowStrangerDms);
+          if (priv.watchInvitePolicy) setWatchInvitePolicy(priv.watchInvitePolicy);
         }
         if (meta) {
           setPrivateAccount(meta.isPrivate);
@@ -74,12 +76,26 @@ export default function SettingsPage() {
     const next = !privateAccount;
     setPrivateAccount(next);
     try {
-      const res = await socialApi.updatePrivacySettings({ ageYears, privateAccount: next, allowStrangerDms });
+      const res = await socialApi.updatePrivacySettings({ ageYears, privateAccount: next, allowStrangerDms, watchInvitePolicy });
       setPrivateAccount(res.privateAccount);
       setAllowStrangerDms(res.allowStrangerDms);
+      if (res.watchInvitePolicy) setWatchInvitePolicy(res.watchInvitePolicy);
       addToast('success', tr('settingsPage.privacySaved'));
     } catch (err) {
       setPrivateAccount(!next);
+      addToast('error', formatApiError(err));
+    }
+  };
+
+  const changeWatchInvitePolicy = async (next: 'EVERYONE' | 'FOLLOWING' | 'NOBODY') => {
+    const prev = watchInvitePolicy;
+    setWatchInvitePolicy(next);
+    try {
+      const res = await socialApi.updatePrivacySettings({ ageYears, privateAccount, allowStrangerDms, watchInvitePolicy: next });
+      if (res.watchInvitePolicy) setWatchInvitePolicy(res.watchInvitePolicy);
+      addToast('success', tr('settingsPage.privacySaved'));
+    } catch (err) {
+      setWatchInvitePolicy(prev);
       addToast('error', formatApiError(err));
     }
   };
@@ -232,6 +248,22 @@ export default function SettingsPage() {
                         <span className={styles.switchKnob} />
                       </button>
                     </div>
+                  </div>
+
+                  <div className={styles.sectionCard}>
+                    <h2>{tr('settingsPage.watchInvitePolicyTitle')}</h2>
+                    <p className={styles.desc}>{tr('settingsPage.watchInvitePolicyDesc')}</p>
+                    <select
+                      aria-label={tr('settingsPage.watchInvitePolicyTitle')}
+                      className={styles.select}
+                      value={watchInvitePolicy}
+                      onChange={(e) => void changeWatchInvitePolicy(e.target.value as 'EVERYONE' | 'FOLLOWING' | 'NOBODY')}
+                      data-testid="settings-watch-invite-policy"
+                    >
+                      <option value="EVERYONE">{tr('settingsPage.watchInviteEveryone')}</option>
+                      <option value="FOLLOWING">{tr('settingsPage.watchInviteFollowing')}</option>
+                      <option value="NOBODY">{tr('settingsPage.watchInviteNobody')}</option>
+                    </select>
                   </div>
                 </>
               )}

@@ -117,7 +117,7 @@ export class PrismaTrustRepository implements TrustRepository {
 
   async updatePrivacy(
     userId: string,
-    input: { ageYears: number; privateAccount?: boolean | undefined; allowStrangerDms?: boolean | undefined; personalizedAds?: boolean | undefined; sensitiveContentFilter?: 'STANDARD' | 'STRICT' | undefined; idempotencyKey: string },
+    input: { ageYears: number; privateAccount?: boolean | undefined; allowStrangerDms?: boolean | undefined; watchInvitePolicy?: 'EVERYONE' | 'FOLLOWING' | 'NOBODY' | undefined; personalizedAds?: boolean | undefined; sensitiveContentFilter?: 'STANDARD' | 'STRICT' | undefined; idempotencyKey: string },
   ): Promise<PrivacySettingsView> {
     const defaults = computePrivacyDefaults(input.ageYears, input);
     const saved = await this.prisma.privacySettings.upsert({
@@ -131,6 +131,7 @@ export class PrismaTrustRepository implements TrustRepository {
       isTeen: saved.isTeen,
       privateAccount: saved.privateAccount,
       allowStrangerDms: saved.allowStrangerDms,
+      watchInvitePolicy: (saved.watchInvitePolicy as 'EVERYONE' | 'FOLLOWING' | 'NOBODY') ?? 'EVERYONE',
       personalizedAds: saved.personalizedAds,
       sensitiveContentFilter: saved.sensitiveContentFilter as 'STANDARD' | 'STRICT',
     };
@@ -139,7 +140,7 @@ export class PrismaTrustRepository implements TrustRepository {
   async getPrivacy(userId: string): Promise<PrivacySettingsView> {
     const row = await this.prisma.privacySettings.findUnique({ where: { userId } });
     if (!row) {
-      return { userId, ageYears: 18, isTeen: false, privateAccount: false, allowStrangerDms: true, personalizedAds: false, sensitiveContentFilter: 'STANDARD' };
+      return { userId, ageYears: 18, isTeen: false, privateAccount: false, allowStrangerDms: true, watchInvitePolicy: 'EVERYONE', personalizedAds: false, sensitiveContentFilter: 'STANDARD' };
     }
     return {
       userId: row.userId,
@@ -147,6 +148,7 @@ export class PrismaTrustRepository implements TrustRepository {
       isTeen: row.isTeen,
       privateAccount: row.privateAccount,
       allowStrangerDms: row.allowStrangerDms,
+      watchInvitePolicy: (row.watchInvitePolicy as 'EVERYONE' | 'FOLLOWING' | 'NOBODY') ?? 'EVERYONE',
       personalizedAds: row.personalizedAds,
       sensitiveContentFilter: row.sensitiveContentFilter as 'STANDARD' | 'STRICT',
     };

@@ -292,7 +292,7 @@ export type NotificationActorDto = {
 };
 
 export type NotificationTargetDto = {
-  kind: 'POST' | 'REEL' | 'COMMENT' | 'USER' | 'CONVERSATION' | 'CALL' | 'SYSTEM';
+  kind: 'POST' | 'REEL' | 'COMMENT' | 'USER' | 'CONVERSATION' | 'CALL' | 'WATCH_PARTY' | 'SYSTEM';
   id: string;
   thumbnailUrl?: string | null;
   commentId?: string | null;

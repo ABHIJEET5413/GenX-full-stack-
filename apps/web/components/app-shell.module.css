@@ -391,6 +391,41 @@
   border: 1px solid rgba(0, 229, 255, 0.28);
 }
 
+.watchNavLink {
+  gap: 8px;
+  padding: 7px 8px;
+  font-size: 0.84rem;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--accent, #ff2e93) 12%, transparent) 0%,
+    color-mix(in srgb, var(--accentViolet, #8b5cf6) 13%, transparent) 100%
+  );
+  border-color: color-mix(in srgb, var(--accent, #ff2e93) 26%, transparent);
+}
+
+.watchNavLink:hover {
+  border-color: color-mix(in srgb, var(--accent, #ff2e93) 56%, transparent);
+  box-shadow: 0 6px 18px rgba(255, 46, 147, 0.18);
+}
+
+.watchNavLink .navIcon {
+  color: var(--accent, #ff2e93);
+}
+
+.watchWorldTag {
+  margin-left: auto;
+  padding: 1px 5px;
+  border-radius: 999px;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--accent, #ff2e93);
+  background: rgba(255, 46, 147, 0.12);
+  border: 1px solid rgba(255, 46, 147, 0.3);
+  flex-shrink: 0;
+}
+
 .navBadge {
   margin-left: auto;
   min-width: 20px;
@@ -640,6 +675,7 @@
   .navLockIcon,
   .navBadge,
   .playWorldTag,
+  .watchWorldTag,
   .controlRow,
   .bottomActions {
     display: none;
@@ -699,8 +735,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    padding: 10px 16px;
+    gap: 6px;
+    padding: 8px 12px;
     border-bottom: 1px solid var(--line);
     background: color-mix(in srgb, var(--surface) 80%, transparent);
     backdrop-filter: blur(16px);
@@ -710,7 +746,50 @@
   .mobileControls {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 5px;
+    min-width: 0;
+  }
+
+  .mobileWorldBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 32px;
+    padding: 0 9px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surfaceElevated);
+    color: var(--ink);
+    text-decoration: none;
+    font-size: 0.72rem;
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .mobilePlayBtn {
+    border-color: color-mix(in srgb, #22d3ee 34%, var(--line));
+  }
+
+  .mobileWatchBtn {
+    border-color: color-mix(in srgb, #ff2e93 36%, var(--line));
+  }
+
+  .mobileWatchFull {
+    display: inline;
+  }
+
+  .mobileWatchShort {
+    display: none;
+  }
+
+  @media (max-width: 440px) {
+    .mobileWatchFull {
+      display: none;
+    }
+    .mobileWatchShort {
+      display: inline;
+    }
   }
 
   .main {

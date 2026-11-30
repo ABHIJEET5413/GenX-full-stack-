@@ -8,6 +8,7 @@ import { canEditMessage } from '../lib/dm-offline-queue';
 import type { DmMessageView, DmPeerSummary } from '../lib/dm-types';
 import { useLocale } from './app-providers';
 import { PhoneIcon, VideoIcon } from './call-icons';
+import { DmWatchInviteCard, parseWatchInviteMeta } from './dm-watch-invite-card';
 import s from './dm-message-bubble.module.css';
 
 const QUICK_REACTIONS = ['❤️', '😂', '😮', '😢', '🙏', '👍'];
@@ -142,6 +143,11 @@ export function DmMessageBubble({
             </div>
           ) : (
             <>
+              {msg.type === 'WATCH_INVITE' && (() => {
+                const inviteMeta = parseWatchInviteMeta(msg.mediaMeta);
+                return inviteMeta ? <DmWatchInviteCard meta={inviteMeta} isMine={isMine} /> : null;
+              })()}
+
               {msg.type === 'POST_SHARE' && (
                 !msg.sharedPost || msg.sharedPost.isPrivateRestricted ? (
                   <div className={`${s.sharedCard} ${s.sharedPrivateCard}`}>
@@ -197,7 +203,7 @@ export function DmMessageBubble({
                 </div>
               )}
 
-              {textValue && (
+              {textValue && msg.type !== 'WATCH_INVITE' && (
                 <div className={`${s.bubble} ${isMine ? s.bubbleMine : s.bubblePeer}`}>
                   {splitSafeLinks(textValue).map((seg, i) =>
                     seg.type === 'link' ? (
@@ -247,7 +253,7 @@ export function DmMessageBubble({
                   <Reply size={12} strokeWidth={2} />
                 </button>
               )}
-              {textValue && (
+              {textValue && msg.type !== 'WATCH_INVITE' && (
                 <button type="button" className={s.actBtn} aria-label={tr('messages.copyText')} onClick={handleCopy}>
                   <Copy size={12} strokeWidth={2} />
                 </button>

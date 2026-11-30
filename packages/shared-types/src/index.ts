@@ -502,6 +502,7 @@ export const updatePrivacySettingsSchema = z.object({
   allowStrangerDms: z.boolean().optional(),
   personalizedAds: z.boolean().optional(),
   sensitiveContentFilter: z.enum(['STANDARD', 'STRICT']).optional(),
+  watchInvitePolicy: z.enum(['EVERYONE', 'FOLLOWING', 'NOBODY']).optional(),
   idempotencyKey: z.string().uuid(),
 }).strict();
 export const dataRightRequestSchema = z.object({
@@ -584,3 +585,4 @@ export * from './calls.js';
 export * from './notifications.js';
 export * from './profile.js';
 export * from './play-world.js';
+export * from './watch-together.js';

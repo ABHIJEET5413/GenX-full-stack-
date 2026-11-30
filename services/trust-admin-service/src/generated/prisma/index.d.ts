@@ -3682,6 +3682,7 @@ export namespace Prisma {
     isTeen: boolean | null
     privateAccount: boolean | null
     allowStrangerDms: boolean | null
+    watchInvitePolicy: string | null
     personalizedAds: boolean | null
     sensitiveContentFilter: string | null
     updatedAt: Date | null
@@ -3693,6 +3694,7 @@ export namespace Prisma {
     isTeen: boolean | null
     privateAccount: boolean | null
     allowStrangerDms: boolean | null
+    watchInvitePolicy: string | null
     personalizedAds: boolean | null
     sensitiveContentFilter: string | null
     updatedAt: Date | null
@@ -3704,6 +3706,7 @@ export namespace Prisma {
     isTeen: number
     privateAccount: number
     allowStrangerDms: number
+    watchInvitePolicy: number
     personalizedAds: number
     sensitiveContentFilter: number
     updatedAt: number
@@ -3725,6 +3728,7 @@ export namespace Prisma {
     isTeen?: true
     privateAccount?: true
     allowStrangerDms?: true
+    watchInvitePolicy?: true
     personalizedAds?: true
     sensitiveContentFilter?: true
     updatedAt?: true
@@ -3736,6 +3740,7 @@ export namespace Prisma {
     isTeen?: true
     privateAccount?: true
     allowStrangerDms?: true
+    watchInvitePolicy?: true
     personalizedAds?: true
     sensitiveContentFilter?: true
     updatedAt?: true
@@ -3747,6 +3752,7 @@ export namespace Prisma {
     isTeen?: true
     privateAccount?: true
     allowStrangerDms?: true
+    watchInvitePolicy?: true
     personalizedAds?: true
     sensitiveContentFilter?: true
     updatedAt?: true
@@ -3845,6 +3851,7 @@ export namespace Prisma {
     isTeen: boolean
     privateAccount: boolean
     allowStrangerDms: boolean
+    watchInvitePolicy: string
     personalizedAds: boolean
     sensitiveContentFilter: string
     updatedAt: Date
@@ -3875,6 +3882,7 @@ export namespace Prisma {
     isTeen?: boolean
     privateAccount?: boolean
     allowStrangerDms?: boolean
+    watchInvitePolicy?: boolean
     personalizedAds?: boolean
     sensitiveContentFilter?: boolean
     updatedAt?: boolean
@@ -3886,6 +3894,7 @@ export namespace Prisma {
     isTeen?: boolean
     privateAccount?: boolean
     allowStrangerDms?: boolean
+    watchInvitePolicy?: boolean
     personalizedAds?: boolean
     sensitiveContentFilter?: boolean
     updatedAt?: boolean
@@ -3897,6 +3906,7 @@ export namespace Prisma {
     isTeen?: boolean
     privateAccount?: boolean
     allowStrangerDms?: boolean
+    watchInvitePolicy?: boolean
     personalizedAds?: boolean
     sensitiveContentFilter?: boolean
     updatedAt?: boolean
@@ -3908,12 +3918,13 @@ export namespace Prisma {
     isTeen?: boolean
     privateAccount?: boolean
     allowStrangerDms?: boolean
+    watchInvitePolicy?: boolean
     personalizedAds?: boolean
     sensitiveContentFilter?: boolean
     updatedAt?: boolean
   }
 
-  export type PrivacySettingsOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"userId" | "ageYears" | "isTeen" | "privateAccount" | "allowStrangerDms" | "personalizedAds" | "sensitiveContentFilter" | "updatedAt", ExtArgs["result"]["privacySettings"]>
+  export type PrivacySettingsOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"userId" | "ageYears" | "isTeen" | "privateAccount" | "allowStrangerDms" | "watchInvitePolicy" | "personalizedAds" | "sensitiveContentFilter" | "updatedAt", ExtArgs["result"]["privacySettings"]>
 
   export type $PrivacySettingsPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "PrivacySettings"
@@ -3924,6 +3935,7 @@ export namespace Prisma {
       isTeen: boolean
       privateAccount: boolean
       allowStrangerDms: boolean
+      watchInvitePolicy: string
       personalizedAds: boolean
       sensitiveContentFilter: string
       updatedAt: Date
@@ -4355,6 +4367,7 @@ export namespace Prisma {
     readonly isTeen: FieldRef<"PrivacySettings", 'Boolean'>
     readonly privateAccount: FieldRef<"PrivacySettings", 'Boolean'>
     readonly allowStrangerDms: FieldRef<"PrivacySettings", 'Boolean'>
+    readonly watchInvitePolicy: FieldRef<"PrivacySettings", 'String'>
     readonly personalizedAds: FieldRef<"PrivacySettings", 'Boolean'>
     readonly sensitiveContentFilter: FieldRef<"PrivacySettings", 'String'>
     readonly updatedAt: FieldRef<"PrivacySettings", 'DateTime'>
@@ -8827,6 +8840,7 @@ export namespace Prisma {
     isTeen: 'isTeen',
     privateAccount: 'privateAccount',
     allowStrangerDms: 'allowStrangerDms',
+    watchInvitePolicy: 'watchInvitePolicy',
     personalizedAds: 'personalizedAds',
     sensitiveContentFilter: 'sensitiveContentFilter',
     updatedAt: 'updatedAt'
@@ -9164,6 +9178,7 @@ export namespace Prisma {
     isTeen?: BoolFilter<"PrivacySettings"> | boolean
     privateAccount?: BoolFilter<"PrivacySettings"> | boolean
     allowStrangerDms?: BoolFilter<"PrivacySettings"> | boolean
+    watchInvitePolicy?: StringFilter<"PrivacySettings"> | string
     personalizedAds?: BoolFilter<"PrivacySettings"> | boolean
     sensitiveContentFilter?: StringFilter<"PrivacySettings"> | string
     updatedAt?: DateTimeFilter<"PrivacySettings"> | Date | string
@@ -9175,6 +9190,7 @@ export namespace Prisma {
     isTeen?: SortOrder
     privateAccount?: SortOrder
     allowStrangerDms?: SortOrder
+    watchInvitePolicy?: SortOrder
     personalizedAds?: SortOrder
     sensitiveContentFilter?: SortOrder
     updatedAt?: SortOrder
@@ -9189,6 +9205,7 @@ export namespace Prisma {
     isTeen?: BoolFilter<"PrivacySettings"> | boolean
     privateAccount?: BoolFilter<"PrivacySettings"> | boolean
     allowStrangerDms?: BoolFilter<"PrivacySettings"> | boolean
+    watchInvitePolicy?: StringFilter<"PrivacySettings"> | string
     personalizedAds?: BoolFilter<"PrivacySettings"> | boolean
     sensitiveContentFilter?: StringFilter<"PrivacySettings"> | string
     updatedAt?: DateTimeFilter<"PrivacySettings"> | Date | string
@@ -9200,6 +9217,7 @@ export namespace Prisma {
     isTeen?: SortOrder
     privateAccount?: SortOrder
     allowStrangerDms?: SortOrder
+    watchInvitePolicy?: SortOrder
     personalizedAds?: SortOrder
     sensitiveContentFilter?: SortOrder
     updatedAt?: SortOrder
@@ -9219,6 +9237,7 @@ export namespace Prisma {
     isTeen?: BoolWithAggregatesFilter<"PrivacySettings"> | boolean
     privateAccount?: BoolWithAggregatesFilter<"PrivacySettings"> | boolean
     allowStrangerDms?: BoolWithAggregatesFilter<"PrivacySettings"> | boolean
+    watchInvitePolicy?: StringWithAggregatesFilter<"PrivacySettings"> | string
     personalizedAds?: BoolWithAggregatesFilter<"PrivacySettings"> | boolean
     sensitiveContentFilter?: StringWithAggregatesFilter<"PrivacySettings"> | string
     updatedAt?: DateTimeWithAggregatesFilter<"PrivacySettings"> | Date | string
@@ -9633,6 +9652,7 @@ export namespace Prisma {
     isTeen?: boolean
     privateAccount?: boolean
     allowStrangerDms?: boolean
+    watchInvitePolicy?: string
     personalizedAds?: boolean
     sensitiveContentFilter?: string
     updatedAt?: Date | string
@@ -9644,6 +9664,7 @@ export namespace Prisma {
     isTeen?: boolean
     privateAccount?: boolean
     allowStrangerDms?: boolean
+    watchInvitePolicy?: string
     personalizedAds?: boolean
     sensitiveContentFilter?: string
     updatedAt?: Date | string
@@ -9655,6 +9676,7 @@ export namespace Prisma {
     isTeen?: BoolFieldUpdateOperationsInput | boolean
     privateAccount?: BoolFieldUpdateOperationsInput | boolean
     allowStrangerDms?: BoolFieldUpdateOperationsInput | boolean
+    watchInvitePolicy?: StringFieldUpdateOperationsInput | string
     personalizedAds?: BoolFieldUpdateOperationsInput | boolean
     sensitiveContentFilter?: StringFieldUpdateOperationsInput | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -9666,6 +9688,7 @@ export namespace Prisma {
     isTeen?: BoolFieldUpdateOperationsInput | boolean
     privateAccount?: BoolFieldUpdateOperationsInput | boolean
     allowStrangerDms?: BoolFieldUpdateOperationsInput | boolean
+    watchInvitePolicy?: StringFieldUpdateOperationsInput | string
     personalizedAds?: BoolFieldUpdateOperationsInput | boolean
     sensitiveContentFilter?: StringFieldUpdateOperationsInput | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -9677,6 +9700,7 @@ export namespace Prisma {
     isTeen?: boolean
     privateAccount?: boolean
     allowStrangerDms?: boolean
+    watchInvitePolicy?: string
     personalizedAds?: boolean
     sensitiveContentFilter?: string
     updatedAt?: Date | string
@@ -9688,6 +9712,7 @@ export namespace Prisma {
     isTeen?: BoolFieldUpdateOperationsInput | boolean
     privateAccount?: BoolFieldUpdateOperationsInput | boolean
     allowStrangerDms?: BoolFieldUpdateOperationsInput | boolean
+    watchInvitePolicy?: StringFieldUpdateOperationsInput | string
     personalizedAds?: BoolFieldUpdateOperationsInput | boolean
     sensitiveContentFilter?: StringFieldUpdateOperationsInput | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -9699,6 +9724,7 @@ export namespace Prisma {
     isTeen?: BoolFieldUpdateOperationsInput | boolean
     privateAccount?: BoolFieldUpdateOperationsInput | boolean
     allowStrangerDms?: BoolFieldUpdateOperationsInput | boolean
+    watchInvitePolicy?: StringFieldUpdateOperationsInput | string
     personalizedAds?: BoolFieldUpdateOperationsInput | boolean
     sensitiveContentFilter?: StringFieldUpdateOperationsInput | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -10251,6 +10277,7 @@ export namespace Prisma {
     isTeen?: SortOrder
     privateAccount?: SortOrder
     allowStrangerDms?: SortOrder
+    watchInvitePolicy?: SortOrder
     personalizedAds?: SortOrder
     sensitiveContentFilter?: SortOrder
     updatedAt?: SortOrder
@@ -10266,6 +10293,7 @@ export namespace Prisma {
     isTeen?: SortOrder
     privateAccount?: SortOrder
     allowStrangerDms?: SortOrder
+    watchInvitePolicy?: SortOrder
     personalizedAds?: SortOrder
     sensitiveContentFilter?: SortOrder
     updatedAt?: SortOrder
@@ -10277,6 +10305,7 @@ export namespace Prisma {
     isTeen?: SortOrder
     privateAccount?: SortOrder
     allowStrangerDms?: SortOrder
+    watchInvitePolicy?: SortOrder
     personalizedAds?: SortOrder
     sensitiveContentFilter?: SortOrder
     updatedAt?: SortOrder

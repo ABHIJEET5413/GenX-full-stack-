@@ -24,6 +24,16 @@ export type WatchParty = $Result.DefaultSelection<Prisma.$WatchPartyPayload>
  */
 export type WatchPartyMember = $Result.DefaultSelection<Prisma.$WatchPartyMemberPayload>
 /**
+ * Model WatchPartyInvite
+ * 
+ */
+export type WatchPartyInvite = $Result.DefaultSelection<Prisma.$WatchPartyInvitePayload>
+/**
+ * Model WatchPartyBan
+ * 
+ */
+export type WatchPartyBan = $Result.DefaultSelection<Prisma.$WatchPartyBanPayload>
+/**
  * Model WatchPartyChat
  * 
  */
@@ -176,6 +186,26 @@ export class PrismaClient<
     * ```
     */
   get watchPartyMember(): Prisma.WatchPartyMemberDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.watchPartyInvite`: Exposes CRUD operations for the **WatchPartyInvite** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more WatchPartyInvites
+    * const watchPartyInvites = await prisma.watchPartyInvite.findMany()
+    * ```
+    */
+  get watchPartyInvite(): Prisma.WatchPartyInviteDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.watchPartyBan`: Exposes CRUD operations for the **WatchPartyBan** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more WatchPartyBans
+    * const watchPartyBans = await prisma.watchPartyBan.findMany()
+    * ```
+    */
+  get watchPartyBan(): Prisma.WatchPartyBanDelegate<ExtArgs, ClientOptions>;
 
   /**
    * `prisma.watchPartyChat`: Exposes CRUD operations for the **WatchPartyChat** model.
@@ -649,6 +679,8 @@ export namespace Prisma {
   export const ModelName: {
     WatchParty: 'WatchParty',
     WatchPartyMember: 'WatchPartyMember',
+    WatchPartyInvite: 'WatchPartyInvite',
+    WatchPartyBan: 'WatchPartyBan',
     WatchPartyChat: 'WatchPartyChat',
     WatchOperation: 'WatchOperation',
     OutboxEvent: 'OutboxEvent'
@@ -670,7 +702,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "watchParty" | "watchPartyMember" | "watchPartyChat" | "watchOperation" | "outboxEvent"
+      modelProps: "watchParty" | "watchPartyMember" | "watchPartyInvite" | "watchPartyBan" | "watchPartyChat" | "watchOperation" | "outboxEvent"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -819,6 +851,154 @@ export namespace Prisma {
           count: {
             args: Prisma.WatchPartyMemberCountArgs<ExtArgs>
             result: $Utils.Optional<WatchPartyMemberCountAggregateOutputType> | number
+          }
+        }
+      }
+      WatchPartyInvite: {
+        payload: Prisma.$WatchPartyInvitePayload<ExtArgs>
+        fields: Prisma.WatchPartyInviteFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.WatchPartyInviteFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$WatchPartyInvitePayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.WatchPartyInviteFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$WatchPartyInvitePayload>
+          }
+          findFirst: {
+            args: Prisma.WatchPartyInviteFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$WatchPartyInvitePayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.WatchPartyInviteFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$WatchPartyInvitePayload>
+          }
+          findMany: {
+            args: Prisma.WatchPartyInviteFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$WatchPartyInvitePayload>[]
+          }
+          create: {
+            args: Prisma.WatchPartyInviteCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$WatchPartyInvitePayload>
+          }
+          createMany: {
+            args: Prisma.WatchPartyInviteCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.WatchPartyInviteCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$WatchPartyInvitePayload>[]
+          }
+          delete: {
+            args: Prisma.WatchPartyInviteDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$WatchPartyInvitePayload>
+          }
+          update: {
+            args: Prisma.WatchPartyInviteUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$WatchPartyInvitePayload>
+          }
+          deleteMany: {
+            args: Prisma.WatchPartyInviteDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.WatchPartyInviteUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.WatchPartyInviteUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$WatchPartyInvitePayload>[]
+          }
+          upsert: {
+            args: Prisma.WatchPartyInviteUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$WatchPartyInvitePayload>
+          }
+          aggregate: {
+            args: Prisma.WatchPartyInviteAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateWatchPartyInvite>
+          }
+          groupBy: {
+            args: Prisma.WatchPartyInviteGroupByArgs<ExtArgs>
+            result: $Utils.Optional<WatchPartyInviteGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.WatchPartyInviteCountArgs<ExtArgs>
+            result: $Utils.Optional<WatchPartyInviteCountAggregateOutputType> | number
+          }
+        }
+      }
+      WatchPartyBan: {
+        payload: Prisma.$WatchPartyBanPayload<ExtArgs>
+        fields: Prisma.WatchPartyBanFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.WatchPartyBanFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$WatchPartyBanPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.WatchPartyBanFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$WatchPartyBanPayload>
+          }
+          findFirst: {
+            args: Prisma.WatchPartyBanFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$WatchPartyBanPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.WatchPartyBanFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$WatchPartyBanPayload>
+          }
+          findMany: {
+            args: Prisma.WatchPartyBanFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$WatchPartyBanPayload>[]
+          }
+          create: {
+            args: Prisma.WatchPartyBanCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$WatchPartyBanPayload>
+          }
+          createMany: {
+            args: Prisma.WatchPartyBanCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.WatchPartyBanCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$WatchPartyBanPayload>[]
+          }
+          delete: {
+            args: Prisma.WatchPartyBanDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$WatchPartyBanPayload>
+          }
+          update: {
+            args: Prisma.WatchPartyBanUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$WatchPartyBanPayload>
+          }
+          deleteMany: {
+            args: Prisma.WatchPartyBanDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.WatchPartyBanUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.WatchPartyBanUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$WatchPartyBanPayload>[]
+          }
+          upsert: {
+            args: Prisma.WatchPartyBanUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$WatchPartyBanPayload>
+          }
+          aggregate: {
+            args: Prisma.WatchPartyBanAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateWatchPartyBan>
+          }
+          groupBy: {
+            args: Prisma.WatchPartyBanGroupByArgs<ExtArgs>
+            result: $Utils.Optional<WatchPartyBanGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.WatchPartyBanCountArgs<ExtArgs>
+            result: $Utils.Optional<WatchPartyBanCountAggregateOutputType> | number
           }
         }
       }
@@ -1142,6 +1322,8 @@ export namespace Prisma {
   export type GlobalOmitConfig = {
     watchParty?: WatchPartyOmit
     watchPartyMember?: WatchPartyMemberOmit
+    watchPartyInvite?: WatchPartyInviteOmit
+    watchPartyBan?: WatchPartyBanOmit
     watchPartyChat?: WatchPartyChatOmit
     watchOperation?: WatchOperationOmit
     outboxEvent?: OutboxEventOmit
@@ -1227,11 +1409,15 @@ export namespace Prisma {
   export type WatchPartyCountOutputType = {
     members: number
     chat: number
+    invites: number
+    bans: number
   }
 
   export type WatchPartyCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     members?: boolean | WatchPartyCountOutputTypeCountMembersArgs
     chat?: boolean | WatchPartyCountOutputTypeCountChatArgs
+    invites?: boolean | WatchPartyCountOutputTypeCountInvitesArgs
+    bans?: boolean | WatchPartyCountOutputTypeCountBansArgs
   }
 
   // Custom InputTypes
@@ -1257,6 +1443,20 @@ export namespace Prisma {
    */
   export type WatchPartyCountOutputTypeCountChatArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: WatchPartyChatWhereInput
+  }
+
+  /**
+   * WatchPartyCountOutputType without action
+   */
+  export type WatchPartyCountOutputTypeCountInvitesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: WatchPartyInviteWhereInput
+  }
+
+  /**
+   * WatchPartyCountOutputType without action
+   */
+  export type WatchPartyCountOutputTypeCountBansArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: WatchPartyBanWhereInput
   }
 
 
@@ -1294,13 +1494,22 @@ export namespace Prisma {
     id: string | null
     hostId: string | null
     title: string | null
+    videoTitle: string | null
     sourceType: string | null
     sourceUrl: string | null
+    isPrivate: boolean | null
+    roomState: string | null
+    controlPolicy: string | null
+    locked: boolean | null
+    theme: string | null
+    livekitRoomName: string | null
     status: string | null
     positionMs: number | null
     playbackRate: number | null
     serverTimestampMs: bigint | null
     version: number | null
+    lastActivityAt: Date | null
+    endedAt: Date | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -1309,13 +1518,22 @@ export namespace Prisma {
     id: string | null
     hostId: string | null
     title: string | null
+    videoTitle: string | null
     sourceType: string | null
     sourceUrl: string | null
+    isPrivate: boolean | null
+    roomState: string | null
+    controlPolicy: string | null
+    locked: boolean | null
+    theme: string | null
+    livekitRoomName: string | null
     status: string | null
     positionMs: number | null
     playbackRate: number | null
     serverTimestampMs: bigint | null
     version: number | null
+    lastActivityAt: Date | null
+    endedAt: Date | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -1324,13 +1542,23 @@ export namespace Prisma {
     id: number
     hostId: number
     title: number
+    videoTitle: number
     sourceType: number
     sourceUrl: number
+    isPrivate: number
+    roomState: number
+    controlPolicy: number
+    locked: number
+    theme: number
+    livekitRoomName: number
+    queue: number
     status: number
     positionMs: number
     playbackRate: number
     serverTimestampMs: number
     version: number
+    lastActivityAt: number
+    endedAt: number
     createdAt: number
     updatedAt: number
     _all: number
@@ -1355,13 +1583,22 @@ export namespace Prisma {
     id?: true
     hostId?: true
     title?: true
+    videoTitle?: true
     sourceType?: true
     sourceUrl?: true
+    isPrivate?: true
+    roomState?: true
+    controlPolicy?: true
+    locked?: true
+    theme?: true
+    livekitRoomName?: true
     status?: true
     positionMs?: true
     playbackRate?: true
     serverTimestampMs?: true
     version?: true
+    lastActivityAt?: true
+    endedAt?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -1370,13 +1607,22 @@ export namespace Prisma {
     id?: true
     hostId?: true
     title?: true
+    videoTitle?: true
     sourceType?: true
     sourceUrl?: true
+    isPrivate?: true
+    roomState?: true
+    controlPolicy?: true
+    locked?: true
+    theme?: true
+    livekitRoomName?: true
     status?: true
     positionMs?: true
     playbackRate?: true
     serverTimestampMs?: true
     version?: true
+    lastActivityAt?: true
+    endedAt?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -1385,13 +1631,23 @@ export namespace Prisma {
     id?: true
     hostId?: true
     title?: true
+    videoTitle?: true
     sourceType?: true
     sourceUrl?: true
+    isPrivate?: true
+    roomState?: true
+    controlPolicy?: true
+    locked?: true
+    theme?: true
+    livekitRoomName?: true
+    queue?: true
     status?: true
     positionMs?: true
     playbackRate?: true
     serverTimestampMs?: true
     version?: true
+    lastActivityAt?: true
+    endedAt?: true
     createdAt?: true
     updatedAt?: true
     _all?: true
@@ -1487,13 +1743,23 @@ export namespace Prisma {
     id: string
     hostId: string
     title: string
+    videoTitle: string
     sourceType: string
     sourceUrl: string
+    isPrivate: boolean
+    roomState: string
+    controlPolicy: string
+    locked: boolean
+    theme: string
+    livekitRoomName: string | null
+    queue: JsonValue
     status: string
     positionMs: number
     playbackRate: number
     serverTimestampMs: bigint
     version: number
+    lastActivityAt: Date
+    endedAt: Date | null
     createdAt: Date
     updatedAt: Date
     _count: WatchPartyCountAggregateOutputType | null
@@ -1521,17 +1787,29 @@ export namespace Prisma {
     id?: boolean
     hostId?: boolean
     title?: boolean
+    videoTitle?: boolean
     sourceType?: boolean
     sourceUrl?: boolean
+    isPrivate?: boolean
+    roomState?: boolean
+    controlPolicy?: boolean
+    locked?: boolean
+    theme?: boolean
+    livekitRoomName?: boolean
+    queue?: boolean
     status?: boolean
     positionMs?: boolean
     playbackRate?: boolean
     serverTimestampMs?: boolean
     version?: boolean
+    lastActivityAt?: boolean
+    endedAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     members?: boolean | WatchParty$membersArgs<ExtArgs>
     chat?: boolean | WatchParty$chatArgs<ExtArgs>
+    invites?: boolean | WatchParty$invitesArgs<ExtArgs>
+    bans?: boolean | WatchParty$bansArgs<ExtArgs>
     _count?: boolean | WatchPartyCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["watchParty"]>
 
@@ -1539,13 +1817,23 @@ export namespace Prisma {
     id?: boolean
     hostId?: boolean
     title?: boolean
+    videoTitle?: boolean
     sourceType?: boolean
     sourceUrl?: boolean
+    isPrivate?: boolean
+    roomState?: boolean
+    controlPolicy?: boolean
+    locked?: boolean
+    theme?: boolean
+    livekitRoomName?: boolean
+    queue?: boolean
     status?: boolean
     positionMs?: boolean
     playbackRate?: boolean
     serverTimestampMs?: boolean
     version?: boolean
+    lastActivityAt?: boolean
+    endedAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }, ExtArgs["result"]["watchParty"]>
@@ -1554,13 +1842,23 @@ export namespace Prisma {
     id?: boolean
     hostId?: boolean
     title?: boolean
+    videoTitle?: boolean
     sourceType?: boolean
     sourceUrl?: boolean
+    isPrivate?: boolean
+    roomState?: boolean
+    controlPolicy?: boolean
+    locked?: boolean
+    theme?: boolean
+    livekitRoomName?: boolean
+    queue?: boolean
     status?: boolean
     positionMs?: boolean
     playbackRate?: boolean
     serverTimestampMs?: boolean
     version?: boolean
+    lastActivityAt?: boolean
+    endedAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }, ExtArgs["result"]["watchParty"]>
@@ -1569,21 +1867,33 @@ export namespace Prisma {
     id?: boolean
     hostId?: boolean
     title?: boolean
+    videoTitle?: boolean
     sourceType?: boolean
     sourceUrl?: boolean
+    isPrivate?: boolean
+    roomState?: boolean
+    controlPolicy?: boolean
+    locked?: boolean
+    theme?: boolean
+    livekitRoomName?: boolean
+    queue?: boolean
     status?: boolean
     positionMs?: boolean
     playbackRate?: boolean
     serverTimestampMs?: boolean
     version?: boolean
+    lastActivityAt?: boolean
+    endedAt?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type WatchPartyOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "hostId" | "title" | "sourceType" | "sourceUrl" | "status" | "positionMs" | "playbackRate" | "serverTimestampMs" | "version" | "createdAt" | "updatedAt", ExtArgs["result"]["watchParty"]>
+  export type WatchPartyOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "hostId" | "title" | "videoTitle" | "sourceType" | "sourceUrl" | "isPrivate" | "roomState" | "controlPolicy" | "locked" | "theme" | "livekitRoomName" | "queue" | "status" | "positionMs" | "playbackRate" | "serverTimestampMs" | "version" | "lastActivityAt" | "endedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["watchParty"]>
   export type WatchPartyInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     members?: boolean | WatchParty$membersArgs<ExtArgs>
     chat?: boolean | WatchParty$chatArgs<ExtArgs>
+    invites?: boolean | WatchParty$invitesArgs<ExtArgs>
+    bans?: boolean | WatchParty$bansArgs<ExtArgs>
     _count?: boolean | WatchPartyCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type WatchPartyIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
@@ -1594,18 +1904,30 @@ export namespace Prisma {
     objects: {
       members: Prisma.$WatchPartyMemberPayload<ExtArgs>[]
       chat: Prisma.$WatchPartyChatPayload<ExtArgs>[]
+      invites: Prisma.$WatchPartyInvitePayload<ExtArgs>[]
+      bans: Prisma.$WatchPartyBanPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
       hostId: string
       title: string
+      videoTitle: string
       sourceType: string
       sourceUrl: string
+      isPrivate: boolean
+      roomState: string
+      controlPolicy: string
+      locked: boolean
+      theme: string
+      livekitRoomName: string | null
+      queue: Prisma.JsonValue
       status: string
       positionMs: number
       playbackRate: number
       serverTimestampMs: bigint
       version: number
+      lastActivityAt: Date
+      endedAt: Date | null
       createdAt: Date
       updatedAt: Date
     }, ExtArgs["result"]["watchParty"]>
@@ -2004,6 +2326,8 @@ export namespace Prisma {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     members<T extends WatchParty$membersArgs<ExtArgs> = {}>(args?: Subset<T, WatchParty$membersArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$WatchPartyMemberPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     chat<T extends WatchParty$chatArgs<ExtArgs> = {}>(args?: Subset<T, WatchParty$chatArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$WatchPartyChatPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    invites<T extends WatchParty$invitesArgs<ExtArgs> = {}>(args?: Subset<T, WatchParty$invitesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$WatchPartyInvitePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    bans<T extends WatchParty$bansArgs<ExtArgs> = {}>(args?: Subset<T, WatchParty$bansArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$WatchPartyBanPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2036,13 +2360,23 @@ export namespace Prisma {
     readonly id: FieldRef<"WatchParty", 'String'>
     readonly hostId: FieldRef<"WatchParty", 'String'>
     readonly title: FieldRef<"WatchParty", 'String'>
+    readonly videoTitle: FieldRef<"WatchParty", 'String'>
     readonly sourceType: FieldRef<"WatchParty", 'String'>
     readonly sourceUrl: FieldRef<"WatchParty", 'String'>
+    readonly isPrivate: FieldRef<"WatchParty", 'Boolean'>
+    readonly roomState: FieldRef<"WatchParty", 'String'>
+    readonly controlPolicy: FieldRef<"WatchParty", 'String'>
+    readonly locked: FieldRef<"WatchParty", 'Boolean'>
+    readonly theme: FieldRef<"WatchParty", 'String'>
+    readonly livekitRoomName: FieldRef<"WatchParty", 'String'>
+    readonly queue: FieldRef<"WatchParty", 'Json'>
     readonly status: FieldRef<"WatchParty", 'String'>
     readonly positionMs: FieldRef<"WatchParty", 'Int'>
     readonly playbackRate: FieldRef<"WatchParty", 'Float'>
     readonly serverTimestampMs: FieldRef<"WatchParty", 'BigInt'>
     readonly version: FieldRef<"WatchParty", 'Int'>
+    readonly lastActivityAt: FieldRef<"WatchParty", 'DateTime'>
+    readonly endedAt: FieldRef<"WatchParty", 'DateTime'>
     readonly createdAt: FieldRef<"WatchParty", 'DateTime'>
     readonly updatedAt: FieldRef<"WatchParty", 'DateTime'>
   }
@@ -2481,6 +2815,54 @@ export namespace Prisma {
   }
 
   /**
+   * WatchParty.invites
+   */
+  export type WatchParty$invitesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the WatchPartyInvite
+     */
+    select?: WatchPartyInviteSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the WatchPartyInvite
+     */
+    omit?: WatchPartyInviteOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: WatchPartyInviteInclude<ExtArgs> | null
+    where?: WatchPartyInviteWhereInput
+    orderBy?: WatchPartyInviteOrderByWithRelationInput | WatchPartyInviteOrderByWithRelationInput[]
+    cursor?: WatchPartyInviteWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: WatchPartyInviteScalarFieldEnum | WatchPartyInviteScalarFieldEnum[]
+  }
+
+  /**
+   * WatchParty.bans
+   */
+  export type WatchParty$bansArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the WatchPartyBan
+     */
+    select?: WatchPartyBanSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the WatchPartyBan
+     */
+    omit?: WatchPartyBanOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: WatchPartyBanInclude<ExtArgs> | null
+    where?: WatchPartyBanWhereInput
+    orderBy?: WatchPartyBanOrderByWithRelationInput | WatchPartyBanOrderByWithRelationInput[]
+    cursor?: WatchPartyBanWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: WatchPartyBanScalarFieldEnum | WatchPartyBanScalarFieldEnum[]
+  }
+
+  /**
    * WatchParty without action
    */
   export type WatchPartyDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -2512,19 +2894,43 @@ export namespace Prisma {
   export type WatchPartyMemberMinAggregateOutputType = {
     partyId: string | null
     userId: string | null
+    role: string | null
+    username: string | null
+    displayName: string | null
+    avatarUrl: string | null
+    micEnabled: boolean | null
+    camEnabled: boolean | null
+    active: boolean | null
     joinedAt: Date | null
+    leftAt: Date | null
   }
 
   export type WatchPartyMemberMaxAggregateOutputType = {
     partyId: string | null
     userId: string | null
+    role: string | null
+    username: string | null
+    displayName: string | null
+    avatarUrl: string | null
+    micEnabled: boolean | null
+    camEnabled: boolean | null
+    active: boolean | null
     joinedAt: Date | null
+    leftAt: Date | null
   }
 
   export type WatchPartyMemberCountAggregateOutputType = {
     partyId: number
     userId: number
+    role: number
+    username: number
+    displayName: number
+    avatarUrl: number
+    micEnabled: number
+    camEnabled: number
+    active: number
     joinedAt: number
+    leftAt: number
     _all: number
   }
 
@@ -2532,19 +2938,43 @@ export namespace Prisma {
   export type WatchPartyMemberMinAggregateInputType = {
     partyId?: true
     userId?: true
+    role?: true
+    username?: true
+    displayName?: true
+    avatarUrl?: true
+    micEnabled?: true
+    camEnabled?: true
+    active?: true
     joinedAt?: true
+    leftAt?: true
   }
 
   export type WatchPartyMemberMaxAggregateInputType = {
     partyId?: true
     userId?: true
+    role?: true
+    username?: true
+    displayName?: true
+    avatarUrl?: true
+    micEnabled?: true
+    camEnabled?: true
+    active?: true
     joinedAt?: true
+    leftAt?: true
   }
 
   export type WatchPartyMemberCountAggregateInputType = {
     partyId?: true
     userId?: true
+    role?: true
+    username?: true
+    displayName?: true
+    avatarUrl?: true
+    micEnabled?: true
+    camEnabled?: true
+    active?: true
     joinedAt?: true
+    leftAt?: true
     _all?: true
   }
 
@@ -2623,7 +3053,15 @@ export namespace Prisma {
   export type WatchPartyMemberGroupByOutputType = {
     partyId: string
     userId: string
+    role: string
+    username: string | null
+    displayName: string | null
+    avatarUrl: string | null
+    micEnabled: boolean
+    camEnabled: boolean
+    active: boolean
     joinedAt: Date
+    leftAt: Date | null
     _count: WatchPartyMemberCountAggregateOutputType | null
     _min: WatchPartyMemberMinAggregateOutputType | null
     _max: WatchPartyMemberMaxAggregateOutputType | null
@@ -2646,31 +3084,63 @@ export namespace Prisma {
   export type WatchPartyMemberSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     partyId?: boolean
     userId?: boolean
+    role?: boolean
+    username?: boolean
+    displayName?: boolean
+    avatarUrl?: boolean
+    micEnabled?: boolean
+    camEnabled?: boolean
+    active?: boolean
     joinedAt?: boolean
+    leftAt?: boolean
     party?: boolean | WatchPartyDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["watchPartyMember"]>
 
   export type WatchPartyMemberSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     partyId?: boolean
     userId?: boolean
+    role?: boolean
+    username?: boolean
+    displayName?: boolean
+    avatarUrl?: boolean
+    micEnabled?: boolean
+    camEnabled?: boolean
+    active?: boolean
     joinedAt?: boolean
+    leftAt?: boolean
     party?: boolean | WatchPartyDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["watchPartyMember"]>
 
   export type WatchPartyMemberSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     partyId?: boolean
     userId?: boolean
+    role?: boolean
+    username?: boolean
+    displayName?: boolean
+    avatarUrl?: boolean
+    micEnabled?: boolean
+    camEnabled?: boolean
+    active?: boolean
     joinedAt?: boolean
+    leftAt?: boolean
     party?: boolean | WatchPartyDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["watchPartyMember"]>
 
   export type WatchPartyMemberSelectScalar = {
     partyId?: boolean
     userId?: boolean
+    role?: boolean
+    username?: boolean
+    displayName?: boolean
+    avatarUrl?: boolean
+    micEnabled?: boolean
+    camEnabled?: boolean
+    active?: boolean
     joinedAt?: boolean
+    leftAt?: boolean
   }
 
-  export type WatchPartyMemberOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"partyId" | "userId" | "joinedAt", ExtArgs["result"]["watchPartyMember"]>
+  export type WatchPartyMemberOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"partyId" | "userId" | "role" | "username" | "displayName" | "avatarUrl" | "micEnabled" | "camEnabled" | "active" | "joinedAt" | "leftAt", ExtArgs["result"]["watchPartyMember"]>
   export type WatchPartyMemberInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     party?: boolean | WatchPartyDefaultArgs<ExtArgs>
   }
@@ -2689,7 +3159,15 @@ export namespace Prisma {
     scalars: $Extensions.GetPayloadResult<{
       partyId: string
       userId: string
+      role: string
+      username: string | null
+      displayName: string | null
+      avatarUrl: string | null
+      micEnabled: boolean
+      camEnabled: boolean
+      active: boolean
       joinedAt: Date
+      leftAt: Date | null
     }, ExtArgs["result"]["watchPartyMember"]>
     composites: {}
   }
@@ -3116,7 +3594,15 @@ export namespace Prisma {
   interface WatchPartyMemberFieldRefs {
     readonly partyId: FieldRef<"WatchPartyMember", 'String'>
     readonly userId: FieldRef<"WatchPartyMember", 'String'>
+    readonly role: FieldRef<"WatchPartyMember", 'String'>
+    readonly username: FieldRef<"WatchPartyMember", 'String'>
+    readonly displayName: FieldRef<"WatchPartyMember", 'String'>
+    readonly avatarUrl: FieldRef<"WatchPartyMember", 'String'>
+    readonly micEnabled: FieldRef<"WatchPartyMember", 'Boolean'>
+    readonly camEnabled: FieldRef<"WatchPartyMember", 'Boolean'>
+    readonly active: FieldRef<"WatchPartyMember", 'Boolean'>
     readonly joinedAt: FieldRef<"WatchPartyMember", 'DateTime'>
+    readonly leftAt: FieldRef<"WatchPartyMember", 'DateTime'>
   }
     
 
@@ -3532,6 +4018,2213 @@ export namespace Prisma {
 
 
   /**
+   * Model WatchPartyInvite
+   */
+
+  export type AggregateWatchPartyInvite = {
+    _count: WatchPartyInviteCountAggregateOutputType | null
+    _min: WatchPartyInviteMinAggregateOutputType | null
+    _max: WatchPartyInviteMaxAggregateOutputType | null
+  }
+
+  export type WatchPartyInviteMinAggregateOutputType = {
+    id: string | null
+    partyId: string | null
+    inviterId: string | null
+    inviteeId: string | null
+    status: string | null
+    dmConversationId: string | null
+    dmMessageId: string | null
+    notificationId: string | null
+    expiresAt: Date | null
+    respondedAt: Date | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type WatchPartyInviteMaxAggregateOutputType = {
+    id: string | null
+    partyId: string | null
+    inviterId: string | null
+    inviteeId: string | null
+    status: string | null
+    dmConversationId: string | null
+    dmMessageId: string | null
+    notificationId: string | null
+    expiresAt: Date | null
+    respondedAt: Date | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type WatchPartyInviteCountAggregateOutputType = {
+    id: number
+    partyId: number
+    inviterId: number
+    inviteeId: number
+    status: number
+    dmConversationId: number
+    dmMessageId: number
+    notificationId: number
+    expiresAt: number
+    respondedAt: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type WatchPartyInviteMinAggregateInputType = {
+    id?: true
+    partyId?: true
+    inviterId?: true
+    inviteeId?: true
+    status?: true
+    dmConversationId?: true
+    dmMessageId?: true
+    notificationId?: true
+    expiresAt?: true
+    respondedAt?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type WatchPartyInviteMaxAggregateInputType = {
+    id?: true
+    partyId?: true
+    inviterId?: true
+    inviteeId?: true
+    status?: true
+    dmConversationId?: true
+    dmMessageId?: true
+    notificationId?: true
+    expiresAt?: true
+    respondedAt?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type WatchPartyInviteCountAggregateInputType = {
+    id?: true
+    partyId?: true
+    inviterId?: true
+    inviteeId?: true
+    status?: true
+    dmConversationId?: true
+    dmMessageId?: true
+    notificationId?: true
+    expiresAt?: true
+    respondedAt?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type WatchPartyInviteAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which WatchPartyInvite to aggregate.
+     */
+    where?: WatchPartyInviteWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of WatchPartyInvites to fetch.
+     */
+    orderBy?: WatchPartyInviteOrderByWithRelationInput | WatchPartyInviteOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: WatchPartyInviteWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` WatchPartyInvites from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` WatchPartyInvites.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned WatchPartyInvites
+    **/
+    _count?: true | WatchPartyInviteCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: WatchPartyInviteMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: WatchPartyInviteMaxAggregateInputType
+  }
+
+  export type GetWatchPartyInviteAggregateType<T extends WatchPartyInviteAggregateArgs> = {
+        [P in keyof T & keyof AggregateWatchPartyInvite]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateWatchPartyInvite[P]>
+      : GetScalarType<T[P], AggregateWatchPartyInvite[P]>
+  }
+
+
+
+
+  export type WatchPartyInviteGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: WatchPartyInviteWhereInput
+    orderBy?: WatchPartyInviteOrderByWithAggregationInput | WatchPartyInviteOrderByWithAggregationInput[]
+    by: WatchPartyInviteScalarFieldEnum[] | WatchPartyInviteScalarFieldEnum
+    having?: WatchPartyInviteScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: WatchPartyInviteCountAggregateInputType | true
+    _min?: WatchPartyInviteMinAggregateInputType
+    _max?: WatchPartyInviteMaxAggregateInputType
+  }
+
+  export type WatchPartyInviteGroupByOutputType = {
+    id: string
+    partyId: string
+    inviterId: string
+    inviteeId: string
+    status: string
+    dmConversationId: string | null
+    dmMessageId: string | null
+    notificationId: string | null
+    expiresAt: Date
+    respondedAt: Date | null
+    createdAt: Date
+    updatedAt: Date
+    _count: WatchPartyInviteCountAggregateOutputType | null
+    _min: WatchPartyInviteMinAggregateOutputType | null
+    _max: WatchPartyInviteMaxAggregateOutputType | null
+  }
+
+  type GetWatchPartyInviteGroupByPayload<T extends WatchPartyInviteGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<WatchPartyInviteGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof WatchPartyInviteGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], WatchPartyInviteGroupByOutputType[P]>
+            : GetScalarType<T[P], WatchPartyInviteGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type WatchPartyInviteSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    partyId?: boolean
+    inviterId?: boolean
+    inviteeId?: boolean
+    status?: boolean
+    dmConversationId?: boolean
+    dmMessageId?: boolean
+    notificationId?: boolean
+    expiresAt?: boolean
+    respondedAt?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    party?: boolean | WatchPartyDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["watchPartyInvite"]>
+
+  export type WatchPartyInviteSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    partyId?: boolean
+    inviterId?: boolean
+    inviteeId?: boolean
+    status?: boolean
+    dmConversationId?: boolean
+    dmMessageId?: boolean
+    notificationId?: boolean
+    expiresAt?: boolean
+    respondedAt?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    party?: boolean | WatchPartyDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["watchPartyInvite"]>
+
+  export type WatchPartyInviteSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    partyId?: boolean
+    inviterId?: boolean
+    inviteeId?: boolean
+    status?: boolean
+    dmConversationId?: boolean
+    dmMessageId?: boolean
+    notificationId?: boolean
+    expiresAt?: boolean
+    respondedAt?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    party?: boolean | WatchPartyDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["watchPartyInvite"]>
+
+  export type WatchPartyInviteSelectScalar = {
+    id?: boolean
+    partyId?: boolean
+    inviterId?: boolean
+    inviteeId?: boolean
+    status?: boolean
+    dmConversationId?: boolean
+    dmMessageId?: boolean
+    notificationId?: boolean
+    expiresAt?: boolean
+    respondedAt?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type WatchPartyInviteOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "partyId" | "inviterId" | "inviteeId" | "status" | "dmConversationId" | "dmMessageId" | "notificationId" | "expiresAt" | "respondedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["watchPartyInvite"]>
+  export type WatchPartyInviteInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    party?: boolean | WatchPartyDefaultArgs<ExtArgs>
+  }
+  export type WatchPartyInviteIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    party?: boolean | WatchPartyDefaultArgs<ExtArgs>
+  }
+  export type WatchPartyInviteIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    party?: boolean | WatchPartyDefaultArgs<ExtArgs>
+  }
+
+  export type $WatchPartyInvitePayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "WatchPartyInvite"
+    objects: {
+      party: Prisma.$WatchPartyPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      partyId: string
+      inviterId: string
+      inviteeId: string
+      status: string
+      dmConversationId: string | null
+      dmMessageId: string | null
+      notificationId: string | null
+      expiresAt: Date
+      respondedAt: Date | null
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["watchPartyInvite"]>
+    composites: {}
+  }
+
+  type WatchPartyInviteGetPayload<S extends boolean | null | undefined | WatchPartyInviteDefaultArgs> = $Result.GetResult<Prisma.$WatchPartyInvitePayload, S>
+
+  type WatchPartyInviteCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<WatchPartyInviteFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: WatchPartyInviteCountAggregateInputType | true
+    }
+
+  export interface WatchPartyInviteDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['WatchPartyInvite'], meta: { name: 'WatchPartyInvite' } }
+    /**
+     * Find zero or one WatchPartyInvite that matches the filter.
+     * @param {WatchPartyInviteFindUniqueArgs} args - Arguments to find a WatchPartyInvite
+     * @example
+     * // Get one WatchPartyInvite
+     * const watchPartyInvite = await prisma.watchPartyInvite.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends WatchPartyInviteFindUniqueArgs>(args: SelectSubset<T, WatchPartyInviteFindUniqueArgs<ExtArgs>>): Prisma__WatchPartyInviteClient<$Result.GetResult<Prisma.$WatchPartyInvitePayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one WatchPartyInvite that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {WatchPartyInviteFindUniqueOrThrowArgs} args - Arguments to find a WatchPartyInvite
+     * @example
+     * // Get one WatchPartyInvite
+     * const watchPartyInvite = await prisma.watchPartyInvite.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends WatchPartyInviteFindUniqueOrThrowArgs>(args: SelectSubset<T, WatchPartyInviteFindUniqueOrThrowArgs<ExtArgs>>): Prisma__WatchPartyInviteClient<$Result.GetResult<Prisma.$WatchPartyInvitePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first WatchPartyInvite that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {WatchPartyInviteFindFirstArgs} args - Arguments to find a WatchPartyInvite
+     * @example
+     * // Get one WatchPartyInvite
+     * const watchPartyInvite = await prisma.watchPartyInvite.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends WatchPartyInviteFindFirstArgs>(args?: SelectSubset<T, WatchPartyInviteFindFirstArgs<ExtArgs>>): Prisma__WatchPartyInviteClient<$Result.GetResult<Prisma.$WatchPartyInvitePayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first WatchPartyInvite that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {WatchPartyInviteFindFirstOrThrowArgs} args - Arguments to find a WatchPartyInvite
+     * @example
+     * // Get one WatchPartyInvite
+     * const watchPartyInvite = await prisma.watchPartyInvite.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends WatchPartyInviteFindFirstOrThrowArgs>(args?: SelectSubset<T, WatchPartyInviteFindFirstOrThrowArgs<ExtArgs>>): Prisma__WatchPartyInviteClient<$Result.GetResult<Prisma.$WatchPartyInvitePayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more WatchPartyInvites that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {WatchPartyInviteFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all WatchPartyInvites
+     * const watchPartyInvites = await prisma.watchPartyInvite.findMany()
+     * 
+     * // Get first 10 WatchPartyInvites
+     * const watchPartyInvites = await prisma.watchPartyInvite.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const watchPartyInviteWithIdOnly = await prisma.watchPartyInvite.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends WatchPartyInviteFindManyArgs>(args?: SelectSubset<T, WatchPartyInviteFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$WatchPartyInvitePayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a WatchPartyInvite.
+     * @param {WatchPartyInviteCreateArgs} args - Arguments to create a WatchPartyInvite.
+     * @example
+     * // Create one WatchPartyInvite
+     * const WatchPartyInvite = await prisma.watchPartyInvite.create({
+     *   data: {
+     *     // ... data to create a WatchPartyInvite
+     *   }
+     * })
+     * 
+     */
+    create<T extends WatchPartyInviteCreateArgs>(args: SelectSubset<T, WatchPartyInviteCreateArgs<ExtArgs>>): Prisma__WatchPartyInviteClient<$Result.GetResult<Prisma.$WatchPartyInvitePayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many WatchPartyInvites.
+     * @param {WatchPartyInviteCreateManyArgs} args - Arguments to create many WatchPartyInvites.
+     * @example
+     * // Create many WatchPartyInvites
+     * const watchPartyInvite = await prisma.watchPartyInvite.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends WatchPartyInviteCreateManyArgs>(args?: SelectSubset<T, WatchPartyInviteCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many WatchPartyInvites and returns the data saved in the database.
+     * @param {WatchPartyInviteCreateManyAndReturnArgs} args - Arguments to create many WatchPartyInvites.
+     * @example
+     * // Create many WatchPartyInvites
+     * const watchPartyInvite = await prisma.watchPartyInvite.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many WatchPartyInvites and only return the `id`
+     * const watchPartyInviteWithIdOnly = await prisma.watchPartyInvite.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends WatchPartyInviteCreateManyAndReturnArgs>(args?: SelectSubset<T, WatchPartyInviteCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$WatchPartyInvitePayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a WatchPartyInvite.
+     * @param {WatchPartyInviteDeleteArgs} args - Arguments to delete one WatchPartyInvite.
+     * @example
+     * // Delete one WatchPartyInvite
+     * const WatchPartyInvite = await prisma.watchPartyInvite.delete({
+     *   where: {
+     *     // ... filter to delete one WatchPartyInvite
+     *   }
+     * })
+     * 
+     */
+    delete<T extends WatchPartyInviteDeleteArgs>(args: SelectSubset<T, WatchPartyInviteDeleteArgs<ExtArgs>>): Prisma__WatchPartyInviteClient<$Result.GetResult<Prisma.$WatchPartyInvitePayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one WatchPartyInvite.
+     * @param {WatchPartyInviteUpdateArgs} args - Arguments to update one WatchPartyInvite.
+     * @example
+     * // Update one WatchPartyInvite
+     * const watchPartyInvite = await prisma.watchPartyInvite.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends WatchPartyInviteUpdateArgs>(args: SelectSubset<T, WatchPartyInviteUpdateArgs<ExtArgs>>): Prisma__WatchPartyInviteClient<$Result.GetResult<Prisma.$WatchPartyInvitePayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more WatchPartyInvites.
+     * @param {WatchPartyInviteDeleteManyArgs} args - Arguments to filter WatchPartyInvites to delete.
+     * @example
+     * // Delete a few WatchPartyInvites
+     * const { count } = await prisma.watchPartyInvite.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends WatchPartyInviteDeleteManyArgs>(args?: SelectSubset<T, WatchPartyInviteDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more WatchPartyInvites.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {WatchPartyInviteUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many WatchPartyInvites
+     * const watchPartyInvite = await prisma.watchPartyInvite.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends WatchPartyInviteUpdateManyArgs>(args: SelectSubset<T, WatchPartyInviteUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more WatchPartyInvites and returns the data updated in the database.
+     * @param {WatchPartyInviteUpdateManyAndReturnArgs} args - Arguments to update many WatchPartyInvites.
+     * @example
+     * // Update many WatchPartyInvites
+     * const watchPartyInvite = await prisma.watchPartyInvite.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more WatchPartyInvites and only return the `id`
+     * const watchPartyInviteWithIdOnly = await prisma.watchPartyInvite.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends WatchPartyInviteUpdateManyAndReturnArgs>(args: SelectSubset<T, WatchPartyInviteUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$WatchPartyInvitePayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one WatchPartyInvite.
+     * @param {WatchPartyInviteUpsertArgs} args - Arguments to update or create a WatchPartyInvite.
+     * @example
+     * // Update or create a WatchPartyInvite
+     * const watchPartyInvite = await prisma.watchPartyInvite.upsert({
+     *   create: {
+     *     // ... data to create a WatchPartyInvite
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the WatchPartyInvite we want to update
+     *   }
+     * })
+     */
+    upsert<T extends WatchPartyInviteUpsertArgs>(args: SelectSubset<T, WatchPartyInviteUpsertArgs<ExtArgs>>): Prisma__WatchPartyInviteClient<$Result.GetResult<Prisma.$WatchPartyInvitePayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of WatchPartyInvites.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {WatchPartyInviteCountArgs} args - Arguments to filter WatchPartyInvites to count.
+     * @example
+     * // Count the number of WatchPartyInvites
+     * const count = await prisma.watchPartyInvite.count({
+     *   where: {
+     *     // ... the filter for the WatchPartyInvites we want to count
+     *   }
+     * })
+    **/
+    count<T extends WatchPartyInviteCountArgs>(
+      args?: Subset<T, WatchPartyInviteCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], WatchPartyInviteCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a WatchPartyInvite.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {WatchPartyInviteAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends WatchPartyInviteAggregateArgs>(args: Subset<T, WatchPartyInviteAggregateArgs>): Prisma.PrismaPromise<GetWatchPartyInviteAggregateType<T>>
+
+    /**
+     * Group by WatchPartyInvite.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {WatchPartyInviteGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends WatchPartyInviteGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: WatchPartyInviteGroupByArgs['orderBy'] }
+        : { orderBy?: WatchPartyInviteGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, WatchPartyInviteGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetWatchPartyInviteGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the WatchPartyInvite model
+   */
+  readonly fields: WatchPartyInviteFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for WatchPartyInvite.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__WatchPartyInviteClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    party<T extends WatchPartyDefaultArgs<ExtArgs> = {}>(args?: Subset<T, WatchPartyDefaultArgs<ExtArgs>>): Prisma__WatchPartyClient<$Result.GetResult<Prisma.$WatchPartyPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the WatchPartyInvite model
+   */
+  interface WatchPartyInviteFieldRefs {
+    readonly id: FieldRef<"WatchPartyInvite", 'String'>
+    readonly partyId: FieldRef<"WatchPartyInvite", 'String'>
+    readonly inviterId: FieldRef<"WatchPartyInvite", 'String'>
+    readonly inviteeId: FieldRef<"WatchPartyInvite", 'String'>
+    readonly status: FieldRef<"WatchPartyInvite", 'String'>
+    readonly dmConversationId: FieldRef<"WatchPartyInvite", 'String'>
+    readonly dmMessageId: FieldRef<"WatchPartyInvite", 'String'>
+    readonly notificationId: FieldRef<"WatchPartyInvite", 'String'>
+    readonly expiresAt: FieldRef<"WatchPartyInvite", 'DateTime'>
+    readonly respondedAt: FieldRef<"WatchPartyInvite", 'DateTime'>
+    readonly createdAt: FieldRef<"WatchPartyInvite", 'DateTime'>
+    readonly updatedAt: FieldRef<"WatchPartyInvite", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * WatchPartyInvite findUnique
+   */
+  export type WatchPartyInviteFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the WatchPartyInvite
+     */
+    select?: WatchPartyInviteSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the WatchPartyInvite
+     */
+    omit?: WatchPartyInviteOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: WatchPartyInviteInclude<ExtArgs> | null
+    /**
+     * Filter, which WatchPartyInvite to fetch.
+     */
+    where: WatchPartyInviteWhereUniqueInput
+  }
+
+  /**
+   * WatchPartyInvite findUniqueOrThrow
+   */
+  export type WatchPartyInviteFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the WatchPartyInvite
+     */
+    select?: WatchPartyInviteSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the WatchPartyInvite
+     */
+    omit?: WatchPartyInviteOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: WatchPartyInviteInclude<ExtArgs> | null
+    /**
+     * Filter, which WatchPartyInvite to fetch.
+     */
+    where: WatchPartyInviteWhereUniqueInput
+  }
+
+  /**
+   * WatchPartyInvite findFirst
+   */
+  export type WatchPartyInviteFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the WatchPartyInvite
+     */
+    select?: WatchPartyInviteSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the WatchPartyInvite
+     */
+    omit?: WatchPartyInviteOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: WatchPartyInviteInclude<ExtArgs> | null
+    /**
+     * Filter, which WatchPartyInvite to fetch.
+     */
+    where?: WatchPartyInviteWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of WatchPartyInvites to fetch.
+     */
+    orderBy?: WatchPartyInviteOrderByWithRelationInput | WatchPartyInviteOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for WatchPartyInvites.
+     */
+    cursor?: WatchPartyInviteWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` WatchPartyInvites from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` WatchPartyInvites.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of WatchPartyInvites.
+     */
+    distinct?: WatchPartyInviteScalarFieldEnum | WatchPartyInviteScalarFieldEnum[]
+  }
+
+  /**
+   * WatchPartyInvite findFirstOrThrow
+   */
+  export type WatchPartyInviteFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the WatchPartyInvite
+     */
+    select?: WatchPartyInviteSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the WatchPartyInvite
+     */
+    omit?: WatchPartyInviteOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: WatchPartyInviteInclude<ExtArgs> | null
+    /**
+     * Filter, which WatchPartyInvite to fetch.
+     */
+    where?: WatchPartyInviteWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of WatchPartyInvites to fetch.
+     */
+    orderBy?: WatchPartyInviteOrderByWithRelationInput | WatchPartyInviteOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for WatchPartyInvites.
+     */
+    cursor?: WatchPartyInviteWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` WatchPartyInvites from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` WatchPartyInvites.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of WatchPartyInvites.
+     */
+    distinct?: WatchPartyInviteScalarFieldEnum | WatchPartyInviteScalarFieldEnum[]
+  }
+
+  /**
+   * WatchPartyInvite findMany
+   */
+  export type WatchPartyInviteFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the WatchPartyInvite
+     */
+    select?: WatchPartyInviteSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the WatchPartyInvite
+     */
+    omit?: WatchPartyInviteOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: WatchPartyInviteInclude<ExtArgs> | null
+    /**
+     * Filter, which WatchPartyInvites to fetch.
+     */
+    where?: WatchPartyInviteWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of WatchPartyInvites to fetch.
+     */
+    orderBy?: WatchPartyInviteOrderByWithRelationInput | WatchPartyInviteOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing WatchPartyInvites.
+     */
+    cursor?: WatchPartyInviteWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` WatchPartyInvites from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` WatchPartyInvites.
+     */
+    skip?: number
+    distinct?: WatchPartyInviteScalarFieldEnum | WatchPartyInviteScalarFieldEnum[]
+  }
+
+  /**
+   * WatchPartyInvite create
+   */
+  export type WatchPartyInviteCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the WatchPartyInvite
+     */
+    select?: WatchPartyInviteSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the WatchPartyInvite
+     */
+    omit?: WatchPartyInviteOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: WatchPartyInviteInclude<ExtArgs> | null
+    /**
+     * The data needed to create a WatchPartyInvite.
+     */
+    data: XOR<WatchPartyInviteCreateInput, WatchPartyInviteUncheckedCreateInput>
+  }
+
+  /**
+   * WatchPartyInvite createMany
+   */
+  export type WatchPartyInviteCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many WatchPartyInvites.
+     */
+    data: WatchPartyInviteCreateManyInput | WatchPartyInviteCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * WatchPartyInvite createManyAndReturn
+   */
+  export type WatchPartyInviteCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the WatchPartyInvite
+     */
+    select?: WatchPartyInviteSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the WatchPartyInvite
+     */
+    omit?: WatchPartyInviteOmit<ExtArgs> | null
+    /**
+     * The data used to create many WatchPartyInvites.
+     */
+    data: WatchPartyInviteCreateManyInput | WatchPartyInviteCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: WatchPartyInviteIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * WatchPartyInvite update
+   */
+  export type WatchPartyInviteUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the WatchPartyInvite
+     */
+    select?: WatchPartyInviteSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the WatchPartyInvite
+     */
+    omit?: WatchPartyInviteOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: WatchPartyInviteInclude<ExtArgs> | null
+    /**
+     * The data needed to update a WatchPartyInvite.
+     */
+    data: XOR<WatchPartyInviteUpdateInput, WatchPartyInviteUncheckedUpdateInput>
+    /**
+     * Choose, which WatchPartyInvite to update.
+     */
+    where: WatchPartyInviteWhereUniqueInput
+  }
+
+  /**
+   * WatchPartyInvite updateMany
+   */
+  export type WatchPartyInviteUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update WatchPartyInvites.
+     */
+    data: XOR<WatchPartyInviteUpdateManyMutationInput, WatchPartyInviteUncheckedUpdateManyInput>
+    /**
+     * Filter which WatchPartyInvites to update
+     */
+    where?: WatchPartyInviteWhereInput
+    /**
+     * Limit how many WatchPartyInvites to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * WatchPartyInvite updateManyAndReturn
+   */
+  export type WatchPartyInviteUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the WatchPartyInvite
+     */
+    select?: WatchPartyInviteSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the WatchPartyInvite
+     */
+    omit?: WatchPartyInviteOmit<ExtArgs> | null
+    /**
+     * The data used to update WatchPartyInvites.
+     */
+    data: XOR<WatchPartyInviteUpdateManyMutationInput, WatchPartyInviteUncheckedUpdateManyInput>
+    /**
+     * Filter which WatchPartyInvites to update
+     */
+    where?: WatchPartyInviteWhereInput
+    /**
+     * Limit how many WatchPartyInvites to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: WatchPartyInviteIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * WatchPartyInvite upsert
+   */
+  export type WatchPartyInviteUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the WatchPartyInvite
+     */
+    select?: WatchPartyInviteSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the WatchPartyInvite
+     */
+    omit?: WatchPartyInviteOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: WatchPartyInviteInclude<ExtArgs> | null
+    /**
+     * The filter to search for the WatchPartyInvite to update in case it exists.
+     */
+    where: WatchPartyInviteWhereUniqueInput
+    /**
+     * In case the WatchPartyInvite found by the `where` argument doesn't exist, create a new WatchPartyInvite with this data.
+     */
+    create: XOR<WatchPartyInviteCreateInput, WatchPartyInviteUncheckedCreateInput>
+    /**
+     * In case the WatchPartyInvite was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<WatchPartyInviteUpdateInput, WatchPartyInviteUncheckedUpdateInput>
+  }
+
+  /**
+   * WatchPartyInvite delete
+   */
+  export type WatchPartyInviteDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the WatchPartyInvite
+     */
+    select?: WatchPartyInviteSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the WatchPartyInvite
+     */
+    omit?: WatchPartyInviteOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: WatchPartyInviteInclude<ExtArgs> | null
+    /**
+     * Filter which WatchPartyInvite to delete.
+     */
+    where: WatchPartyInviteWhereUniqueInput
+  }
+
+  /**
+   * WatchPartyInvite deleteMany
+   */
+  export type WatchPartyInviteDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which WatchPartyInvites to delete
+     */
+    where?: WatchPartyInviteWhereInput
+    /**
+     * Limit how many WatchPartyInvites to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * WatchPartyInvite without action
+   */
+  export type WatchPartyInviteDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the WatchPartyInvite
+     */
+    select?: WatchPartyInviteSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the WatchPartyInvite
+     */
+    omit?: WatchPartyInviteOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: WatchPartyInviteInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model WatchPartyBan
+   */
+
+  export type AggregateWatchPartyBan = {
+    _count: WatchPartyBanCountAggregateOutputType | null
+    _min: WatchPartyBanMinAggregateOutputType | null
+    _max: WatchPartyBanMaxAggregateOutputType | null
+  }
+
+  export type WatchPartyBanMinAggregateOutputType = {
+    partyId: string | null
+    userId: string | null
+    bannedBy: string | null
+    reason: string | null
+    createdAt: Date | null
+  }
+
+  export type WatchPartyBanMaxAggregateOutputType = {
+    partyId: string | null
+    userId: string | null
+    bannedBy: string | null
+    reason: string | null
+    createdAt: Date | null
+  }
+
+  export type WatchPartyBanCountAggregateOutputType = {
+    partyId: number
+    userId: number
+    bannedBy: number
+    reason: number
+    createdAt: number
+    _all: number
+  }
+
+
+  export type WatchPartyBanMinAggregateInputType = {
+    partyId?: true
+    userId?: true
+    bannedBy?: true
+    reason?: true
+    createdAt?: true
+  }
+
+  export type WatchPartyBanMaxAggregateInputType = {
+    partyId?: true
+    userId?: true
+    bannedBy?: true
+    reason?: true
+    createdAt?: true
+  }
+
+  export type WatchPartyBanCountAggregateInputType = {
+    partyId?: true
+    userId?: true
+    bannedBy?: true
+    reason?: true
+    createdAt?: true
+    _all?: true
+  }
+
+  export type WatchPartyBanAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which WatchPartyBan to aggregate.
+     */
+    where?: WatchPartyBanWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of WatchPartyBans to fetch.
+     */
+    orderBy?: WatchPartyBanOrderByWithRelationInput | WatchPartyBanOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: WatchPartyBanWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` WatchPartyBans from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` WatchPartyBans.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned WatchPartyBans
+    **/
+    _count?: true | WatchPartyBanCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: WatchPartyBanMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: WatchPartyBanMaxAggregateInputType
+  }
+
+  export type GetWatchPartyBanAggregateType<T extends WatchPartyBanAggregateArgs> = {
+        [P in keyof T & keyof AggregateWatchPartyBan]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateWatchPartyBan[P]>
+      : GetScalarType<T[P], AggregateWatchPartyBan[P]>
+  }
+
+
+
+
+  export type WatchPartyBanGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: WatchPartyBanWhereInput
+    orderBy?: WatchPartyBanOrderByWithAggregationInput | WatchPartyBanOrderByWithAggregationInput[]
+    by: WatchPartyBanScalarFieldEnum[] | WatchPartyBanScalarFieldEnum
+    having?: WatchPartyBanScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: WatchPartyBanCountAggregateInputType | true
+    _min?: WatchPartyBanMinAggregateInputType
+    _max?: WatchPartyBanMaxAggregateInputType
+  }
+
+  export type WatchPartyBanGroupByOutputType = {
+    partyId: string
+    userId: string
+    bannedBy: string
+    reason: string | null
+    createdAt: Date
+    _count: WatchPartyBanCountAggregateOutputType | null
+    _min: WatchPartyBanMinAggregateOutputType | null
+    _max: WatchPartyBanMaxAggregateOutputType | null
+  }
+
+  type GetWatchPartyBanGroupByPayload<T extends WatchPartyBanGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<WatchPartyBanGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof WatchPartyBanGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], WatchPartyBanGroupByOutputType[P]>
+            : GetScalarType<T[P], WatchPartyBanGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type WatchPartyBanSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    partyId?: boolean
+    userId?: boolean
+    bannedBy?: boolean
+    reason?: boolean
+    createdAt?: boolean
+    party?: boolean | WatchPartyDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["watchPartyBan"]>
+
+  export type WatchPartyBanSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    partyId?: boolean
+    userId?: boolean
+    bannedBy?: boolean
+    reason?: boolean
+    createdAt?: boolean
+    party?: boolean | WatchPartyDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["watchPartyBan"]>
+
+  export type WatchPartyBanSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    partyId?: boolean
+    userId?: boolean
+    bannedBy?: boolean
+    reason?: boolean
+    createdAt?: boolean
+    party?: boolean | WatchPartyDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["watchPartyBan"]>
+
+  export type WatchPartyBanSelectScalar = {
+    partyId?: boolean
+    userId?: boolean
+    bannedBy?: boolean
+    reason?: boolean
+    createdAt?: boolean
+  }
+
+  export type WatchPartyBanOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"partyId" | "userId" | "bannedBy" | "reason" | "createdAt", ExtArgs["result"]["watchPartyBan"]>
+  export type WatchPartyBanInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    party?: boolean | WatchPartyDefaultArgs<ExtArgs>
+  }
+  export type WatchPartyBanIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    party?: boolean | WatchPartyDefaultArgs<ExtArgs>
+  }
+  export type WatchPartyBanIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    party?: boolean | WatchPartyDefaultArgs<ExtArgs>
+  }
+
+  export type $WatchPartyBanPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "WatchPartyBan"
+    objects: {
+      party: Prisma.$WatchPartyPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      partyId: string
+      userId: string
+      bannedBy: string
+      reason: string | null
+      createdAt: Date
+    }, ExtArgs["result"]["watchPartyBan"]>
+    composites: {}
+  }
+
+  type WatchPartyBanGetPayload<S extends boolean | null | undefined | WatchPartyBanDefaultArgs> = $Result.GetResult<Prisma.$WatchPartyBanPayload, S>
+
+  type WatchPartyBanCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<WatchPartyBanFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: WatchPartyBanCountAggregateInputType | true
+    }
+
+  export interface WatchPartyBanDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['WatchPartyBan'], meta: { name: 'WatchPartyBan' } }
+    /**
+     * Find zero or one WatchPartyBan that matches the filter.
+     * @param {WatchPartyBanFindUniqueArgs} args - Arguments to find a WatchPartyBan
+     * @example
+     * // Get one WatchPartyBan
+     * const watchPartyBan = await prisma.watchPartyBan.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends WatchPartyBanFindUniqueArgs>(args: SelectSubset<T, WatchPartyBanFindUniqueArgs<ExtArgs>>): Prisma__WatchPartyBanClient<$Result.GetResult<Prisma.$WatchPartyBanPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one WatchPartyBan that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {WatchPartyBanFindUniqueOrThrowArgs} args - Arguments to find a WatchPartyBan
+     * @example
+     * // Get one WatchPartyBan
+     * const watchPartyBan = await prisma.watchPartyBan.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends WatchPartyBanFindUniqueOrThrowArgs>(args: SelectSubset<T, WatchPartyBanFindUniqueOrThrowArgs<ExtArgs>>): Prisma__WatchPartyBanClient<$Result.GetResult<Prisma.$WatchPartyBanPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first WatchPartyBan that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {WatchPartyBanFindFirstArgs} args - Arguments to find a WatchPartyBan
+     * @example
+     * // Get one WatchPartyBan
+     * const watchPartyBan = await prisma.watchPartyBan.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends WatchPartyBanFindFirstArgs>(args?: SelectSubset<T, WatchPartyBanFindFirstArgs<ExtArgs>>): Prisma__WatchPartyBanClient<$Result.GetResult<Prisma.$WatchPartyBanPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first WatchPartyBan that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {WatchPartyBanFindFirstOrThrowArgs} args - Arguments to find a WatchPartyBan
+     * @example
+     * // Get one WatchPartyBan
+     * const watchPartyBan = await prisma.watchPartyBan.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends WatchPartyBanFindFirstOrThrowArgs>(args?: SelectSubset<T, WatchPartyBanFindFirstOrThrowArgs<ExtArgs>>): Prisma__WatchPartyBanClient<$Result.GetResult<Prisma.$WatchPartyBanPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more WatchPartyBans that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {WatchPartyBanFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all WatchPartyBans
+     * const watchPartyBans = await prisma.watchPartyBan.findMany()
+     * 
+     * // Get first 10 WatchPartyBans
+     * const watchPartyBans = await prisma.watchPartyBan.findMany({ take: 10 })
+     * 
+     * // Only select the `partyId`
+     * const watchPartyBanWithPartyIdOnly = await prisma.watchPartyBan.findMany({ select: { partyId: true } })
+     * 
+     */
+    findMany<T extends WatchPartyBanFindManyArgs>(args?: SelectSubset<T, WatchPartyBanFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$WatchPartyBanPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a WatchPartyBan.
+     * @param {WatchPartyBanCreateArgs} args - Arguments to create a WatchPartyBan.
+     * @example
+     * // Create one WatchPartyBan
+     * const WatchPartyBan = await prisma.watchPartyBan.create({
+     *   data: {
+     *     // ... data to create a WatchPartyBan
+     *   }
+     * })
+     * 
+     */
+    create<T extends WatchPartyBanCreateArgs>(args: SelectSubset<T, WatchPartyBanCreateArgs<ExtArgs>>): Prisma__WatchPartyBanClient<$Result.GetResult<Prisma.$WatchPartyBanPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many WatchPartyBans.
+     * @param {WatchPartyBanCreateManyArgs} args - Arguments to create many WatchPartyBans.
+     * @example
+     * // Create many WatchPartyBans
+     * const watchPartyBan = await prisma.watchPartyBan.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends WatchPartyBanCreateManyArgs>(args?: SelectSubset<T, WatchPartyBanCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many WatchPartyBans and returns the data saved in the database.
+     * @param {WatchPartyBanCreateManyAndReturnArgs} args - Arguments to create many WatchPartyBans.
+     * @example
+     * // Create many WatchPartyBans
+     * const watchPartyBan = await prisma.watchPartyBan.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many WatchPartyBans and only return the `partyId`
+     * const watchPartyBanWithPartyIdOnly = await prisma.watchPartyBan.createManyAndReturn({
+     *   select: { partyId: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends WatchPartyBanCreateManyAndReturnArgs>(args?: SelectSubset<T, WatchPartyBanCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$WatchPartyBanPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a WatchPartyBan.
+     * @param {WatchPartyBanDeleteArgs} args - Arguments to delete one WatchPartyBan.
+     * @example
+     * // Delete one WatchPartyBan
+     * const WatchPartyBan = await prisma.watchPartyBan.delete({
+     *   where: {
+     *     // ... filter to delete one WatchPartyBan
+     *   }
+     * })
+     * 
+     */
+    delete<T extends WatchPartyBanDeleteArgs>(args: SelectSubset<T, WatchPartyBanDeleteArgs<ExtArgs>>): Prisma__WatchPartyBanClient<$Result.GetResult<Prisma.$WatchPartyBanPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one WatchPartyBan.
+     * @param {WatchPartyBanUpdateArgs} args - Arguments to update one WatchPartyBan.
+     * @example
+     * // Update one WatchPartyBan
+     * const watchPartyBan = await prisma.watchPartyBan.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends WatchPartyBanUpdateArgs>(args: SelectSubset<T, WatchPartyBanUpdateArgs<ExtArgs>>): Prisma__WatchPartyBanClient<$Result.GetResult<Prisma.$WatchPartyBanPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more WatchPartyBans.
+     * @param {WatchPartyBanDeleteManyArgs} args - Arguments to filter WatchPartyBans to delete.
+     * @example
+     * // Delete a few WatchPartyBans
+     * const { count } = await prisma.watchPartyBan.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends WatchPartyBanDeleteManyArgs>(args?: SelectSubset<T, WatchPartyBanDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more WatchPartyBans.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {WatchPartyBanUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many WatchPartyBans
+     * const watchPartyBan = await prisma.watchPartyBan.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends WatchPartyBanUpdateManyArgs>(args: SelectSubset<T, WatchPartyBanUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more WatchPartyBans and returns the data updated in the database.
+     * @param {WatchPartyBanUpdateManyAndReturnArgs} args - Arguments to update many WatchPartyBans.
+     * @example
+     * // Update many WatchPartyBans
+     * const watchPartyBan = await prisma.watchPartyBan.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more WatchPartyBans and only return the `partyId`
+     * const watchPartyBanWithPartyIdOnly = await prisma.watchPartyBan.updateManyAndReturn({
+     *   select: { partyId: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends WatchPartyBanUpdateManyAndReturnArgs>(args: SelectSubset<T, WatchPartyBanUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$WatchPartyBanPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one WatchPartyBan.
+     * @param {WatchPartyBanUpsertArgs} args - Arguments to update or create a WatchPartyBan.
+     * @example
+     * // Update or create a WatchPartyBan
+     * const watchPartyBan = await prisma.watchPartyBan.upsert({
+     *   create: {
+     *     // ... data to create a WatchPartyBan
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the WatchPartyBan we want to update
+     *   }
+     * })
+     */
+    upsert<T extends WatchPartyBanUpsertArgs>(args: SelectSubset<T, WatchPartyBanUpsertArgs<ExtArgs>>): Prisma__WatchPartyBanClient<$Result.GetResult<Prisma.$WatchPartyBanPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of WatchPartyBans.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {WatchPartyBanCountArgs} args - Arguments to filter WatchPartyBans to count.
+     * @example
+     * // Count the number of WatchPartyBans
+     * const count = await prisma.watchPartyBan.count({
+     *   where: {
+     *     // ... the filter for the WatchPartyBans we want to count
+     *   }
+     * })
+    **/
+    count<T extends WatchPartyBanCountArgs>(
+      args?: Subset<T, WatchPartyBanCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], WatchPartyBanCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a WatchPartyBan.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {WatchPartyBanAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends WatchPartyBanAggregateArgs>(args: Subset<T, WatchPartyBanAggregateArgs>): Prisma.PrismaPromise<GetWatchPartyBanAggregateType<T>>
+
+    /**
+     * Group by WatchPartyBan.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {WatchPartyBanGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends WatchPartyBanGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: WatchPartyBanGroupByArgs['orderBy'] }
+        : { orderBy?: WatchPartyBanGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, WatchPartyBanGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetWatchPartyBanGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the WatchPartyBan model
+   */
+  readonly fields: WatchPartyBanFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for WatchPartyBan.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__WatchPartyBanClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    party<T extends WatchPartyDefaultArgs<ExtArgs> = {}>(args?: Subset<T, WatchPartyDefaultArgs<ExtArgs>>): Prisma__WatchPartyClient<$Result.GetResult<Prisma.$WatchPartyPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the WatchPartyBan model
+   */
+  interface WatchPartyBanFieldRefs {
+    readonly partyId: FieldRef<"WatchPartyBan", 'String'>
+    readonly userId: FieldRef<"WatchPartyBan", 'String'>
+    readonly bannedBy: FieldRef<"WatchPartyBan", 'String'>
+    readonly reason: FieldRef<"WatchPartyBan", 'String'>
+    readonly createdAt: FieldRef<"WatchPartyBan", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * WatchPartyBan findUnique
+   */
+  export type WatchPartyBanFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the WatchPartyBan
+     */
+    select?: WatchPartyBanSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the WatchPartyBan
+     */
+    omit?: WatchPartyBanOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: WatchPartyBanInclude<ExtArgs> | null
+    /**
+     * Filter, which WatchPartyBan to fetch.
+     */
+    where: WatchPartyBanWhereUniqueInput
+  }
+
+  /**
+   * WatchPartyBan findUniqueOrThrow
+   */
+  export type WatchPartyBanFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the WatchPartyBan
+     */
+    select?: WatchPartyBanSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the WatchPartyBan
+     */
+    omit?: WatchPartyBanOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: WatchPartyBanInclude<ExtArgs> | null
+    /**
+     * Filter, which WatchPartyBan to fetch.
+     */
+    where: WatchPartyBanWhereUniqueInput
+  }
+
+  /**
+   * WatchPartyBan findFirst
+   */
+  export type WatchPartyBanFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the WatchPartyBan
+     */
+    select?: WatchPartyBanSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the WatchPartyBan
+     */
+    omit?: WatchPartyBanOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: WatchPartyBanInclude<ExtArgs> | null
+    /**
+     * Filter, which WatchPartyBan to fetch.
+     */
+    where?: WatchPartyBanWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of WatchPartyBans to fetch.
+     */
+    orderBy?: WatchPartyBanOrderByWithRelationInput | WatchPartyBanOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for WatchPartyBans.
+     */
+    cursor?: WatchPartyBanWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` WatchPartyBans from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` WatchPartyBans.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of WatchPartyBans.
+     */
+    distinct?: WatchPartyBanScalarFieldEnum | WatchPartyBanScalarFieldEnum[]
+  }
+
+  /**
+   * WatchPartyBan findFirstOrThrow
+   */
+  export type WatchPartyBanFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the WatchPartyBan
+     */
+    select?: WatchPartyBanSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the WatchPartyBan
+     */
+    omit?: WatchPartyBanOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: WatchPartyBanInclude<ExtArgs> | null
+    /**
+     * Filter, which WatchPartyBan to fetch.
+     */
+    where?: WatchPartyBanWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of WatchPartyBans to fetch.
+     */
+    orderBy?: WatchPartyBanOrderByWithRelationInput | WatchPartyBanOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for WatchPartyBans.
+     */
+    cursor?: WatchPartyBanWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` WatchPartyBans from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` WatchPartyBans.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of WatchPartyBans.
+     */
+    distinct?: WatchPartyBanScalarFieldEnum | WatchPartyBanScalarFieldEnum[]
+  }
+
+  /**
+   * WatchPartyBan findMany
+   */
+  export type WatchPartyBanFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the WatchPartyBan
+     */
+    select?: WatchPartyBanSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the WatchPartyBan
+     */
+    omit?: WatchPartyBanOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: WatchPartyBanInclude<ExtArgs> | null
+    /**
+     * Filter, which WatchPartyBans to fetch.
+     */
+    where?: WatchPartyBanWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of WatchPartyBans to fetch.
+     */
+    orderBy?: WatchPartyBanOrderByWithRelationInput | WatchPartyBanOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing WatchPartyBans.
+     */
+    cursor?: WatchPartyBanWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` WatchPartyBans from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` WatchPartyBans.
+     */
+    skip?: number
+    distinct?: WatchPartyBanScalarFieldEnum | WatchPartyBanScalarFieldEnum[]
+  }
+
+  /**
+   * WatchPartyBan create
+   */
+  export type WatchPartyBanCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the WatchPartyBan
+     */
+    select?: WatchPartyBanSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the WatchPartyBan
+     */
+    omit?: WatchPartyBanOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: WatchPartyBanInclude<ExtArgs> | null
+    /**
+     * The data needed to create a WatchPartyBan.
+     */
+    data: XOR<WatchPartyBanCreateInput, WatchPartyBanUncheckedCreateInput>
+  }
+
+  /**
+   * WatchPartyBan createMany
+   */
+  export type WatchPartyBanCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many WatchPartyBans.
+     */
+    data: WatchPartyBanCreateManyInput | WatchPartyBanCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * WatchPartyBan createManyAndReturn
+   */
+  export type WatchPartyBanCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the WatchPartyBan
+     */
+    select?: WatchPartyBanSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the WatchPartyBan
+     */
+    omit?: WatchPartyBanOmit<ExtArgs> | null
+    /**
+     * The data used to create many WatchPartyBans.
+     */
+    data: WatchPartyBanCreateManyInput | WatchPartyBanCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: WatchPartyBanIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * WatchPartyBan update
+   */
+  export type WatchPartyBanUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the WatchPartyBan
+     */
+    select?: WatchPartyBanSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the WatchPartyBan
+     */
+    omit?: WatchPartyBanOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: WatchPartyBanInclude<ExtArgs> | null
+    /**
+     * The data needed to update a WatchPartyBan.
+     */
+    data: XOR<WatchPartyBanUpdateInput, WatchPartyBanUncheckedUpdateInput>
+    /**
+     * Choose, which WatchPartyBan to update.
+     */
+    where: WatchPartyBanWhereUniqueInput
+  }
+
+  /**
+   * WatchPartyBan updateMany
+   */
+  export type WatchPartyBanUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update WatchPartyBans.
+     */
+    data: XOR<WatchPartyBanUpdateManyMutationInput, WatchPartyBanUncheckedUpdateManyInput>
+    /**
+     * Filter which WatchPartyBans to update
+     */
+    where?: WatchPartyBanWhereInput
+    /**
+     * Limit how many WatchPartyBans to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * WatchPartyBan updateManyAndReturn
+   */
+  export type WatchPartyBanUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the WatchPartyBan
+     */
+    select?: WatchPartyBanSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the WatchPartyBan
+     */
+    omit?: WatchPartyBanOmit<ExtArgs> | null
+    /**
+     * The data used to update WatchPartyBans.
+     */
+    data: XOR<WatchPartyBanUpdateManyMutationInput, WatchPartyBanUncheckedUpdateManyInput>
+    /**
+     * Filter which WatchPartyBans to update
+     */
+    where?: WatchPartyBanWhereInput
+    /**
+     * Limit how many WatchPartyBans to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: WatchPartyBanIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * WatchPartyBan upsert
+   */
+  export type WatchPartyBanUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the WatchPartyBan
+     */
+    select?: WatchPartyBanSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the WatchPartyBan
+     */
+    omit?: WatchPartyBanOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: WatchPartyBanInclude<ExtArgs> | null
+    /**
+     * The filter to search for the WatchPartyBan to update in case it exists.
+     */
+    where: WatchPartyBanWhereUniqueInput
+    /**
+     * In case the WatchPartyBan found by the `where` argument doesn't exist, create a new WatchPartyBan with this data.
+     */
+    create: XOR<WatchPartyBanCreateInput, WatchPartyBanUncheckedCreateInput>
+    /**
+     * In case the WatchPartyBan was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<WatchPartyBanUpdateInput, WatchPartyBanUncheckedUpdateInput>
+  }
+
+  /**
+   * WatchPartyBan delete
+   */
+  export type WatchPartyBanDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the WatchPartyBan
+     */
+    select?: WatchPartyBanSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the WatchPartyBan
+     */
+    omit?: WatchPartyBanOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: WatchPartyBanInclude<ExtArgs> | null
+    /**
+     * Filter which WatchPartyBan to delete.
+     */
+    where: WatchPartyBanWhereUniqueInput
+  }
+
+  /**
+   * WatchPartyBan deleteMany
+   */
+  export type WatchPartyBanDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which WatchPartyBans to delete
+     */
+    where?: WatchPartyBanWhereInput
+    /**
+     * Limit how many WatchPartyBans to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * WatchPartyBan without action
+   */
+  export type WatchPartyBanDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the WatchPartyBan
+     */
+    select?: WatchPartyBanSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the WatchPartyBan
+     */
+    omit?: WatchPartyBanOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: WatchPartyBanInclude<ExtArgs> | null
+  }
+
+
+  /**
    * Model WatchPartyChat
    */
 
@@ -3545,6 +6238,10 @@ export namespace Prisma {
     id: string | null
     partyId: string | null
     senderId: string | null
+    senderUsername: string | null
+    senderDisplayName: string | null
+    senderAvatarUrl: string | null
+    kind: string | null
     body: string | null
     idempotencyKey: string | null
     createdAt: Date | null
@@ -3554,6 +6251,10 @@ export namespace Prisma {
     id: string | null
     partyId: string | null
     senderId: string | null
+    senderUsername: string | null
+    senderDisplayName: string | null
+    senderAvatarUrl: string | null
+    kind: string | null
     body: string | null
     idempotencyKey: string | null
     createdAt: Date | null
@@ -3563,6 +6264,10 @@ export namespace Prisma {
     id: number
     partyId: number
     senderId: number
+    senderUsername: number
+    senderDisplayName: number
+    senderAvatarUrl: number
+    kind: number
     body: number
     idempotencyKey: number
     createdAt: number
@@ -3574,6 +6279,10 @@ export namespace Prisma {
     id?: true
     partyId?: true
     senderId?: true
+    senderUsername?: true
+    senderDisplayName?: true
+    senderAvatarUrl?: true
+    kind?: true
     body?: true
     idempotencyKey?: true
     createdAt?: true
@@ -3583,6 +6292,10 @@ export namespace Prisma {
     id?: true
     partyId?: true
     senderId?: true
+    senderUsername?: true
+    senderDisplayName?: true
+    senderAvatarUrl?: true
+    kind?: true
     body?: true
     idempotencyKey?: true
     createdAt?: true
@@ -3592,6 +6305,10 @@ export namespace Prisma {
     id?: true
     partyId?: true
     senderId?: true
+    senderUsername?: true
+    senderDisplayName?: true
+    senderAvatarUrl?: true
+    kind?: true
     body?: true
     idempotencyKey?: true
     createdAt?: true
@@ -3674,6 +6391,10 @@ export namespace Prisma {
     id: string
     partyId: string
     senderId: string
+    senderUsername: string | null
+    senderDisplayName: string | null
+    senderAvatarUrl: string | null
+    kind: string
     body: string
     idempotencyKey: string
     createdAt: Date
@@ -3700,6 +6421,10 @@ export namespace Prisma {
     id?: boolean
     partyId?: boolean
     senderId?: boolean
+    senderUsername?: boolean
+    senderDisplayName?: boolean
+    senderAvatarUrl?: boolean
+    kind?: boolean
     body?: boolean
     idempotencyKey?: boolean
     createdAt?: boolean
@@ -3710,6 +6435,10 @@ export namespace Prisma {
     id?: boolean
     partyId?: boolean
     senderId?: boolean
+    senderUsername?: boolean
+    senderDisplayName?: boolean
+    senderAvatarUrl?: boolean
+    kind?: boolean
     body?: boolean
     idempotencyKey?: boolean
     createdAt?: boolean
@@ -3720,6 +6449,10 @@ export namespace Prisma {
     id?: boolean
     partyId?: boolean
     senderId?: boolean
+    senderUsername?: boolean
+    senderDisplayName?: boolean
+    senderAvatarUrl?: boolean
+    kind?: boolean
     body?: boolean
     idempotencyKey?: boolean
     createdAt?: boolean
@@ -3730,12 +6463,16 @@ export namespace Prisma {
     id?: boolean
     partyId?: boolean
     senderId?: boolean
+    senderUsername?: boolean
+    senderDisplayName?: boolean
+    senderAvatarUrl?: boolean
+    kind?: boolean
     body?: boolean
     idempotencyKey?: boolean
     createdAt?: boolean
   }
 
-  export type WatchPartyChatOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "partyId" | "senderId" | "body" | "idempotencyKey" | "createdAt", ExtArgs["result"]["watchPartyChat"]>
+  export type WatchPartyChatOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "partyId" | "senderId" | "senderUsername" | "senderDisplayName" | "senderAvatarUrl" | "kind" | "body" | "idempotencyKey" | "createdAt", ExtArgs["result"]["watchPartyChat"]>
   export type WatchPartyChatInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     party?: boolean | WatchPartyDefaultArgs<ExtArgs>
   }
@@ -3755,6 +6492,10 @@ export namespace Prisma {
       id: string
       partyId: string
       senderId: string
+      senderUsername: string | null
+      senderDisplayName: string | null
+      senderAvatarUrl: string | null
+      kind: string
       body: string
       idempotencyKey: string
       createdAt: Date
@@ -4185,6 +6926,10 @@ export namespace Prisma {
     readonly id: FieldRef<"WatchPartyChat", 'String'>
     readonly partyId: FieldRef<"WatchPartyChat", 'String'>
     readonly senderId: FieldRef<"WatchPartyChat", 'String'>
+    readonly senderUsername: FieldRef<"WatchPartyChat", 'String'>
+    readonly senderDisplayName: FieldRef<"WatchPartyChat", 'String'>
+    readonly senderAvatarUrl: FieldRef<"WatchPartyChat", 'String'>
+    readonly kind: FieldRef<"WatchPartyChat", 'String'>
     readonly body: FieldRef<"WatchPartyChat", 'String'>
     readonly idempotencyKey: FieldRef<"WatchPartyChat", 'String'>
     readonly createdAt: FieldRef<"WatchPartyChat", 'DateTime'>
@@ -6632,13 +9377,23 @@ export namespace Prisma {
     id: 'id',
     hostId: 'hostId',
     title: 'title',
+    videoTitle: 'videoTitle',
     sourceType: 'sourceType',
     sourceUrl: 'sourceUrl',
+    isPrivate: 'isPrivate',
+    roomState: 'roomState',
+    controlPolicy: 'controlPolicy',
+    locked: 'locked',
+    theme: 'theme',
+    livekitRoomName: 'livekitRoomName',
+    queue: 'queue',
     status: 'status',
     positionMs: 'positionMs',
     playbackRate: 'playbackRate',
     serverTimestampMs: 'serverTimestampMs',
     version: 'version',
+    lastActivityAt: 'lastActivityAt',
+    endedAt: 'endedAt',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
   };
@@ -6649,16 +9404,57 @@ export namespace Prisma {
   export const WatchPartyMemberScalarFieldEnum: {
     partyId: 'partyId',
     userId: 'userId',
-    joinedAt: 'joinedAt'
+    role: 'role',
+    username: 'username',
+    displayName: 'displayName',
+    avatarUrl: 'avatarUrl',
+    micEnabled: 'micEnabled',
+    camEnabled: 'camEnabled',
+    active: 'active',
+    joinedAt: 'joinedAt',
+    leftAt: 'leftAt'
   };
 
   export type WatchPartyMemberScalarFieldEnum = (typeof WatchPartyMemberScalarFieldEnum)[keyof typeof WatchPartyMemberScalarFieldEnum]
+
+
+  export const WatchPartyInviteScalarFieldEnum: {
+    id: 'id',
+    partyId: 'partyId',
+    inviterId: 'inviterId',
+    inviteeId: 'inviteeId',
+    status: 'status',
+    dmConversationId: 'dmConversationId',
+    dmMessageId: 'dmMessageId',
+    notificationId: 'notificationId',
+    expiresAt: 'expiresAt',
+    respondedAt: 'respondedAt',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type WatchPartyInviteScalarFieldEnum = (typeof WatchPartyInviteScalarFieldEnum)[keyof typeof WatchPartyInviteScalarFieldEnum]
+
+
+  export const WatchPartyBanScalarFieldEnum: {
+    partyId: 'partyId',
+    userId: 'userId',
+    bannedBy: 'bannedBy',
+    reason: 'reason',
+    createdAt: 'createdAt'
+  };
+
+  export type WatchPartyBanScalarFieldEnum = (typeof WatchPartyBanScalarFieldEnum)[keyof typeof WatchPartyBanScalarFieldEnum]
 
 
   export const WatchPartyChatScalarFieldEnum: {
     id: 'id',
     partyId: 'partyId',
     senderId: 'senderId',
+    senderUsername: 'senderUsername',
+    senderDisplayName: 'senderDisplayName',
+    senderAvatarUrl: 'senderAvatarUrl',
+    kind: 'kind',
     body: 'body',
     idempotencyKey: 'idempotencyKey',
     createdAt: 'createdAt'
@@ -6751,6 +9547,27 @@ export namespace Prisma {
 
 
   /**
+   * Reference to a field of type 'Boolean'
+   */
+  export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
+    
+
+
+  /**
+   * Reference to a field of type 'Json'
+   */
+  export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Json'>
+    
+
+
+  /**
+   * Reference to a field of type 'QueryMode'
+   */
+  export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QueryMode'>
+    
+
+
+  /**
    * Reference to a field of type 'Int'
    */
   export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
@@ -6804,20 +9621,6 @@ export namespace Prisma {
    */
   export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime[]'>
     
-
-
-  /**
-   * Reference to a field of type 'Json'
-   */
-  export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Json'>
-    
-
-
-  /**
-   * Reference to a field of type 'QueryMode'
-   */
-  export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QueryMode'>
-    
   /**
    * Deep Input Types
    */
@@ -6830,34 +9633,58 @@ export namespace Prisma {
     id?: UuidFilter<"WatchParty"> | string
     hostId?: UuidFilter<"WatchParty"> | string
     title?: StringFilter<"WatchParty"> | string
+    videoTitle?: StringFilter<"WatchParty"> | string
     sourceType?: StringFilter<"WatchParty"> | string
     sourceUrl?: StringFilter<"WatchParty"> | string
+    isPrivate?: BoolFilter<"WatchParty"> | boolean
+    roomState?: StringFilter<"WatchParty"> | string
+    controlPolicy?: StringFilter<"WatchParty"> | string
+    locked?: BoolFilter<"WatchParty"> | boolean
+    theme?: StringFilter<"WatchParty"> | string
+    livekitRoomName?: StringNullableFilter<"WatchParty"> | string | null
+    queue?: JsonFilter<"WatchParty">
     status?: StringFilter<"WatchParty"> | string
     positionMs?: IntFilter<"WatchParty"> | number
     playbackRate?: FloatFilter<"WatchParty"> | number
     serverTimestampMs?: BigIntFilter<"WatchParty"> | bigint | number
     version?: IntFilter<"WatchParty"> | number
+    lastActivityAt?: DateTimeFilter<"WatchParty"> | Date | string
+    endedAt?: DateTimeNullableFilter<"WatchParty"> | Date | string | null
     createdAt?: DateTimeFilter<"WatchParty"> | Date | string
     updatedAt?: DateTimeFilter<"WatchParty"> | Date | string
     members?: WatchPartyMemberListRelationFilter
     chat?: WatchPartyChatListRelationFilter
+    invites?: WatchPartyInviteListRelationFilter
+    bans?: WatchPartyBanListRelationFilter
   }
 
   export type WatchPartyOrderByWithRelationInput = {
     id?: SortOrder
     hostId?: SortOrder
     title?: SortOrder
+    videoTitle?: SortOrder
     sourceType?: SortOrder
     sourceUrl?: SortOrder
+    isPrivate?: SortOrder
+    roomState?: SortOrder
+    controlPolicy?: SortOrder
+    locked?: SortOrder
+    theme?: SortOrder
+    livekitRoomName?: SortOrderInput | SortOrder
+    queue?: SortOrder
     status?: SortOrder
     positionMs?: SortOrder
     playbackRate?: SortOrder
     serverTimestampMs?: SortOrder
     version?: SortOrder
+    lastActivityAt?: SortOrder
+    endedAt?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     members?: WatchPartyMemberOrderByRelationAggregateInput
     chat?: WatchPartyChatOrderByRelationAggregateInput
+    invites?: WatchPartyInviteOrderByRelationAggregateInput
+    bans?: WatchPartyBanOrderByRelationAggregateInput
   }
 
   export type WatchPartyWhereUniqueInput = Prisma.AtLeast<{
@@ -6867,30 +9694,52 @@ export namespace Prisma {
     NOT?: WatchPartyWhereInput | WatchPartyWhereInput[]
     hostId?: UuidFilter<"WatchParty"> | string
     title?: StringFilter<"WatchParty"> | string
+    videoTitle?: StringFilter<"WatchParty"> | string
     sourceType?: StringFilter<"WatchParty"> | string
     sourceUrl?: StringFilter<"WatchParty"> | string
+    isPrivate?: BoolFilter<"WatchParty"> | boolean
+    roomState?: StringFilter<"WatchParty"> | string
+    controlPolicy?: StringFilter<"WatchParty"> | string
+    locked?: BoolFilter<"WatchParty"> | boolean
+    theme?: StringFilter<"WatchParty"> | string
+    livekitRoomName?: StringNullableFilter<"WatchParty"> | string | null
+    queue?: JsonFilter<"WatchParty">
     status?: StringFilter<"WatchParty"> | string
     positionMs?: IntFilter<"WatchParty"> | number
     playbackRate?: FloatFilter<"WatchParty"> | number
     serverTimestampMs?: BigIntFilter<"WatchParty"> | bigint | number
     version?: IntFilter<"WatchParty"> | number
+    lastActivityAt?: DateTimeFilter<"WatchParty"> | Date | string
+    endedAt?: DateTimeNullableFilter<"WatchParty"> | Date | string | null
     createdAt?: DateTimeFilter<"WatchParty"> | Date | string
     updatedAt?: DateTimeFilter<"WatchParty"> | Date | string
     members?: WatchPartyMemberListRelationFilter
     chat?: WatchPartyChatListRelationFilter
+    invites?: WatchPartyInviteListRelationFilter
+    bans?: WatchPartyBanListRelationFilter
   }, "id">
 
   export type WatchPartyOrderByWithAggregationInput = {
     id?: SortOrder
     hostId?: SortOrder
     title?: SortOrder
+    videoTitle?: SortOrder
     sourceType?: SortOrder
     sourceUrl?: SortOrder
+    isPrivate?: SortOrder
+    roomState?: SortOrder
+    controlPolicy?: SortOrder
+    locked?: SortOrder
+    theme?: SortOrder
+    livekitRoomName?: SortOrderInput | SortOrder
+    queue?: SortOrder
     status?: SortOrder
     positionMs?: SortOrder
     playbackRate?: SortOrder
     serverTimestampMs?: SortOrder
     version?: SortOrder
+    lastActivityAt?: SortOrder
+    endedAt?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: WatchPartyCountOrderByAggregateInput
@@ -6907,13 +9756,23 @@ export namespace Prisma {
     id?: UuidWithAggregatesFilter<"WatchParty"> | string
     hostId?: UuidWithAggregatesFilter<"WatchParty"> | string
     title?: StringWithAggregatesFilter<"WatchParty"> | string
+    videoTitle?: StringWithAggregatesFilter<"WatchParty"> | string
     sourceType?: StringWithAggregatesFilter<"WatchParty"> | string
     sourceUrl?: StringWithAggregatesFilter<"WatchParty"> | string
+    isPrivate?: BoolWithAggregatesFilter<"WatchParty"> | boolean
+    roomState?: StringWithAggregatesFilter<"WatchParty"> | string
+    controlPolicy?: StringWithAggregatesFilter<"WatchParty"> | string
+    locked?: BoolWithAggregatesFilter<"WatchParty"> | boolean
+    theme?: StringWithAggregatesFilter<"WatchParty"> | string
+    livekitRoomName?: StringNullableWithAggregatesFilter<"WatchParty"> | string | null
+    queue?: JsonWithAggregatesFilter<"WatchParty">
     status?: StringWithAggregatesFilter<"WatchParty"> | string
     positionMs?: IntWithAggregatesFilter<"WatchParty"> | number
     playbackRate?: FloatWithAggregatesFilter<"WatchParty"> | number
     serverTimestampMs?: BigIntWithAggregatesFilter<"WatchParty"> | bigint | number
     version?: IntWithAggregatesFilter<"WatchParty"> | number
+    lastActivityAt?: DateTimeWithAggregatesFilter<"WatchParty"> | Date | string
+    endedAt?: DateTimeNullableWithAggregatesFilter<"WatchParty"> | Date | string | null
     createdAt?: DateTimeWithAggregatesFilter<"WatchParty"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"WatchParty"> | Date | string
   }
@@ -6924,14 +9783,30 @@ export namespace Prisma {
     NOT?: WatchPartyMemberWhereInput | WatchPartyMemberWhereInput[]
     partyId?: UuidFilter<"WatchPartyMember"> | string
     userId?: UuidFilter<"WatchPartyMember"> | string
+    role?: StringFilter<"WatchPartyMember"> | string
+    username?: StringNullableFilter<"WatchPartyMember"> | string | null
+    displayName?: StringNullableFilter<"WatchPartyMember"> | string | null
+    avatarUrl?: StringNullableFilter<"WatchPartyMember"> | string | null
+    micEnabled?: BoolFilter<"WatchPartyMember"> | boolean
+    camEnabled?: BoolFilter<"WatchPartyMember"> | boolean
+    active?: BoolFilter<"WatchPartyMember"> | boolean
     joinedAt?: DateTimeFilter<"WatchPartyMember"> | Date | string
+    leftAt?: DateTimeNullableFilter<"WatchPartyMember"> | Date | string | null
     party?: XOR<WatchPartyScalarRelationFilter, WatchPartyWhereInput>
   }
 
   export type WatchPartyMemberOrderByWithRelationInput = {
     partyId?: SortOrder
     userId?: SortOrder
+    role?: SortOrder
+    username?: SortOrderInput | SortOrder
+    displayName?: SortOrderInput | SortOrder
+    avatarUrl?: SortOrderInput | SortOrder
+    micEnabled?: SortOrder
+    camEnabled?: SortOrder
+    active?: SortOrder
     joinedAt?: SortOrder
+    leftAt?: SortOrderInput | SortOrder
     party?: WatchPartyOrderByWithRelationInput
   }
 
@@ -6942,14 +9817,30 @@ export namespace Prisma {
     NOT?: WatchPartyMemberWhereInput | WatchPartyMemberWhereInput[]
     partyId?: UuidFilter<"WatchPartyMember"> | string
     userId?: UuidFilter<"WatchPartyMember"> | string
+    role?: StringFilter<"WatchPartyMember"> | string
+    username?: StringNullableFilter<"WatchPartyMember"> | string | null
+    displayName?: StringNullableFilter<"WatchPartyMember"> | string | null
+    avatarUrl?: StringNullableFilter<"WatchPartyMember"> | string | null
+    micEnabled?: BoolFilter<"WatchPartyMember"> | boolean
+    camEnabled?: BoolFilter<"WatchPartyMember"> | boolean
+    active?: BoolFilter<"WatchPartyMember"> | boolean
     joinedAt?: DateTimeFilter<"WatchPartyMember"> | Date | string
+    leftAt?: DateTimeNullableFilter<"WatchPartyMember"> | Date | string | null
     party?: XOR<WatchPartyScalarRelationFilter, WatchPartyWhereInput>
   }, "partyId_userId">
 
   export type WatchPartyMemberOrderByWithAggregationInput = {
     partyId?: SortOrder
     userId?: SortOrder
+    role?: SortOrder
+    username?: SortOrderInput | SortOrder
+    displayName?: SortOrderInput | SortOrder
+    avatarUrl?: SortOrderInput | SortOrder
+    micEnabled?: SortOrder
+    camEnabled?: SortOrder
+    active?: SortOrder
     joinedAt?: SortOrder
+    leftAt?: SortOrderInput | SortOrder
     _count?: WatchPartyMemberCountOrderByAggregateInput
     _max?: WatchPartyMemberMaxOrderByAggregateInput
     _min?: WatchPartyMemberMinOrderByAggregateInput
@@ -6961,7 +9852,162 @@ export namespace Prisma {
     NOT?: WatchPartyMemberScalarWhereWithAggregatesInput | WatchPartyMemberScalarWhereWithAggregatesInput[]
     partyId?: UuidWithAggregatesFilter<"WatchPartyMember"> | string
     userId?: UuidWithAggregatesFilter<"WatchPartyMember"> | string
+    role?: StringWithAggregatesFilter<"WatchPartyMember"> | string
+    username?: StringNullableWithAggregatesFilter<"WatchPartyMember"> | string | null
+    displayName?: StringNullableWithAggregatesFilter<"WatchPartyMember"> | string | null
+    avatarUrl?: StringNullableWithAggregatesFilter<"WatchPartyMember"> | string | null
+    micEnabled?: BoolWithAggregatesFilter<"WatchPartyMember"> | boolean
+    camEnabled?: BoolWithAggregatesFilter<"WatchPartyMember"> | boolean
+    active?: BoolWithAggregatesFilter<"WatchPartyMember"> | boolean
     joinedAt?: DateTimeWithAggregatesFilter<"WatchPartyMember"> | Date | string
+    leftAt?: DateTimeNullableWithAggregatesFilter<"WatchPartyMember"> | Date | string | null
+  }
+
+  export type WatchPartyInviteWhereInput = {
+    AND?: WatchPartyInviteWhereInput | WatchPartyInviteWhereInput[]
+    OR?: WatchPartyInviteWhereInput[]
+    NOT?: WatchPartyInviteWhereInput | WatchPartyInviteWhereInput[]
+    id?: UuidFilter<"WatchPartyInvite"> | string
+    partyId?: UuidFilter<"WatchPartyInvite"> | string
+    inviterId?: UuidFilter<"WatchPartyInvite"> | string
+    inviteeId?: UuidFilter<"WatchPartyInvite"> | string
+    status?: StringFilter<"WatchPartyInvite"> | string
+    dmConversationId?: UuidNullableFilter<"WatchPartyInvite"> | string | null
+    dmMessageId?: UuidNullableFilter<"WatchPartyInvite"> | string | null
+    notificationId?: UuidNullableFilter<"WatchPartyInvite"> | string | null
+    expiresAt?: DateTimeFilter<"WatchPartyInvite"> | Date | string
+    respondedAt?: DateTimeNullableFilter<"WatchPartyInvite"> | Date | string | null
+    createdAt?: DateTimeFilter<"WatchPartyInvite"> | Date | string
+    updatedAt?: DateTimeFilter<"WatchPartyInvite"> | Date | string
+    party?: XOR<WatchPartyScalarRelationFilter, WatchPartyWhereInput>
+  }
+
+  export type WatchPartyInviteOrderByWithRelationInput = {
+    id?: SortOrder
+    partyId?: SortOrder
+    inviterId?: SortOrder
+    inviteeId?: SortOrder
+    status?: SortOrder
+    dmConversationId?: SortOrderInput | SortOrder
+    dmMessageId?: SortOrderInput | SortOrder
+    notificationId?: SortOrderInput | SortOrder
+    expiresAt?: SortOrder
+    respondedAt?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    party?: WatchPartyOrderByWithRelationInput
+  }
+
+  export type WatchPartyInviteWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    partyId_inviteeId?: WatchPartyInvitePartyIdInviteeIdCompoundUniqueInput
+    AND?: WatchPartyInviteWhereInput | WatchPartyInviteWhereInput[]
+    OR?: WatchPartyInviteWhereInput[]
+    NOT?: WatchPartyInviteWhereInput | WatchPartyInviteWhereInput[]
+    partyId?: UuidFilter<"WatchPartyInvite"> | string
+    inviterId?: UuidFilter<"WatchPartyInvite"> | string
+    inviteeId?: UuidFilter<"WatchPartyInvite"> | string
+    status?: StringFilter<"WatchPartyInvite"> | string
+    dmConversationId?: UuidNullableFilter<"WatchPartyInvite"> | string | null
+    dmMessageId?: UuidNullableFilter<"WatchPartyInvite"> | string | null
+    notificationId?: UuidNullableFilter<"WatchPartyInvite"> | string | null
+    expiresAt?: DateTimeFilter<"WatchPartyInvite"> | Date | string
+    respondedAt?: DateTimeNullableFilter<"WatchPartyInvite"> | Date | string | null
+    createdAt?: DateTimeFilter<"WatchPartyInvite"> | Date | string
+    updatedAt?: DateTimeFilter<"WatchPartyInvite"> | Date | string
+    party?: XOR<WatchPartyScalarRelationFilter, WatchPartyWhereInput>
+  }, "id" | "partyId_inviteeId">
+
+  export type WatchPartyInviteOrderByWithAggregationInput = {
+    id?: SortOrder
+    partyId?: SortOrder
+    inviterId?: SortOrder
+    inviteeId?: SortOrder
+    status?: SortOrder
+    dmConversationId?: SortOrderInput | SortOrder
+    dmMessageId?: SortOrderInput | SortOrder
+    notificationId?: SortOrderInput | SortOrder
+    expiresAt?: SortOrder
+    respondedAt?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: WatchPartyInviteCountOrderByAggregateInput
+    _max?: WatchPartyInviteMaxOrderByAggregateInput
+    _min?: WatchPartyInviteMinOrderByAggregateInput
+  }
+
+  export type WatchPartyInviteScalarWhereWithAggregatesInput = {
+    AND?: WatchPartyInviteScalarWhereWithAggregatesInput | WatchPartyInviteScalarWhereWithAggregatesInput[]
+    OR?: WatchPartyInviteScalarWhereWithAggregatesInput[]
+    NOT?: WatchPartyInviteScalarWhereWithAggregatesInput | WatchPartyInviteScalarWhereWithAggregatesInput[]
+    id?: UuidWithAggregatesFilter<"WatchPartyInvite"> | string
+    partyId?: UuidWithAggregatesFilter<"WatchPartyInvite"> | string
+    inviterId?: UuidWithAggregatesFilter<"WatchPartyInvite"> | string
+    inviteeId?: UuidWithAggregatesFilter<"WatchPartyInvite"> | string
+    status?: StringWithAggregatesFilter<"WatchPartyInvite"> | string
+    dmConversationId?: UuidNullableWithAggregatesFilter<"WatchPartyInvite"> | string | null
+    dmMessageId?: UuidNullableWithAggregatesFilter<"WatchPartyInvite"> | string | null
+    notificationId?: UuidNullableWithAggregatesFilter<"WatchPartyInvite"> | string | null
+    expiresAt?: DateTimeWithAggregatesFilter<"WatchPartyInvite"> | Date | string
+    respondedAt?: DateTimeNullableWithAggregatesFilter<"WatchPartyInvite"> | Date | string | null
+    createdAt?: DateTimeWithAggregatesFilter<"WatchPartyInvite"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"WatchPartyInvite"> | Date | string
+  }
+
+  export type WatchPartyBanWhereInput = {
+    AND?: WatchPartyBanWhereInput | WatchPartyBanWhereInput[]
+    OR?: WatchPartyBanWhereInput[]
+    NOT?: WatchPartyBanWhereInput | WatchPartyBanWhereInput[]
+    partyId?: UuidFilter<"WatchPartyBan"> | string
+    userId?: UuidFilter<"WatchPartyBan"> | string
+    bannedBy?: UuidFilter<"WatchPartyBan"> | string
+    reason?: StringNullableFilter<"WatchPartyBan"> | string | null
+    createdAt?: DateTimeFilter<"WatchPartyBan"> | Date | string
+    party?: XOR<WatchPartyScalarRelationFilter, WatchPartyWhereInput>
+  }
+
+  export type WatchPartyBanOrderByWithRelationInput = {
+    partyId?: SortOrder
+    userId?: SortOrder
+    bannedBy?: SortOrder
+    reason?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    party?: WatchPartyOrderByWithRelationInput
+  }
+
+  export type WatchPartyBanWhereUniqueInput = Prisma.AtLeast<{
+    partyId_userId?: WatchPartyBanPartyIdUserIdCompoundUniqueInput
+    AND?: WatchPartyBanWhereInput | WatchPartyBanWhereInput[]
+    OR?: WatchPartyBanWhereInput[]
+    NOT?: WatchPartyBanWhereInput | WatchPartyBanWhereInput[]
+    partyId?: UuidFilter<"WatchPartyBan"> | string
+    userId?: UuidFilter<"WatchPartyBan"> | string
+    bannedBy?: UuidFilter<"WatchPartyBan"> | string
+    reason?: StringNullableFilter<"WatchPartyBan"> | string | null
+    createdAt?: DateTimeFilter<"WatchPartyBan"> | Date | string
+    party?: XOR<WatchPartyScalarRelationFilter, WatchPartyWhereInput>
+  }, "partyId_userId">
+
+  export type WatchPartyBanOrderByWithAggregationInput = {
+    partyId?: SortOrder
+    userId?: SortOrder
+    bannedBy?: SortOrder
+    reason?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    _count?: WatchPartyBanCountOrderByAggregateInput
+    _max?: WatchPartyBanMaxOrderByAggregateInput
+    _min?: WatchPartyBanMinOrderByAggregateInput
+  }
+
+  export type WatchPartyBanScalarWhereWithAggregatesInput = {
+    AND?: WatchPartyBanScalarWhereWithAggregatesInput | WatchPartyBanScalarWhereWithAggregatesInput[]
+    OR?: WatchPartyBanScalarWhereWithAggregatesInput[]
+    NOT?: WatchPartyBanScalarWhereWithAggregatesInput | WatchPartyBanScalarWhereWithAggregatesInput[]
+    partyId?: UuidWithAggregatesFilter<"WatchPartyBan"> | string
+    userId?: UuidWithAggregatesFilter<"WatchPartyBan"> | string
+    bannedBy?: UuidWithAggregatesFilter<"WatchPartyBan"> | string
+    reason?: StringNullableWithAggregatesFilter<"WatchPartyBan"> | string | null
+    createdAt?: DateTimeWithAggregatesFilter<"WatchPartyBan"> | Date | string
   }
 
   export type WatchPartyChatWhereInput = {
@@ -6971,6 +10017,10 @@ export namespace Prisma {
     id?: UuidFilter<"WatchPartyChat"> | string
     partyId?: UuidFilter<"WatchPartyChat"> | string
     senderId?: UuidFilter<"WatchPartyChat"> | string
+    senderUsername?: StringNullableFilter<"WatchPartyChat"> | string | null
+    senderDisplayName?: StringNullableFilter<"WatchPartyChat"> | string | null
+    senderAvatarUrl?: StringNullableFilter<"WatchPartyChat"> | string | null
+    kind?: StringFilter<"WatchPartyChat"> | string
     body?: StringFilter<"WatchPartyChat"> | string
     idempotencyKey?: UuidFilter<"WatchPartyChat"> | string
     createdAt?: DateTimeFilter<"WatchPartyChat"> | Date | string
@@ -6981,6 +10031,10 @@ export namespace Prisma {
     id?: SortOrder
     partyId?: SortOrder
     senderId?: SortOrder
+    senderUsername?: SortOrderInput | SortOrder
+    senderDisplayName?: SortOrderInput | SortOrder
+    senderAvatarUrl?: SortOrderInput | SortOrder
+    kind?: SortOrder
     body?: SortOrder
     idempotencyKey?: SortOrder
     createdAt?: SortOrder
@@ -6995,6 +10049,10 @@ export namespace Prisma {
     NOT?: WatchPartyChatWhereInput | WatchPartyChatWhereInput[]
     partyId?: UuidFilter<"WatchPartyChat"> | string
     senderId?: UuidFilter<"WatchPartyChat"> | string
+    senderUsername?: StringNullableFilter<"WatchPartyChat"> | string | null
+    senderDisplayName?: StringNullableFilter<"WatchPartyChat"> | string | null
+    senderAvatarUrl?: StringNullableFilter<"WatchPartyChat"> | string | null
+    kind?: StringFilter<"WatchPartyChat"> | string
     body?: StringFilter<"WatchPartyChat"> | string
     idempotencyKey?: UuidFilter<"WatchPartyChat"> | string
     createdAt?: DateTimeFilter<"WatchPartyChat"> | Date | string
@@ -7005,6 +10063,10 @@ export namespace Prisma {
     id?: SortOrder
     partyId?: SortOrder
     senderId?: SortOrder
+    senderUsername?: SortOrderInput | SortOrder
+    senderDisplayName?: SortOrderInput | SortOrder
+    senderAvatarUrl?: SortOrderInput | SortOrder
+    kind?: SortOrder
     body?: SortOrder
     idempotencyKey?: SortOrder
     createdAt?: SortOrder
@@ -7020,6 +10082,10 @@ export namespace Prisma {
     id?: UuidWithAggregatesFilter<"WatchPartyChat"> | string
     partyId?: UuidWithAggregatesFilter<"WatchPartyChat"> | string
     senderId?: UuidWithAggregatesFilter<"WatchPartyChat"> | string
+    senderUsername?: StringNullableWithAggregatesFilter<"WatchPartyChat"> | string | null
+    senderDisplayName?: StringNullableWithAggregatesFilter<"WatchPartyChat"> | string | null
+    senderAvatarUrl?: StringNullableWithAggregatesFilter<"WatchPartyChat"> | string | null
+    kind?: StringWithAggregatesFilter<"WatchPartyChat"> | string
     body?: StringWithAggregatesFilter<"WatchPartyChat"> | string
     idempotencyKey?: UuidWithAggregatesFilter<"WatchPartyChat"> | string
     createdAt?: DateTimeWithAggregatesFilter<"WatchPartyChat"> | Date | string
@@ -7144,81 +10210,139 @@ export namespace Prisma {
     id?: string
     hostId: string
     title: string
+    videoTitle?: string
     sourceType: string
     sourceUrl: string
+    isPrivate?: boolean
+    roomState?: string
+    controlPolicy?: string
+    locked?: boolean
+    theme?: string
+    livekitRoomName?: string | null
+    queue?: JsonNullValueInput | InputJsonValue
     status?: string
     positionMs?: number
     playbackRate?: number
     serverTimestampMs: bigint | number
     version?: number
+    lastActivityAt?: Date | string
+    endedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     members?: WatchPartyMemberCreateNestedManyWithoutPartyInput
     chat?: WatchPartyChatCreateNestedManyWithoutPartyInput
+    invites?: WatchPartyInviteCreateNestedManyWithoutPartyInput
+    bans?: WatchPartyBanCreateNestedManyWithoutPartyInput
   }
 
   export type WatchPartyUncheckedCreateInput = {
     id?: string
     hostId: string
     title: string
+    videoTitle?: string
     sourceType: string
     sourceUrl: string
+    isPrivate?: boolean
+    roomState?: string
+    controlPolicy?: string
+    locked?: boolean
+    theme?: string
+    livekitRoomName?: string | null
+    queue?: JsonNullValueInput | InputJsonValue
     status?: string
     positionMs?: number
     playbackRate?: number
     serverTimestampMs: bigint | number
     version?: number
+    lastActivityAt?: Date | string
+    endedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     members?: WatchPartyMemberUncheckedCreateNestedManyWithoutPartyInput
     chat?: WatchPartyChatUncheckedCreateNestedManyWithoutPartyInput
+    invites?: WatchPartyInviteUncheckedCreateNestedManyWithoutPartyInput
+    bans?: WatchPartyBanUncheckedCreateNestedManyWithoutPartyInput
   }
 
   export type WatchPartyUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     hostId?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
+    videoTitle?: StringFieldUpdateOperationsInput | string
     sourceType?: StringFieldUpdateOperationsInput | string
     sourceUrl?: StringFieldUpdateOperationsInput | string
+    isPrivate?: BoolFieldUpdateOperationsInput | boolean
+    roomState?: StringFieldUpdateOperationsInput | string
+    controlPolicy?: StringFieldUpdateOperationsInput | string
+    locked?: BoolFieldUpdateOperationsInput | boolean
+    theme?: StringFieldUpdateOperationsInput | string
+    livekitRoomName?: NullableStringFieldUpdateOperationsInput | string | null
+    queue?: JsonNullValueInput | InputJsonValue
     status?: StringFieldUpdateOperationsInput | string
     positionMs?: IntFieldUpdateOperationsInput | number
     playbackRate?: FloatFieldUpdateOperationsInput | number
     serverTimestampMs?: BigIntFieldUpdateOperationsInput | bigint | number
     version?: IntFieldUpdateOperationsInput | number
+    lastActivityAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    endedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     members?: WatchPartyMemberUpdateManyWithoutPartyNestedInput
     chat?: WatchPartyChatUpdateManyWithoutPartyNestedInput
+    invites?: WatchPartyInviteUpdateManyWithoutPartyNestedInput
+    bans?: WatchPartyBanUpdateManyWithoutPartyNestedInput
   }
 
   export type WatchPartyUncheckedUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     hostId?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
+    videoTitle?: StringFieldUpdateOperationsInput | string
     sourceType?: StringFieldUpdateOperationsInput | string
     sourceUrl?: StringFieldUpdateOperationsInput | string
+    isPrivate?: BoolFieldUpdateOperationsInput | boolean
+    roomState?: StringFieldUpdateOperationsInput | string
+    controlPolicy?: StringFieldUpdateOperationsInput | string
+    locked?: BoolFieldUpdateOperationsInput | boolean
+    theme?: StringFieldUpdateOperationsInput | string
+    livekitRoomName?: NullableStringFieldUpdateOperationsInput | string | null
+    queue?: JsonNullValueInput | InputJsonValue
     status?: StringFieldUpdateOperationsInput | string
     positionMs?: IntFieldUpdateOperationsInput | number
     playbackRate?: FloatFieldUpdateOperationsInput | number
     serverTimestampMs?: BigIntFieldUpdateOperationsInput | bigint | number
     version?: IntFieldUpdateOperationsInput | number
+    lastActivityAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    endedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     members?: WatchPartyMemberUncheckedUpdateManyWithoutPartyNestedInput
     chat?: WatchPartyChatUncheckedUpdateManyWithoutPartyNestedInput
+    invites?: WatchPartyInviteUncheckedUpdateManyWithoutPartyNestedInput
+    bans?: WatchPartyBanUncheckedUpdateManyWithoutPartyNestedInput
   }
 
   export type WatchPartyCreateManyInput = {
     id?: string
     hostId: string
     title: string
+    videoTitle?: string
     sourceType: string
     sourceUrl: string
+    isPrivate?: boolean
+    roomState?: string
+    controlPolicy?: string
+    locked?: boolean
+    theme?: string
+    livekitRoomName?: string | null
+    queue?: JsonNullValueInput | InputJsonValue
     status?: string
     positionMs?: number
     playbackRate?: number
     serverTimestampMs: bigint | number
     version?: number
+    lastActivityAt?: Date | string
+    endedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -7227,13 +10351,23 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     hostId?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
+    videoTitle?: StringFieldUpdateOperationsInput | string
     sourceType?: StringFieldUpdateOperationsInput | string
     sourceUrl?: StringFieldUpdateOperationsInput | string
+    isPrivate?: BoolFieldUpdateOperationsInput | boolean
+    roomState?: StringFieldUpdateOperationsInput | string
+    controlPolicy?: StringFieldUpdateOperationsInput | string
+    locked?: BoolFieldUpdateOperationsInput | boolean
+    theme?: StringFieldUpdateOperationsInput | string
+    livekitRoomName?: NullableStringFieldUpdateOperationsInput | string | null
+    queue?: JsonNullValueInput | InputJsonValue
     status?: StringFieldUpdateOperationsInput | string
     positionMs?: IntFieldUpdateOperationsInput | number
     playbackRate?: FloatFieldUpdateOperationsInput | number
     serverTimestampMs?: BigIntFieldUpdateOperationsInput | bigint | number
     version?: IntFieldUpdateOperationsInput | number
+    lastActivityAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    endedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -7242,61 +10376,290 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     hostId?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
+    videoTitle?: StringFieldUpdateOperationsInput | string
     sourceType?: StringFieldUpdateOperationsInput | string
     sourceUrl?: StringFieldUpdateOperationsInput | string
+    isPrivate?: BoolFieldUpdateOperationsInput | boolean
+    roomState?: StringFieldUpdateOperationsInput | string
+    controlPolicy?: StringFieldUpdateOperationsInput | string
+    locked?: BoolFieldUpdateOperationsInput | boolean
+    theme?: StringFieldUpdateOperationsInput | string
+    livekitRoomName?: NullableStringFieldUpdateOperationsInput | string | null
+    queue?: JsonNullValueInput | InputJsonValue
     status?: StringFieldUpdateOperationsInput | string
     positionMs?: IntFieldUpdateOperationsInput | number
     playbackRate?: FloatFieldUpdateOperationsInput | number
     serverTimestampMs?: BigIntFieldUpdateOperationsInput | bigint | number
     version?: IntFieldUpdateOperationsInput | number
+    lastActivityAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    endedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type WatchPartyMemberCreateInput = {
     userId: string
+    role?: string
+    username?: string | null
+    displayName?: string | null
+    avatarUrl?: string | null
+    micEnabled?: boolean
+    camEnabled?: boolean
+    active?: boolean
     joinedAt?: Date | string
+    leftAt?: Date | string | null
     party: WatchPartyCreateNestedOneWithoutMembersInput
   }
 
   export type WatchPartyMemberUncheckedCreateInput = {
     partyId: string
     userId: string
+    role?: string
+    username?: string | null
+    displayName?: string | null
+    avatarUrl?: string | null
+    micEnabled?: boolean
+    camEnabled?: boolean
+    active?: boolean
     joinedAt?: Date | string
+    leftAt?: Date | string | null
   }
 
   export type WatchPartyMemberUpdateInput = {
     userId?: StringFieldUpdateOperationsInput | string
+    role?: StringFieldUpdateOperationsInput | string
+    username?: NullableStringFieldUpdateOperationsInput | string | null
+    displayName?: NullableStringFieldUpdateOperationsInput | string | null
+    avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    micEnabled?: BoolFieldUpdateOperationsInput | boolean
+    camEnabled?: BoolFieldUpdateOperationsInput | boolean
+    active?: BoolFieldUpdateOperationsInput | boolean
     joinedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    leftAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     party?: WatchPartyUpdateOneRequiredWithoutMembersNestedInput
   }
 
   export type WatchPartyMemberUncheckedUpdateInput = {
     partyId?: StringFieldUpdateOperationsInput | string
     userId?: StringFieldUpdateOperationsInput | string
+    role?: StringFieldUpdateOperationsInput | string
+    username?: NullableStringFieldUpdateOperationsInput | string | null
+    displayName?: NullableStringFieldUpdateOperationsInput | string | null
+    avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    micEnabled?: BoolFieldUpdateOperationsInput | boolean
+    camEnabled?: BoolFieldUpdateOperationsInput | boolean
+    active?: BoolFieldUpdateOperationsInput | boolean
     joinedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    leftAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
 
   export type WatchPartyMemberCreateManyInput = {
     partyId: string
     userId: string
+    role?: string
+    username?: string | null
+    displayName?: string | null
+    avatarUrl?: string | null
+    micEnabled?: boolean
+    camEnabled?: boolean
+    active?: boolean
     joinedAt?: Date | string
+    leftAt?: Date | string | null
   }
 
   export type WatchPartyMemberUpdateManyMutationInput = {
     userId?: StringFieldUpdateOperationsInput | string
+    role?: StringFieldUpdateOperationsInput | string
+    username?: NullableStringFieldUpdateOperationsInput | string | null
+    displayName?: NullableStringFieldUpdateOperationsInput | string | null
+    avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    micEnabled?: BoolFieldUpdateOperationsInput | boolean
+    camEnabled?: BoolFieldUpdateOperationsInput | boolean
+    active?: BoolFieldUpdateOperationsInput | boolean
     joinedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    leftAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
 
   export type WatchPartyMemberUncheckedUpdateManyInput = {
     partyId?: StringFieldUpdateOperationsInput | string
     userId?: StringFieldUpdateOperationsInput | string
+    role?: StringFieldUpdateOperationsInput | string
+    username?: NullableStringFieldUpdateOperationsInput | string | null
+    displayName?: NullableStringFieldUpdateOperationsInput | string | null
+    avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    micEnabled?: BoolFieldUpdateOperationsInput | boolean
+    camEnabled?: BoolFieldUpdateOperationsInput | boolean
+    active?: BoolFieldUpdateOperationsInput | boolean
     joinedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    leftAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  }
+
+  export type WatchPartyInviteCreateInput = {
+    id?: string
+    inviterId: string
+    inviteeId: string
+    status?: string
+    dmConversationId?: string | null
+    dmMessageId?: string | null
+    notificationId?: string | null
+    expiresAt: Date | string
+    respondedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    party: WatchPartyCreateNestedOneWithoutInvitesInput
+  }
+
+  export type WatchPartyInviteUncheckedCreateInput = {
+    id?: string
+    partyId: string
+    inviterId: string
+    inviteeId: string
+    status?: string
+    dmConversationId?: string | null
+    dmMessageId?: string | null
+    notificationId?: string | null
+    expiresAt: Date | string
+    respondedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type WatchPartyInviteUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    inviterId?: StringFieldUpdateOperationsInput | string
+    inviteeId?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    dmConversationId?: NullableStringFieldUpdateOperationsInput | string | null
+    dmMessageId?: NullableStringFieldUpdateOperationsInput | string | null
+    notificationId?: NullableStringFieldUpdateOperationsInput | string | null
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    respondedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    party?: WatchPartyUpdateOneRequiredWithoutInvitesNestedInput
+  }
+
+  export type WatchPartyInviteUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    partyId?: StringFieldUpdateOperationsInput | string
+    inviterId?: StringFieldUpdateOperationsInput | string
+    inviteeId?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    dmConversationId?: NullableStringFieldUpdateOperationsInput | string | null
+    dmMessageId?: NullableStringFieldUpdateOperationsInput | string | null
+    notificationId?: NullableStringFieldUpdateOperationsInput | string | null
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    respondedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type WatchPartyInviteCreateManyInput = {
+    id?: string
+    partyId: string
+    inviterId: string
+    inviteeId: string
+    status?: string
+    dmConversationId?: string | null
+    dmMessageId?: string | null
+    notificationId?: string | null
+    expiresAt: Date | string
+    respondedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type WatchPartyInviteUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    inviterId?: StringFieldUpdateOperationsInput | string
+    inviteeId?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    dmConversationId?: NullableStringFieldUpdateOperationsInput | string | null
+    dmMessageId?: NullableStringFieldUpdateOperationsInput | string | null
+    notificationId?: NullableStringFieldUpdateOperationsInput | string | null
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    respondedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type WatchPartyInviteUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    partyId?: StringFieldUpdateOperationsInput | string
+    inviterId?: StringFieldUpdateOperationsInput | string
+    inviteeId?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    dmConversationId?: NullableStringFieldUpdateOperationsInput | string | null
+    dmMessageId?: NullableStringFieldUpdateOperationsInput | string | null
+    notificationId?: NullableStringFieldUpdateOperationsInput | string | null
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    respondedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type WatchPartyBanCreateInput = {
+    userId: string
+    bannedBy: string
+    reason?: string | null
+    createdAt?: Date | string
+    party: WatchPartyCreateNestedOneWithoutBansInput
+  }
+
+  export type WatchPartyBanUncheckedCreateInput = {
+    partyId: string
+    userId: string
+    bannedBy: string
+    reason?: string | null
+    createdAt?: Date | string
+  }
+
+  export type WatchPartyBanUpdateInput = {
+    userId?: StringFieldUpdateOperationsInput | string
+    bannedBy?: StringFieldUpdateOperationsInput | string
+    reason?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    party?: WatchPartyUpdateOneRequiredWithoutBansNestedInput
+  }
+
+  export type WatchPartyBanUncheckedUpdateInput = {
+    partyId?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    bannedBy?: StringFieldUpdateOperationsInput | string
+    reason?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type WatchPartyBanCreateManyInput = {
+    partyId: string
+    userId: string
+    bannedBy: string
+    reason?: string | null
+    createdAt?: Date | string
+  }
+
+  export type WatchPartyBanUpdateManyMutationInput = {
+    userId?: StringFieldUpdateOperationsInput | string
+    bannedBy?: StringFieldUpdateOperationsInput | string
+    reason?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type WatchPartyBanUncheckedUpdateManyInput = {
+    partyId?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    bannedBy?: StringFieldUpdateOperationsInput | string
+    reason?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type WatchPartyChatCreateInput = {
     id?: string
     senderId: string
+    senderUsername?: string | null
+    senderDisplayName?: string | null
+    senderAvatarUrl?: string | null
+    kind?: string
     body: string
     idempotencyKey: string
     createdAt?: Date | string
@@ -7307,6 +10670,10 @@ export namespace Prisma {
     id?: string
     partyId: string
     senderId: string
+    senderUsername?: string | null
+    senderDisplayName?: string | null
+    senderAvatarUrl?: string | null
+    kind?: string
     body: string
     idempotencyKey: string
     createdAt?: Date | string
@@ -7315,6 +10682,10 @@ export namespace Prisma {
   export type WatchPartyChatUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     senderId?: StringFieldUpdateOperationsInput | string
+    senderUsername?: NullableStringFieldUpdateOperationsInput | string | null
+    senderDisplayName?: NullableStringFieldUpdateOperationsInput | string | null
+    senderAvatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    kind?: StringFieldUpdateOperationsInput | string
     body?: StringFieldUpdateOperationsInput | string
     idempotencyKey?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -7325,6 +10696,10 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     partyId?: StringFieldUpdateOperationsInput | string
     senderId?: StringFieldUpdateOperationsInput | string
+    senderUsername?: NullableStringFieldUpdateOperationsInput | string | null
+    senderDisplayName?: NullableStringFieldUpdateOperationsInput | string | null
+    senderAvatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    kind?: StringFieldUpdateOperationsInput | string
     body?: StringFieldUpdateOperationsInput | string
     idempotencyKey?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -7334,6 +10709,10 @@ export namespace Prisma {
     id?: string
     partyId: string
     senderId: string
+    senderUsername?: string | null
+    senderDisplayName?: string | null
+    senderAvatarUrl?: string | null
+    kind?: string
     body: string
     idempotencyKey: string
     createdAt?: Date | string
@@ -7342,6 +10721,10 @@ export namespace Prisma {
   export type WatchPartyChatUpdateManyMutationInput = {
     id?: StringFieldUpdateOperationsInput | string
     senderId?: StringFieldUpdateOperationsInput | string
+    senderUsername?: NullableStringFieldUpdateOperationsInput | string | null
+    senderDisplayName?: NullableStringFieldUpdateOperationsInput | string | null
+    senderAvatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    kind?: StringFieldUpdateOperationsInput | string
     body?: StringFieldUpdateOperationsInput | string
     idempotencyKey?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -7351,6 +10734,10 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     partyId?: StringFieldUpdateOperationsInput | string
     senderId?: StringFieldUpdateOperationsInput | string
+    senderUsername?: NullableStringFieldUpdateOperationsInput | string | null
+    senderDisplayName?: NullableStringFieldUpdateOperationsInput | string | null
+    senderAvatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    kind?: StringFieldUpdateOperationsInput | string
     body?: StringFieldUpdateOperationsInput | string
     idempotencyKey?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -7509,6 +10896,49 @@ export namespace Prisma {
     not?: NestedStringFilter<$PrismaModel> | string
   }
 
+  export type BoolFilter<$PrismaModel = never> = {
+    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
+    not?: NestedBoolFilter<$PrismaModel> | boolean
+  }
+
+  export type StringNullableFilter<$PrismaModel = never> = {
+    equals?: string | StringFieldRefInput<$PrismaModel> | null
+    in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    notIn?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    lt?: string | StringFieldRefInput<$PrismaModel>
+    lte?: string | StringFieldRefInput<$PrismaModel>
+    gt?: string | StringFieldRefInput<$PrismaModel>
+    gte?: string | StringFieldRefInput<$PrismaModel>
+    contains?: string | StringFieldRefInput<$PrismaModel>
+    startsWith?: string | StringFieldRefInput<$PrismaModel>
+    endsWith?: string | StringFieldRefInput<$PrismaModel>
+    mode?: QueryMode
+    not?: NestedStringNullableFilter<$PrismaModel> | string | null
+  }
+  export type JsonFilter<$PrismaModel = never> =
+    | PatchUndefined<
+        Either<Required<JsonFilterBase<$PrismaModel>>, Exclude<keyof Required<JsonFilterBase<$PrismaModel>>, 'path'>>,
+        Required<JsonFilterBase<$PrismaModel>>
+      >
+    | OptionalFlat<Omit<Required<JsonFilterBase<$PrismaModel>>, 'path'>>
+
+  export type JsonFilterBase<$PrismaModel = never> = {
+    equals?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+    path?: string[]
+    mode?: QueryMode | EnumQueryModeFieldRefInput<$PrismaModel>
+    string_contains?: string | StringFieldRefInput<$PrismaModel>
+    string_starts_with?: string | StringFieldRefInput<$PrismaModel>
+    string_ends_with?: string | StringFieldRefInput<$PrismaModel>
+    array_starts_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_ends_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_contains?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    lt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    lte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+  }
+
   export type IntFilter<$PrismaModel = never> = {
     equals?: number | IntFieldRefInput<$PrismaModel>
     in?: number[] | ListIntFieldRefInput<$PrismaModel>
@@ -7553,6 +10983,17 @@ export namespace Prisma {
     not?: NestedDateTimeFilter<$PrismaModel> | Date | string
   }
 
+  export type DateTimeNullableFilter<$PrismaModel = never> = {
+    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
+    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    not?: NestedDateTimeNullableFilter<$PrismaModel> | Date | string | null
+  }
+
   export type WatchPartyMemberListRelationFilter = {
     every?: WatchPartyMemberWhereInput
     some?: WatchPartyMemberWhereInput
@@ -7565,6 +11006,23 @@ export namespace Prisma {
     none?: WatchPartyChatWhereInput
   }
 
+  export type WatchPartyInviteListRelationFilter = {
+    every?: WatchPartyInviteWhereInput
+    some?: WatchPartyInviteWhereInput
+    none?: WatchPartyInviteWhereInput
+  }
+
+  export type WatchPartyBanListRelationFilter = {
+    every?: WatchPartyBanWhereInput
+    some?: WatchPartyBanWhereInput
+    none?: WatchPartyBanWhereInput
+  }
+
+  export type SortOrderInput = {
+    sort: SortOrder
+    nulls?: NullsOrder
+  }
+
   export type WatchPartyMemberOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
@@ -7573,17 +11031,35 @@ export namespace Prisma {
     _count?: SortOrder
   }
 
+  export type WatchPartyInviteOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type WatchPartyBanOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
   export type WatchPartyCountOrderByAggregateInput = {
     id?: SortOrder
     hostId?: SortOrder
     title?: SortOrder
+    videoTitle?: SortOrder
     sourceType?: SortOrder
     sourceUrl?: SortOrder
+    isPrivate?: SortOrder
+    roomState?: SortOrder
+    controlPolicy?: SortOrder
+    locked?: SortOrder
+    theme?: SortOrder
+    livekitRoomName?: SortOrder
+    queue?: SortOrder
     status?: SortOrder
     positionMs?: SortOrder
     playbackRate?: SortOrder
     serverTimestampMs?: SortOrder
     version?: SortOrder
+    lastActivityAt?: SortOrder
+    endedAt?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -7599,13 +11075,22 @@ export namespace Prisma {
     id?: SortOrder
     hostId?: SortOrder
     title?: SortOrder
+    videoTitle?: SortOrder
     sourceType?: SortOrder
     sourceUrl?: SortOrder
+    isPrivate?: SortOrder
+    roomState?: SortOrder
+    controlPolicy?: SortOrder
+    locked?: SortOrder
+    theme?: SortOrder
+    livekitRoomName?: SortOrder
     status?: SortOrder
     positionMs?: SortOrder
     playbackRate?: SortOrder
     serverTimestampMs?: SortOrder
     version?: SortOrder
+    lastActivityAt?: SortOrder
+    endedAt?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -7614,13 +11099,22 @@ export namespace Prisma {
     id?: SortOrder
     hostId?: SortOrder
     title?: SortOrder
+    videoTitle?: SortOrder
     sourceType?: SortOrder
     sourceUrl?: SortOrder
+    isPrivate?: SortOrder
+    roomState?: SortOrder
+    controlPolicy?: SortOrder
+    locked?: SortOrder
+    theme?: SortOrder
+    livekitRoomName?: SortOrder
     status?: SortOrder
     positionMs?: SortOrder
     playbackRate?: SortOrder
     serverTimestampMs?: SortOrder
     version?: SortOrder
+    lastActivityAt?: SortOrder
+    endedAt?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -7663,6 +11157,58 @@ export namespace Prisma {
     _count?: NestedIntFilter<$PrismaModel>
     _min?: NestedStringFilter<$PrismaModel>
     _max?: NestedStringFilter<$PrismaModel>
+  }
+
+  export type BoolWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
+    not?: NestedBoolWithAggregatesFilter<$PrismaModel> | boolean
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedBoolFilter<$PrismaModel>
+    _max?: NestedBoolFilter<$PrismaModel>
+  }
+
+  export type StringNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: string | StringFieldRefInput<$PrismaModel> | null
+    in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    notIn?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    lt?: string | StringFieldRefInput<$PrismaModel>
+    lte?: string | StringFieldRefInput<$PrismaModel>
+    gt?: string | StringFieldRefInput<$PrismaModel>
+    gte?: string | StringFieldRefInput<$PrismaModel>
+    contains?: string | StringFieldRefInput<$PrismaModel>
+    startsWith?: string | StringFieldRefInput<$PrismaModel>
+    endsWith?: string | StringFieldRefInput<$PrismaModel>
+    mode?: QueryMode
+    not?: NestedStringNullableWithAggregatesFilter<$PrismaModel> | string | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedStringNullableFilter<$PrismaModel>
+    _max?: NestedStringNullableFilter<$PrismaModel>
+  }
+  export type JsonWithAggregatesFilter<$PrismaModel = never> =
+    | PatchUndefined<
+        Either<Required<JsonWithAggregatesFilterBase<$PrismaModel>>, Exclude<keyof Required<JsonWithAggregatesFilterBase<$PrismaModel>>, 'path'>>,
+        Required<JsonWithAggregatesFilterBase<$PrismaModel>>
+      >
+    | OptionalFlat<Omit<Required<JsonWithAggregatesFilterBase<$PrismaModel>>, 'path'>>
+
+  export type JsonWithAggregatesFilterBase<$PrismaModel = never> = {
+    equals?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+    path?: string[]
+    mode?: QueryMode | EnumQueryModeFieldRefInput<$PrismaModel>
+    string_contains?: string | StringFieldRefInput<$PrismaModel>
+    string_starts_with?: string | StringFieldRefInput<$PrismaModel>
+    string_ends_with?: string | StringFieldRefInput<$PrismaModel>
+    array_starts_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_ends_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_contains?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    lt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    lte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedJsonFilter<$PrismaModel>
+    _max?: NestedJsonFilter<$PrismaModel>
   }
 
   export type IntWithAggregatesFilter<$PrismaModel = never> = {
@@ -7727,6 +11273,20 @@ export namespace Prisma {
     _max?: NestedDateTimeFilter<$PrismaModel>
   }
 
+  export type DateTimeNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
+    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    not?: NestedDateTimeNullableWithAggregatesFilter<$PrismaModel> | Date | string | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedDateTimeNullableFilter<$PrismaModel>
+    _max?: NestedDateTimeNullableFilter<$PrismaModel>
+  }
+
   export type WatchPartyScalarRelationFilter = {
     is?: WatchPartyWhereInput
     isNot?: WatchPartyWhereInput
@@ -7740,19 +11300,149 @@ export namespace Prisma {
   export type WatchPartyMemberCountOrderByAggregateInput = {
     partyId?: SortOrder
     userId?: SortOrder
+    role?: SortOrder
+    username?: SortOrder
+    displayName?: SortOrder
+    avatarUrl?: SortOrder
+    micEnabled?: SortOrder
+    camEnabled?: SortOrder
+    active?: SortOrder
     joinedAt?: SortOrder
+    leftAt?: SortOrder
   }
 
   export type WatchPartyMemberMaxOrderByAggregateInput = {
     partyId?: SortOrder
     userId?: SortOrder
+    role?: SortOrder
+    username?: SortOrder
+    displayName?: SortOrder
+    avatarUrl?: SortOrder
+    micEnabled?: SortOrder
+    camEnabled?: SortOrder
+    active?: SortOrder
     joinedAt?: SortOrder
+    leftAt?: SortOrder
   }
 
   export type WatchPartyMemberMinOrderByAggregateInput = {
     partyId?: SortOrder
     userId?: SortOrder
+    role?: SortOrder
+    username?: SortOrder
+    displayName?: SortOrder
+    avatarUrl?: SortOrder
+    micEnabled?: SortOrder
+    camEnabled?: SortOrder
+    active?: SortOrder
     joinedAt?: SortOrder
+    leftAt?: SortOrder
+  }
+
+  export type UuidNullableFilter<$PrismaModel = never> = {
+    equals?: string | StringFieldRefInput<$PrismaModel> | null
+    in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    notIn?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    lt?: string | StringFieldRefInput<$PrismaModel>
+    lte?: string | StringFieldRefInput<$PrismaModel>
+    gt?: string | StringFieldRefInput<$PrismaModel>
+    gte?: string | StringFieldRefInput<$PrismaModel>
+    mode?: QueryMode
+    not?: NestedUuidNullableFilter<$PrismaModel> | string | null
+  }
+
+  export type WatchPartyInvitePartyIdInviteeIdCompoundUniqueInput = {
+    partyId: string
+    inviteeId: string
+  }
+
+  export type WatchPartyInviteCountOrderByAggregateInput = {
+    id?: SortOrder
+    partyId?: SortOrder
+    inviterId?: SortOrder
+    inviteeId?: SortOrder
+    status?: SortOrder
+    dmConversationId?: SortOrder
+    dmMessageId?: SortOrder
+    notificationId?: SortOrder
+    expiresAt?: SortOrder
+    respondedAt?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type WatchPartyInviteMaxOrderByAggregateInput = {
+    id?: SortOrder
+    partyId?: SortOrder
+    inviterId?: SortOrder
+    inviteeId?: SortOrder
+    status?: SortOrder
+    dmConversationId?: SortOrder
+    dmMessageId?: SortOrder
+    notificationId?: SortOrder
+    expiresAt?: SortOrder
+    respondedAt?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type WatchPartyInviteMinOrderByAggregateInput = {
+    id?: SortOrder
+    partyId?: SortOrder
+    inviterId?: SortOrder
+    inviteeId?: SortOrder
+    status?: SortOrder
+    dmConversationId?: SortOrder
+    dmMessageId?: SortOrder
+    notificationId?: SortOrder
+    expiresAt?: SortOrder
+    respondedAt?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type UuidNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: string | StringFieldRefInput<$PrismaModel> | null
+    in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    notIn?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    lt?: string | StringFieldRefInput<$PrismaModel>
+    lte?: string | StringFieldRefInput<$PrismaModel>
+    gt?: string | StringFieldRefInput<$PrismaModel>
+    gte?: string | StringFieldRefInput<$PrismaModel>
+    mode?: QueryMode
+    not?: NestedUuidNullableWithAggregatesFilter<$PrismaModel> | string | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedStringNullableFilter<$PrismaModel>
+    _max?: NestedStringNullableFilter<$PrismaModel>
+  }
+
+  export type WatchPartyBanPartyIdUserIdCompoundUniqueInput = {
+    partyId: string
+    userId: string
+  }
+
+  export type WatchPartyBanCountOrderByAggregateInput = {
+    partyId?: SortOrder
+    userId?: SortOrder
+    bannedBy?: SortOrder
+    reason?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type WatchPartyBanMaxOrderByAggregateInput = {
+    partyId?: SortOrder
+    userId?: SortOrder
+    bannedBy?: SortOrder
+    reason?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type WatchPartyBanMinOrderByAggregateInput = {
+    partyId?: SortOrder
+    userId?: SortOrder
+    bannedBy?: SortOrder
+    reason?: SortOrder
+    createdAt?: SortOrder
   }
 
   export type WatchPartyChatSenderIdIdempotencyKeyCompoundUniqueInput = {
@@ -7764,6 +11454,10 @@ export namespace Prisma {
     id?: SortOrder
     partyId?: SortOrder
     senderId?: SortOrder
+    senderUsername?: SortOrder
+    senderDisplayName?: SortOrder
+    senderAvatarUrl?: SortOrder
+    kind?: SortOrder
     body?: SortOrder
     idempotencyKey?: SortOrder
     createdAt?: SortOrder
@@ -7773,6 +11467,10 @@ export namespace Prisma {
     id?: SortOrder
     partyId?: SortOrder
     senderId?: SortOrder
+    senderUsername?: SortOrder
+    senderDisplayName?: SortOrder
+    senderAvatarUrl?: SortOrder
+    kind?: SortOrder
     body?: SortOrder
     idempotencyKey?: SortOrder
     createdAt?: SortOrder
@@ -7782,6 +11480,10 @@ export namespace Prisma {
     id?: SortOrder
     partyId?: SortOrder
     senderId?: SortOrder
+    senderUsername?: SortOrder
+    senderDisplayName?: SortOrder
+    senderAvatarUrl?: SortOrder
+    kind?: SortOrder
     body?: SortOrder
     idempotencyKey?: SortOrder
     createdAt?: SortOrder
@@ -7818,45 +11520,6 @@ export namespace Prisma {
     action?: SortOrder
     createdAt?: SortOrder
   }
-  export type JsonFilter<$PrismaModel = never> =
-    | PatchUndefined<
-        Either<Required<JsonFilterBase<$PrismaModel>>, Exclude<keyof Required<JsonFilterBase<$PrismaModel>>, 'path'>>,
-        Required<JsonFilterBase<$PrismaModel>>
-      >
-    | OptionalFlat<Omit<Required<JsonFilterBase<$PrismaModel>>, 'path'>>
-
-  export type JsonFilterBase<$PrismaModel = never> = {
-    equals?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
-    path?: string[]
-    mode?: QueryMode | EnumQueryModeFieldRefInput<$PrismaModel>
-    string_contains?: string | StringFieldRefInput<$PrismaModel>
-    string_starts_with?: string | StringFieldRefInput<$PrismaModel>
-    string_ends_with?: string | StringFieldRefInput<$PrismaModel>
-    array_starts_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
-    array_ends_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
-    array_contains?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
-    lt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
-    lte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
-    gt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
-    gte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
-    not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
-  }
-
-  export type DateTimeNullableFilter<$PrismaModel = never> = {
-    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
-    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
-    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
-    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    not?: NestedDateTimeNullableFilter<$PrismaModel> | Date | string | null
-  }
-
-  export type SortOrderInput = {
-    sort: SortOrder
-    nulls?: NullsOrder
-  }
 
   export type OutboxEventCountOrderByAggregateInput = {
     id?: SortOrder
@@ -7882,46 +11545,6 @@ export namespace Prisma {
     createdAt?: SortOrder
     publishedAt?: SortOrder
   }
-  export type JsonWithAggregatesFilter<$PrismaModel = never> =
-    | PatchUndefined<
-        Either<Required<JsonWithAggregatesFilterBase<$PrismaModel>>, Exclude<keyof Required<JsonWithAggregatesFilterBase<$PrismaModel>>, 'path'>>,
-        Required<JsonWithAggregatesFilterBase<$PrismaModel>>
-      >
-    | OptionalFlat<Omit<Required<JsonWithAggregatesFilterBase<$PrismaModel>>, 'path'>>
-
-  export type JsonWithAggregatesFilterBase<$PrismaModel = never> = {
-    equals?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
-    path?: string[]
-    mode?: QueryMode | EnumQueryModeFieldRefInput<$PrismaModel>
-    string_contains?: string | StringFieldRefInput<$PrismaModel>
-    string_starts_with?: string | StringFieldRefInput<$PrismaModel>
-    string_ends_with?: string | StringFieldRefInput<$PrismaModel>
-    array_starts_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
-    array_ends_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
-    array_contains?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
-    lt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
-    lte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
-    gt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
-    gte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
-    not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
-    _count?: NestedIntFilter<$PrismaModel>
-    _min?: NestedJsonFilter<$PrismaModel>
-    _max?: NestedJsonFilter<$PrismaModel>
-  }
-
-  export type DateTimeNullableWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
-    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
-    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
-    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    not?: NestedDateTimeNullableWithAggregatesFilter<$PrismaModel> | Date | string | null
-    _count?: NestedIntNullableFilter<$PrismaModel>
-    _min?: NestedDateTimeNullableFilter<$PrismaModel>
-    _max?: NestedDateTimeNullableFilter<$PrismaModel>
-  }
 
   export type WatchPartyMemberCreateNestedManyWithoutPartyInput = {
     create?: XOR<WatchPartyMemberCreateWithoutPartyInput, WatchPartyMemberUncheckedCreateWithoutPartyInput> | WatchPartyMemberCreateWithoutPartyInput[] | WatchPartyMemberUncheckedCreateWithoutPartyInput[]
@@ -7935,6 +11558,20 @@ export namespace Prisma {
     connectOrCreate?: WatchPartyChatCreateOrConnectWithoutPartyInput | WatchPartyChatCreateOrConnectWithoutPartyInput[]
     createMany?: WatchPartyChatCreateManyPartyInputEnvelope
     connect?: WatchPartyChatWhereUniqueInput | WatchPartyChatWhereUniqueInput[]
+  }
+
+  export type WatchPartyInviteCreateNestedManyWithoutPartyInput = {
+    create?: XOR<WatchPartyInviteCreateWithoutPartyInput, WatchPartyInviteUncheckedCreateWithoutPartyInput> | WatchPartyInviteCreateWithoutPartyInput[] | WatchPartyInviteUncheckedCreateWithoutPartyInput[]
+    connectOrCreate?: WatchPartyInviteCreateOrConnectWithoutPartyInput | WatchPartyInviteCreateOrConnectWithoutPartyInput[]
+    createMany?: WatchPartyInviteCreateManyPartyInputEnvelope
+    connect?: WatchPartyInviteWhereUniqueInput | WatchPartyInviteWhereUniqueInput[]
+  }
+
+  export type WatchPartyBanCreateNestedManyWithoutPartyInput = {
+    create?: XOR<WatchPartyBanCreateWithoutPartyInput, WatchPartyBanUncheckedCreateWithoutPartyInput> | WatchPartyBanCreateWithoutPartyInput[] | WatchPartyBanUncheckedCreateWithoutPartyInput[]
+    connectOrCreate?: WatchPartyBanCreateOrConnectWithoutPartyInput | WatchPartyBanCreateOrConnectWithoutPartyInput[]
+    createMany?: WatchPartyBanCreateManyPartyInputEnvelope
+    connect?: WatchPartyBanWhereUniqueInput | WatchPartyBanWhereUniqueInput[]
   }
 
   export type WatchPartyMemberUncheckedCreateNestedManyWithoutPartyInput = {
@@ -7951,8 +11588,30 @@ export namespace Prisma {
     connect?: WatchPartyChatWhereUniqueInput | WatchPartyChatWhereUniqueInput[]
   }
 
+  export type WatchPartyInviteUncheckedCreateNestedManyWithoutPartyInput = {
+    create?: XOR<WatchPartyInviteCreateWithoutPartyInput, WatchPartyInviteUncheckedCreateWithoutPartyInput> | WatchPartyInviteCreateWithoutPartyInput[] | WatchPartyInviteUncheckedCreateWithoutPartyInput[]
+    connectOrCreate?: WatchPartyInviteCreateOrConnectWithoutPartyInput | WatchPartyInviteCreateOrConnectWithoutPartyInput[]
+    createMany?: WatchPartyInviteCreateManyPartyInputEnvelope
+    connect?: WatchPartyInviteWhereUniqueInput | WatchPartyInviteWhereUniqueInput[]
+  }
+
+  export type WatchPartyBanUncheckedCreateNestedManyWithoutPartyInput = {
+    create?: XOR<WatchPartyBanCreateWithoutPartyInput, WatchPartyBanUncheckedCreateWithoutPartyInput> | WatchPartyBanCreateWithoutPartyInput[] | WatchPartyBanUncheckedCreateWithoutPartyInput[]
+    connectOrCreate?: WatchPartyBanCreateOrConnectWithoutPartyInput | WatchPartyBanCreateOrConnectWithoutPartyInput[]
+    createMany?: WatchPartyBanCreateManyPartyInputEnvelope
+    connect?: WatchPartyBanWhereUniqueInput | WatchPartyBanWhereUniqueInput[]
+  }
+
   export type StringFieldUpdateOperationsInput = {
     set?: string
+  }
+
+  export type BoolFieldUpdateOperationsInput = {
+    set?: boolean
+  }
+
+  export type NullableStringFieldUpdateOperationsInput = {
+    set?: string | null
   }
 
   export type IntFieldUpdateOperationsInput = {
@@ -7983,6 +11642,10 @@ export namespace Prisma {
     set?: Date | string
   }
 
+  export type NullableDateTimeFieldUpdateOperationsInput = {
+    set?: Date | string | null
+  }
+
   export type WatchPartyMemberUpdateManyWithoutPartyNestedInput = {
     create?: XOR<WatchPartyMemberCreateWithoutPartyInput, WatchPartyMemberUncheckedCreateWithoutPartyInput> | WatchPartyMemberCreateWithoutPartyInput[] | WatchPartyMemberUncheckedCreateWithoutPartyInput[]
     connectOrCreate?: WatchPartyMemberCreateOrConnectWithoutPartyInput | WatchPartyMemberCreateOrConnectWithoutPartyInput[]
@@ -8009,6 +11672,34 @@ export namespace Prisma {
     update?: WatchPartyChatUpdateWithWhereUniqueWithoutPartyInput | WatchPartyChatUpdateWithWhereUniqueWithoutPartyInput[]
     updateMany?: WatchPartyChatUpdateManyWithWhereWithoutPartyInput | WatchPartyChatUpdateManyWithWhereWithoutPartyInput[]
     deleteMany?: WatchPartyChatScalarWhereInput | WatchPartyChatScalarWhereInput[]
+  }
+
+  export type WatchPartyInviteUpdateManyWithoutPartyNestedInput = {
+    create?: XOR<WatchPartyInviteCreateWithoutPartyInput, WatchPartyInviteUncheckedCreateWithoutPartyInput> | WatchPartyInviteCreateWithoutPartyInput[] | WatchPartyInviteUncheckedCreateWithoutPartyInput[]
+    connectOrCreate?: WatchPartyInviteCreateOrConnectWithoutPartyInput | WatchPartyInviteCreateOrConnectWithoutPartyInput[]
+    upsert?: WatchPartyInviteUpsertWithWhereUniqueWithoutPartyInput | WatchPartyInviteUpsertWithWhereUniqueWithoutPartyInput[]
+    createMany?: WatchPartyInviteCreateManyPartyInputEnvelope
+    set?: WatchPartyInviteWhereUniqueInput | WatchPartyInviteWhereUniqueInput[]
+    disconnect?: WatchPartyInviteWhereUniqueInput | WatchPartyInviteWhereUniqueInput[]
+    delete?: WatchPartyInviteWhereUniqueInput | WatchPartyInviteWhereUniqueInput[]
+    connect?: WatchPartyInviteWhereUniqueInput | WatchPartyInviteWhereUniqueInput[]
+    update?: WatchPartyInviteUpdateWithWhereUniqueWithoutPartyInput | WatchPartyInviteUpdateWithWhereUniqueWithoutPartyInput[]
+    updateMany?: WatchPartyInviteUpdateManyWithWhereWithoutPartyInput | WatchPartyInviteUpdateManyWithWhereWithoutPartyInput[]
+    deleteMany?: WatchPartyInviteScalarWhereInput | WatchPartyInviteScalarWhereInput[]
+  }
+
+  export type WatchPartyBanUpdateManyWithoutPartyNestedInput = {
+    create?: XOR<WatchPartyBanCreateWithoutPartyInput, WatchPartyBanUncheckedCreateWithoutPartyInput> | WatchPartyBanCreateWithoutPartyInput[] | WatchPartyBanUncheckedCreateWithoutPartyInput[]
+    connectOrCreate?: WatchPartyBanCreateOrConnectWithoutPartyInput | WatchPartyBanCreateOrConnectWithoutPartyInput[]
+    upsert?: WatchPartyBanUpsertWithWhereUniqueWithoutPartyInput | WatchPartyBanUpsertWithWhereUniqueWithoutPartyInput[]
+    createMany?: WatchPartyBanCreateManyPartyInputEnvelope
+    set?: WatchPartyBanWhereUniqueInput | WatchPartyBanWhereUniqueInput[]
+    disconnect?: WatchPartyBanWhereUniqueInput | WatchPartyBanWhereUniqueInput[]
+    delete?: WatchPartyBanWhereUniqueInput | WatchPartyBanWhereUniqueInput[]
+    connect?: WatchPartyBanWhereUniqueInput | WatchPartyBanWhereUniqueInput[]
+    update?: WatchPartyBanUpdateWithWhereUniqueWithoutPartyInput | WatchPartyBanUpdateWithWhereUniqueWithoutPartyInput[]
+    updateMany?: WatchPartyBanUpdateManyWithWhereWithoutPartyInput | WatchPartyBanUpdateManyWithWhereWithoutPartyInput[]
+    deleteMany?: WatchPartyBanScalarWhereInput | WatchPartyBanScalarWhereInput[]
   }
 
   export type WatchPartyMemberUncheckedUpdateManyWithoutPartyNestedInput = {
@@ -8039,6 +11730,34 @@ export namespace Prisma {
     deleteMany?: WatchPartyChatScalarWhereInput | WatchPartyChatScalarWhereInput[]
   }
 
+  export type WatchPartyInviteUncheckedUpdateManyWithoutPartyNestedInput = {
+    create?: XOR<WatchPartyInviteCreateWithoutPartyInput, WatchPartyInviteUncheckedCreateWithoutPartyInput> | WatchPartyInviteCreateWithoutPartyInput[] | WatchPartyInviteUncheckedCreateWithoutPartyInput[]
+    connectOrCreate?: WatchPartyInviteCreateOrConnectWithoutPartyInput | WatchPartyInviteCreateOrConnectWithoutPartyInput[]
+    upsert?: WatchPartyInviteUpsertWithWhereUniqueWithoutPartyInput | WatchPartyInviteUpsertWithWhereUniqueWithoutPartyInput[]
+    createMany?: WatchPartyInviteCreateManyPartyInputEnvelope
+    set?: WatchPartyInviteWhereUniqueInput | WatchPartyInviteWhereUniqueInput[]
+    disconnect?: WatchPartyInviteWhereUniqueInput | WatchPartyInviteWhereUniqueInput[]
+    delete?: WatchPartyInviteWhereUniqueInput | WatchPartyInviteWhereUniqueInput[]
+    connect?: WatchPartyInviteWhereUniqueInput | WatchPartyInviteWhereUniqueInput[]
+    update?: WatchPartyInviteUpdateWithWhereUniqueWithoutPartyInput | WatchPartyInviteUpdateWithWhereUniqueWithoutPartyInput[]
+    updateMany?: WatchPartyInviteUpdateManyWithWhereWithoutPartyInput | WatchPartyInviteUpdateManyWithWhereWithoutPartyInput[]
+    deleteMany?: WatchPartyInviteScalarWhereInput | WatchPartyInviteScalarWhereInput[]
+  }
+
+  export type WatchPartyBanUncheckedUpdateManyWithoutPartyNestedInput = {
+    create?: XOR<WatchPartyBanCreateWithoutPartyInput, WatchPartyBanUncheckedCreateWithoutPartyInput> | WatchPartyBanCreateWithoutPartyInput[] | WatchPartyBanUncheckedCreateWithoutPartyInput[]
+    connectOrCreate?: WatchPartyBanCreateOrConnectWithoutPartyInput | WatchPartyBanCreateOrConnectWithoutPartyInput[]
+    upsert?: WatchPartyBanUpsertWithWhereUniqueWithoutPartyInput | WatchPartyBanUpsertWithWhereUniqueWithoutPartyInput[]
+    createMany?: WatchPartyBanCreateManyPartyInputEnvelope
+    set?: WatchPartyBanWhereUniqueInput | WatchPartyBanWhereUniqueInput[]
+    disconnect?: WatchPartyBanWhereUniqueInput | WatchPartyBanWhereUniqueInput[]
+    delete?: WatchPartyBanWhereUniqueInput | WatchPartyBanWhereUniqueInput[]
+    connect?: WatchPartyBanWhereUniqueInput | WatchPartyBanWhereUniqueInput[]
+    update?: WatchPartyBanUpdateWithWhereUniqueWithoutPartyInput | WatchPartyBanUpdateWithWhereUniqueWithoutPartyInput[]
+    updateMany?: WatchPartyBanUpdateManyWithWhereWithoutPartyInput | WatchPartyBanUpdateManyWithWhereWithoutPartyInput[]
+    deleteMany?: WatchPartyBanScalarWhereInput | WatchPartyBanScalarWhereInput[]
+  }
+
   export type WatchPartyCreateNestedOneWithoutMembersInput = {
     create?: XOR<WatchPartyCreateWithoutMembersInput, WatchPartyUncheckedCreateWithoutMembersInput>
     connectOrCreate?: WatchPartyCreateOrConnectWithoutMembersInput
@@ -8053,6 +11772,34 @@ export namespace Prisma {
     update?: XOR<XOR<WatchPartyUpdateToOneWithWhereWithoutMembersInput, WatchPartyUpdateWithoutMembersInput>, WatchPartyUncheckedUpdateWithoutMembersInput>
   }
 
+  export type WatchPartyCreateNestedOneWithoutInvitesInput = {
+    create?: XOR<WatchPartyCreateWithoutInvitesInput, WatchPartyUncheckedCreateWithoutInvitesInput>
+    connectOrCreate?: WatchPartyCreateOrConnectWithoutInvitesInput
+    connect?: WatchPartyWhereUniqueInput
+  }
+
+  export type WatchPartyUpdateOneRequiredWithoutInvitesNestedInput = {
+    create?: XOR<WatchPartyCreateWithoutInvitesInput, WatchPartyUncheckedCreateWithoutInvitesInput>
+    connectOrCreate?: WatchPartyCreateOrConnectWithoutInvitesInput
+    upsert?: WatchPartyUpsertWithoutInvitesInput
+    connect?: WatchPartyWhereUniqueInput
+    update?: XOR<XOR<WatchPartyUpdateToOneWithWhereWithoutInvitesInput, WatchPartyUpdateWithoutInvitesInput>, WatchPartyUncheckedUpdateWithoutInvitesInput>
+  }
+
+  export type WatchPartyCreateNestedOneWithoutBansInput = {
+    create?: XOR<WatchPartyCreateWithoutBansInput, WatchPartyUncheckedCreateWithoutBansInput>
+    connectOrCreate?: WatchPartyCreateOrConnectWithoutBansInput
+    connect?: WatchPartyWhereUniqueInput
+  }
+
+  export type WatchPartyUpdateOneRequiredWithoutBansNestedInput = {
+    create?: XOR<WatchPartyCreateWithoutBansInput, WatchPartyUncheckedCreateWithoutBansInput>
+    connectOrCreate?: WatchPartyCreateOrConnectWithoutBansInput
+    upsert?: WatchPartyUpsertWithoutBansInput
+    connect?: WatchPartyWhereUniqueInput
+    update?: XOR<XOR<WatchPartyUpdateToOneWithWhereWithoutBansInput, WatchPartyUpdateWithoutBansInput>, WatchPartyUncheckedUpdateWithoutBansInput>
+  }
+
   export type WatchPartyCreateNestedOneWithoutChatInput = {
     create?: XOR<WatchPartyCreateWithoutChatInput, WatchPartyUncheckedCreateWithoutChatInput>
     connectOrCreate?: WatchPartyCreateOrConnectWithoutChatInput
@@ -8065,10 +11812,6 @@ export namespace Prisma {
     upsert?: WatchPartyUpsertWithoutChatInput
     connect?: WatchPartyWhereUniqueInput
     update?: XOR<XOR<WatchPartyUpdateToOneWithWhereWithoutChatInput, WatchPartyUpdateWithoutChatInput>, WatchPartyUncheckedUpdateWithoutChatInput>
-  }
-
-  export type NullableDateTimeFieldUpdateOperationsInput = {
-    set?: Date | string | null
   }
 
   export type NestedUuidFilter<$PrismaModel = never> = {
@@ -8094,6 +11837,25 @@ export namespace Prisma {
     startsWith?: string | StringFieldRefInput<$PrismaModel>
     endsWith?: string | StringFieldRefInput<$PrismaModel>
     not?: NestedStringFilter<$PrismaModel> | string
+  }
+
+  export type NestedBoolFilter<$PrismaModel = never> = {
+    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
+    not?: NestedBoolFilter<$PrismaModel> | boolean
+  }
+
+  export type NestedStringNullableFilter<$PrismaModel = never> = {
+    equals?: string | StringFieldRefInput<$PrismaModel> | null
+    in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    notIn?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    lt?: string | StringFieldRefInput<$PrismaModel>
+    lte?: string | StringFieldRefInput<$PrismaModel>
+    gt?: string | StringFieldRefInput<$PrismaModel>
+    gte?: string | StringFieldRefInput<$PrismaModel>
+    contains?: string | StringFieldRefInput<$PrismaModel>
+    startsWith?: string | StringFieldRefInput<$PrismaModel>
+    endsWith?: string | StringFieldRefInput<$PrismaModel>
+    not?: NestedStringNullableFilter<$PrismaModel> | string | null
   }
 
   export type NestedIntFilter<$PrismaModel = never> = {
@@ -8140,6 +11902,17 @@ export namespace Prisma {
     not?: NestedDateTimeFilter<$PrismaModel> | Date | string
   }
 
+  export type NestedDateTimeNullableFilter<$PrismaModel = never> = {
+    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
+    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    not?: NestedDateTimeNullableFilter<$PrismaModel> | Date | string | null
+  }
+
   export type NestedUuidWithAggregatesFilter<$PrismaModel = never> = {
     equals?: string | StringFieldRefInput<$PrismaModel>
     in?: string[] | ListStringFieldRefInput<$PrismaModel>
@@ -8169,6 +11942,65 @@ export namespace Prisma {
     _count?: NestedIntFilter<$PrismaModel>
     _min?: NestedStringFilter<$PrismaModel>
     _max?: NestedStringFilter<$PrismaModel>
+  }
+
+  export type NestedBoolWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
+    not?: NestedBoolWithAggregatesFilter<$PrismaModel> | boolean
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedBoolFilter<$PrismaModel>
+    _max?: NestedBoolFilter<$PrismaModel>
+  }
+
+  export type NestedStringNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: string | StringFieldRefInput<$PrismaModel> | null
+    in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    notIn?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    lt?: string | StringFieldRefInput<$PrismaModel>
+    lte?: string | StringFieldRefInput<$PrismaModel>
+    gt?: string | StringFieldRefInput<$PrismaModel>
+    gte?: string | StringFieldRefInput<$PrismaModel>
+    contains?: string | StringFieldRefInput<$PrismaModel>
+    startsWith?: string | StringFieldRefInput<$PrismaModel>
+    endsWith?: string | StringFieldRefInput<$PrismaModel>
+    not?: NestedStringNullableWithAggregatesFilter<$PrismaModel> | string | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedStringNullableFilter<$PrismaModel>
+    _max?: NestedStringNullableFilter<$PrismaModel>
+  }
+
+  export type NestedIntNullableFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel> | null
+    in?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntNullableFilter<$PrismaModel> | number | null
+  }
+  export type NestedJsonFilter<$PrismaModel = never> =
+    | PatchUndefined<
+        Either<Required<NestedJsonFilterBase<$PrismaModel>>, Exclude<keyof Required<NestedJsonFilterBase<$PrismaModel>>, 'path'>>,
+        Required<NestedJsonFilterBase<$PrismaModel>>
+      >
+    | OptionalFlat<Omit<Required<NestedJsonFilterBase<$PrismaModel>>, 'path'>>
+
+  export type NestedJsonFilterBase<$PrismaModel = never> = {
+    equals?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+    path?: string[]
+    mode?: QueryMode | EnumQueryModeFieldRefInput<$PrismaModel>
+    string_contains?: string | StringFieldRefInput<$PrismaModel>
+    string_starts_with?: string | StringFieldRefInput<$PrismaModel>
+    string_ends_with?: string | StringFieldRefInput<$PrismaModel>
+    array_starts_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_ends_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_contains?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    lt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    lte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
   }
 
   export type NestedIntWithAggregatesFilter<$PrismaModel = never> = {
@@ -8233,40 +12065,6 @@ export namespace Prisma {
     _max?: NestedDateTimeFilter<$PrismaModel>
   }
 
-  export type NestedDateTimeNullableFilter<$PrismaModel = never> = {
-    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
-    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
-    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
-    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    not?: NestedDateTimeNullableFilter<$PrismaModel> | Date | string | null
-  }
-  export type NestedJsonFilter<$PrismaModel = never> =
-    | PatchUndefined<
-        Either<Required<NestedJsonFilterBase<$PrismaModel>>, Exclude<keyof Required<NestedJsonFilterBase<$PrismaModel>>, 'path'>>,
-        Required<NestedJsonFilterBase<$PrismaModel>>
-      >
-    | OptionalFlat<Omit<Required<NestedJsonFilterBase<$PrismaModel>>, 'path'>>
-
-  export type NestedJsonFilterBase<$PrismaModel = never> = {
-    equals?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
-    path?: string[]
-    mode?: QueryMode | EnumQueryModeFieldRefInput<$PrismaModel>
-    string_contains?: string | StringFieldRefInput<$PrismaModel>
-    string_starts_with?: string | StringFieldRefInput<$PrismaModel>
-    string_ends_with?: string | StringFieldRefInput<$PrismaModel>
-    array_starts_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
-    array_ends_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
-    array_contains?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
-    lt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
-    lte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
-    gt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
-    gte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
-    not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
-  }
-
   export type NestedDateTimeNullableWithAggregatesFilter<$PrismaModel = never> = {
     equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
     in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
@@ -8281,25 +12079,55 @@ export namespace Prisma {
     _max?: NestedDateTimeNullableFilter<$PrismaModel>
   }
 
-  export type NestedIntNullableFilter<$PrismaModel = never> = {
-    equals?: number | IntFieldRefInput<$PrismaModel> | null
-    in?: number[] | ListIntFieldRefInput<$PrismaModel> | null
-    notIn?: number[] | ListIntFieldRefInput<$PrismaModel> | null
-    lt?: number | IntFieldRefInput<$PrismaModel>
-    lte?: number | IntFieldRefInput<$PrismaModel>
-    gt?: number | IntFieldRefInput<$PrismaModel>
-    gte?: number | IntFieldRefInput<$PrismaModel>
-    not?: NestedIntNullableFilter<$PrismaModel> | number | null
+  export type NestedUuidNullableFilter<$PrismaModel = never> = {
+    equals?: string | StringFieldRefInput<$PrismaModel> | null
+    in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    notIn?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    lt?: string | StringFieldRefInput<$PrismaModel>
+    lte?: string | StringFieldRefInput<$PrismaModel>
+    gt?: string | StringFieldRefInput<$PrismaModel>
+    gte?: string | StringFieldRefInput<$PrismaModel>
+    not?: NestedUuidNullableFilter<$PrismaModel> | string | null
+  }
+
+  export type NestedUuidNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: string | StringFieldRefInput<$PrismaModel> | null
+    in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    notIn?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    lt?: string | StringFieldRefInput<$PrismaModel>
+    lte?: string | StringFieldRefInput<$PrismaModel>
+    gt?: string | StringFieldRefInput<$PrismaModel>
+    gte?: string | StringFieldRefInput<$PrismaModel>
+    not?: NestedUuidNullableWithAggregatesFilter<$PrismaModel> | string | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedStringNullableFilter<$PrismaModel>
+    _max?: NestedStringNullableFilter<$PrismaModel>
   }
 
   export type WatchPartyMemberCreateWithoutPartyInput = {
     userId: string
+    role?: string
+    username?: string | null
+    displayName?: string | null
+    avatarUrl?: string | null
+    micEnabled?: boolean
+    camEnabled?: boolean
+    active?: boolean
     joinedAt?: Date | string
+    leftAt?: Date | string | null
   }
 
   export type WatchPartyMemberUncheckedCreateWithoutPartyInput = {
     userId: string
+    role?: string
+    username?: string | null
+    displayName?: string | null
+    avatarUrl?: string | null
+    micEnabled?: boolean
+    camEnabled?: boolean
+    active?: boolean
     joinedAt?: Date | string
+    leftAt?: Date | string | null
   }
 
   export type WatchPartyMemberCreateOrConnectWithoutPartyInput = {
@@ -8315,6 +12143,10 @@ export namespace Prisma {
   export type WatchPartyChatCreateWithoutPartyInput = {
     id?: string
     senderId: string
+    senderUsername?: string | null
+    senderDisplayName?: string | null
+    senderAvatarUrl?: string | null
+    kind?: string
     body: string
     idempotencyKey: string
     createdAt?: Date | string
@@ -8323,6 +12155,10 @@ export namespace Prisma {
   export type WatchPartyChatUncheckedCreateWithoutPartyInput = {
     id?: string
     senderId: string
+    senderUsername?: string | null
+    senderDisplayName?: string | null
+    senderAvatarUrl?: string | null
+    kind?: string
     body: string
     idempotencyKey: string
     createdAt?: Date | string
@@ -8335,6 +12171,68 @@ export namespace Prisma {
 
   export type WatchPartyChatCreateManyPartyInputEnvelope = {
     data: WatchPartyChatCreateManyPartyInput | WatchPartyChatCreateManyPartyInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type WatchPartyInviteCreateWithoutPartyInput = {
+    id?: string
+    inviterId: string
+    inviteeId: string
+    status?: string
+    dmConversationId?: string | null
+    dmMessageId?: string | null
+    notificationId?: string | null
+    expiresAt: Date | string
+    respondedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type WatchPartyInviteUncheckedCreateWithoutPartyInput = {
+    id?: string
+    inviterId: string
+    inviteeId: string
+    status?: string
+    dmConversationId?: string | null
+    dmMessageId?: string | null
+    notificationId?: string | null
+    expiresAt: Date | string
+    respondedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type WatchPartyInviteCreateOrConnectWithoutPartyInput = {
+    where: WatchPartyInviteWhereUniqueInput
+    create: XOR<WatchPartyInviteCreateWithoutPartyInput, WatchPartyInviteUncheckedCreateWithoutPartyInput>
+  }
+
+  export type WatchPartyInviteCreateManyPartyInputEnvelope = {
+    data: WatchPartyInviteCreateManyPartyInput | WatchPartyInviteCreateManyPartyInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type WatchPartyBanCreateWithoutPartyInput = {
+    userId: string
+    bannedBy: string
+    reason?: string | null
+    createdAt?: Date | string
+  }
+
+  export type WatchPartyBanUncheckedCreateWithoutPartyInput = {
+    userId: string
+    bannedBy: string
+    reason?: string | null
+    createdAt?: Date | string
+  }
+
+  export type WatchPartyBanCreateOrConnectWithoutPartyInput = {
+    where: WatchPartyBanWhereUniqueInput
+    create: XOR<WatchPartyBanCreateWithoutPartyInput, WatchPartyBanUncheckedCreateWithoutPartyInput>
+  }
+
+  export type WatchPartyBanCreateManyPartyInputEnvelope = {
+    data: WatchPartyBanCreateManyPartyInput | WatchPartyBanCreateManyPartyInput[]
     skipDuplicates?: boolean
   }
 
@@ -8360,7 +12258,15 @@ export namespace Prisma {
     NOT?: WatchPartyMemberScalarWhereInput | WatchPartyMemberScalarWhereInput[]
     partyId?: UuidFilter<"WatchPartyMember"> | string
     userId?: UuidFilter<"WatchPartyMember"> | string
+    role?: StringFilter<"WatchPartyMember"> | string
+    username?: StringNullableFilter<"WatchPartyMember"> | string | null
+    displayName?: StringNullableFilter<"WatchPartyMember"> | string | null
+    avatarUrl?: StringNullableFilter<"WatchPartyMember"> | string | null
+    micEnabled?: BoolFilter<"WatchPartyMember"> | boolean
+    camEnabled?: BoolFilter<"WatchPartyMember"> | boolean
+    active?: BoolFilter<"WatchPartyMember"> | boolean
     joinedAt?: DateTimeFilter<"WatchPartyMember"> | Date | string
+    leftAt?: DateTimeNullableFilter<"WatchPartyMember"> | Date | string | null
   }
 
   export type WatchPartyChatUpsertWithWhereUniqueWithoutPartyInput = {
@@ -8386,41 +12292,130 @@ export namespace Prisma {
     id?: UuidFilter<"WatchPartyChat"> | string
     partyId?: UuidFilter<"WatchPartyChat"> | string
     senderId?: UuidFilter<"WatchPartyChat"> | string
+    senderUsername?: StringNullableFilter<"WatchPartyChat"> | string | null
+    senderDisplayName?: StringNullableFilter<"WatchPartyChat"> | string | null
+    senderAvatarUrl?: StringNullableFilter<"WatchPartyChat"> | string | null
+    kind?: StringFilter<"WatchPartyChat"> | string
     body?: StringFilter<"WatchPartyChat"> | string
     idempotencyKey?: UuidFilter<"WatchPartyChat"> | string
     createdAt?: DateTimeFilter<"WatchPartyChat"> | Date | string
+  }
+
+  export type WatchPartyInviteUpsertWithWhereUniqueWithoutPartyInput = {
+    where: WatchPartyInviteWhereUniqueInput
+    update: XOR<WatchPartyInviteUpdateWithoutPartyInput, WatchPartyInviteUncheckedUpdateWithoutPartyInput>
+    create: XOR<WatchPartyInviteCreateWithoutPartyInput, WatchPartyInviteUncheckedCreateWithoutPartyInput>
+  }
+
+  export type WatchPartyInviteUpdateWithWhereUniqueWithoutPartyInput = {
+    where: WatchPartyInviteWhereUniqueInput
+    data: XOR<WatchPartyInviteUpdateWithoutPartyInput, WatchPartyInviteUncheckedUpdateWithoutPartyInput>
+  }
+
+  export type WatchPartyInviteUpdateManyWithWhereWithoutPartyInput = {
+    where: WatchPartyInviteScalarWhereInput
+    data: XOR<WatchPartyInviteUpdateManyMutationInput, WatchPartyInviteUncheckedUpdateManyWithoutPartyInput>
+  }
+
+  export type WatchPartyInviteScalarWhereInput = {
+    AND?: WatchPartyInviteScalarWhereInput | WatchPartyInviteScalarWhereInput[]
+    OR?: WatchPartyInviteScalarWhereInput[]
+    NOT?: WatchPartyInviteScalarWhereInput | WatchPartyInviteScalarWhereInput[]
+    id?: UuidFilter<"WatchPartyInvite"> | string
+    partyId?: UuidFilter<"WatchPartyInvite"> | string
+    inviterId?: UuidFilter<"WatchPartyInvite"> | string
+    inviteeId?: UuidFilter<"WatchPartyInvite"> | string
+    status?: StringFilter<"WatchPartyInvite"> | string
+    dmConversationId?: UuidNullableFilter<"WatchPartyInvite"> | string | null
+    dmMessageId?: UuidNullableFilter<"WatchPartyInvite"> | string | null
+    notificationId?: UuidNullableFilter<"WatchPartyInvite"> | string | null
+    expiresAt?: DateTimeFilter<"WatchPartyInvite"> | Date | string
+    respondedAt?: DateTimeNullableFilter<"WatchPartyInvite"> | Date | string | null
+    createdAt?: DateTimeFilter<"WatchPartyInvite"> | Date | string
+    updatedAt?: DateTimeFilter<"WatchPartyInvite"> | Date | string
+  }
+
+  export type WatchPartyBanUpsertWithWhereUniqueWithoutPartyInput = {
+    where: WatchPartyBanWhereUniqueInput
+    update: XOR<WatchPartyBanUpdateWithoutPartyInput, WatchPartyBanUncheckedUpdateWithoutPartyInput>
+    create: XOR<WatchPartyBanCreateWithoutPartyInput, WatchPartyBanUncheckedCreateWithoutPartyInput>
+  }
+
+  export type WatchPartyBanUpdateWithWhereUniqueWithoutPartyInput = {
+    where: WatchPartyBanWhereUniqueInput
+    data: XOR<WatchPartyBanUpdateWithoutPartyInput, WatchPartyBanUncheckedUpdateWithoutPartyInput>
+  }
+
+  export type WatchPartyBanUpdateManyWithWhereWithoutPartyInput = {
+    where: WatchPartyBanScalarWhereInput
+    data: XOR<WatchPartyBanUpdateManyMutationInput, WatchPartyBanUncheckedUpdateManyWithoutPartyInput>
+  }
+
+  export type WatchPartyBanScalarWhereInput = {
+    AND?: WatchPartyBanScalarWhereInput | WatchPartyBanScalarWhereInput[]
+    OR?: WatchPartyBanScalarWhereInput[]
+    NOT?: WatchPartyBanScalarWhereInput | WatchPartyBanScalarWhereInput[]
+    partyId?: UuidFilter<"WatchPartyBan"> | string
+    userId?: UuidFilter<"WatchPartyBan"> | string
+    bannedBy?: UuidFilter<"WatchPartyBan"> | string
+    reason?: StringNullableFilter<"WatchPartyBan"> | string | null
+    createdAt?: DateTimeFilter<"WatchPartyBan"> | Date | string
   }
 
   export type WatchPartyCreateWithoutMembersInput = {
     id?: string
     hostId: string
     title: string
+    videoTitle?: string
     sourceType: string
     sourceUrl: string
+    isPrivate?: boolean
+    roomState?: string
+    controlPolicy?: string
+    locked?: boolean
+    theme?: string
+    livekitRoomName?: string | null
+    queue?: JsonNullValueInput | InputJsonValue
     status?: string
     positionMs?: number
     playbackRate?: number
     serverTimestampMs: bigint | number
     version?: number
+    lastActivityAt?: Date | string
+    endedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     chat?: WatchPartyChatCreateNestedManyWithoutPartyInput
+    invites?: WatchPartyInviteCreateNestedManyWithoutPartyInput
+    bans?: WatchPartyBanCreateNestedManyWithoutPartyInput
   }
 
   export type WatchPartyUncheckedCreateWithoutMembersInput = {
     id?: string
     hostId: string
     title: string
+    videoTitle?: string
     sourceType: string
     sourceUrl: string
+    isPrivate?: boolean
+    roomState?: string
+    controlPolicy?: string
+    locked?: boolean
+    theme?: string
+    livekitRoomName?: string | null
+    queue?: JsonNullValueInput | InputJsonValue
     status?: string
     positionMs?: number
     playbackRate?: number
     serverTimestampMs: bigint | number
     version?: number
+    lastActivityAt?: Date | string
+    endedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     chat?: WatchPartyChatUncheckedCreateNestedManyWithoutPartyInput
+    invites?: WatchPartyInviteUncheckedCreateNestedManyWithoutPartyInput
+    bans?: WatchPartyBanUncheckedCreateNestedManyWithoutPartyInput
   }
 
   export type WatchPartyCreateOrConnectWithoutMembersInput = {
@@ -8443,64 +12438,368 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     hostId?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
+    videoTitle?: StringFieldUpdateOperationsInput | string
     sourceType?: StringFieldUpdateOperationsInput | string
     sourceUrl?: StringFieldUpdateOperationsInput | string
+    isPrivate?: BoolFieldUpdateOperationsInput | boolean
+    roomState?: StringFieldUpdateOperationsInput | string
+    controlPolicy?: StringFieldUpdateOperationsInput | string
+    locked?: BoolFieldUpdateOperationsInput | boolean
+    theme?: StringFieldUpdateOperationsInput | string
+    livekitRoomName?: NullableStringFieldUpdateOperationsInput | string | null
+    queue?: JsonNullValueInput | InputJsonValue
     status?: StringFieldUpdateOperationsInput | string
     positionMs?: IntFieldUpdateOperationsInput | number
     playbackRate?: FloatFieldUpdateOperationsInput | number
     serverTimestampMs?: BigIntFieldUpdateOperationsInput | bigint | number
     version?: IntFieldUpdateOperationsInput | number
+    lastActivityAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    endedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     chat?: WatchPartyChatUpdateManyWithoutPartyNestedInput
+    invites?: WatchPartyInviteUpdateManyWithoutPartyNestedInput
+    bans?: WatchPartyBanUpdateManyWithoutPartyNestedInput
   }
 
   export type WatchPartyUncheckedUpdateWithoutMembersInput = {
     id?: StringFieldUpdateOperationsInput | string
     hostId?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
+    videoTitle?: StringFieldUpdateOperationsInput | string
     sourceType?: StringFieldUpdateOperationsInput | string
     sourceUrl?: StringFieldUpdateOperationsInput | string
+    isPrivate?: BoolFieldUpdateOperationsInput | boolean
+    roomState?: StringFieldUpdateOperationsInput | string
+    controlPolicy?: StringFieldUpdateOperationsInput | string
+    locked?: BoolFieldUpdateOperationsInput | boolean
+    theme?: StringFieldUpdateOperationsInput | string
+    livekitRoomName?: NullableStringFieldUpdateOperationsInput | string | null
+    queue?: JsonNullValueInput | InputJsonValue
     status?: StringFieldUpdateOperationsInput | string
     positionMs?: IntFieldUpdateOperationsInput | number
     playbackRate?: FloatFieldUpdateOperationsInput | number
     serverTimestampMs?: BigIntFieldUpdateOperationsInput | bigint | number
     version?: IntFieldUpdateOperationsInput | number
+    lastActivityAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    endedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     chat?: WatchPartyChatUncheckedUpdateManyWithoutPartyNestedInput
+    invites?: WatchPartyInviteUncheckedUpdateManyWithoutPartyNestedInput
+    bans?: WatchPartyBanUncheckedUpdateManyWithoutPartyNestedInput
+  }
+
+  export type WatchPartyCreateWithoutInvitesInput = {
+    id?: string
+    hostId: string
+    title: string
+    videoTitle?: string
+    sourceType: string
+    sourceUrl: string
+    isPrivate?: boolean
+    roomState?: string
+    controlPolicy?: string
+    locked?: boolean
+    theme?: string
+    livekitRoomName?: string | null
+    queue?: JsonNullValueInput | InputJsonValue
+    status?: string
+    positionMs?: number
+    playbackRate?: number
+    serverTimestampMs: bigint | number
+    version?: number
+    lastActivityAt?: Date | string
+    endedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    members?: WatchPartyMemberCreateNestedManyWithoutPartyInput
+    chat?: WatchPartyChatCreateNestedManyWithoutPartyInput
+    bans?: WatchPartyBanCreateNestedManyWithoutPartyInput
+  }
+
+  export type WatchPartyUncheckedCreateWithoutInvitesInput = {
+    id?: string
+    hostId: string
+    title: string
+    videoTitle?: string
+    sourceType: string
+    sourceUrl: string
+    isPrivate?: boolean
+    roomState?: string
+    controlPolicy?: string
+    locked?: boolean
+    theme?: string
+    livekitRoomName?: string | null
+    queue?: JsonNullValueInput | InputJsonValue
+    status?: string
+    positionMs?: number
+    playbackRate?: number
+    serverTimestampMs: bigint | number
+    version?: number
+    lastActivityAt?: Date | string
+    endedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    members?: WatchPartyMemberUncheckedCreateNestedManyWithoutPartyInput
+    chat?: WatchPartyChatUncheckedCreateNestedManyWithoutPartyInput
+    bans?: WatchPartyBanUncheckedCreateNestedManyWithoutPartyInput
+  }
+
+  export type WatchPartyCreateOrConnectWithoutInvitesInput = {
+    where: WatchPartyWhereUniqueInput
+    create: XOR<WatchPartyCreateWithoutInvitesInput, WatchPartyUncheckedCreateWithoutInvitesInput>
+  }
+
+  export type WatchPartyUpsertWithoutInvitesInput = {
+    update: XOR<WatchPartyUpdateWithoutInvitesInput, WatchPartyUncheckedUpdateWithoutInvitesInput>
+    create: XOR<WatchPartyCreateWithoutInvitesInput, WatchPartyUncheckedCreateWithoutInvitesInput>
+    where?: WatchPartyWhereInput
+  }
+
+  export type WatchPartyUpdateToOneWithWhereWithoutInvitesInput = {
+    where?: WatchPartyWhereInput
+    data: XOR<WatchPartyUpdateWithoutInvitesInput, WatchPartyUncheckedUpdateWithoutInvitesInput>
+  }
+
+  export type WatchPartyUpdateWithoutInvitesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    hostId?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    videoTitle?: StringFieldUpdateOperationsInput | string
+    sourceType?: StringFieldUpdateOperationsInput | string
+    sourceUrl?: StringFieldUpdateOperationsInput | string
+    isPrivate?: BoolFieldUpdateOperationsInput | boolean
+    roomState?: StringFieldUpdateOperationsInput | string
+    controlPolicy?: StringFieldUpdateOperationsInput | string
+    locked?: BoolFieldUpdateOperationsInput | boolean
+    theme?: StringFieldUpdateOperationsInput | string
+    livekitRoomName?: NullableStringFieldUpdateOperationsInput | string | null
+    queue?: JsonNullValueInput | InputJsonValue
+    status?: StringFieldUpdateOperationsInput | string
+    positionMs?: IntFieldUpdateOperationsInput | number
+    playbackRate?: FloatFieldUpdateOperationsInput | number
+    serverTimestampMs?: BigIntFieldUpdateOperationsInput | bigint | number
+    version?: IntFieldUpdateOperationsInput | number
+    lastActivityAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    endedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    members?: WatchPartyMemberUpdateManyWithoutPartyNestedInput
+    chat?: WatchPartyChatUpdateManyWithoutPartyNestedInput
+    bans?: WatchPartyBanUpdateManyWithoutPartyNestedInput
+  }
+
+  export type WatchPartyUncheckedUpdateWithoutInvitesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    hostId?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    videoTitle?: StringFieldUpdateOperationsInput | string
+    sourceType?: StringFieldUpdateOperationsInput | string
+    sourceUrl?: StringFieldUpdateOperationsInput | string
+    isPrivate?: BoolFieldUpdateOperationsInput | boolean
+    roomState?: StringFieldUpdateOperationsInput | string
+    controlPolicy?: StringFieldUpdateOperationsInput | string
+    locked?: BoolFieldUpdateOperationsInput | boolean
+    theme?: StringFieldUpdateOperationsInput | string
+    livekitRoomName?: NullableStringFieldUpdateOperationsInput | string | null
+    queue?: JsonNullValueInput | InputJsonValue
+    status?: StringFieldUpdateOperationsInput | string
+    positionMs?: IntFieldUpdateOperationsInput | number
+    playbackRate?: FloatFieldUpdateOperationsInput | number
+    serverTimestampMs?: BigIntFieldUpdateOperationsInput | bigint | number
+    version?: IntFieldUpdateOperationsInput | number
+    lastActivityAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    endedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    members?: WatchPartyMemberUncheckedUpdateManyWithoutPartyNestedInput
+    chat?: WatchPartyChatUncheckedUpdateManyWithoutPartyNestedInput
+    bans?: WatchPartyBanUncheckedUpdateManyWithoutPartyNestedInput
+  }
+
+  export type WatchPartyCreateWithoutBansInput = {
+    id?: string
+    hostId: string
+    title: string
+    videoTitle?: string
+    sourceType: string
+    sourceUrl: string
+    isPrivate?: boolean
+    roomState?: string
+    controlPolicy?: string
+    locked?: boolean
+    theme?: string
+    livekitRoomName?: string | null
+    queue?: JsonNullValueInput | InputJsonValue
+    status?: string
+    positionMs?: number
+    playbackRate?: number
+    serverTimestampMs: bigint | number
+    version?: number
+    lastActivityAt?: Date | string
+    endedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    members?: WatchPartyMemberCreateNestedManyWithoutPartyInput
+    chat?: WatchPartyChatCreateNestedManyWithoutPartyInput
+    invites?: WatchPartyInviteCreateNestedManyWithoutPartyInput
+  }
+
+  export type WatchPartyUncheckedCreateWithoutBansInput = {
+    id?: string
+    hostId: string
+    title: string
+    videoTitle?: string
+    sourceType: string
+    sourceUrl: string
+    isPrivate?: boolean
+    roomState?: string
+    controlPolicy?: string
+    locked?: boolean
+    theme?: string
+    livekitRoomName?: string | null
+    queue?: JsonNullValueInput | InputJsonValue
+    status?: string
+    positionMs?: number
+    playbackRate?: number
+    serverTimestampMs: bigint | number
+    version?: number
+    lastActivityAt?: Date | string
+    endedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    members?: WatchPartyMemberUncheckedCreateNestedManyWithoutPartyInput
+    chat?: WatchPartyChatUncheckedCreateNestedManyWithoutPartyInput
+    invites?: WatchPartyInviteUncheckedCreateNestedManyWithoutPartyInput
+  }
+
+  export type WatchPartyCreateOrConnectWithoutBansInput = {
+    where: WatchPartyWhereUniqueInput
+    create: XOR<WatchPartyCreateWithoutBansInput, WatchPartyUncheckedCreateWithoutBansInput>
+  }
+
+  export type WatchPartyUpsertWithoutBansInput = {
+    update: XOR<WatchPartyUpdateWithoutBansInput, WatchPartyUncheckedUpdateWithoutBansInput>
+    create: XOR<WatchPartyCreateWithoutBansInput, WatchPartyUncheckedCreateWithoutBansInput>
+    where?: WatchPartyWhereInput
+  }
+
+  export type WatchPartyUpdateToOneWithWhereWithoutBansInput = {
+    where?: WatchPartyWhereInput
+    data: XOR<WatchPartyUpdateWithoutBansInput, WatchPartyUncheckedUpdateWithoutBansInput>
+  }
+
+  export type WatchPartyUpdateWithoutBansInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    hostId?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    videoTitle?: StringFieldUpdateOperationsInput | string
+    sourceType?: StringFieldUpdateOperationsInput | string
+    sourceUrl?: StringFieldUpdateOperationsInput | string
+    isPrivate?: BoolFieldUpdateOperationsInput | boolean
+    roomState?: StringFieldUpdateOperationsInput | string
+    controlPolicy?: StringFieldUpdateOperationsInput | string
+    locked?: BoolFieldUpdateOperationsInput | boolean
+    theme?: StringFieldUpdateOperationsInput | string
+    livekitRoomName?: NullableStringFieldUpdateOperationsInput | string | null
+    queue?: JsonNullValueInput | InputJsonValue
+    status?: StringFieldUpdateOperationsInput | string
+    positionMs?: IntFieldUpdateOperationsInput | number
+    playbackRate?: FloatFieldUpdateOperationsInput | number
+    serverTimestampMs?: BigIntFieldUpdateOperationsInput | bigint | number
+    version?: IntFieldUpdateOperationsInput | number
+    lastActivityAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    endedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    members?: WatchPartyMemberUpdateManyWithoutPartyNestedInput
+    chat?: WatchPartyChatUpdateManyWithoutPartyNestedInput
+    invites?: WatchPartyInviteUpdateManyWithoutPartyNestedInput
+  }
+
+  export type WatchPartyUncheckedUpdateWithoutBansInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    hostId?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    videoTitle?: StringFieldUpdateOperationsInput | string
+    sourceType?: StringFieldUpdateOperationsInput | string
+    sourceUrl?: StringFieldUpdateOperationsInput | string
+    isPrivate?: BoolFieldUpdateOperationsInput | boolean
+    roomState?: StringFieldUpdateOperationsInput | string
+    controlPolicy?: StringFieldUpdateOperationsInput | string
+    locked?: BoolFieldUpdateOperationsInput | boolean
+    theme?: StringFieldUpdateOperationsInput | string
+    livekitRoomName?: NullableStringFieldUpdateOperationsInput | string | null
+    queue?: JsonNullValueInput | InputJsonValue
+    status?: StringFieldUpdateOperationsInput | string
+    positionMs?: IntFieldUpdateOperationsInput | number
+    playbackRate?: FloatFieldUpdateOperationsInput | number
+    serverTimestampMs?: BigIntFieldUpdateOperationsInput | bigint | number
+    version?: IntFieldUpdateOperationsInput | number
+    lastActivityAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    endedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    members?: WatchPartyMemberUncheckedUpdateManyWithoutPartyNestedInput
+    chat?: WatchPartyChatUncheckedUpdateManyWithoutPartyNestedInput
+    invites?: WatchPartyInviteUncheckedUpdateManyWithoutPartyNestedInput
   }
 
   export type WatchPartyCreateWithoutChatInput = {
     id?: string
     hostId: string
     title: string
+    videoTitle?: string
     sourceType: string
     sourceUrl: string
+    isPrivate?: boolean
+    roomState?: string
+    controlPolicy?: string
+    locked?: boolean
+    theme?: string
+    livekitRoomName?: string | null
+    queue?: JsonNullValueInput | InputJsonValue
     status?: string
     positionMs?: number
     playbackRate?: number
     serverTimestampMs: bigint | number
     version?: number
+    lastActivityAt?: Date | string
+    endedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     members?: WatchPartyMemberCreateNestedManyWithoutPartyInput
+    invites?: WatchPartyInviteCreateNestedManyWithoutPartyInput
+    bans?: WatchPartyBanCreateNestedManyWithoutPartyInput
   }
 
   export type WatchPartyUncheckedCreateWithoutChatInput = {
     id?: string
     hostId: string
     title: string
+    videoTitle?: string
     sourceType: string
     sourceUrl: string
+    isPrivate?: boolean
+    roomState?: string
+    controlPolicy?: string
+    locked?: boolean
+    theme?: string
+    livekitRoomName?: string | null
+    queue?: JsonNullValueInput | InputJsonValue
     status?: string
     positionMs?: number
     playbackRate?: number
     serverTimestampMs: bigint | number
     version?: number
+    lastActivityAt?: Date | string
+    endedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     members?: WatchPartyMemberUncheckedCreateNestedManyWithoutPartyInput
+    invites?: WatchPartyInviteUncheckedCreateNestedManyWithoutPartyInput
+    bans?: WatchPartyBanUncheckedCreateNestedManyWithoutPartyInput
   }
 
   export type WatchPartyCreateOrConnectWithoutChatInput = {
@@ -8523,65 +12822,150 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     hostId?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
+    videoTitle?: StringFieldUpdateOperationsInput | string
     sourceType?: StringFieldUpdateOperationsInput | string
     sourceUrl?: StringFieldUpdateOperationsInput | string
+    isPrivate?: BoolFieldUpdateOperationsInput | boolean
+    roomState?: StringFieldUpdateOperationsInput | string
+    controlPolicy?: StringFieldUpdateOperationsInput | string
+    locked?: BoolFieldUpdateOperationsInput | boolean
+    theme?: StringFieldUpdateOperationsInput | string
+    livekitRoomName?: NullableStringFieldUpdateOperationsInput | string | null
+    queue?: JsonNullValueInput | InputJsonValue
     status?: StringFieldUpdateOperationsInput | string
     positionMs?: IntFieldUpdateOperationsInput | number
     playbackRate?: FloatFieldUpdateOperationsInput | number
     serverTimestampMs?: BigIntFieldUpdateOperationsInput | bigint | number
     version?: IntFieldUpdateOperationsInput | number
+    lastActivityAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    endedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     members?: WatchPartyMemberUpdateManyWithoutPartyNestedInput
+    invites?: WatchPartyInviteUpdateManyWithoutPartyNestedInput
+    bans?: WatchPartyBanUpdateManyWithoutPartyNestedInput
   }
 
   export type WatchPartyUncheckedUpdateWithoutChatInput = {
     id?: StringFieldUpdateOperationsInput | string
     hostId?: StringFieldUpdateOperationsInput | string
     title?: StringFieldUpdateOperationsInput | string
+    videoTitle?: StringFieldUpdateOperationsInput | string
     sourceType?: StringFieldUpdateOperationsInput | string
     sourceUrl?: StringFieldUpdateOperationsInput | string
+    isPrivate?: BoolFieldUpdateOperationsInput | boolean
+    roomState?: StringFieldUpdateOperationsInput | string
+    controlPolicy?: StringFieldUpdateOperationsInput | string
+    locked?: BoolFieldUpdateOperationsInput | boolean
+    theme?: StringFieldUpdateOperationsInput | string
+    livekitRoomName?: NullableStringFieldUpdateOperationsInput | string | null
+    queue?: JsonNullValueInput | InputJsonValue
     status?: StringFieldUpdateOperationsInput | string
     positionMs?: IntFieldUpdateOperationsInput | number
     playbackRate?: FloatFieldUpdateOperationsInput | number
     serverTimestampMs?: BigIntFieldUpdateOperationsInput | bigint | number
     version?: IntFieldUpdateOperationsInput | number
+    lastActivityAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    endedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     members?: WatchPartyMemberUncheckedUpdateManyWithoutPartyNestedInput
+    invites?: WatchPartyInviteUncheckedUpdateManyWithoutPartyNestedInput
+    bans?: WatchPartyBanUncheckedUpdateManyWithoutPartyNestedInput
   }
 
   export type WatchPartyMemberCreateManyPartyInput = {
     userId: string
+    role?: string
+    username?: string | null
+    displayName?: string | null
+    avatarUrl?: string | null
+    micEnabled?: boolean
+    camEnabled?: boolean
+    active?: boolean
     joinedAt?: Date | string
+    leftAt?: Date | string | null
   }
 
   export type WatchPartyChatCreateManyPartyInput = {
     id?: string
     senderId: string
+    senderUsername?: string | null
+    senderDisplayName?: string | null
+    senderAvatarUrl?: string | null
+    kind?: string
     body: string
     idempotencyKey: string
     createdAt?: Date | string
   }
 
+  export type WatchPartyInviteCreateManyPartyInput = {
+    id?: string
+    inviterId: string
+    inviteeId: string
+    status?: string
+    dmConversationId?: string | null
+    dmMessageId?: string | null
+    notificationId?: string | null
+    expiresAt: Date | string
+    respondedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type WatchPartyBanCreateManyPartyInput = {
+    userId: string
+    bannedBy: string
+    reason?: string | null
+    createdAt?: Date | string
+  }
+
   export type WatchPartyMemberUpdateWithoutPartyInput = {
     userId?: StringFieldUpdateOperationsInput | string
+    role?: StringFieldUpdateOperationsInput | string
+    username?: NullableStringFieldUpdateOperationsInput | string | null
+    displayName?: NullableStringFieldUpdateOperationsInput | string | null
+    avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    micEnabled?: BoolFieldUpdateOperationsInput | boolean
+    camEnabled?: BoolFieldUpdateOperationsInput | boolean
+    active?: BoolFieldUpdateOperationsInput | boolean
     joinedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    leftAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
 
   export type WatchPartyMemberUncheckedUpdateWithoutPartyInput = {
     userId?: StringFieldUpdateOperationsInput | string
+    role?: StringFieldUpdateOperationsInput | string
+    username?: NullableStringFieldUpdateOperationsInput | string | null
+    displayName?: NullableStringFieldUpdateOperationsInput | string | null
+    avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    micEnabled?: BoolFieldUpdateOperationsInput | boolean
+    camEnabled?: BoolFieldUpdateOperationsInput | boolean
+    active?: BoolFieldUpdateOperationsInput | boolean
     joinedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    leftAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
 
   export type WatchPartyMemberUncheckedUpdateManyWithoutPartyInput = {
     userId?: StringFieldUpdateOperationsInput | string
+    role?: StringFieldUpdateOperationsInput | string
+    username?: NullableStringFieldUpdateOperationsInput | string | null
+    displayName?: NullableStringFieldUpdateOperationsInput | string | null
+    avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    micEnabled?: BoolFieldUpdateOperationsInput | boolean
+    camEnabled?: BoolFieldUpdateOperationsInput | boolean
+    active?: BoolFieldUpdateOperationsInput | boolean
     joinedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    leftAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   }
 
   export type WatchPartyChatUpdateWithoutPartyInput = {
     id?: StringFieldUpdateOperationsInput | string
     senderId?: StringFieldUpdateOperationsInput | string
+    senderUsername?: NullableStringFieldUpdateOperationsInput | string | null
+    senderDisplayName?: NullableStringFieldUpdateOperationsInput | string | null
+    senderAvatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    kind?: StringFieldUpdateOperationsInput | string
     body?: StringFieldUpdateOperationsInput | string
     idempotencyKey?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -8590,6 +12974,10 @@ export namespace Prisma {
   export type WatchPartyChatUncheckedUpdateWithoutPartyInput = {
     id?: StringFieldUpdateOperationsInput | string
     senderId?: StringFieldUpdateOperationsInput | string
+    senderUsername?: NullableStringFieldUpdateOperationsInput | string | null
+    senderDisplayName?: NullableStringFieldUpdateOperationsInput | string | null
+    senderAvatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    kind?: StringFieldUpdateOperationsInput | string
     body?: StringFieldUpdateOperationsInput | string
     idempotencyKey?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -8598,8 +12986,75 @@ export namespace Prisma {
   export type WatchPartyChatUncheckedUpdateManyWithoutPartyInput = {
     id?: StringFieldUpdateOperationsInput | string
     senderId?: StringFieldUpdateOperationsInput | string
+    senderUsername?: NullableStringFieldUpdateOperationsInput | string | null
+    senderDisplayName?: NullableStringFieldUpdateOperationsInput | string | null
+    senderAvatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    kind?: StringFieldUpdateOperationsInput | string
     body?: StringFieldUpdateOperationsInput | string
     idempotencyKey?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type WatchPartyInviteUpdateWithoutPartyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    inviterId?: StringFieldUpdateOperationsInput | string
+    inviteeId?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    dmConversationId?: NullableStringFieldUpdateOperationsInput | string | null
+    dmMessageId?: NullableStringFieldUpdateOperationsInput | string | null
+    notificationId?: NullableStringFieldUpdateOperationsInput | string | null
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    respondedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type WatchPartyInviteUncheckedUpdateWithoutPartyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    inviterId?: StringFieldUpdateOperationsInput | string
+    inviteeId?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    dmConversationId?: NullableStringFieldUpdateOperationsInput | string | null
+    dmMessageId?: NullableStringFieldUpdateOperationsInput | string | null
+    notificationId?: NullableStringFieldUpdateOperationsInput | string | null
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    respondedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type WatchPartyInviteUncheckedUpdateManyWithoutPartyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    inviterId?: StringFieldUpdateOperationsInput | string
+    inviteeId?: StringFieldUpdateOperationsInput | string
+    status?: StringFieldUpdateOperationsInput | string
+    dmConversationId?: NullableStringFieldUpdateOperationsInput | string | null
+    dmMessageId?: NullableStringFieldUpdateOperationsInput | string | null
+    notificationId?: NullableStringFieldUpdateOperationsInput | string | null
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    respondedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type WatchPartyBanUpdateWithoutPartyInput = {
+    userId?: StringFieldUpdateOperationsInput | string
+    bannedBy?: StringFieldUpdateOperationsInput | string
+    reason?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type WatchPartyBanUncheckedUpdateWithoutPartyInput = {
+    userId?: StringFieldUpdateOperationsInput | string
+    bannedBy?: StringFieldUpdateOperationsInput | string
+    reason?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type WatchPartyBanUncheckedUpdateManyWithoutPartyInput = {
+    userId?: StringFieldUpdateOperationsInput | string
+    bannedBy?: StringFieldUpdateOperationsInput | string
+    reason?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 

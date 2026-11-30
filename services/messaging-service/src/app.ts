@@ -38,6 +38,7 @@ import type { DmCallCoordinator } from './call-realtime.js';
 import { BlockedInteractionError } from './dm-types.js';
 import { registerDmRoutes, type DmRealtimeHooks } from './routes-dm.js';
 import { registerNotificationRoutes } from './routes-notifications.js';
+import { registerWatchInternalRoutes, type WatchInternalHooks } from './routes-watch-internal.js';
 import type { PostRealtimeEventType } from './post-realtime.js';
 import type { PrismaClient } from './generated/prisma/index.js';
 import type { PresenceRecord, PresenceStore, PresenceVisibilityCheck } from './presence.js';
@@ -61,6 +62,7 @@ export type AppDependencies = {
   dmReader?: DmReadService | undefined;
   dmMutations?: DmMutationService | undefined;
   dmHooks?: DmRealtimeHooks | undefined;
+  watchHooks?: WatchInternalHooks | undefined;
   callCoordinator?: DmCallCoordinator | undefined;
   onMessageSent?: ((message: MessageRecord) => void) | undefined;
   onPostEvent?: ((event: { type: PostRealtimeEventType; postId: string; payload: Record<string, unknown> }) => void) | undefined;
@@ -81,6 +83,7 @@ export const buildApp = ({
   dmReader,
   dmMutations,
   dmHooks,
+  watchHooks,
   callCoordinator,
   onMessageSent,
   onPostEvent,
@@ -149,6 +152,17 @@ export const buildApp = ({
   });
 
   registerDmRoutes(app, { prisma, dmReader, dmMutations, ...(dmHooks ? { hooks: dmHooks } : {}), ...(callCoordinator ? { callCoordinator } : {}) });
+  registerWatchInternalRoutes(app, {
+    prisma,
+    dmReader,
+    dmMutations,
+    notifications,
+    hooks: {
+      onDmSent: watchHooks?.onDmSent ?? dmHooks?.onDmSent,
+      onWatchBroadcast: watchHooks?.onWatchBroadcast,
+      onWatchInviteUpdated: watchHooks?.onWatchInviteUpdated,
+    },
+  });
 
   app.post('/v1/message-requests', { schema: { body: createMessageRequestSchema } }, async (request, reply) => {
     const requesterId = caller(request.headers['x-genx-user-id']);
