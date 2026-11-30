@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Play, Search, Sparkles, Trophy, UserPlus } from 'lucide-react';
+import { Play, Search, Sparkles, Trophy } from 'lucide-react';
 import { Button, EmptyState } from '@genx/ui-kit';
 import type { OnlineGameKey, PlayHubGameStatDto } from '../../../lib/play-api';
 import { PlayLeaderboardPanel } from '../play-leaderboard-panel';
@@ -22,13 +22,11 @@ export function OnlineGamesHub({
   myStatsByGame,
   lbRefresh,
   onLaunchGame,
-  onOpenInvite,
 }: {
   countsByGame: Record<string, number>;
   myStatsByGame: Record<string, PlayHubGameStatDto>;
   lbRefresh: number;
   onLaunchGame: (gameKey: OnlineGameKey) => void;
-  onOpenInvite: (gameKey: OnlineGameKey) => void;
 }) {
   const [category, setCategory] = useState<GameCategory>('ALL');
   const [query, setQuery] = useState('');
@@ -79,9 +77,6 @@ export function OnlineGamesHub({
             <div className={s.heroMetaRow} style={{ paddingTop: 4 }}>
               <Button type="button" size="lg" onClick={() => onLaunchGame(flagship.key)}>
                 <Play size={16} aria-hidden="true" /> Play Neon Rail Rush
-              </Button>
-              <Button type="button" variant="secondary" onClick={() => onOpenInvite(flagship.key)}>
-                <UserPlus size={14} aria-hidden="true" /> Invite / Match
               </Button>
             </div>
           </div>

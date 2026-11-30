@@ -4,8 +4,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Coins, Layers, Play, RotateCcw, Sparkles, Trophy } from 'lucide-react';
 import { Button } from '@genx/ui-kit';
 import { useAuth } from '../../../app-providers';
-import { playApi, type PlayRunFinishDto } from '../../../../lib/play-api';
+import { playApi, type PlayRunFinishDto, type PlayRunStartDto } from '../../../../lib/play-api';
 import { playAudio, type PlayAudioSettings } from '../../../../lib/play-audio';
+import { finalizePlayRun, loadLocalWeeklyBest } from '../../../../lib/play-run-tracker';
 import { GameStageShell, type GameControlHint, type GameStagePhase } from '../../game-stage-shell';
 import s from '../../runner/runner.module.css';
 import { ApexTowerScene } from './apex-tower-scene';
@@ -17,11 +18,13 @@ const CONTROLS: GameControlHint[] = [
 ];
 
 export function ApexTower3D({
+  initialBest = 0,
   settings,
   onChangeSettings,
   onExit,
   onRunFinished,
 }: {
+  initialBest?: number;
   settings: PlayAudioSettings;
   onChangeSettings: (next: PlayAudioSettings) => void;
   onExit: () => void;
@@ -32,8 +35,13 @@ export function ApexTower3D({
   const sceneRef = useRef<ApexTowerScene | null>(null);
   const phaseRef = useRef<GameStagePhase>('READY');
   const startTsRef = useRef(0);
-  const runSessionRef = useRef<{ runId: string; runToken?: string } | null>(null);
+  const runStartPromiseRef = useRef<Promise<PlayRunStartDto | null> | null>(null);
+  const bestScoreRef = useRef(loadLocalWeeklyBest('APEX_TOWER_3D', user?.id, initialBest));
   const countdownRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  useEffect(() => {
+    bestScoreRef.current = loadLocalWeeklyBest('APEX_TOWER_3D', user?.id, Math.max(bestScoreRef.current, initialBest));
+  }, [initialBest, user?.id]);
 
   const [phase, setPhase] = useState<GameStagePhase>('READY');
   const [countdownNum, setCountdownNum] = useState(0);
@@ -43,6 +51,9 @@ export function ApexTower3D({
   const [floors, setFloors] = useState(0);
   const [streak, setStreak] = useState(0);
   const [maxStreak, setMaxStreak] = useState(1);
+  const [personalBest, setPersonalBest] = useState(() => bestScoreRef.current);
+  const [isNewBest, setIsNewBest] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [perfectFlash, setPerfectFlash] = useState<string | null>(null);
   const [serverSummary, setServerSummary] = useState<PlayRunFinishDto | null>(null);
 
@@ -62,30 +73,31 @@ export function ApexTower3D({
     async (finalScore: number, finalCoins: number, finalFloors: number, bestStreak: number) => {
       syncPhase('OVER');
       playAudio.sfxCrash();
-      const sess = runSessionRef.current;
-      if (!sess) return;
       const durationMs = Math.max(800, Math.round(performance.now() - startTsRef.current));
-      try {
-        const saved = await playApi.finishRun({
-          runId: sess.runId,
-          ...(sess.runToken ? { runToken: sess.runToken } : {}),
-          gameKey: 'APEX_TOWER_3D',
-          score: finalScore,
-          coins: finalCoins,
-          distance: finalFloors,
-          maxMultiplier: Math.max(1, bestStreak),
-          durationMs,
+      const outcome = await finalizePlayRun({
+        gameKey: 'APEX_TOWER_3D',
+        userId: user?.id,
+        previousBest: bestScoreRef.current,
+        startPromise: runStartPromiseRef.current,
+        score: finalScore,
+        coins: finalCoins,
+        distance: finalFloors,
+        maxMultiplier: Math.max(1, bestStreak),
+        durationMs,
+        userMeta: {
           ...(user?.username ? { username: user.username } : {}),
           ...(user?.name ? { displayName: user.name } : {}),
           ...(user?.avatarSmallUrl !== undefined ? { avatarUrl: user.avatarSmallUrl } : {}),
-        });
-        setServerSummary(saved);
-        onRunFinished?.();
-      } catch {
-        // Offline graceful display
-      }
+        },
+      });
+      bestScoreRef.current = outcome.personalBest;
+      setPersonalBest(outcome.personalBest);
+      setIsNewBest(outcome.isNewBest);
+      setServerSummary(outcome.summary);
+      setSaveError(outcome.saveError);
+      if (outcome.summary) onRunFinished?.();
     },
-    [onRunFinished, syncPhase, user?.avatarSmallUrl, user?.name, user?.username],
+    [onRunFinished, syncPhase, user?.avatarSmallUrl, user?.id, user?.name, user?.username],
   );
 
   const startRun = useCallback(() => {
@@ -96,17 +108,13 @@ export function ApexTower3D({
     setFloors(0);
     setStreak(0);
     setMaxStreak(1);
+    setIsNewBest(false);
+    setSaveError(null);
     setServerSummary(null);
     startTsRef.current = performance.now();
     syncPhase('PLAYING');
     playAudio.sfxPowerup();
-    runSessionRef.current = null;
-    void playApi
-      .startRun('APEX_TOWER_3D')
-      .then((r) => {
-        runSessionRef.current = { runId: r.runId, ...(r.runToken ? { runToken: r.runToken } : {}) };
-      })
-      .catch(() => undefined);
+    runStartPromiseRef.current = playApi.startRun('APEX_TOWER_3D').catch(() => null);
   }, [clearCountdown, syncPhase]);
 
   const handleDrop = useCallback(() => {
@@ -258,20 +266,21 @@ export function ApexTower3D({
           <div className={s.titleCard}>
             <span className={s.eyebrow} style={{ color: '#fbbf24' }}>Tower Complete</span>
             <h2 className={s.heroTitle}>{floors} Floors Tall!</h2>
-            {serverSummary?.isNewBest && (
+            {isNewBest && (
               <span className={s.newBestBadge}><Sparkles size={14} /> NEW WEEKLY BEST!</span>
             )}
             <div className={s.statsGrid}>
               <div className={s.statTile}><span className={s.statLabel}>Score</span><span className={s.statNum}>{score.toLocaleString()}</span></div>
               <div className={s.statTile}><span className={s.statLabel}>Coins</span><span className={s.statNum} style={{ color: '#fde047' }}>{coins}</span></div>
               <div className={s.statTile}><span className={s.statLabel}>Max Combo</span><span className={s.statNum}>×{maxStreak}</span></div>
-              <div className={s.statTile}><span className={s.statLabel}>Personal Best</span><span className={s.statNum} style={{ color: '#38bdf8' }}>{(serverSummary?.personalBest ?? score).toLocaleString()}</span></div>
+              <div className={s.statTile}><span className={s.statLabel}>Personal Best</span><span className={s.statNum} style={{ color: '#38bdf8' }}>{Math.max(personalBest, serverSummary?.personalBest ?? 0, score).toLocaleString()}</span></div>
             </div>
             {serverSummary && (
               <div className={s.metricPill} style={{ justifySelf: 'center' }}>
                 <Trophy size={14} /> Weekly Rank #{serverSummary.weeklyRank} · {serverSummary.tier}
               </div>
             )}
+            {saveError && <span style={{ fontSize: '0.76rem', color: '#fca5a5' }}>{saveError}</span>}
             <div className={s.actionRow}>
               <Button type="button" size="lg" onClick={startRun}><RotateCcw size={15} /> Stack Again</Button>
               <Button type="button" variant="secondary" onClick={onExit}>Exit to Hub</Button>

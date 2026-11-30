@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../app-providers';
-import { playApi, type PlayRunFinishDto } from '../../../lib/play-api';
+import { playApi, type PlayRunFinishDto, type PlayRunStartDto } from '../../../lib/play-api';
 import { playAudio, type PlayAudioSettings } from '../../../lib/play-audio';
+import { finalizePlayRun, loadLocalWeeklyBest } from '../../../lib/play-run-tracker';
 import { GameStageShell, type GameControlHint, type GameStagePhase } from '../game-stage-shell';
 import {
   activateHoverboard,
@@ -35,11 +36,13 @@ const CONTROLS: GameControlHint[] = [
 const TUTORIAL_KEY = 'genx:play:runner_tut_seen:v1';
 
 export function NeonRailRush({
+  initialBest = 0,
   settings,
   onChangeSettings,
   onExit,
   onRunFinished,
 }: {
+  initialBest?: number;
   settings: PlayAudioSettings;
   onChangeSettings: (next: PlayAudioSettings) => void;
   onExit: () => void;
@@ -49,9 +52,14 @@ export function NeonRailRush({
   const mountRef = useRef<HTMLDivElement | null>(null);
   const sceneRef = useRef<NeonRailRushScene | null>(null);
   const stateRef = useRef(createInitialRunnerState());
-  const runSessionRef = useRef<{ runId: string; runToken?: string } | null>(null);
+  const runStartPromiseRef = useRef<Promise<PlayRunStartDto | null> | null>(null);
+  const bestScoreRef = useRef(loadLocalWeeklyBest('NEON_RAIL_RUSH', user?.id, initialBest));
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const countdownTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  useEffect(() => {
+    bestScoreRef.current = loadLocalWeeklyBest('NEON_RAIL_RUSH', user?.id, Math.max(bestScoreRef.current, initialBest));
+  }, [initialBest, user?.id]);
 
   const [phase, setPhase] = useState<GameStagePhase>('LOADING');
   const [loadProgress, setLoadProgress] = useState(5);
@@ -73,6 +81,9 @@ export function NeonRailRush({
     theme: 'SUNSET_YARD',
   });
   const [lastResult, setLastResult] = useState<RunnerResult | null>(null);
+  const [personalBest, setPersonalBest] = useState(() => bestScoreRef.current);
+  const [isNewBest, setIsNewBest] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [serverSummary, setServerSummary] = useState<PlayRunFinishDto | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const submitScoreRef = useRef<(res: RunnerResult) => Promise<void>>(async () => undefined);
@@ -88,34 +99,35 @@ export function NeonRailRush({
     async (res: RunnerResult) => {
       setLastResult(res);
       setPhase('OVER');
+      setSaveError(null);
       playAudio.sfxCrash();
       setTimeout(() => playAudio.sfxMonsterGrowl(), 160);
-      const sess = runSessionRef.current;
-      if (!sess) return;
       setSubmitting(true);
-      try {
-        const saved = await playApi.finishRun({
-          runId: sess.runId,
-          ...(sess.runToken ? { runToken: sess.runToken } : {}),
-          gameKey: 'NEON_RAIL_RUSH',
-          score: res.score,
-          coins: res.coins,
-          distance: res.distance,
-          maxMultiplier: res.maxMultiplier,
-          durationMs: res.durationMs,
+      const outcome = await finalizePlayRun({
+        gameKey: 'NEON_RAIL_RUSH',
+        userId: user?.id,
+        previousBest: bestScoreRef.current,
+        startPromise: runStartPromiseRef.current,
+        score: res.score,
+        coins: res.coins,
+        distance: res.distance,
+        maxMultiplier: res.maxMultiplier,
+        durationMs: res.durationMs,
+        userMeta: {
           ...(user?.username ? { username: user.username } : {}),
           ...(user?.name ? { displayName: user.name } : {}),
           ...(user?.avatarSmallUrl !== undefined ? { avatarUrl: user.avatarSmallUrl } : {}),
-        });
-        setServerSummary(saved);
-        onRunFinished?.();
-      } catch {
-        // Offline/local graceful display without breaking game-over screen
-      } finally {
-        setSubmitting(false);
-      }
+        },
+      });
+      bestScoreRef.current = outcome.personalBest;
+      setPersonalBest(outcome.personalBest);
+      setIsNewBest(outcome.isNewBest);
+      setServerSummary(outcome.summary);
+      setSaveError(outcome.saveError);
+      setSubmitting(false);
+      if (outcome.summary) onRunFinished?.();
     },
-    [onRunFinished, user?.avatarSmallUrl, user?.name, user?.username],
+    [onRunFinished, user?.avatarSmallUrl, user?.id, user?.name, user?.username],
   );
   submitScoreRef.current = submitScore;
 
@@ -126,6 +138,8 @@ export function NeonRailRush({
     stateRef.current = fresh;
     setLastResult(null);
     setServerSummary(null);
+    setSaveError(null);
+    setIsNewBest(false);
     setPhase('PLAYING');
     playAudio.sfxPowerup();
     playAudio.sfxMonsterGrowl();
@@ -137,15 +151,7 @@ export function NeonRailRush({
       setTimeout(() => setTutorialStep(null), 6800);
     }
 
-    runSessionRef.current = null;
-    void playApi
-      .startRun('NEON_RAIL_RUSH')
-      .then((res) => {
-        runSessionRef.current = { runId: res.runId, ...(res.runToken ? { runToken: res.runToken } : {}) };
-      })
-      .catch(() => {
-        runSessionRef.current = null;
-      });
+    runStartPromiseRef.current = playApi.startRun('NEON_RAIL_RUSH').catch(() => null);
   }, [clearCountdown]);
 
   const handlePause = useCallback(() => {
@@ -356,8 +362,11 @@ export function NeonRailRush({
         lastResult ? (
           <RunnerGameOverOverlay
             result={lastResult}
+            personalBest={personalBest}
+            isNewBest={isNewBest}
             serverSummary={serverSummary}
             submitting={submitting}
+            saveError={saveError}
             onRestart={startNewRun}
             onExit={onExit}
           />

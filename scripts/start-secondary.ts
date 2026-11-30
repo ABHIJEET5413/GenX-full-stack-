@@ -11,7 +11,7 @@ type SecondaryService = { name: string; dir: string; port: number; prefixes: str
 const SECONDARY_SERVICES: SecondaryService[] = [
   { name: 'live-service', dir: 'services/live-service', port: 3007, prefixes: ['/v1/live'] },
   { name: 'watch-service', dir: 'services/watch-service', port: 3008, prefixes: ['/v1/watch'] },
-  { name: 'game-service', dir: 'services/game-service', port: 3009, prefixes: ['/v1/games'] },
+  { name: 'game-service', dir: 'services/game-service', port: 3009, prefixes: ['/v1/games', '/v1/play'] },
   { name: 'matchmaking-service', dir: 'services/matchmaking-service', port: 3010, prefixes: ['/v1/matchmaking'] },
   {
     name: 'recommendation-service',

@@ -220,12 +220,12 @@
   background: #070b18;
 }
 
-.cardThumb svg {
-  transition: transform 0.35s ease;
+.cardThumb img {
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.gameCard:hover .cardThumb svg {
-  transform: scale(1.06);
+.gameCard:hover .cardThumb img {
+  transform: scale(1.07);
 }
 
 .thumbTopRow {

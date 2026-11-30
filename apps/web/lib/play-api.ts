@@ -198,6 +198,7 @@ export const playApi = {
   finishRun(body: {
     runId: string;
     runToken?: string;
+    idempotencyKey?: string;
     gameKey: OnlineGameKey;
     score: number;
     coins: number;
@@ -210,7 +211,7 @@ export const playApi = {
   }): Promise<PlayRunFinishDto> {
     return apiFetch<PlayRunFinishDto>('/v1/play/runs/finish', {
       method: 'POST',
-      body: JSON.stringify({ ...body, idempotencyKey: newIdempotencyKey() }),
+      body: JSON.stringify({ ...body, idempotencyKey: body.idempotencyKey ?? newIdempotencyKey() }),
     });
   },
 

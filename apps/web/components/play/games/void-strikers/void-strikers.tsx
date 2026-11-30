@@ -4,8 +4,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Coins, Heart, Play, RotateCcw, Sparkles, Trophy, Zap } from 'lucide-react';
 import { Button } from '@genx/ui-kit';
 import { useAuth } from '../../../app-providers';
-import { playApi, type PlayRunFinishDto } from '../../../../lib/play-api';
+import { playApi, type PlayRunFinishDto, type PlayRunStartDto } from '../../../../lib/play-api';
 import { playAudio, type PlayAudioSettings } from '../../../../lib/play-audio';
+import { finalizePlayRun, loadLocalWeeklyBest } from '../../../../lib/play-run-tracker';
 import { GameStageShell, type GameControlHint, type GameStagePhase } from '../../game-stage-shell';
 import s from '../../runner/runner.module.css';
 import { createVoidState, stepVoidState, triggerNovaBomb, type VoidState } from './void-strikers-engine';
@@ -19,11 +20,13 @@ const CONTROLS: GameControlHint[] = [
 ];
 
 export function VoidStrikers({
+  initialBest = 0,
   settings,
   onChangeSettings,
   onExit,
   onRunFinished,
 }: {
+  initialBest?: number;
   settings: PlayAudioSettings;
   onChangeSettings: (next: PlayAudioSettings) => void;
   onExit: () => void;
@@ -34,13 +37,21 @@ export function VoidStrikers({
   const stateRef = useRef<VoidState | null>(null);
   const phaseRef = useRef<GameStagePhase>('READY');
   const keysRef = useRef({ left: false, right: false, up: false, down: false });
-  const runSessionRef = useRef<{ runId: string; runToken?: string } | null>(null);
+  const runStartPromiseRef = useRef<Promise<PlayRunStartDto | null> | null>(null);
+  const bestScoreRef = useRef(loadLocalWeeklyBest('VOID_STRIKERS', user?.id, initialBest));
   const countdownRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  useEffect(() => {
+    bestScoreRef.current = loadLocalWeeklyBest('VOID_STRIKERS', user?.id, Math.max(bestScoreRef.current, initialBest));
+  }, [initialBest, user?.id]);
 
   const [phase, setPhase] = useState<GameStagePhase>('READY');
   const [countdownNum, setCountdownNum] = useState(0);
   const [fps, setFps] = useState(60);
   const [hud, setHud] = useState({ score: 0, coins: 0, wave: 1, hp: 4, nova: 1, weapon: 1, kills: 0 });
+  const [personalBest, setPersonalBest] = useState(() => bestScoreRef.current);
+  const [isNewBest, setIsNewBest] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [serverSummary, setServerSummary] = useState<PlayRunFinishDto | null>(null);
   const submitScoreRef = useRef<(st: VoidState) => Promise<void>>(async () => undefined);
 
@@ -60,29 +71,30 @@ export function VoidStrikers({
     async (st: VoidState) => {
       syncPhase('OVER');
       playAudio.sfxCrash();
-      const sess = runSessionRef.current;
-      if (!sess) return;
-      try {
-        const saved = await playApi.finishRun({
-          runId: sess.runId,
-          ...(sess.runToken ? { runToken: sess.runToken } : {}),
-          gameKey: 'VOID_STRIKERS',
-          score: Math.floor(st.score),
-          coins: st.coins,
-          distance: st.wave,
-          maxMultiplier: st.weaponLvl,
-          durationMs: Math.max(800, Math.round(st.elapsedMs)),
+      const outcome = await finalizePlayRun({
+        gameKey: 'VOID_STRIKERS',
+        userId: user?.id,
+        previousBest: bestScoreRef.current,
+        startPromise: runStartPromiseRef.current,
+        score: Math.floor(st.score),
+        coins: st.coins,
+        distance: st.wave,
+        maxMultiplier: st.weaponLvl,
+        durationMs: Math.max(800, Math.round(st.elapsedMs)),
+        userMeta: {
           ...(user?.username ? { username: user.username } : {}),
           ...(user?.name ? { displayName: user.name } : {}),
           ...(user?.avatarSmallUrl !== undefined ? { avatarUrl: user.avatarSmallUrl } : {}),
-        });
-        setServerSummary(saved);
-        onRunFinished?.();
-      } catch {
-        // Ignore offline errors
-      }
+        },
+      });
+      bestScoreRef.current = outcome.personalBest;
+      setPersonalBest(outcome.personalBest);
+      setIsNewBest(outcome.isNewBest);
+      setServerSummary(outcome.summary);
+      setSaveError(outcome.saveError);
+      if (outcome.summary) onRunFinished?.();
     },
-    [onRunFinished, syncPhase, user?.avatarSmallUrl, user?.name, user?.username],
+    [onRunFinished, syncPhase, user?.avatarSmallUrl, user?.id, user?.name, user?.username],
   );
   submitScoreRef.current = submitScore;
 
@@ -92,15 +104,11 @@ export function VoidStrikers({
     const h = canvasRef.current?.clientHeight || window.innerHeight;
     stateRef.current = createVoidState(w, h);
     setServerSummary(null);
+    setIsNewBest(false);
+    setSaveError(null);
     syncPhase('PLAYING');
     playAudio.sfxPowerup();
-    runSessionRef.current = null;
-    void playApi
-      .startRun('VOID_STRIKERS')
-      .then((r) => {
-        runSessionRef.current = { runId: r.runId, ...(r.runToken ? { runToken: r.runToken } : {}) };
-      })
-      .catch(() => undefined);
+    runStartPromiseRef.current = playApi.startRun('VOID_STRIKERS').catch(() => null);
   }, [clearCountdown, syncPhase]);
 
   const handlePause = useCallback(() => {
@@ -282,16 +290,17 @@ export function VoidStrikers({
           <div className={s.titleCard}>
             <span className={s.eyebrow} style={{ color: '#fb7185' }}>Ship Destroyed</span>
             <h2 className={s.heroTitle}>Wave {hud.wave} Reached</h2>
-            {serverSummary?.isNewBest && <span className={s.newBestBadge}><Sparkles size={14} /> NEW WEEKLY BEST!</span>}
+            {isNewBest && <span className={s.newBestBadge}><Sparkles size={14} /> NEW WEEKLY BEST!</span>}
             <div className={s.statsGrid}>
               <div className={s.statTile}><span className={s.statLabel}>Score</span><span className={s.statNum}>{hud.score.toLocaleString()}</span></div>
               <div className={s.statTile}><span className={s.statLabel}>Hostiles Down</span><span className={s.statNum}>{hud.kills}</span></div>
               <div className={s.statTile}><span className={s.statLabel}>Coins</span><span className={s.statNum} style={{ color: '#fde047' }}>{hud.coins}</span></div>
-              <div className={s.statTile}><span className={s.statLabel}>Personal Best</span><span className={s.statNum} style={{ color: '#38bdf8' }}>{(serverSummary?.personalBest ?? hud.score).toLocaleString()}</span></div>
+              <div className={s.statTile}><span className={s.statLabel}>Personal Best</span><span className={s.statNum} style={{ color: '#38bdf8' }}>{Math.max(personalBest, serverSummary?.personalBest ?? 0, hud.score).toLocaleString()}</span></div>
             </div>
             {serverSummary && (
               <div className={s.metricPill} style={{ justifySelf: 'center' }}><Trophy size={14} /> Weekly Rank #{serverSummary.weeklyRank} · {serverSummary.tier}</div>
             )}
+            {saveError && <span style={{ fontSize: '0.76rem', color: '#fca5a5' }}>{saveError}</span>}
             <div className={s.actionRow}>
               <Button type="button" size="lg" onClick={startRun}><RotateCcw size={15} /> Fly Again</Button>
               <Button type="button" variant="secondary" onClick={onExit}>Exit to Hub</Button>

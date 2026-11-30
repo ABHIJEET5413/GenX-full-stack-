@@ -148,6 +148,8 @@ test.describe('GenX Play World Hub & 4 Fullscreen Games', () => {
     await expect(page.locator('[data-game-card="PRISM_BREAKER"]')).toBeVisible();
     await expect(page.getByText('Weekly Rankings')).toBeVisible();
     await expect(page.getByText('Your Weekly Rank')).toBeVisible();
+    // Single-player Online Games must NOT show Invite / Match
+    await expect(page.getByRole('button', { name: /Invite \/ Match/i })).toHaveCount(0);
     await assertNoHorizontalOverflow(page);
     await shot(page, 'play-hub-desktop.png');
 

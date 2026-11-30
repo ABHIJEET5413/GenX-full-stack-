@@ -106,13 +106,13 @@ export function validateRunIntegrity(input: RunIntegrityInput): { ok: true } | {
     if (input.serverElapsedMs < 400) {
       return { ok: false, reason: 'Run finished impossibly fast after session start' };
     }
-    if (input.durationMs > input.serverElapsedMs + 4_500) {
+    if (input.durationMs > input.serverElapsedMs + 12_000) {
       return { ok: false, reason: 'Claimed run duration exceeds actual server wall-clock elapsed time' };
     }
   }
 
   const effectiveMs =
-    input.serverElapsedMs !== undefined ? Math.min(input.durationMs, input.serverElapsedMs + 1_500) : input.durationMs;
+    input.serverElapsedMs !== undefined ? Math.min(input.durationMs, input.serverElapsedMs + 6_000) : input.durationMs;
   const sec = Math.max(0.8, effectiveMs / 1000);
   const game = input.gameKey ?? 'NEON_RAIL_RUSH';
 

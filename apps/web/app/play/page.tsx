@@ -211,16 +211,40 @@ export default function PlayWorldPage() {
 
       {/* Fullscreen Dynamic Game Stage */}
       {activeGame === 'NEON_RAIL_RUSH' && (
-        <NeonRailRush settings={settings} onChangeSettings={updateSettings} onExit={exitGame} onRunFinished={onGameFinished} />
+        <NeonRailRush
+          initialBest={myStatsByGame.NEON_RAIL_RUSH?.bestScore ?? 0}
+          settings={settings}
+          onChangeSettings={updateSettings}
+          onExit={exitGame}
+          onRunFinished={onGameFinished}
+        />
       )}
       {activeGame === 'APEX_TOWER_3D' && (
-        <ApexTower3D settings={settings} onChangeSettings={updateSettings} onExit={exitGame} onRunFinished={onGameFinished} />
+        <ApexTower3D
+          initialBest={myStatsByGame.APEX_TOWER_3D?.bestScore ?? 0}
+          settings={settings}
+          onChangeSettings={updateSettings}
+          onExit={exitGame}
+          onRunFinished={onGameFinished}
+        />
       )}
       {activeGame === 'VOID_STRIKERS' && (
-        <VoidStrikers settings={settings} onChangeSettings={updateSettings} onExit={exitGame} onRunFinished={onGameFinished} />
+        <VoidStrikers
+          initialBest={myStatsByGame.VOID_STRIKERS?.bestScore ?? 0}
+          settings={settings}
+          onChangeSettings={updateSettings}
+          onExit={exitGame}
+          onRunFinished={onGameFinished}
+        />
       )}
       {activeGame === 'PRISM_BREAKER' && (
-        <PrismBreaker settings={settings} onChangeSettings={updateSettings} onExit={exitGame} onRunFinished={onGameFinished} />
+        <PrismBreaker
+          initialBest={myStatsByGame.PRISM_BREAKER?.bestScore ?? 0}
+          settings={settings}
+          onChangeSettings={updateSettings}
+          onExit={exitGame}
+          onRunFinished={onGameFinished}
+        />
       )}
 
       <header className={s.hudBar}>
@@ -262,19 +286,27 @@ export default function PlayWorldPage() {
         </div>
 
         <div className={s.hudGroup}>
-          <button
-            type="button"
-            className={s.onlineBadgeBtn}
-            onClick={() => {
-              setInviteRealm(section === 'ONLINE' ? 'ONLINE' : coupleMode);
-              setInviteGameKey(section === 'ONLINE' ? 'NEON_RAIL_RUSH' : coupleMode === 'COUPLE_NSFW' ? 'COUPLE_AFTER_DARK' : 'COUPLE_SPARK');
-              setInviteOpen(true);
-            }}
-          >
-            <span className={s.onlineDot} aria-hidden="true" />
-            <Users size={14} aria-hidden="true" />
-            <span>{Math.max(1, onlinePlayers.length)} Online in Play</span>
-          </button>
+          {section === 'COUPLE' ? (
+            <button
+              type="button"
+              className={s.onlineBadgeBtn}
+              onClick={() => {
+                setInviteRealm(coupleMode);
+                setInviteGameKey(coupleMode === 'COUPLE_NSFW' ? 'COUPLE_AFTER_DARK' : 'COUPLE_SPARK');
+                setInviteOpen(true);
+              }}
+            >
+              <span className={s.onlineDot} aria-hidden="true" />
+              <Users size={14} aria-hidden="true" />
+              <span>{Math.max(1, onlinePlayers.length)} Online in Play</span>
+            </button>
+          ) : (
+            <span className={s.onlineBadgeBtn} style={{ cursor: 'default' }}>
+              <span className={s.onlineDot} aria-hidden="true" />
+              <Users size={14} aria-hidden="true" />
+              <span>{Math.max(1, onlinePlayers.length)} Online in Play</span>
+            </span>
+          )}
 
           <button
             type="button"
@@ -315,11 +347,6 @@ export default function PlayWorldPage() {
             myStatsByGame={myStatsByGame}
             lbRefresh={lbRefresh}
             onLaunchGame={(gk) => setActiveGame(gk)}
-            onOpenInvite={(gk) => {
-              setInviteRealm('ONLINE');
-              setInviteGameKey(gk);
-              setInviteOpen(true);
-            }}
           />
         ) : (
           <CoupleRealmPanel

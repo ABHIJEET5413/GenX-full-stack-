@@ -165,7 +165,7 @@ describe('Play World: anti-cheat run tokens, 2-account leaderboards, weekly roll
   });
 
   it('runs 2-account end-to-end leaderboard across games, blocks fake/replayed scores, and rolls over weekly keeping champions', async () => {
-    let clock = new Date('2026-12-06T23:58:00.000Z'); // Week 49
+    let clock = new Date('2026-12-06T23:50:00.000Z'); // Week 49
     const repo = createMemoryPlayRepo(() => clock);
     const presence = new PlayPresenceManager();
     const app = buildApp({ repository: stubGameRepo, playWorld: repo, presence });
@@ -211,6 +211,19 @@ describe('Play World: anti-cheat run tokens, 2-account leaderboards, weekly roll
     });
     expect(impossible.statusCode).toBe(422);
 
+    // Account 1 plays again with a LOWER score (2,000 < 6,500) -> Personal Best MUST NOT drop!
+    const s1Low = (await app.inject({ method: 'POST', url: '/v1/play/runs/start', headers: { 'x-genx-user-id': U1 }, payload: { gameKey: 'NEON_RAIL_RUSH' } })).json();
+    clock = new Date(clock.getTime() + 15_000);
+    const f1Low = await app.inject({
+      method: 'POST',
+      url: '/v1/play/runs/finish',
+      headers: { 'x-genx-user-id': U1 },
+      payload: { runId: s1Low.runId, runToken: s1Low.runToken, gameKey: 'NEON_RAIL_RUSH', score: 2_000, coins: 20, distance: 260, maxMultiplier: 2, durationMs: 15_000, idempotencyKey: crypto.randomUUID(), username: 'player_one' },
+    });
+    expect(f1Low.statusCode).toBe(200);
+    expect(f1Low.json().personalBest).toBe(6_500);
+    expect(f1Low.json().isNewBest).toBe(false);
+
     // Account 2 submits legitimate winning Neon Rail Rush + Apex Tower runs -> takes #1 OVERALL
     const f2 = await app.inject({
       method: 'POST',
@@ -220,6 +233,26 @@ describe('Play World: anti-cheat run tokens, 2-account leaderboards, weekly roll
     });
     expect(f2.statusCode).toBe(200);
     expect(f2.json().weeklyRank).toBe(1);
+
+    // Account 1 plays again and BEATS Account 2 (12,500 > 8,200) -> reclaims #1 on Neon Rail Rush visible to BOTH users!
+    const s1Beat = (await app.inject({ method: 'POST', url: '/v1/play/runs/start', headers: { 'x-genx-user-id': U1 }, payload: { gameKey: 'NEON_RAIL_RUSH' } })).json();
+    clock = new Date(clock.getTime() + 35_000);
+    const f1Beat = await app.inject({
+      method: 'POST',
+      url: '/v1/play/runs/finish',
+      headers: { 'x-genx-user-id': U1 },
+      payload: { runId: s1Beat.runId, runToken: s1Beat.runToken, gameKey: 'NEON_RAIL_RUSH', score: 12_500, coins: 120, distance: 1_200, maxMultiplier: 5, durationMs: 35_000, idempotencyKey: crypto.randomUUID(), username: 'player_one' },
+    });
+    expect(f1Beat.statusCode).toBe(200);
+    expect(f1Beat.json().personalBest).toBe(12_500);
+    expect(f1Beat.json().isNewBest).toBe(true);
+    expect(f1Beat.json().weeklyRank).toBe(1);
+
+    const railLbSeenByU2 = (await app.inject({ method: 'GET', url: '/v1/play/leaderboard?gameKey=NEON_RAIL_RUSH', headers: { 'x-genx-user-id': U2 } })).json();
+    expect(railLbSeenByU2.items.map((x: { username: string; bestScore: number }) => [x.username, x.bestScore])).toEqual([
+      ['player_one', 12_500],
+      ['player_two', 8_200],
+    ]);
 
     const s2b = (await app.inject({ method: 'POST', url: '/v1/play/runs/start', headers: { 'x-genx-user-id': U2 }, payload: { gameKey: 'APEX_TOWER_3D' } })).json();
     clock = new Date(clock.getTime() + 18_000);
@@ -233,17 +266,17 @@ describe('Play World: anti-cheat run tokens, 2-account leaderboards, weekly roll
     const lbW49 = (await app.inject({ method: 'GET', url: '/v1/play/leaderboard?gameKey=OVERALL', headers: { 'x-genx-user-id': U1 } })).json();
     expect(lbW49.weekKey).toBe('2026-W49');
     expect(lbW49.items.map((x: { username: string; bestScore: number }) => [x.username, x.bestScore])).toEqual([
+      ['player_one', 12_500],
       ['player_two', 10_800],
-      ['player_one', 6_500],
     ]);
-    expect(lbW49.myStanding.rank).toBe(2);
+    expect(lbW49.myStanding.rank).toBe(1);
 
     // Roll clock forward into Monday 2026-W50 -> fresh empty leaderboard, W49 champions preserved!
     clock = new Date('2026-12-07T00:05:00.000Z');
     const lbW50 = (await app.inject({ method: 'GET', url: '/v1/play/leaderboard?gameKey=OVERALL', headers: { 'x-genx-user-id': U1 } })).json();
     expect(lbW50.weekKey).toBe('2026-W50');
     expect(lbW50.items).toHaveLength(0);
-    expect(lbW50.lastWeekChampions.map((c: { username: string }) => c.username)).toEqual(['player_two', 'player_one']);
+    expect(lbW50.lastWeekChampions.map((c: { username: string }) => c.username)).toEqual(['player_one', 'player_two']);
     await app.close();
   });
 

@@ -136,14 +136,20 @@ export function RunnerReadyOverlay({ onStart, onExit }: { onStart: () => void; o
 
 export function RunnerGameOverOverlay({
   result,
+  personalBest,
+  isNewBest,
   serverSummary,
   submitting,
+  saveError,
   onRestart,
   onExit,
 }: {
   result: RunnerResult;
+  personalBest: number;
+  isNewBest: boolean;
   serverSummary: PlayRunFinishDto | null;
   submitting: boolean;
+  saveError: string | null;
   onRestart: () => void;
   onExit: () => void;
 }) {
@@ -152,7 +158,7 @@ export function RunnerGameOverOverlay({
       <div className={s.titleCard}>
         <span className={s.eyebrow} style={{ color: '#fb7185' }}>Run Complete</span>
         <h2 className={s.heroTitle}>{result.cause}</h2>
-        {serverSummary?.isNewBest && (
+        {isNewBest && (
           <span className={s.newBestBadge}>
             <Sparkles size={14} aria-hidden="true" /> NEW WEEKLY PERSONAL BEST!
           </span>
@@ -173,7 +179,7 @@ export function RunnerGameOverOverlay({
           <div className={s.statTile}>
             <span className={s.statLabel}>Personal Best</span>
             <span className={s.statNum} style={{ color: '#38bdf8' }}>
-              {(serverSummary?.personalBest ?? result.score).toLocaleString()}
+              {Math.max(personalBest, serverSummary?.personalBest ?? 0, result.score).toLocaleString()}
             </span>
           </div>
         </div>
@@ -185,8 +191,11 @@ export function RunnerGameOverOverlay({
         )}
         {submitting && (
           <span style={{ fontSize: '0.78rem', color: '#94a3b8' }}>
-            <Zap size={12} style={{ display: 'inline' }} /> Verifying &amp; saving score…
+            <Zap size={12} style={{ display: 'inline' }} /> Saving score to Weekly Rankings…
           </span>
+        )}
+        {!submitting && saveError && (
+          <span style={{ fontSize: '0.76rem', color: '#fca5a5' }}>{saveError}</span>
         )}
         <div className={s.actionRow}>
           <Button type="button" size="lg" onClick={onRestart}>
