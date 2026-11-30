@@ -90,19 +90,30 @@ export async function finalizePlayRun(params: {
     };
   }
 
+  const cleanUsername = params.userMeta.username?.trim().slice(0, 40) || undefined;
+  const cleanDisplayName = params.userMeta.displayName?.trim().slice(0, 80) || undefined;
+  const rawAvatar = params.userMeta.avatarUrl;
+  const cleanAvatarUrl =
+    rawAvatar === null
+      ? null
+      : typeof rawAvatar === 'string' && rawAvatar.trim().length <= 512
+        ? rawAvatar.trim()
+        : undefined;
+
   const payload = {
     runId: sess.runId,
-    idempotencyKey: `finish-${sess.runId}`,
+    // Server-issued runId is already a valid UUID v4 and stays identical across retries.
+    idempotencyKey: sess.runId,
     ...(sess.runToken ? { runToken: sess.runToken } : {}),
     gameKey: params.gameKey,
-    score: cleanScore,
-    coins: Math.max(0, Math.floor(params.coins)),
-    distance: Math.max(0, Math.floor(params.distance)),
-    maxMultiplier: Math.max(1, Math.floor(params.maxMultiplier)),
-    durationMs: Math.max(800, Math.round(params.durationMs)),
-    ...(params.userMeta.username !== undefined ? { username: params.userMeta.username } : {}),
-    ...(params.userMeta.displayName !== undefined ? { displayName: params.userMeta.displayName } : {}),
-    ...(params.userMeta.avatarUrl !== undefined ? { avatarUrl: params.userMeta.avatarUrl } : {}),
+    score: Math.min(5_000_000, cleanScore),
+    coins: Math.min(250_000, Math.max(0, Math.floor(params.coins))),
+    distance: Math.min(500_000, Math.max(0, Math.floor(params.distance))),
+    maxMultiplier: Math.min(20, Math.max(1, Math.floor(params.maxMultiplier))),
+    durationMs: Math.min(7_200_000, Math.max(800, Math.round(params.durationMs))),
+    ...(cleanUsername ? { username: cleanUsername } : {}),
+    ...(cleanDisplayName ? { displayName: cleanDisplayName } : {}),
+    ...(cleanAvatarUrl !== undefined ? { avatarUrl: cleanAvatarUrl } : {}),
   };
 
   let lastErr: string | null = null;
