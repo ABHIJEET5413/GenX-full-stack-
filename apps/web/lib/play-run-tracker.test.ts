@@ -59,7 +59,7 @@ describe('finalizePlayRun contract & monotonic personal best', () => {
       previousBest: 825,
       startPromise: Promise.resolve({
         runId,
-        runToken: 'eyJydW5JZCI6IjEifQ.0123456789abcdef',
+        runToken: 'placeholder-run-token-one',
         weekKey: '2026-W49',
         startedAt: '2026-11-30T15:00:00.000Z',
       }),
@@ -104,7 +104,7 @@ describe('finalizePlayRun contract & monotonic personal best', () => {
       previousBest: 18_909,
       startPromise: Promise.resolve({
         runId,
-        runToken: 'eyJydW5JZCI6IjIifQ.0123456789abcdef',
+        runToken: 'placeholder-run-token-two',
         weekKey: '2026-W49',
         startedAt: '2026-11-30T15:05:00.000Z',
       }),
