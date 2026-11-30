@@ -138,6 +138,7 @@ export const registerPlayMatchmakingRoutes = (
     }
   });
   registerProtectedGet(app, '/v1/play/presence/online', gameClient, accessVerifier, GAME_DOWN, () => '/v1/play/presence/online');
+  registerProtectedGet(app, '/v1/play/hub/summary', gameClient, accessVerifier, GAME_DOWN, () => '/v1/play/hub/summary');
   registerProtectedPost(app, '/v1/play/runs/start', playRunStartSchema, gameClient, accessVerifier, GAME_DOWN);
   registerProtectedPost(app, '/v1/play/runs/finish', playRunFinishSchema, gameClient, accessVerifier, GAME_DOWN);
   registerProtectedGet(

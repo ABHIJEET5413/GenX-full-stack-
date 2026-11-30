@@ -1,36 +1,20 @@
-import { JETPACK_Y, TRAIN_ROOF_Y, type LaneIndex, type PowerupKind, type RunnerState } from './runner-types';
+import {
+  JETPACK_Y,
+  LANE_WIDTH,
+  TRAIN_ROOF_Y,
+  type LaneIndex,
+  type PowerupKind,
+  type RunnerState,
+  type TrainVariant,
+} from './runner-types';
 
-const LANES: readonly LaneIndex[] = [-1, 0, 1];
-const TRAIN_PALETTE = [
-  { color: '#2563eb', accent: '#38bdf8' },
-  { color: '#db2777', accent: '#f472b6' },
-  { color: '#7c3aed', accent: '#a78bfa' },
-  { color: '#059669', accent: '#34d399' },
-  { color: '#ea580c', accent: '#fbbf24' },
-];
+const LANES: LaneIndex[] = [-1, 0, 1];
+const POWERUP_POOL: PowerupKind[] = ['JETPACK', 'MAGNET', 'SNEAKERS', 'MULTIPLIER', 'HOVERBOARD'];
+const TRAIN_VARIANTS: TrainVariant[] = ['COMMUTER', 'FREIGHT', 'BULLET'];
 
-export function nextRunnerEntityId(state: RunnerState): number {
-  const id = state.nextEntityId;
-  state.nextEntityId += 1;
-  return id;
-}
-
-export function addRunnerBurst(state: RunnerState, x: number, y: number, z: number, color: string, count: number): void {
-  for (let i = 0; i < count; i += 1) {
-    const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
-    const mag = 2.5 + Math.random() * 4.5;
-    state.particles.push({
-      x,
-      y,
-      z,
-      vx: Math.cos(angle) * mag,
-      vy: Math.sin(angle) * mag + 2.2,
-      life: 0.45,
-      maxLife: 0.45,
-      color,
-      size: 4 + Math.random() * 4,
-    });
-  }
+export function queueRunnerBurst(state: RunnerState, x: number, y: number, z: number, color: number, count: number): void {
+  if (state.burstQueue.length > 24) state.burstQueue.shift();
+  state.burstQueue.push({ id: state.nextEntityId++, x, y, z, color, count });
 }
 
 export function spawnCoinLine(
@@ -38,129 +22,185 @@ export function spawnCoinLine(
   lane: LaneIndex,
   startZ: number,
   count: number,
-  y = 0.85,
-  arc = false,
+  spacing: number,
+  baseY: number,
+  arcHeight = 0,
 ): void {
   for (let i = 0; i < count; i += 1) {
-    const lift = arc ? Math.sin((i / Math.max(1, count - 1)) * Math.PI) * 2.1 : 0;
+    const t = count > 1 ? i / (count - 1) : 0.5;
+    const y = baseY + Math.sin(t * Math.PI) * arcHeight;
     state.coinsList.push({
-      id: nextRunnerEntityId(state),
+      id: state.nextEntityId++,
       lane,
-      x: lane,
-      y: y + lift,
-      z: startZ + i * 3.1,
+      x: lane * LANE_WIDTH,
+      y,
+      z: startZ + i * spacing,
       collected: false,
     });
   }
 }
 
 export function spawnAerialJetpackCoins(state: RunnerState): void {
-  for (let seg = 0; seg < 6; seg += 1) {
-    const lane = LANES[seg % 3] ?? 0;
-    spawnCoinLine(state, lane, 26 + seg * 20, 6, JETPACK_Y + 0.4, false);
+  for (let i = 0; i < 34; i += 1) {
+    const laneIdx = (Math.floor(i / 5) % 3) - 1;
+    const lane = laneIdx as LaneIndex;
+    state.coinsList.push({
+      id: state.nextEntityId++,
+      lane,
+      x: lane * LANE_WIDTH,
+      y: JETPACK_Y + 0.5,
+      z: 22 + i * 5.2,
+      collected: false,
+    });
   }
 }
 
-export function spawnTrackChunk(state: RunnerState, zStart: number): void {
-  const freeLane = LANES[Math.floor(Math.random() * 3)] ?? 0;
-  for (const lane of LANES) {
-    if (lane === freeLane) {
-      if (Math.random() < 0.75) {
-        spawnCoinLine(state, lane, zStart - 3, 5, 0.85, Math.random() < 0.3);
-      } else {
-        state.obstacles.push({
-          id: nextRunnerEntityId(state),
-          kind: 'BARRIER_LOW',
-          lane,
-          z: zStart + 4,
-          length: 1.5,
-          height: 1.25,
-          color: '#ef4444',
-          accent: '#f8fafc',
-          hit: false,
-        });
-        spawnCoinLine(state, lane, zStart - 2, 5, 1.0, true);
-      }
-      continue;
-    }
+function pickTrainVariant(isMoving: boolean): TrainVariant {
+  if (isMoving) return Math.random() < 0.65 ? 'BULLET' : 'COMMUTER';
+  return TRAIN_VARIANTS[Math.floor(Math.random() * TRAIN_VARIANTS.length)] ?? 'COMMUTER';
+}
 
-    const roll = Math.random();
-    const pal = TRAIN_PALETTE[Math.floor(Math.random() * TRAIN_PALETTE.length)] ?? TRAIN_PALETTE[0]!;
-    if (roll < 0.34) {
+/**
+ * Guaranteed-fair chunk generator:
+ * At least one lane is ALWAYS passable (completely clear, climbable ramp onto roof,
+ * jumpable low barrier, or rollable high barrier), preventing impossible walls.
+ */
+export function spawnTrackChunk(state: RunnerState, baseZ: number): void {
+  const difficulty = Math.min(1, state.distance / 1400);
+  const openLane = LANES[Math.floor(Math.random() * LANES.length)] ?? 0;
+  const otherLanes = LANES.filter((l) => l !== openLane);
+
+  const roll = Math.random();
+  if (roll < 0.34) {
+    // Pattern A: Two parallel trains, one with a climbable ramp + golden rooftop coin line
+    const rampLane = otherLanes[0] ?? -1;
+    const trainLen = 19 + Math.floor(Math.random() * 6);
+    state.obstacles.push({
+      id: state.nextEntityId++,
+      kind: 'TRAIN_RAMP',
+      variant: 'FREIGHT',
+      lane: rampLane,
+      z: baseZ,
+      length: trainLen,
+      height: TRAIN_ROOF_Y,
+      speed: 0,
+      paletteIndex: Math.floor(Math.random() * 4),
+    });
+    // Enticing coins climbing up the ramp and running along the roof!
+    spawnCoinLine(state, rampLane, baseZ - 4.2, 3, 1.8, 1.4, 1.4);
+    spawnCoinLine(state, rampLane, baseZ + 2.5, 6, 2.7, TRAIN_ROOF_Y + 1.05, 0);
+
+    const sideLane = otherLanes[1] ?? 1;
+    const moving = Math.random() < 0.35 + difficulty * 0.35;
+    state.obstacles.push({
+      id: state.nextEntityId++,
+      kind: moving ? 'TRAIN_MOVING' : 'TRAIN_STATIC',
+      variant: pickTrainVariant(moving),
+      lane: sideLane,
+      z: baseZ + (moving ? 16 : 3),
+      length: 18,
+      height: TRAIN_ROOF_Y,
+      speed: moving ? 13 + difficulty * 9 : 0,
+      paletteIndex: Math.floor(Math.random() * 4),
+    });
+
+    // Clear lane gets a jumpable low barrier with coin arc OR clean coin line
+    if (Math.random() < 0.5) {
       state.obstacles.push({
-        id: nextRunnerEntityId(state),
-        kind: 'TRAIN_STATIC',
-        lane,
-        z: zStart,
-        length: 18,
-        height: TRAIN_ROOF_Y,
-        color: pal.color,
-        accent: pal.accent,
-        hit: false,
-      });
-      if (Math.random() < 0.5) spawnCoinLine(state, lane, zStart + 1, 5, TRAIN_ROOF_Y + 0.85, false);
-    } else if (roll < 0.54) {
-      state.obstacles.push({
-        id: nextRunnerEntityId(state),
-        kind: 'TRAIN_RAMP',
-        lane,
-        z: zStart,
-        length: 20,
-        height: TRAIN_ROOF_Y,
-        color: pal.color,
-        accent: '#facc15',
-        hit: false,
-      });
-      spawnCoinLine(state, lane, zStart + 5, 5, TRAIN_ROOF_Y + 0.85, false);
-    } else if (roll < 0.72) {
-      state.obstacles.push({
-        id: nextRunnerEntityId(state),
-        kind: 'TRAIN_MOVING',
-        lane,
-        z: zStart + 14,
-        length: 17,
-        height: TRAIN_ROOF_Y,
-        color: '#0ea5e9',
-        accent: '#f43f5e',
-        hit: false,
-      });
-    } else if (roll < 0.86) {
-      state.obstacles.push({
-        id: nextRunnerEntityId(state),
-        kind: 'BARRIER_HIGH',
-        lane,
-        z: zStart + 4,
-        length: 1.4,
-        height: 2.3,
-        color: '#f59e0b',
-        accent: '#0f172a',
-        hit: false,
-      });
-      spawnCoinLine(state, lane, zStart, 4, 0.6, false);
-    } else {
-      state.obstacles.push({
-        id: nextRunnerEntityId(state),
+        id: state.nextEntityId++,
         kind: 'BARRIER_LOW',
-        lane,
-        z: zStart + 4,
+        variant: 'COMMUTER',
+        lane: openLane,
+        z: baseZ + 7,
         length: 1.4,
         height: 1.25,
-        color: '#ef4444',
-        accent: '#ffffff',
-        hit: false,
+        speed: 0,
+        paletteIndex: 0,
       });
+      spawnCoinLine(state, openLane, baseZ + 2.8, 5, 2.1, 1.15, 2.2);
+    } else {
+      spawnCoinLine(state, openLane, baseZ + 1, 6, 2.6, 1.05, 0);
     }
+  } else if (roll < 0.68) {
+    // Pattern B: Mixed high/low barriers across 2 lanes + static/moving express train
+    const trainLane = otherLanes[0] ?? 1;
+    const moving = Math.random() < 0.45 + difficulty * 0.25;
+    state.obstacles.push({
+      id: state.nextEntityId++,
+      kind: moving ? 'TRAIN_MOVING' : 'TRAIN_STATIC',
+      variant: pickTrainVariant(moving),
+      lane: trainLane,
+      z: baseZ + (moving ? 14 : 2),
+      length: 18,
+      height: TRAIN_ROOF_Y,
+      speed: moving ? 12 + difficulty * 8 : 0,
+      paletteIndex: Math.floor(Math.random() * 4),
+    });
+
+    const barrierLane = otherLanes[1] ?? -1;
+    const isHigh = Math.random() < 0.52;
+    state.obstacles.push({
+      id: state.nextEntityId++,
+      kind: isHigh ? 'BARRIER_HIGH' : 'BARRIER_LOW',
+      variant: 'COMMUTER',
+      lane: barrierLane,
+      z: baseZ + 4,
+      length: 1.5,
+      height: isHigh ? 2.65 : 1.25,
+      speed: 0,
+      paletteIndex: 1,
+    });
+    spawnCoinLine(
+      state,
+      barrierLane,
+      baseZ + 0.5,
+      5,
+      2.2,
+      isHigh ? 0.72 : 1.15,
+      isHigh ? 0 : 2.1,
+    );
+    spawnCoinLine(state, openLane, baseZ + 4, 5, 2.5, 1.05, 0);
+  } else {
+    // Pattern C: Slalom triple-lane barriers (never blocking all 3 unconditionally)
+    const lowLane = otherLanes[0] ?? -1;
+    const highLane = otherLanes[1] ?? 1;
+    state.obstacles.push({
+      id: state.nextEntityId++,
+      kind: 'BARRIER_LOW',
+      variant: 'COMMUTER',
+      lane: lowLane,
+      z: baseZ + 2,
+      length: 1.4,
+      height: 1.25,
+      speed: 0,
+      paletteIndex: 0,
+    });
+    state.obstacles.push({
+      id: state.nextEntityId++,
+      kind: 'BARRIER_HIGH',
+      variant: 'COMMUTER',
+      lane: highLane,
+      z: baseZ + 11,
+      length: 1.5,
+      height: 2.65,
+      speed: 0,
+      paletteIndex: 2,
+    });
+    spawnCoinLine(state, lowLane, baseZ - 1.5, 5, 2.0, 1.15, 2.2);
+    spawnCoinLine(state, openLane, baseZ + 3, 6, 2.5, 1.05, 0);
   }
 
-  if (Math.random() < 0.28) {
-    const kinds: PowerupKind[] = ['JETPACK', 'MAGNET', 'SNEAKERS', 'MULTIPLIER', 'HOVERBOARD'];
-    const kind = kinds[Math.floor(Math.random() * kinds.length)] ?? 'MAGNET';
+  // Spawn power-ups regularly so runs feel exciting and dynamic
+  if (Math.random() < 0.36) {
+    const kind = POWERUP_POOL[Math.floor(Math.random() * POWERUP_POOL.length)] ?? 'MAGNET';
+    const onRoof = roll < 0.34 && Math.random() < 0.45;
+    const pLane = onRoof ? (otherLanes[0] ?? openLane) : openLane;
     state.powerupItems.push({
-      id: nextRunnerEntityId(state),
+      id: state.nextEntityId++,
       kind,
-      lane: freeLane,
-      y: 1.15,
-      z: zStart + 12,
+      lane: pLane,
+      y: onRoof ? TRAIN_ROOF_Y + 1.3 : 1.25,
+      z: baseZ + (onRoof ? 11 : 18),
       collected: false,
     });
   }
