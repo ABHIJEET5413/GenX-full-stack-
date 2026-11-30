@@ -9,20 +9,10 @@
 .header {
   display: grid;
   grid-template-columns: 180px minmax(0, 1fr);
-  gap: 28px 40px;
-  align-items: start;
-  margin-bottom: 28px;
-  padding: 26px 28px;
-  border-radius: 26px;
-  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line));
-  background:
-    radial-gradient(360px 200px at 10% 0%, rgba(255, 46, 147, 0.2), transparent 72%),
-    radial-gradient(320px 200px at 92% 100%, rgba(0, 229, 255, 0.14), transparent 72%),
-    var(--surfaceGlass, var(--surface));
-  backdrop-filter: blur(22px) saturate(1.35);
-  -webkit-backdrop-filter: blur(22px) saturate(1.35);
-  box-shadow: var(--shadowMd), var(--glassSpecular, inset 0 1px 0 rgba(255, 255, 255, 0.14));
-  animation: gxFadeUp 340ms var(--ease-decelerate, ease) both;
+  gap: 24px 44px;
+  align-items: center;
+  margin-bottom: 32px;
+  padding: 8px 4px;
 }
 
 .avatarCol {
@@ -55,15 +45,11 @@
 
 .usernameHeading {
   margin: 0;
-  font-family: var(--font-display, 'Syne', sans-serif);
-  font-size: 1.75rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  background: var(--accentGradient, linear-gradient(135deg, #ff2e93, #8b5cf6, #00e5ff));
-  background-size: 200% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  font-family: var(--font-display, 'Outfit', sans-serif);
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink);
   overflow-wrap: anywhere;
 }
 
@@ -88,32 +74,28 @@
 .countsRow {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 28px;
   flex-wrap: wrap;
 }
 
 .countItem,
 .countBtn {
-  font-size: 0.9rem;
+  font-size: 0.96rem;
   color: var(--ink);
-  padding: 6px 14px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--surfaceElevated) 80%, transparent);
-  border: 1px solid var(--line);
+  background: transparent;
+  border: 0;
+  padding: 0;
   font-variant-numeric: tabular-nums;
-  transition: border-color 150ms ease, transform 160ms var(--ease-spring, ease);
-}
-
-.countItem:hover,
-.countBtn:hover {
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
-  transform: translateY(-1px);
-  text-decoration: none;
+  transition: color 150ms ease;
 }
 
 .countBtn {
   font-family: inherit;
   cursor: pointer;
+}
+
+.countBtn:hover {
+  color: var(--accent);
 }
 
 .bioBlock {
@@ -191,6 +173,7 @@
   display: flex;
   gap: 10px;
   width: 100%;
+  max-width: 380px;
   margin-top: 4px;
 }
 
@@ -203,18 +186,21 @@
   justify-content: center;
   border-radius: 10px;
   border: 1px solid var(--line);
-  background: var(--surface);
+  background: var(--surfaceElevated);
   color: var(--ink);
   font: inherit;
-  font-size: 0.88rem;
+  font-size: 0.875rem;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
   padding: 0 12px;
+  transition: background 150ms ease, border-color 150ms ease, transform 150ms var(--ease-spring, ease);
 }
 
 .actionFill:hover {
-  border-color: var(--accent);
+  background: var(--surfaceHover);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  transform: translateY(-1px);
 }
 
 .actionPrimary {

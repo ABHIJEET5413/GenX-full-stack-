@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { JetBrains_Mono, Plus_Jakarta_Sans, Syne } from 'next/font/google';
+import { JetBrains_Mono, Outfit, Plus_Jakarta_Sans } from 'next/font/google';
 import { AppProviders } from '../components/app-providers';
 import './globals.css';
 
@@ -10,9 +10,9 @@ const plusJakarta = Plus_Jakarta_Sans({
   display: 'swap',
 });
 
-const syne = Syne({
+const outfit = Outfit({
   subsets: ['latin'],
-  weight: ['600', '700', '800'],
+  weight: ['500', '600', '700', '800'],
   variable: '--font-display',
   display: 'swap',
 });
@@ -39,7 +39,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${plusJakarta.variable} ${syne.variable} ${jetbrainsMono.variable}`}
+      className={`${plusJakarta.variable} ${outfit.variable} ${jetbrainsMono.variable}`}
     >
       <body>
         <AppProviders>

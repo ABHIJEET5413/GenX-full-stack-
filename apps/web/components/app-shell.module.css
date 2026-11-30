@@ -39,15 +39,10 @@
   flex-shrink: 0;
   min-width: 0;
   display: inline-flex;
-  align-items: baseline;
-  gap: 0;
-  font-family: var(--font-display, 'Syne', sans-serif);
-  font-size: 1.65rem;
-  font-weight: 800;
-  letter-spacing: -0.05em;
+  align-items: center;
   text-decoration: none;
   color: var(--ink);
-  padding: 4px 10px;
+  padding: 4px 8px;
   transition: transform var(--dur-fast, 160ms) var(--ease-spring, ease);
 }
 
@@ -55,32 +50,8 @@
   transform: scale(1.03);
 }
 
-.brand span:first-child {
-  background: var(--accentGradient, linear-gradient(135deg, #ff2e93, #8b5cf6, #00e5ff));
-  background-size: 200% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  font-family: var(--font-display, 'Syne', sans-serif);
-  font-size: 1.85rem;
-  font-weight: 800;
-  font-style: normal;
-  animation: gxGradientShift 6s ease infinite;
-}
-
 .brandRest {
-  display: inline;
-  color: var(--ink);
-  font-family: var(--font-display, 'Syne', sans-serif);
-  font-size: 1.6rem;
-  font-weight: 800;
-  font-style: normal;
-}
-
-.brand i {
-  color: var(--accentCyan, #00e5ff);
-  font-style: normal;
-  text-shadow: 0 0 12px rgba(0, 229, 255, 0.7);
+  display: inline-flex;
 }
 
 .searchForm {

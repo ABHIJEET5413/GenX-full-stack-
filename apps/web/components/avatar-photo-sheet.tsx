@@ -58,10 +58,13 @@ export function ProfileAvatarCircle({
         borderRadius: '50%',
         display: 'grid',
         placeItems: 'center',
+        fontFamily: "var(--font-display, 'Outfit', sans-serif)",
         fontWeight: 700,
-        fontSize: Math.round(size * 0.4),
-        color: 'var(--bg)',
-        background: 'linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 55%, var(--ink)))',
+        fontSize: Math.round(size * 0.38),
+        color: 'var(--ink)',
+        background: 'linear-gradient(135deg, color-mix(in srgb, var(--accent) 26%, var(--surfaceElevated)), color-mix(in srgb, var(--accentViolet, #8b5cf6) 28%, var(--surfaceElevated)))',
+        border: '1.5px solid color-mix(in srgb, var(--accent) 42%, var(--line))',
+        boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.14)',
         userSelect: 'none',
       }}
     >

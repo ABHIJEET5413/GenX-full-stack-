@@ -115,10 +115,10 @@
 
 .dropTitle {
   margin: 0;
-  font-family: var(--font-display, 'Syne', sans-serif);
-  font-size: 1.18rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-family: var(--font-display, 'Outfit', sans-serif);
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
 }
 
 .dropHint {

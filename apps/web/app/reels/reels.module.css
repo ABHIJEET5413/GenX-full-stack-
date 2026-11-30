@@ -18,16 +18,11 @@
 
 .heading {
   margin: 0;
-  font-family: var(--font-display, 'Syne', sans-serif);
-  font-size: 28px;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  background: var(--accentGradient, linear-gradient(135deg, #ff2e93, #8b5cf6, #00e5ff));
-  background-size: 200% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: gxGradientShift 6s ease infinite;
+  font-family: var(--font-display, 'Outfit', sans-serif);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--ink);
 }
 
 .deckWrap {

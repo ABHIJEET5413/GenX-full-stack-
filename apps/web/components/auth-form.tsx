@@ -12,6 +12,7 @@ import {
   validateDobAtLeast13,
   validateUsername,
 } from './auth-validation';
+import { GenXLogo } from './genx-logo';
 import styles from './auth-form.module.css';
 
 type RegisterStep = 'choose' | 'normal' | 'anonymous';
@@ -116,7 +117,9 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
     <main className={styles.page}>
       <Card variant="glass" padding={28} className={styles.card}>
         <div className={styles.topbar}>
-          <Link className={styles.brand} href="/"><span>G</span>enX<i>·</i></Link>
+          <Link className={styles.brand} href="/" aria-label="GenX home">
+            <GenXLogo />
+          </Link>
           <div className={styles.topControls}>
             <select
               aria-label="Theme selector"

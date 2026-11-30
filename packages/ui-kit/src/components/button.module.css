@@ -38,7 +38,7 @@
 .primary {
   background: var(--accentGradientBtn, linear-gradient(135deg, #ff2e93 0%, #9333ea 56%, #3b82f6 100%));
   background-size: 180% 180%;
-  color: var(--accentInk);
+  color: #ffffff;
   border-color: rgba(255, 255, 255, 0.16);
   box-shadow: var(--accentGlow, 0 8px 24px rgba(255, 46, 147, 0.28));
 }

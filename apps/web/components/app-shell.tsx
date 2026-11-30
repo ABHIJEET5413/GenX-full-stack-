@@ -19,6 +19,7 @@ import { Card, Spinner, useTheme, useToast } from '@genx/ui-kit';
 import { useAuth, useLocale } from './app-providers';
 import { AppShellMoreMenu } from './app-shell-more-menu';
 import { AuthGate } from './auth-gate';
+import { GenXLogo } from './genx-logo';
 import { useCallPip } from './call-pip-provider';
 import { GuestBanner } from './guest-banner';
 import { LockedFeatureNotice } from './locked-feature-notice';
@@ -121,10 +122,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className={styles.shell}>
       <aside className={styles.sidebar} aria-label="GenX navigation">
         <Link href="/" className={styles.brand} aria-label="GenX home" title="GenX">
-          <span>G</span>
-          <span className={styles.brandRest}>
-            enX<i>·</i>
-          </span>
+          <GenXLogo wordmarkClassName={styles.brandRest} />
         </Link>
 
         <SidebarSearch />
@@ -246,7 +244,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className={styles.contentWrap}>
         <header className={styles.mobileTop}>
           <Link href="/" className={styles.brand} aria-label="GenX home">
-            <span>G</span>enX<i>·</i>
+            <GenXLogo />
           </Link>
           <div className={styles.mobileControls}>
             <button

@@ -168,7 +168,7 @@ export const fontSize = {
 export const typography = {
   fontFamily: {
     sans: "var(--font-sans, 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif)",
-    display: "var(--font-display, 'Syne', 'Plus Jakarta Sans', sans-serif)",
+    display: "var(--font-display, 'Outfit', 'Plus Jakarta Sans', sans-serif)",
     mono: "var(--font-mono, 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace)",
   },
   typeScale: {
