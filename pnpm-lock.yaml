@@ -90,6 +90,9 @@ importers:
       '@types/react-dom':
         specifier: ^19.0.2
         version: 19.3.0(@types/react@19.3.0)
+      cannon-es:
+        specifier: ^0.20.0
+        version: 0.20.0
       lucide-react:
         specifier: ^1.83.0
         version: 1.83.0(@types/react@19.3.0)(react@19.3.1)
@@ -1685,6 +1688,9 @@ packages:
   caniuse-lite@1.0.30001820:
     resolution: {integrity: sha512-gfWD6MxqVCqAOwmODfZf7DchWvlrA+SRdNX7ceLfg3xRqe5ssjjpF7EgslC/0tiLiNTajdaNN/q8c/5u/7Gz8w==}
 
+  cannon-es@0.20.0:
+    resolution: {integrity: sha512-eZhWTZIkFOnMAJOgfXJa9+b3kVlvG+FX4mdkpePev/w/rP5V8NRquGyEozcjPfEoXUlb+p7d9SUcmDSn14prOA==}
+
   chai@5.3.3:
     resolution: {integrity: sha512-4zNhdJD/iOjSH0A05ea+Ke6MU5mmpQcbQsSOkgdaUMJ9zTlDTD/GYlwohmIE2u0gaxHYiVHEn1Fw9mZ/ktJWgw==}
     engines: {node: '>=18'}
@@ -2985,6 +2991,8 @@ snapshots:
   cac@6.7.14: {}
 
   caniuse-lite@1.0.30001820: {}
+
+  cannon-es@0.20.0: {}
 
   chai@5.3.3:
     dependencies:

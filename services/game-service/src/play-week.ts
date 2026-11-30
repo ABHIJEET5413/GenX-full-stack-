@@ -117,11 +117,13 @@ export function validateRunIntegrity(input: RunIntegrityInput): { ok: true } | {
   const game = input.gameKey ?? 'NEON_RAIL_RUSH';
 
   if (game === 'APEX_TOWER_3D') {
-    const maxFloors = Math.ceil(sec * 3.5) + 5;
+    const maxFloors = Math.ceil(sec * 2.5) + 5;
     if (input.distance > maxFloors) return { ok: false, reason: 'Tower height exceeds drop cadence ceiling' };
-    if (input.coins > maxFloors * 6 + 25) return { ok: false, reason: 'Tower coins exceed spawn cap' };
-    const maxScore = input.distance * 850 + 1_500;
-    if (input.score > maxScore) return { ok: false, reason: 'Tower score exceeds combo ceiling' };
+    if (input.coins > input.distance + 5) return { ok: false, reason: 'Tower perfect count exceeds block count' };
+    // Exact 1 point per placed block
+    if (input.score > input.distance || input.score > maxFloors) {
+      return { ok: false, reason: 'Tower score must equal placed block count (1 point per block)' };
+    }
     return { ok: true };
   }
 

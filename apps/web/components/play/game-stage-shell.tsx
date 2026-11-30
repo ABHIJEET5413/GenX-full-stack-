@@ -44,6 +44,7 @@ export function GameStageShell({
   hudOverlay,
   readyOverlay,
   gameOverOverlay,
+  extraPauseButton,
   children,
 }: {
   title: string;
@@ -64,6 +65,7 @@ export function GameStageShell({
   hudOverlay?: React.ReactNode;
   readyOverlay?: React.ReactNode;
   gameOverOverlay?: React.ReactNode;
+  extraPauseButton?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -273,6 +275,7 @@ export function GameStageShell({
                 <Button type="button" variant="secondary" onClick={onRestart}>
                   <RotateCcw size={15} aria-hidden="true" /> Restart Run
                 </Button>
+                {extraPauseButton}
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                   <Button type="button" variant="secondary" onClick={() => setPauseTab('SETTINGS')}>
                     <Settings size={14} aria-hidden="true" /> Settings

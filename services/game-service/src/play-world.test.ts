@@ -151,8 +151,8 @@ describe('Play World: anti-cheat run tokens, 2-account leaderboards, weekly roll
   it('validates per-game physics bounds across all 4 games and rejects forged tokens or wall-clock cheats', () => {
     expect(validateRunIntegrity({ gameKey: 'NEON_RAIL_RUSH', score: 8_400, coins: 110, distance: 1_200, maxMultiplier: 4, durationMs: 45_000, serverElapsedMs: 46_000 }).ok).toBe(true);
     expect(validateRunIntegrity({ gameKey: 'NEON_RAIL_RUSH', score: 999_000, coins: 50, distance: 200, maxMultiplier: 2, durationMs: 5_000, serverElapsedMs: 5_200 }).ok).toBe(false);
-    expect(validateRunIntegrity({ gameKey: 'APEX_TOWER_3D', score: 2_800, coins: 18, distance: 12, maxMultiplier: 4, durationMs: 14_000, serverElapsedMs: 14_500 }).ok).toBe(true);
-    expect(validateRunIntegrity({ gameKey: 'APEX_TOWER_3D', score: 90_000, coins: 10, distance: 5, maxMultiplier: 2, durationMs: 8_000, serverElapsedMs: 8_200 }).ok).toBe(false);
+    expect(validateRunIntegrity({ gameKey: 'APEX_TOWER_3D', score: 12, coins: 5, distance: 12, maxMultiplier: 4, durationMs: 14_000, serverElapsedMs: 14_500 }).ok).toBe(true);
+    expect(validateRunIntegrity({ gameKey: 'APEX_TOWER_3D', score: 25, coins: 2, distance: 5, maxMultiplier: 2, durationMs: 8_000, serverElapsedMs: 8_200 }).ok).toBe(false);
     expect(validateRunIntegrity({ gameKey: 'VOID_STRIKERS', score: 4_500, coins: 40, distance: 3, maxMultiplier: 2, durationMs: 30_000, serverElapsedMs: 31_000 }).ok).toBe(true);
     expect(validateRunIntegrity({ gameKey: 'PRISM_BREAKER', score: 6_200, coins: 60, distance: 2, maxMultiplier: 4, durationMs: 40_000, serverElapsedMs: 41_000 }).ok).toBe(true);
     // Wall-clock cheat: claims 60s run only 1.2s after server started session
@@ -260,14 +260,14 @@ describe('Play World: anti-cheat run tokens, 2-account leaderboards, weekly roll
       method: 'POST',
       url: '/v1/play/runs/finish',
       headers: { 'x-genx-user-id': U2 },
-      payload: { runId: s2b.runId, runToken: s2b.runToken, gameKey: 'APEX_TOWER_3D', score: 2_600, coins: 20, distance: 14, maxMultiplier: 4, durationMs: 18_000, idempotencyKey: crypto.randomUUID(), username: 'player_two' },
+      payload: { runId: s2b.runId, runToken: s2b.runToken, gameKey: 'APEX_TOWER_3D', score: 14, coins: 6, distance: 14, maxMultiplier: 4, durationMs: 18_000, idempotencyKey: crypto.randomUUID(), username: 'player_two' },
     });
 
     const lbW49 = (await app.inject({ method: 'GET', url: '/v1/play/leaderboard?gameKey=OVERALL', headers: { 'x-genx-user-id': U1 } })).json();
     expect(lbW49.weekKey).toBe('2026-W49');
     expect(lbW49.items.map((x: { username: string; bestScore: number }) => [x.username, x.bestScore])).toEqual([
       ['player_one', 12_500],
-      ['player_two', 10_800],
+      ['player_two', 8_214],
     ]);
     expect(lbW49.myStanding.rank).toBe(1);
 

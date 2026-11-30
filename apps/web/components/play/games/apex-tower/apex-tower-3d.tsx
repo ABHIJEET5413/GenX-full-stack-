@@ -1,20 +1,34 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Coins, Layers, Play, RotateCcw, Sparkles, Trophy } from 'lucide-react';
+import { Trophy } from 'lucide-react';
 import { Button } from '@genx/ui-kit';
 import { useAuth } from '../../../app-providers';
-import { playApi, type PlayRunFinishDto, type PlayRunStartDto } from '../../../../lib/play-api';
+import {
+  playApi,
+  type PlayLeaderboardResponse,
+  type PlayRunFinishDto,
+  type PlayRunStartDto,
+} from '../../../../lib/play-api';
 import { playAudio, type PlayAudioSettings } from '../../../../lib/play-audio';
 import { finalizePlayRun, loadLocalWeeklyBest } from '../../../../lib/play-run-tracker';
 import { GameStageShell, type GameControlHint, type GameStagePhase } from '../../game-stage-shell';
-import s from '../../runner/runner.module.css';
 import { ApexTowerScene } from './apex-tower-scene';
+import { TowerAudioEngine } from './tower-audio';
+import {
+  TowerGameOverOverlay,
+  TowerHudOverlay,
+  TowerLeaderboardModal,
+  TowerStartOverlay,
+  type CalloutBadge,
+} from './tower-overlays';
+import type { TowerFailReason } from './tower-types';
+import s from './apex-tower-3d.module.css';
 
 const CONTROLS: GameControlHint[] = [
-  { keys: 'Space / Click / Tap', action: 'Drop moving slab onto tower' },
-  { keys: 'Perfect Alignment', action: 'Build combo multiplier & widen block' },
-  { keys: 'Esc', action: 'Pause / resume game' },
+  { keys: 'Tap / Click / Space', action: 'Release hanging block from crane' },
+  { keys: 'Center Drops', action: 'Stabilize tower sway & earn streak chimes' },
+  { keys: 'Esc', action: 'Pause or resume run' },
 ];
 
 export function ApexTower3D({
@@ -33,29 +47,42 @@ export function ApexTower3D({
   const { user } = useAuth();
   const mountRef = useRef<HTMLDivElement | null>(null);
   const sceneRef = useRef<ApexTowerScene | null>(null);
+  const audioRef = useRef<TowerAudioEngine | null>(null);
   const phaseRef = useRef<GameStagePhase>('READY');
   const startTsRef = useRef(0);
   const runStartPromiseRef = useRef<Promise<PlayRunStartDto | null> | null>(null);
   const bestScoreRef = useRef(loadLocalWeeklyBest('APEX_TOWER_3D', user?.id, initialBest));
   const countdownRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  useEffect(() => {
-    bestScoreRef.current = loadLocalWeeklyBest('APEX_TOWER_3D', user?.id, Math.max(bestScoreRef.current, initialBest));
-  }, [initialBest, user?.id]);
+  const calloutTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [phase, setPhase] = useState<GameStagePhase>('READY');
   const [countdownNum, setCountdownNum] = useState(0);
   const [fps, setFps] = useState(60);
-  const [score, setScore] = useState(0);
-  const [coins, setCoins] = useState(0);
-  const [floors, setFloors] = useState(0);
-  const [streak, setStreak] = useState(0);
-  const [maxStreak, setMaxStreak] = useState(1);
+  const [blocksPlaced, setBlocksPlaced] = useState(0);
+  const [instability, setInstability] = useState(0);
+  const [leanSign, setLeanSign] = useState(0);
+  const [failReason, setFailReason] = useState<TowerFailReason | null>(null);
+  const [callout, setCallout] = useState<CalloutBadge | null>(null);
   const [personalBest, setPersonalBest] = useState(() => bestScoreRef.current);
   const [isNewBest, setIsNewBest] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [perfectFlash, setPerfectFlash] = useState<string | null>(null);
   const [serverSummary, setServerSummary] = useState<PlayRunFinishDto | null>(null);
+  const [leaderboard, setLeaderboard] = useState<PlayLeaderboardResponse | null>(null);
+  const [lbLoading, setLbLoading] = useState(false);
+  const [lbOpen, setLbOpen] = useState(false);
+
+  const isMuted = !settings.sfxEnabled && !settings.musicEnabled;
+
+  useEffect(() => {
+    const merged = loadLocalWeeklyBest('APEX_TOWER_3D', user?.id, Math.max(bestScoreRef.current, initialBest));
+    bestScoreRef.current = merged;
+    setPersonalBest(merged);
+  }, [initialBest, user?.id]);
+
+  useEffect(() => {
+    audioRef.current?.configure({ muted: !settings.sfxEnabled, volume: settings.sfxVolume, hapticsEnabled: settings.sfxEnabled });
+    sceneRef.current?.setQuality(settings.quality === 'AUTO' ? 'HIGH' : settings.quality);
+  }, [settings.quality, settings.sfxEnabled, settings.sfxVolume]);
 
   const syncPhase = useCallback((p: GameStagePhase) => {
     phaseRef.current = p;
@@ -69,20 +96,49 @@ export function ApexTower3D({
     }
   }, []);
 
-  const finishTowerRun = useCallback(
-    async (finalScore: number, finalCoins: number, finalFloors: number, bestStreak: number) => {
+  const showCallout = useCallback((text: string, tone: CalloutBadge['tone']) => {
+    if (calloutTimerRef.current) clearTimeout(calloutTimerRef.current);
+    setCallout({ text, tone });
+    calloutTimerRef.current = setTimeout(() => setCallout(null), 900);
+  }, []);
+
+  const refreshLeaderboard = useCallback(async () => {
+    setLbLoading(true);
+    try {
+      const res = await playApi.leaderboard('APEX_TOWER_3D', undefined, 20);
+      setLeaderboard(res);
+      if (res.myStanding && res.myStanding.bestScore > bestScoreRef.current) {
+        bestScoreRef.current = res.myStanding.bestScore;
+        setPersonalBest(res.myStanding.bestScore);
+      }
+    } catch {
+      // Keep last known leaderboard on transient offline error
+    } finally {
+      setLbLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshLeaderboard();
+  }, [refreshLeaderboard]);
+
+  const handleRunEnd = useCallback(
+    async (info: { blocksPlaced: number; maxStreak: number; perfectCount: number; reason: TowerFailReason }) => {
       syncPhase('OVER');
-      playAudio.sfxCrash();
+      setBlocksPlaced(info.blocksPlaced);
+      setFailReason(info.reason);
+      audioRef.current?.playGameOver();
+
       const durationMs = Math.max(800, Math.round(performance.now() - startTsRef.current));
       const outcome = await finalizePlayRun({
         gameKey: 'APEX_TOWER_3D',
         userId: user?.id,
         previousBest: bestScoreRef.current,
         startPromise: runStartPromiseRef.current,
-        score: finalScore,
-        coins: finalCoins,
-        distance: finalFloors,
-        maxMultiplier: Math.max(1, bestStreak),
+        score: info.blocksPlaced,
+        coins: info.perfectCount,
+        distance: info.blocksPlaced,
+        maxMultiplier: Math.max(1, info.maxStreak),
         durationMs,
         userMeta: {
           ...(user?.username ? { username: user.username } : {}),
@@ -96,48 +152,36 @@ export function ApexTower3D({
       setServerSummary(outcome.summary);
       setSaveError(outcome.saveError);
       if (outcome.summary) onRunFinished?.();
+      void refreshLeaderboard();
     },
-    [onRunFinished, syncPhase, user?.avatarSmallUrl, user?.id, user?.name, user?.username],
+    [onRunFinished, refreshLeaderboard, syncPhase, user?.avatarSmallUrl, user?.id, user?.name, user?.username],
   );
+
+  const handleRunEndRef = useRef(handleRunEnd);
+  handleRunEndRef.current = handleRunEnd;
 
   const startRun = useCallback(() => {
     clearCountdown();
+    setLbOpen(false);
     sceneRef.current?.reset(true);
-    setScore(0);
-    setCoins(0);
-    setFloors(0);
-    setStreak(0);
-    setMaxStreak(1);
+    setBlocksPlaced(0);
+    setInstability(0);
+    setLeanSign(0);
+    setFailReason(null);
+    setCallout(null);
     setIsNewBest(false);
     setSaveError(null);
     setServerSummary(null);
     startTsRef.current = performance.now();
     syncPhase('PLAYING');
-    playAudio.sfxPowerup();
+    audioRef.current?.playRelease();
     runStartPromiseRef.current = playApi.startRun('APEX_TOWER_3D').catch(() => null);
   }, [clearCountdown, syncPhase]);
 
   const handleDrop = useCallback(() => {
-    if (phaseRef.current !== 'PLAYING' || !sceneRef.current) return;
-    const res = sceneRef.current.drop();
-    if (res.missed) {
-      void finishTowerRun(score, coins, floors, maxStreak);
-      return;
-    }
-    const nextScore = score + res.scoreDelta;
-    const nextCoins = coins + res.coinsDelta;
-    const nextMax = Math.max(maxStreak, res.streak + 1);
-    setScore(nextScore);
-    setCoins(nextCoins);
-    setFloors(res.level);
-    setStreak(res.streak);
-    setMaxStreak(nextMax);
-    playAudio.sfxStackDrop(res.perfect ? res.streak + 2 : 0);
-    if (res.perfect) {
-      setPerfectFlash(`PERFECT ×${res.streak}!`);
-      setTimeout(() => setPerfectFlash(null), 650);
-    }
-  }, [coins, finishTowerRun, floors, maxStreak, score]);
+    if (phaseRef.current !== 'PLAYING' || lbOpen) return;
+    sceneRef.current?.releaseBlock();
+  }, [lbOpen]);
 
   const handlePause = useCallback(() => {
     clearCountdown();
@@ -147,6 +191,7 @@ export function ApexTower3D({
   const handleResume = useCallback(() => {
     clearCountdown();
     if (phaseRef.current !== 'PAUSED') return;
+    setLbOpen(false);
     syncPhase('COUNTDOWN');
     let n = 3;
     setCountdownNum(n);
@@ -162,61 +207,112 @@ export function ApexTower3D({
         playAudio.sfxCountdown(true);
         syncPhase('PLAYING');
       }
-    }, 650);
+    }, 600);
   }, [clearCountdown, syncPhase]);
+
+  const toggleMute = useCallback(() => {
+    const nextMuted = !isMuted;
+    onChangeSettings({ ...settings, musicEnabled: !nextMuted, sfxEnabled: !nextMuted });
+  }, [isMuted, onChangeSettings, settings]);
 
   useEffect(() => {
     const host = mountRef.current;
     if (!host) return;
-    const scene = new ApexTowerScene(host);
+    const audio = new TowerAudioEngine();
+    audio.configure({
+      muted: !settings.sfxEnabled,
+      volume: settings.sfxVolume,
+      hapticsEnabled: settings.sfxEnabled,
+    });
+    audioRef.current = audio;
+
+    const scene = new ApexTowerScene(host, {
+      onRelease: () => audio.playRelease(),
+      onLand: (info) => {
+        audio.playLand(info.quality, info.streak);
+        setBlocksPlaced(info.floor);
+        setInstability(info.instability);
+        if (info.quality === 'PERFECT') {
+          showCallout(info.streak > 1 ? `PERFECT ×${info.streak}!` : 'PERFECT!', 'GOLD');
+        } else if (info.quality === 'SAVED') {
+          showCallout('BALANCE SAVED!', 'SAVED');
+        } else if (info.quality === 'RISKY' || info.instability >= 0.65) {
+          showCallout('WOBBLING!', 'WARN');
+        }
+      },
+      onWobbleCreak: (intensity) => audio.playCreak(intensity),
+      onCollapseStart: (info) => {
+        audio.playCollapseStart();
+        setFailReason(info.reason);
+        showCallout(info.reason === 'COLLAPSED' ? 'TIMBER!' : 'SLIPPED!', 'WARN');
+      },
+      onDebrisImpact: (strength) => audio.playDebrisImpact(strength),
+      onRunEnd: (info) => void handleRunEndRef.current(info),
+    });
     sceneRef.current = scene;
+
     const onResize = () => scene.resize();
     window.addEventListener('resize', onResize);
 
     let rafId = 0;
     let lastTs = performance.now();
-    let frameCount = 0;
+    let frames = 0;
     let fpsAcc = 0;
+    let hudAcc = 0;
+
     const loop = (now: number) => {
       const dt = (now - lastTs) / 1000;
       lastTs = now;
-      scene.render(dt, phaseRef.current === 'PLAYING');
-      frameCount += 1;
+      const shouldSim = phaseRef.current === 'PLAYING' || phaseRef.current === 'READY';
+      scene.render(dt, shouldSim);
+
+      frames += 1;
       fpsAcc += dt;
+      hudAcc += dt;
+      if (hudAcc >= 0.1 && phaseRef.current === 'PLAYING') {
+        hudAcc = 0;
+        const snap = scene.getHudSnapshot();
+        setInstability(snap.instability);
+        setLeanSign(snap.leanSign);
+      }
       if (fpsAcc >= 0.5) {
-        setFps(Math.min(120, Math.round(frameCount / fpsAcc)));
-        frameCount = 0;
+        const curFps = Math.min(120, Math.round(frames / fpsAcc));
+        setFps(curFps);
+        frames = 0;
         fpsAcc = 0;
       }
       rafId = requestAnimationFrame(loop);
     };
     rafId = requestAnimationFrame(loop);
+
     return () => {
       clearCountdown();
+      if (calloutTimerRef.current) clearTimeout(calloutTimerRef.current);
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', onResize);
       scene.dispose();
+      audio.dispose();
       sceneRef.current = null;
+      audioRef.current = null;
     };
-  }, [clearCountdown]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clearCountdown, showCallout]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === ' ' || e.key === 'ArrowDown' || e.key === 'Enter') {
-        if (phaseRef.current === 'PLAYING') {
-          e.preventDefault();
-          handleDrop();
-        }
+      if ((e.key === ' ' || e.key === 'ArrowDown' || e.key === 'Enter') && phaseRef.current === 'PLAYING' && !lbOpen) {
+        e.preventDefault();
+        handleDrop();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [handleDrop]);
+  }, [handleDrop, lbOpen]);
 
   return (
     <GameStageShell
       title="Apex Tower 3D"
-      subtitle="3D Precision Skyscraper Stacker"
+      subtitle="3D Crane Tower Stacker"
       phase={phase}
       countdownNum={countdownNum}
       fps={fps}
@@ -227,71 +323,70 @@ export function ApexTower3D({
       onResume={handleResume}
       onRestart={startRun}
       onExit={onExit}
+      extraPauseButton={
+        <Button type="button" variant="secondary" onClick={() => setLbOpen(true)}>
+          <Trophy size={14} aria-hidden="true" /> Leaderboard
+        </Button>
+      }
       hudOverlay={
         phase === 'PLAYING' ? (
-          <div className={s.hudLayer}>
-            <div className={s.hudTopRow}>
-              <div className={s.scoreCluster}>
-                <div className={s.scorePlate}>
-                  <span className={s.multBadge}>×{Math.max(1, streak + 1)}</span>
-                  <span className={s.scoreValue}>{score.toLocaleString()}</span>
-                </div>
-                <div className={s.subMetrics}>
-                  <span className={s.metricPill}><Layers size={14} /> Floor {floors}</span>
-                  <span className={`${s.metricPill} ${s.coinPill}`}><Coins size={14} /> {coins}</span>
-                </div>
-              </div>
-            </div>
-            {perfectFlash && <div className={s.tutorialPill}>{perfectFlash}</div>}
-          </div>
+          <TowerHudOverlay
+            blocksPlaced={blocksPlaced}
+            personalBest={personalBest}
+            instability={instability}
+            leanSign={leanSign}
+            callout={callout}
+          />
         ) : null
       }
       readyOverlay={
-        <div className={s.overlayCenter}>
-          <div className={s.titleCard}>
-            <span className={s.eyebrow}>3D Skill Stacker · Quick Session</span>
-            <h1 className={s.heroTitle}>Apex Tower 3D</h1>
-            <p className={s.heroSub}>
-              Click, tap, or press Space to drop gliding monolith slabs onto the tower. Chain Perfect alignments for massive combos and width boosts!
-            </p>
-            <div className={s.actionRow}>
-              <Button type="button" size="lg" onClick={startRun}><Play size={16} /> Start Stacking</Button>
-              <Button type="button" variant="secondary" onClick={onExit}>Back to Hub</Button>
-            </div>
-          </div>
-        </div>
+        <TowerStartOverlay
+          personalBest={personalBest}
+          myRank={leaderboard?.myStanding?.rank ?? null}
+          muted={isMuted}
+          onToggleMute={toggleMute}
+          onStart={startRun}
+          onOpenLeaderboard={() => {
+            setLbOpen(true);
+            void refreshLeaderboard();
+          }}
+          onExit={onExit}
+        />
       }
       gameOverOverlay={
-        <div className={s.overlayCenter} role="dialog" aria-modal="true" aria-label="Apex Tower results">
-          <div className={s.titleCard}>
-            <span className={s.eyebrow} style={{ color: '#fbbf24' }}>Tower Complete</span>
-            <h2 className={s.heroTitle}>{floors} Floors Tall!</h2>
-            {isNewBest && (
-              <span className={s.newBestBadge}><Sparkles size={14} /> NEW WEEKLY BEST!</span>
-            )}
-            <div className={s.statsGrid}>
-              <div className={s.statTile}><span className={s.statLabel}>Score</span><span className={s.statNum}>{score.toLocaleString()}</span></div>
-              <div className={s.statTile}><span className={s.statLabel}>Coins</span><span className={s.statNum} style={{ color: '#fde047' }}>{coins}</span></div>
-              <div className={s.statTile}><span className={s.statLabel}>Max Combo</span><span className={s.statNum}>×{maxStreak}</span></div>
-              <div className={s.statTile}><span className={s.statLabel}>Personal Best</span><span className={s.statNum} style={{ color: '#38bdf8' }}>{Math.max(personalBest, serverSummary?.personalBest ?? 0, score).toLocaleString()}</span></div>
-            </div>
-            {serverSummary && (
-              <div className={s.metricPill} style={{ justifySelf: 'center' }}>
-                <Trophy size={14} /> Weekly Rank #{serverSummary.weeklyRank} · {serverSummary.tier}
-              </div>
-            )}
-            {saveError && <span style={{ fontSize: '0.76rem', color: '#fca5a5' }}>{saveError}</span>}
-            <div className={s.actionRow}>
-              <Button type="button" size="lg" onClick={startRun}><RotateCcw size={15} /> Stack Again</Button>
-              <Button type="button" variant="secondary" onClick={onExit}>Exit to Hub</Button>
-            </div>
-          </div>
-        </div>
+        <TowerGameOverOverlay
+          blocksPlaced={blocksPlaced}
+          personalBest={personalBest}
+          isNewBest={isNewBest}
+          failReason={failReason}
+          serverSummary={serverSummary}
+          saveError={saveError}
+          leaderboard={leaderboard}
+          leaderboardLoading={lbLoading}
+          currentUserId={user?.id}
+          onRestart={startRun}
+          onOpenLeaderboard={() => {
+            setLbOpen(true);
+            void refreshLeaderboard();
+          }}
+          onExit={onExit}
+        />
       }
     >
-      <div className={s.runnerStage} onPointerDown={handleDrop}>
-        <div ref={mountRef} className={s.webglMount} />
+      <div className={s.stageCanvas} onPointerDown={handleDrop}>
+        <div ref={mountRef} className={s.webglHost} />
       </div>
+
+      {lbOpen && (
+        <TowerLeaderboardModal
+          leaderboard={leaderboard}
+          loading={lbLoading}
+          personalBest={personalBest}
+          currentUserId={user?.id}
+          onRefresh={() => void refreshLeaderboard()}
+          onClose={() => setLbOpen(false)}
+        />
+      )}
     </GameStageShell>
   );
 }

@@ -1,0 +1,389 @@
+.stageCanvas { position: relative; width: 100%; height: 100%; overflow: hidden; user-select: none; touch-action: manipulation; cursor: pointer; }
+.webglHost { width: 100%; height: 100%; }
+
+/* ── Minimal In-Game HUD ─────────────────────────────────────── */
+.hudLayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px 24px;
+  z-index: 12;
+}
+
+.hudTopCenter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.scoreBadge {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 18px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.56);
+  border: 1px solid rgba(255, 224, 160, 0.28);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+}
+
+.scoreNumber {
+  font-size: clamp(1.45rem, 3.2vw, 1.95rem);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: #fff8eb;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+}
+
+.scoreLabel {
+  margin-top: 2px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #f6c96e;
+}
+
+.hudMetaRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.metaPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #f1f5f9;
+  font-size: 0.74rem;
+  font-weight: 700;
+  backdrop-filter: blur(10px);
+}
+
+.balanceMeter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(10px);
+}
+
+.balanceDanger {
+  border-color: rgba(248, 113, 113, 0.78);
+  background: rgba(127, 29, 29, 0.68);
+  animation: pulseWarn 0.55s ease-in-out infinite alternate;
+}
+
+@keyframes pulseWarn {
+  from { box-shadow: 0 0 0 rgba(248, 113, 113, 0.1); }
+  to { box-shadow: 0 0 18px rgba(248, 113, 113, 0.55); }
+}
+
+.balanceTrack {
+  position: relative;
+  width: 96px;
+  height: 7px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ef4444 0%, #f59e0b 24%, #34d399 50%, #f59e0b 76%, #ef4444 100%);
+  overflow: visible;
+}
+
+.balanceCenterTick {
+  position: absolute;
+  left: 50%;
+  top: -2px;
+  width: 2px;
+  height: 11px;
+  background: rgba(255, 255, 255, 0.85);
+  transform: translateX(-50%);
+  border-radius: 2px;
+}
+
+.balanceBubble {
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid #0f172a;
+  box-shadow: 0 0 8px rgba(0, 0, 0, 0.45);
+  transform: translate(-50%, -50%);
+  transition: left 90ms linear;
+}
+
+.balanceTag {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #e2e8f0;
+}
+
+.calloutPop {
+  padding: 7px 18px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #1c1917;
+  background: linear-gradient(135deg, #fde68a, #f59e0b);
+  box-shadow: 0 8px 24px rgba(245, 158, 11, 0.42);
+  animation: calloutIn 0.22s ease-out;
+}
+
+.calloutWarn {
+  color: #fff;
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+  box-shadow: 0 8px 24px rgba(239, 68, 68, 0.45);
+}
+
+.calloutSaved {
+  color: #052e16;
+  background: linear-gradient(135deg, #6ee7b7, #10b981);
+  box-shadow: 0 8px 24px rgba(16, 185, 129, 0.42);
+}
+
+@keyframes calloutIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.88); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.tapHint {
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.64);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #f8fafc;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  backdrop-filter: blur(8px);
+}
+
+/* ── Start / Game Over / Leaderboard Modals ─────────────────── */
+.overlayBackdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: radial-gradient(circle at 50% 35%, rgba(15, 23, 42, 0.42), rgba(10, 14, 28, 0.78));
+  backdrop-filter: blur(6px);
+  overflow-y: auto;
+}
+
+.panelCard {
+  width: min(460px, 100%);
+  padding: 24px;
+  border-radius: 24px;
+  background: linear-gradient(165deg, rgba(24, 32, 52, 0.94), rgba(14, 19, 34, 0.96));
+  border: 1px solid rgba(246, 201, 110, 0.28);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.52);
+  color: #f8fafc;
+  display: grid;
+  gap: 14px;
+  text-align: center;
+}
+
+.eyebrow {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #f6c96e;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(1.65rem, 4.2vw, 2.25rem);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  color: #fff9ef;
+}
+
+.subtitle {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: #cbd5e1;
+}
+
+.newBestPill {
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #1c1917;
+  background: linear-gradient(90deg, #fde68a, #f59e0b);
+}
+
+.statsRow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.statTile {
+  padding: 10px 8px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  display: grid;
+  gap: 3px;
+}
+
+.statLabel {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #94a3b8;
+}
+
+.statValue {
+  font-size: 1.2rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: #fff8eb;
+}
+
+.lbSection {
+  text-align: left;
+  padding: 12px;
+  border-radius: 16px;
+  background: rgba(9, 13, 25, 0.64);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  display: grid;
+  gap: 8px;
+}
+
+.lbHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #f6c96e;
+}
+
+.lbList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.lbListFull {
+  max-height: min(46vh, 360px);
+}
+
+.lbRow {
+  display: grid;
+  grid-template-columns: 32px 28px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 0.82rem;
+}
+
+.lbRowMe {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(246, 201, 110, 0.55);
+}
+
+.lbRank {
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: #f6c96e;
+}
+
+.lbName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.lbBlocks {
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: #fde68a;
+  white-space: nowrap;
+}
+
+.lbEmpty {
+  margin: 6px 0;
+  text-align: center;
+  font-size: 0.8rem;
+  color: #94a3b8;
+}
+
+.actionsRow {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.iconBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.07);
+  color: #f8fafc;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.iconBtn:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+@media (max-width: 600px) {
+  .hudLayer {
+    padding: 52px 10px 18px;
+  }
+  .panelCard {
+    padding: 18px 16px;
+    border-radius: 20px;
+  }
+}

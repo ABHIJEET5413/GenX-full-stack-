@@ -234,15 +234,40 @@ test.describe('GenX Play World Hub & 4 Fullscreen Games', () => {
     await page.getByRole('button', { name: /Exit to Hub/i }).click();
     await expect(page.locator('[data-game-card="APEX_TOWER_3D"]')).toBeVisible();
 
-    // 3. Play Apex Tower 3D
+    // 3. Play rebuilt Apex Tower 3D (Start -> Leaderboard -> Drop & Stack -> Pause -> Collapse/Game Over -> Restart)
     await page.locator('[data-game-card="APEX_TOWER_3D"]').getByRole('button', { name: /Play/i }).click();
-    await page.getByRole('button', { name: /Start Stacking/i }).click();
-    await page.waitForTimeout(350);
+    await expect(page.getByRole('dialog', { name: /Apex Tower 3D start screen/i })).toBeVisible();
+    await shot(page, 'play-apex-tower-start.png');
+    await page.getByRole('button', { name: /^Leaderboard$/i }).click();
+    await expect(page.getByRole('dialog', { name: /Apex Tower leaderboard/i })).toBeVisible();
+    await shot(page, 'play-apex-tower-leaderboard.png');
+    await page.getByRole('button', { name: /^Close$/i }).click();
+    await page.getByRole('button', { name: /Start Building/i }).click();
+    // Floor 1 crosses x = 0 around ~1.22s after reset (pendTime 0.35*PI -> PI at omega=1.65)
+    await page.waitForTimeout(1210);
     await page.keyboard.press('Space');
-    await page.waitForTimeout(450);
+    await page.waitForTimeout(850);
+    // Drop Floor 2 near center as pendulum crosses back
+    await page.waitForTimeout(980);
     await page.keyboard.press('Space');
-    await page.waitForTimeout(250);
+    await page.waitForTimeout(850);
     await shot(page, 'play-apex-tower-3d.png');
+    // Test pause menu with Leaderboard action, then resume & drop until game over
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: /Apex Tower 3D paused/i })).toBeVisible();
+    await page.getByRole('button', { name: /^Resume$/i }).click();
+    await page.waitForTimeout(2100);
+    const towerOverDialog = page.getByRole('dialog', { name: /Apex Tower game over/i });
+    for (let k = 0; k < 12; k += 1) {
+      if (await towerOverDialog.isVisible()) break;
+      await page.keyboard.press('Space');
+      await page.waitForTimeout(700);
+    }
+    if (await towerOverDialog.isVisible()) {
+      await shot(page, 'play-apex-tower-gameover.png');
+      await page.getByRole('button', { name: /Play Again/i }).click();
+      await page.waitForTimeout(300);
+    }
     await page.getByRole('button', { name: /Exit game to hub/i }).click();
     await page.getByRole('button', { name: /^Exit to Hub$/i }).click();
     await expect(page.locator('[data-game-card="VOID_STRIKERS"]')).toBeVisible();
@@ -285,5 +310,15 @@ test.describe('GenX Play World Hub & 4 Fullscreen Games', () => {
     await expect(page.locator('[data-game-card="NEON_RAIL_RUSH"]')).toBeVisible();
     await assertNoHorizontalOverflow(page);
     await shot(page, 'play-hub-mobile.png');
+
+    // Open Apex Tower 3D on mobile portrait viewport and verify clean responsive canvas & HUD
+    await page.locator('[data-game-card="APEX_TOWER_3D"]').getByRole('button', { name: /Play/i }).click();
+    await expect(page.getByRole('dialog', { name: /Apex Tower 3D start screen/i })).toBeVisible();
+    await page.getByRole('button', { name: /Start Building/i }).click();
+    await page.waitForTimeout(450);
+    await page.locator('[data-game-stage="Apex Tower 3D"]').click({ position: { x: 195, y: 520 } });
+    await page.waitForTimeout(750);
+    await assertNoHorizontalOverflow(page);
+    await shot(page, 'play-apex-tower-mobile.png');
   });
 });

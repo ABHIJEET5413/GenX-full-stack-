@@ -111,7 +111,10 @@ export function PlayLeaderboardPanel({ refreshKey }: { refreshKey: number }) {
               <Avatar size="md" name={entry.displayName} {...(entry.avatarUrl ? { src: entry.avatarUrl } : {})} />
               <strong className={s.podiumName}>@{entry.username}</strong>
               <span className={s.tierBadge}>{entry.tier}</span>
-              <strong className={s.podiumScore}>{entry.bestScore.toLocaleString()}</strong>
+              <strong className={s.podiumScore}>
+                {entry.bestScore.toLocaleString()}
+                {gameKey === 'APEX_TOWER_3D' ? (entry.bestScore === 1 ? ' blk' : ' blks') : ''}
+              </strong>
             </div>
           ))}
         </div>
@@ -134,7 +137,10 @@ export function PlayLeaderboardPanel({ refreshKey }: { refreshKey: number }) {
                   <span>{row.runsCount} runs · <Coins size={11} style={{ verticalAlign: '-1px' }} /> {row.totalCoins}</span>
                 </div>
                 <span className={s.tierBadge}>{row.tier}</span>
-                <strong className={s.lbScore}>{row.bestScore.toLocaleString()}</strong>
+                <strong className={s.lbScore}>
+                  {row.bestScore.toLocaleString()}
+                  {gameKey === 'APEX_TOWER_3D' ? (row.bestScore === 1 ? ' blk' : ' blks') : ''}
+                </strong>
               </li>
             );
           })}
