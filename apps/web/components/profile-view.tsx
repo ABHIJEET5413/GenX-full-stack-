@@ -255,7 +255,7 @@ export function ProfileView({ identifier, tab }: { identifier: string; tab: Prof
               <div className={styles.avatarCol}>
                 <div className={styles.avatarDesktop}>
                   <ProfileAvatarCircle
-                    avatarUrl={profile.avatarUrl} name={profile.name} username={profile.username} size={150}
+                    avatarUrl={profile.avatarUrl} name={profile.name} username={profile.username} size={118}
                     storyRing={Boolean(profile.activeStoryId)}
                     onClick={profile.isOwnProfile || profile.activeStoryId || profile.avatarUrl ? handleAvatarClick : undefined}
                   />

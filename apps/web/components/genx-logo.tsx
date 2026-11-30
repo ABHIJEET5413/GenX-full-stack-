@@ -20,15 +20,15 @@ export function GenXLogo({ compact = false, wordmarkClassName }: GenXLogoProps) 
       }}
     >
       <svg
-        width="30"
-        height="30"
+        width="25"
+        height="25"
         viewBox="0 0 32 32"
         fill="none"
         aria-hidden="true"
         style={{
           flexShrink: 0,
-          borderRadius: 9,
-          boxShadow: '0 4px 14px rgba(255, 46, 147, 0.32)',
+          borderRadius: 8,
+          boxShadow: '0 4px 12px rgba(255, 46, 147, 0.3)',
         }}
       >
         <defs>
@@ -54,7 +54,7 @@ export function GenXLogo({ compact = false, wordmarkClassName }: GenXLogoProps) 
           className={wordmarkClassName}
           style={{
             fontFamily: "var(--font-display, 'Outfit', sans-serif)",
-            fontSize: '1.38rem',
+            fontSize: '1.22rem',
             fontWeight: 700,
             letterSpacing: '-0.03em',
             color: 'var(--ink)',

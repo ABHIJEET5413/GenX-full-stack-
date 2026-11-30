@@ -1,17 +1,17 @@
 .homeLayout {
   width: 100%;
-  max-width: 980px;
+  max-width: 780px;
   margin-inline: auto;
   display: grid;
-  grid-template-columns: minmax(0, 560px) 320px;
+  grid-template-columns: minmax(0, 440px) 264px;
   justify-content: center;
-  gap: 44px;
+  gap: 36px;
   align-items: start;
 }
 
 .feedShell {
   width: 100%;
-  max-width: 560px;
+  max-width: 440px;
   margin-inline: auto;
   display: flex;
   flex-direction: column;

@@ -1,18 +1,18 @@
 .page {
-  max-width: 935px;
+  max-width: 780px;
   width: 100%;
   margin: 0 auto;
-  padding: 24px 16px 64px;
+  padding: 14px 12px 48px;
   box-sizing: border-box;
 }
 
 .header {
   display: grid;
-  grid-template-columns: 180px minmax(0, 1fr);
-  gap: 24px 44px;
+  grid-template-columns: 144px minmax(0, 1fr);
+  gap: 20px 32px;
   align-items: center;
-  margin-bottom: 32px;
-  padding: 8px 4px;
+  margin-bottom: 24px;
+  padding: 6px 4px;
 }
 
 .avatarCol {

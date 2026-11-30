@@ -56,6 +56,13 @@ html {
   background: var(--bg);
   color: var(--ink);
   color-scheme: dark;
+  font-size: 15px;
+}
+
+@media (min-width: 1024px) {
+  html {
+    font-size: 13.5px;
+  }
 }
 
 html[data-resolved-theme='light'] {

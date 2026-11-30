@@ -1,15 +1,15 @@
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 920px) 310px;
+  grid-template-columns: minmax(0, 740px) 256px;
   grid-template-areas:
     'header aside'
     'grid aside';
-  gap: 20px 28px;
+  gap: 16px 24px;
   align-items: start;
   width: 100%;
-  max-width: 1260px;
+  max-width: 1040px;
   margin: 0 auto;
-  padding-bottom: 48px;
+  padding-bottom: 40px;
   box-sizing: border-box;
 }
 

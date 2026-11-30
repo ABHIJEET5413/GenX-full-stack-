@@ -1,7 +1,7 @@
 .inboxPane {
-  width: 360px;
-  min-width: 320px;
-  max-width: 360px;
+  width: 290px;
+  min-width: 260px;
+  max-width: 290px;
   border-right: 1px solid var(--line);
   background: var(--surfaceGlass, var(--surface));
   backdrop-filter: blur(22px) saturate(1.3);
