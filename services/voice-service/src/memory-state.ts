@@ -5,6 +5,7 @@ import {
   DEFAULT_VOICE_ECONOMY_CONFIG,
   findVoiceGift,
   VOICE_MISSIONS_CATALOG,
+  type VoiceAvatarConfig,
   type VoiceEconomyConfig,
   type VoiceGender,
   type VoiceRoomBackgroundId,
@@ -28,6 +29,7 @@ export type StoredProfile = {
   voiceHandle: string;
   displayName: string;
   avatarUrl: string | null;
+  avatarConfig: VoiceAvatarConfig;
   bio: string;
   ageYears: number;
   gender: VoiceGender;
@@ -243,6 +245,7 @@ export class MemoryVoiceStore {
       voiceHandle: prof.voiceHandle,
       displayName: prof.displayName,
       avatarUrl: prof.avatarUrl,
+      avatarConfig: prof.avatarConfig,
       bio: prof.bio,
       gender: prof.gender,
       level: prog.current.level,
@@ -403,16 +406,16 @@ export class MemoryVoiceStore {
       .filter((m) => m.seatRequestedIdx !== null && m.seatIndex === null)
       .map((m) => ({ profile: m.profile, seatIndex: m.seatRequestedIdx! }));
 
-    const seatedIds = [...seatByProfile.keys()];
+    const memberIds = members.map((m) => m.profile.profileId);
     const activeBondPairs: VoiceRoomDetailDto['activeBondPairs'] = [];
-    for (let i = 0; i < seatedIds.length; i += 1) {
-      for (let j = i + 1; j < seatedIds.length; j += 1) {
-        const bond = this.getActiveBondBetween(seatedIds[i]!, seatedIds[j]!);
+    for (let i = 0; i < memberIds.length; i += 1) {
+      for (let j = i + 1; j < memberIds.length; j += 1) {
+        const bond = this.getActiveBondBetween(memberIds[i]!, memberIds[j]!);
         if (bond) {
           const bt = computeBondTier(bond.affinityXp);
           activeBondPairs.push({
-            profileAId: seatedIds[i]!,
-            profileBId: seatedIds[j]!,
+            profileAId: memberIds[i]!,
+            profileBId: memberIds[j]!,
             bondType: bond.bondType,
             bondTier: bt.tier,
             bondTierEmoji: bt.emoji,

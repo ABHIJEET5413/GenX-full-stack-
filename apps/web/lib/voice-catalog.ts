@@ -9,6 +9,8 @@ export type VoiceRoomBackgroundId =
   | 'NEBULA_VELVET'
   | 'STARLIGHT_HARBOR';
 
+export const VOICE_MAX_ROOM_USERS = 8;
+
 export const isVoiceRoomsFeatureEnabled = (): boolean =>
   process.env.NEXT_PUBLIC_ENABLE_VOICE_ROOMS !== 'false';
 

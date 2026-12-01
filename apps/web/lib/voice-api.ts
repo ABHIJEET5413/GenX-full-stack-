@@ -7,6 +7,7 @@ import type {
   VoiceRoomPrivacy,
   VoiceRoomType,
 } from './voice-catalog';
+import type { VoiceAvatarConfig } from '../components/voice/engine/voice-3d-types';
 
 type ApiFailure = { code?: string; message?: string; retryAfterSeconds?: number };
 
@@ -74,6 +75,7 @@ export type VoicePublicProfileDto = {
   voiceHandle: string;
   displayName: string;
   avatarUrl: string | null;
+  avatarConfig?: VoiceAvatarConfig;
   bio: string;
   gender: VoiceGender;
   level: number;
@@ -263,12 +265,26 @@ export const voiceApi = {
   checkAccess: () => voiceFetch<VoiceAccessGateDto>('/v1/voice/access'),
   getMe: () => voiceFetch<{ profile: VoiceSelfProfileDto | null; lockedAccountAgeYears: number | null }>('/v1/voice/profile/me'),
   getPublicProfile: (profileId: string) => voiceFetch<{ profile: VoicePublicProfileDto }>(`/v1/voice/profiles/${encodeURIComponent(profileId)}`),
-  createProfile: (input: { voiceHandle: string; displayName: string; ageYears: number; gender: VoiceGender; avatarUrl?: string; bio?: string }) =>
+  createProfile: (input: {
+    voiceHandle: string;
+    displayName: string;
+    ageYears: number;
+    gender: VoiceGender;
+    avatarUrl?: string;
+    avatarConfig?: VoiceAvatarConfig;
+    bio?: string;
+  }) =>
     voiceFetch<{ profile: VoiceSelfProfileDto; welcomeCoinsGranted: number }>('/v1/voice/profile', {
       method: 'POST',
       body: JSON.stringify({ ...input, acceptedRules: true, idempotencyKey: uid() }),
     }),
-  updateProfile: (input: { voiceHandle?: string; displayName?: string; avatarUrl?: string | null; bio?: string }) =>
+  updateProfile: (input: {
+    voiceHandle?: string;
+    displayName?: string;
+    avatarUrl?: string | null;
+    avatarConfig?: VoiceAvatarConfig;
+    bio?: string;
+  }) =>
     voiceFetch<{ profile: VoiceSelfProfileDto }>('/v1/voice/profile/me', { method: 'PATCH', body: JSON.stringify(input) }),
   uploadAvatar: (blob: Blob) => {
     const fd = new FormData();

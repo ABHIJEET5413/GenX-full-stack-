@@ -84,6 +84,7 @@ export function registerVoiceProfileAndEconomyRoutes(
         ageYears: body.ageYears,
         gender: body.gender,
         ...(body.avatarUrl !== undefined ? { avatarUrl: body.avatarUrl } : {}),
+        ...(body.avatarConfig !== undefined ? { avatarConfig: body.avatarConfig } : {}),
         ...(body.bio !== undefined ? { bio: body.bio } : {}),
         idempotencyKey: body.idempotencyKey,
       });
@@ -104,6 +105,7 @@ export function registerVoiceProfileAndEconomyRoutes(
         ...(body.voiceHandle !== undefined ? { voiceHandle: body.voiceHandle } : {}),
         ...(body.displayName !== undefined ? { displayName: body.displayName } : {}),
         ...(body.avatarUrl !== undefined ? { avatarUrl: body.avatarUrl } : {}),
+        ...(body.avatarConfig !== undefined ? { avatarConfig: body.avatarConfig } : {}),
         ...(body.bio !== undefined ? { bio: body.bio } : {}),
       });
       return { profile };

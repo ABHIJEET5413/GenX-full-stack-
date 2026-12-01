@@ -1,5 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import type { VoiceGender } from '@genx/shared-types';
+import {
+  normalizeAvatarConfig,
+  type VoiceAvatarConfig,
+  type VoiceGender,
+} from '@genx/shared-types';
 import {
   VoiceError,
   type VoiceAccessGateResult,
@@ -87,6 +91,7 @@ export function createVoiceProfile(
     ageYears: number;
     gender: VoiceGender;
     avatarUrl?: string;
+    avatarConfig?: VoiceAvatarConfig;
     bio?: string;
     idempotencyKey: string;
   },
@@ -121,6 +126,7 @@ export function createVoiceProfile(
     voiceHandle: cleanHandle,
     displayName: stripHtml(input.displayName, 30) || cleanHandle,
     avatarUrl: input.avatarUrl ?? null,
+    avatarConfig: normalizeAvatarConfig(input.avatarConfig, input.gender),
     bio: stripHtml(input.bio ?? '', 120),
     ageYears: accountAgeYears ?? input.ageYears,
     gender: input.gender,
@@ -153,7 +159,7 @@ export function createVoiceProfile(
 export function updateVoiceProfile(
   store: MemoryVoiceStore,
   userId: string,
-  input: { voiceHandle?: string; displayName?: string; avatarUrl?: string | null; bio?: string },
+  input: { voiceHandle?: string; displayName?: string; avatarUrl?: string | null; avatarConfig?: VoiceAvatarConfig; bio?: string },
 ): VoiceSelfProfileDto {
   const prof = store.requireProfile(userId);
   const nowMs = store.now();
@@ -184,6 +190,7 @@ export function updateVoiceProfile(
     if (clean.length >= 2) prof.displayName = clean;
   }
   if (input.avatarUrl !== undefined) prof.avatarUrl = input.avatarUrl;
+  if (input.avatarConfig !== undefined) prof.avatarConfig = normalizeAvatarConfig(input.avatarConfig, prof.gender);
   if (input.bio !== undefined) prof.bio = stripHtml(input.bio, 120);
   prof.lastActiveAtMs = nowMs;
   return store.toSelfProfile(prof);

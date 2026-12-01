@@ -1,4 +1,5 @@
 import type {
+  VoiceAvatarConfig,
   VoiceEconomyConfig,
   VoiceGender,
   VoiceMissionPeriod,
@@ -46,6 +47,7 @@ export type VoicePublicProfileDto = {
   voiceHandle: string;
   displayName: string;
   avatarUrl: string | null;
+  avatarConfig: VoiceAvatarConfig;
   bio: string;
   gender: VoiceGender;
   level: number;
@@ -243,6 +245,7 @@ export interface VoiceRepository {
     ageYears: number;
     gender: VoiceGender;
     avatarUrl?: string;
+    avatarConfig?: VoiceAvatarConfig;
     bio?: string;
     idempotencyKey: string;
   }): Promise<{ profile: VoiceSelfProfileDto; welcomeCoinsGranted: number }>;
@@ -250,6 +253,7 @@ export interface VoiceRepository {
     voiceHandle?: string;
     displayName?: string;
     avatarUrl?: string | null;
+    avatarConfig?: VoiceAvatarConfig;
     bio?: string;
   }): Promise<VoiceSelfProfileDto>;
   submitCorrectionRequest(userId: string, input: {

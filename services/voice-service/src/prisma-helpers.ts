@@ -3,6 +3,7 @@ import {
   computeVoiceLevel,
   computeVoiceLevelProgress,
   findVoiceGift,
+  normalizeAvatarConfig,
   type VoiceGender,
   type VoiceRoomBackgroundId,
   type VoiceRoomPrivacy,
@@ -71,13 +72,15 @@ export function mapPublicProfile(
   },
 ): VoicePublicProfileDto {
   const prog = computeVoiceLevelProgress(prof.popularity);
+  const gender = mapGender(prof.gender);
   return {
     profileId: prof.id,
     voiceHandle: prof.voiceHandle,
     displayName: prof.displayName,
     avatarUrl: prof.avatarUrl,
+    avatarConfig: normalizeAvatarConfig(prof.avatarConfig, gender),
     bio: prof.bio,
-    gender: mapGender(prof.gender),
+    gender,
     level: prog.current.level,
     levelName: prog.current.name,
     levelEmoji: prog.current.emoji,
@@ -174,10 +177,10 @@ export async function hydrateRoomDetail(
     if (st.occupantProfileId) seatByProfile.set(st.occupantProfileId, st.seatIndex);
   }
 
-  const seatedIds = [...seatByProfile.keys()];
-  const activeBonds = seatedIds.length >= 2
+  const activeMemberIds = room.members.filter((m) => m.active).map((m) => m.voiceProfileId);
+  const activeBonds = activeMemberIds.length >= 2
     ? await prisma.voicePartnerBond.findMany({
-        where: { status: 'ACTIVE', requesterId: { in: seatedIds }, recipientId: { in: seatedIds } },
+        where: { status: 'ACTIVE', requesterId: { in: activeMemberIds }, recipientId: { in: activeMemberIds } },
       })
     : [];
 

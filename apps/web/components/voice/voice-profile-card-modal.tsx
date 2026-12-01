@@ -12,8 +12,10 @@ import {
   type VoiceSeatDto,
   type VoiceSelfProfileDto,
 } from '../../lib/voice-api';
+import { VoiceGiftArtwork } from './engine/voice-gift-art';
 import { playVoiceChime } from './voice-ambient-audio';
 import s from './voice-room-stage.module.css';
+import sol from './voice-solaris.module.css';
 
 export function VoiceProfileCardModal({
   profileId, seat, room, myProfile, isLocallyMuted, soundMuted,
@@ -73,13 +75,13 @@ export function VoiceProfileCardModal({
   };
 
   return (
-    <div className={s.modalBackdrop} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className={s.profileModal} role="dialog" aria-modal="true" aria-label="Voice Profile Card" data-testid="voice-profile-card">
+    <div className={sol.modalOverlay} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className={sol.modalSheet} style={{ width: 'min(480px, 100%)' }} role="dialog" aria-modal="true" aria-label="Voice Profile Card" data-testid="voice-profile-card">
         <div className={s.drawerHeader}>
-          <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#5eead4', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-            Voice Identity Card
+          <span style={{ fontSize: '0.74rem', fontWeight: 800, color: '#e5b869', textTransform: 'uppercase', letterSpacing: '0.12em' }}>
+            Solaris Voice Identity
           </span>
-          <button type="button" className={s.iconBtn} onClick={onClose} aria-label="Close profile card"><X size={16} /></button>
+          <button type="button" className={sol.ghostBtn} style={{ height: 32, padding: '0 10px' }} onClick={onClose} aria-label="Close profile card"><X size={15} /></button>
         </div>
 
         {loading || !profile ? (
@@ -124,10 +126,12 @@ export function VoiceProfileCardModal({
 
             {profile.recentGiftsReceived && profile.recentGiftsReceived.length > 0 && (
               <div>
-                <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#94a3b8', marginBottom: 6 }}>Recent Gifts Received</div>
+                <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#e5b869', marginBottom: 6 }}>Recent 3D Gifts Received</div>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                   {profile.recentGiftsReceived.slice(0, 5).map((g) => (
-                    <span key={g.giftId} className={s.miniGiftPill}>{g.emoji} {g.giftName} ×{g.count}</span>
+                    <span key={g.giftId} className={s.miniGiftPill} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                      <VoiceGiftArtwork giftId={g.giftId} size={18} /> {g.giftName} ×{g.count}
+                    </span>
                   ))}
                 </div>
               </div>
@@ -135,11 +139,9 @@ export function VoiceProfileCardModal({
 
             {!isMe && (
               <div className={s.cardActionGrid}>
-                {seat && (
-                  <button type="button" className={s.sendGiftBtn} onClick={() => { onClose(); onOpenGiftFor(profile.profileId); }} data-testid="voice-card-gift-btn">
-                    <Gift size={14} /> Send Gift
-                  </button>
-                )}
+                <button type="button" className={sol.goldBtn} style={{ justifyContent: 'center' }} onClick={() => { onClose(); onOpenGiftFor(profile.profileId); }} data-testid="voice-card-gift-btn">
+                  <Gift size={14} /> Send 3D Gift
+                </button>
 
                 {!existingBond && (
                   <>

@@ -2,6 +2,7 @@ import {
   computeBondTier,
   computeVoiceLevel,
   VOICE_COMMUNITY_RULES,
+  VOICE_MAX_ROOM_USERS,
   VOICE_ROOM_BACKGROUNDS,
   type VoiceRoomBackgroundId,
   type VoiceRoomPrivacy,
@@ -81,7 +82,7 @@ export async function prismaCreateRoom(
   }
   const seatCount = input.roomType === 'CIRCLE' ? 10 : input.seatCount;
   const seatCreates: Prisma.VoiceRoomSeatCreateWithoutRoomInput[] = [
-    { seatIndex: 0, genderRule: 'ANY', isHostSeat: true, isPartnerSeat: false, occupantProfileId: owner.id },
+    { seatIndex: 0, genderRule: 'ANY', isHostSeat: true, isPartnerSeat: false },
   ];
   if (input.partnerSeatEnabled) {
     seatCreates.push({ seatIndex: 100, genderRule: 'ANY', isHostSeat: false, isPartnerSeat: true });
@@ -138,6 +139,10 @@ export async function prismaJoinRoom(
   if (banned) throw new VoiceError(403, 'VOICE_ROOM_BANNED', 'You have been removed from this room.');
 
   const existing = room.members.find((m) => m.voiceProfileId === prof.id);
+  const activeCountNow = room.members.filter((m) => m.active).length;
+  if (!existing?.active && activeCountNow >= VOICE_MAX_ROOM_USERS) {
+    throw new VoiceError(409, 'VOICE_ROOM_FULL', `This hall is full (${VOICE_MAX_ROOM_USERS}/${VOICE_MAX_ROOM_USERS} players).`);
+  }
   if (!existing && room.privacy === 'PASSCODE' && room.ownerProfileId !== prof.id) {
     if (!passcode || hashRoomPasscode(passcode) !== room.passcodeHash) {
       throw new VoiceError(403, 'VOICE_ROOM_PASSCODE_INVALID', 'Enter the 4-digit room passcode.');
@@ -280,7 +285,21 @@ export async function prismaUpdateRoom(
     data.slowModeSec = input.slowModeSec;
     notices.push(input.slowModeSec > 0 ? `Slow mode set to ${input.slowModeSec}s.` : 'Slow mode turned off.');
   }
-  if (input.partnerSeatEnabled !== undefined && isOwner) data.partnerSeatEnabled = input.partnerSeatEnabled;
+  if (input.partnerSeatEnabled !== undefined && isOwner && input.partnerSeatEnabled !== room.partnerSeatEnabled) {
+    data.partnerSeatEnabled = input.partnerSeatEnabled;
+    if (input.partnerSeatEnabled) {
+      const hasCompanion = room.seats.some((s) => s.seatIndex === 100);
+      if (!hasCompanion) {
+        await prisma.voiceRoomSeat.create({
+          data: { roomId, seatIndex: 100, genderRule: 'ANY', isHostSeat: false, isPartnerSeat: true },
+        });
+      }
+      notices.push(`${actor.displayName} opened the extra seat beside the Leader Sofa.`);
+    } else {
+      await prisma.voiceRoomSeat.deleteMany({ where: { roomId, seatIndex: 100 } });
+      notices.push(`${actor.displayName} closed the extra seat beside the Leader Sofa.`);
+    }
+  }
   if (input.seatCount !== undefined && isOwner && room.roomType === 'OPEN_SEATS') data.seatCount = input.seatCount;
 
   await prisma.voiceRoom.update({ where: { id: roomId }, data });

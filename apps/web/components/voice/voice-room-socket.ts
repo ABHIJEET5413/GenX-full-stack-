@@ -1,12 +1,15 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
+import type { Socket } from 'socket.io-client';
 import { retainSharedSocket, subscribeSharedSocket } from '../../lib/dm-socket-bus';
 import type {
   VoiceChatMessageDto,
   VoiceGiftReceiptDto,
   VoiceRoomDetailDto,
 } from '../../lib/voice-api';
+import type { LocalPoseEmit, RemoteAvatarPose } from './engine/voice-3d-scene';
+import type { AvatarEmoteId } from './engine/voice-3d-types';
 
 export type VoiceRoomSocketHandlers = {
   onConnectChange: (connected: boolean) => void;
@@ -15,6 +18,8 @@ export type VoiceRoomSocketHandlers = {
   onChat: (msg: VoiceChatMessageDto) => void;
   onChatCleared: () => void;
   onExpression: (ev: { profileId: string; seatIndex: number | null; emoji: string; label: string }) => void;
+  onAvatarMove?: (pose: RemoteAvatarPose) => void;
+  onAvatarEmote?: (ev: { profileId: string; emote: AvatarEmoteId }) => void;
   onGift: (receipt: VoiceGiftReceiptDto, room?: VoiceRoomDetailDto) => void;
   onLevelUp: (recipients: Array<{ profileId: string; displayName: string; newLevel: number; levelName: string; levelEmoji: string }>) => void;
   onBondEvent: (payload: Record<string, unknown>) => void;
@@ -22,14 +27,23 @@ export type VoiceRoomSocketHandlers = {
   onRoomEnded: () => void;
 };
 
-export function useVoiceRoomSocket(roomId: string, myUserId: string, handlers: VoiceRoomSocketHandlers): void {
+export function useVoiceRoomSocket(
+  roomId: string,
+  myUserId: string,
+  handlers: VoiceRoomSocketHandlers,
+): {
+  emitAvatarMove: (pose: LocalPoseEmit) => void;
+  emitAvatarEmote: (emote: AvatarEmoteId) => void;
+} {
   const ref = useRef(handlers);
   ref.current = handlers;
+  const sockRef = useRef<Socket | null>(null);
 
   useEffect(() => {
     let active = true;
     const release = retainSharedSocket(myUserId);
     const unsub = subscribeSharedSocket((sock) => {
+      sockRef.current = sock;
       if (!sock) return;
 
       const join = () => {
@@ -60,6 +74,25 @@ export function useVoiceRoomSocket(roomId: string, myUserId: string, handlers: V
           ref.current.onExpression({ profileId: p.profileId, seatIndex: p.seatIndex ?? null, emoji: p.emoji, label: p.label ?? '' });
         }
       };
+      const onMove = (p: { roomId?: string; profileId?: string; x?: number; y?: number; z?: number; rotY?: number; speed?: number; seatIndex?: number | null; speaking?: boolean }) => {
+        if (p?.roomId === roomId && p.profileId && typeof p.x === 'number' && typeof p.z === 'number') {
+          ref.current.onAvatarMove?.({
+            profileId: p.profileId,
+            x: p.x,
+            y: typeof p.y === 'number' ? p.y : 0,
+            z: p.z,
+            rotY: typeof p.rotY === 'number' ? p.rotY : 0,
+            speed: typeof p.speed === 'number' ? p.speed : 0,
+            seatIndex: p.seatIndex ?? null,
+            speaking: Boolean(p.speaking),
+          });
+        }
+      };
+      const onEmote = (p: { roomId?: string; profileId?: string; emote?: AvatarEmoteId }) => {
+        if (p?.roomId === roomId && p.profileId && p.emote) {
+          ref.current.onAvatarEmote?.({ profileId: p.profileId, emote: p.emote });
+        }
+      };
       const onGift = (p: { receipt?: VoiceGiftReceiptDto; room?: VoiceRoomDetailDto }) => {
         if (p?.receipt && p.receipt.roomId === roomId) ref.current.onGift(p.receipt, p.room);
       };
@@ -80,6 +113,8 @@ export function useVoiceRoomSocket(roomId: string, myUserId: string, handlers: V
       sock.on('voice:chat', onChat);
       sock.on('voice:chat-cleared', onCleared);
       sock.on('voice:seat-expression', onExpr);
+      sock.on('voice:avatar-move', onMove);
+      sock.on('voice:avatar-emote', onEmote);
       sock.on('voice:gift', onGift);
       sock.on('voice:level-up', onLvl);
       sock.on('voice:bond-event', onBond);
@@ -94,6 +129,8 @@ export function useVoiceRoomSocket(roomId: string, myUserId: string, handlers: V
         sock.off('voice:chat', onChat);
         sock.off('voice:chat-cleared', onCleared);
         sock.off('voice:seat-expression', onExpr);
+        sock.off('voice:avatar-move', onMove);
+        sock.off('voice:avatar-emote', onEmote);
         sock.off('voice:gift', onGift);
         sock.off('voice:level-up', onLvl);
         sock.off('voice:bond-event', onBond);
@@ -102,6 +139,18 @@ export function useVoiceRoomSocket(roomId: string, myUserId: string, handlers: V
       };
     });
 
-    return () => { active = false; unsub(); release(); };
+    return () => { active = false; sockRef.current = null; unsub(); release(); };
   }, [roomId, myUserId]);
+
+  const emitAvatarMove = useCallback((pose: LocalPoseEmit) => {
+    const sock = sockRef.current;
+    if (sock?.connected) sock.emit('voice:avatar-move', { roomId, ...pose });
+  }, [roomId]);
+
+  const emitAvatarEmote = useCallback((emote: AvatarEmoteId) => {
+    const sock = sockRef.current;
+    if (sock?.connected) sock.emit('voice:avatar-emote', { roomId, emote });
+  }, [roomId]);
+
+  return { emitAvatarMove, emitAvatarEmote };
 }

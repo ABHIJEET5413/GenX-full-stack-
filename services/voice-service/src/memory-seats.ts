@@ -5,40 +5,30 @@ import { pushSystemMsg } from './memory-rooms.js';
 import { utcDayKey } from './sanitize.js';
 
 function assertSeatAllowedForProfile(
-  store: MemoryVoiceStore,
+  _store: MemoryVoiceStore,
   room: StoredRoom,
   seat: StoredSeat,
   profile: StoredProfile,
-  invitedToThisSeat: boolean,
+  _invitedToThisSeat: boolean,
 ): void {
   if (seat.isHostSeat && room.ownerProfileId !== profile.id) {
-    throw new VoiceError(403, 'HOST_SEAT_ONLY', 'Seat 0 is reserved for the room host.');
+    throw new VoiceError(403, 'HOST_SEAT_ONLY', 'The Leader Sofa is reserved exclusively for the room leader.');
   }
-  if (seat.isPartnerSeat) {
-    if (room.ownerProfileId === profile.id) {
-      throw new VoiceError(403, 'PARTNER_SEAT_ONLY', 'This seat is reserved for the host’s Partner or invited co-seat.');
-    }
-    const ownerBond = store.getActiveBondBetween(room.ownerProfileId, profile.id);
-    if (!ownerBond && !invitedToThisSeat) {
-      throw new VoiceError(
-        403,
-        'PARTNER_SEAT_RESTRICTED',
-        'Only the host’s bonded Partner/Bestie or an invited guest can sit in the Partner Seat.',
-      );
-    }
+  if (seat.isPartnerSeat && room.ownerProfileId === profile.id) {
+    throw new VoiceError(403, 'PARTNER_SEAT_ONLY', 'The companion seat beside the Leader Sofa is for a guest.');
   }
   if (seat.genderRule === 'MALE' && profile.gender !== 'MALE') {
     throw new VoiceError(
       403,
       'SEAT_GENDER_RESTRICTED',
-      'Left Circle seats (1–5) are for male Voice Profiles. Try the right side, the audience, or an Open Seats room.',
+      'Left Circle seats (1–5) are for male Voice Profiles.',
     );
   }
   if (seat.genderRule === 'FEMALE' && profile.gender !== 'FEMALE') {
     throw new VoiceError(
       403,
       'SEAT_GENDER_RESTRICTED',
-      'Right Circle seats (6–10) are for female Voice Profiles. Try the left side, the audience, or an Open Seats room.',
+      'Right Circle seats (6–10) are for female Voice Profiles.',
     );
   }
 }
@@ -97,11 +87,12 @@ export function performSeatAction(
 
   if (input.action === 'SET_MIC') {
     const cur = findCurrentSeat(room, actor.id);
-    if (!cur) throw new VoiceError(403, 'NOT_SEATED', 'Take a seat before turning on your microphone.');
-    if (cur.mutedByHost && input.micOn) {
-      throw new VoiceError(403, 'MUTED_BY_HOST', 'A moderator muted your seat.');
+    if (cur) {
+      if (cur.mutedByHost && input.micOn) {
+        throw new VoiceError(403, 'MUTED_BY_HOST', 'A moderator muted your seat.');
+      }
+      cur.micOn = Boolean(input.micOn);
     }
-    cur.micOn = Boolean(input.micOn);
     room.lastActivityAtMs = nowMs;
     return { room: store.toRoomDetail(room, actor.id), systemMessage };
   }

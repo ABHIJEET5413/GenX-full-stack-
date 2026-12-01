@@ -155,8 +155,7 @@ describe('Voice Rooms service — feature flag, 18+ gate, seats, Circle gender r
     const seat6 = (dianaTake.json().room.seats as Array<{ seatIndex: number; micOn: boolean }>).find((s) => s.seatIndex === 6)!;
     expect(seat6.micOn).toBe(false);
 
-    // Partner Seat (100) blocked for unbonded Bob, then unlocked once Alice & Bob form a Partner Bond!
-    expect((await app.inject({ method: 'POST', url: `/v1/voice/rooms/${roomId}/seats`, headers: { 'x-genx-user-id': U_BOB }, payload: { action: 'TAKE', seatIndex: 100 } })).statusCode).toBe(403);
+    // Leader Companion Seat (100) is open to non-leader guest when enabled; Partner Bond activates bond halo
     const prop = await app.inject({
       method: 'POST', url: '/v1/voice/bonds/propose', headers: { 'x-genx-user-id': U_ALICE },
       payload: { targetProfileId: bobPid, bondType: 'PARTNER', roomId, idempotencyKey: randomUUID() },
@@ -168,6 +167,8 @@ describe('Voice Rooms service — feature flag, 18+ gate, seats, Circle gender r
       payload: { action: 'ACCEPT', idempotencyKey: randomUUID() },
     });
     expect(acc.statusCode).toBe(200);
+    // Leader cannot sit in guest companion seat 100, guest Bob can shift into 100
+    expect((await app.inject({ method: 'POST', url: `/v1/voice/rooms/${roomId}/seats`, headers: { 'x-genx-user-id': U_ALICE }, payload: { action: 'TAKE', seatIndex: 100 } })).statusCode).toBe(403);
     const bobPartnerSeat = await app.inject({ method: 'POST', url: `/v1/voice/rooms/${roomId}/seats`, headers: { 'x-genx-user-id': U_BOB }, payload: { action: 'SHIFT', seatIndex: 100 } });
     expect(bobPartnerSeat.statusCode).toBe(200);
     expect(bobPartnerSeat.json().room.activeBondPairs.length).toBeGreaterThanOrEqual(1);
@@ -294,6 +295,79 @@ describe('Voice Rooms service — feature flag, 18+ gate, seats, Circle gender r
     expect(hist.json().items.length).toBe(2);
     const ledger = await app.inject({ method: 'GET', url: '/v1/voice/ledger', headers: { 'x-genx-user-id': U_BOB } });
     expect(ledger.json().items.length).toBeGreaterThanOrEqual(4);
+
+    await app.close();
+  });
+
+  it('enforces 3D single-hall rules: 8-user cap, 3D avatar config, Boss Sofa lock, Companion toggle, standing mic & auto-close', async () => {
+    const app = buildApp({ repository: new MemoryVoiceRepository(), rateLimiter: new VoiceRateLimiter(), enabled: true });
+    const uids = Array.from({ length: 9 }, (_, i) => `99999999-9999-4999-8999-99999999990${i}`);
+    for (let i = 0; i < uids.length; i += 1) {
+      const r = await app.inject({
+        method: 'POST', url: '/v1/voice/profile', headers: { 'x-genx-user-id': uids[i]! },
+        payload: {
+          voiceHandle: `solaris_${i}`, displayName: `Guest ${i}`, ageYears: 24,
+          gender: i % 2 === 0 ? 'FEMALE' : 'MALE', acceptedRules: true, idempotencyKey: randomUUID(),
+          avatarConfig: { base: i % 2 === 0 ? 'FEMALE' : 'MALE', skinTone: '#c5875f', hair: 2, outfit: 4, shoes: 1, glasses: 3 },
+        },
+      });
+      expect(r.statusCode).toBe(201);
+      expect(r.json().profile.avatarConfig.hair).toBe(2);
+      expect(r.json().profile.avatarConfig.outfit).toBe(4);
+    }
+
+    // Update 3D avatar customization
+    const patchAvatar = await app.inject({
+      method: 'PATCH', url: '/v1/voice/profile/me', headers: { 'x-genx-user-id': uids[0]! },
+      payload: { avatarConfig: { base: 'FEMALE', skinTone: '#8e5535', hair: 4, outfit: 2, shoes: 3, glasses: 1 } },
+    });
+    expect(patchAvatar.statusCode).toBe(200);
+    expect(patchAvatar.json().profile.avatarConfig.hair).toBe(4);
+
+    // Create default 3D hall (6 player sofas + 1 Boss Sofa, Companion Seat OFF)
+    const created = await app.inject({
+      method: 'POST', url: '/v1/voice/rooms', headers: { 'x-genx-user-id': uids[0]! },
+      payload: { title: 'Solaris Penthouse', idempotencyKey: randomUUID() },
+    });
+    expect(created.statusCode).toBe(201);
+    const roomId = created.json().room.id as string;
+    const initSeats = created.json().room.seats as Array<{ seatIndex: number; isHostSeat: boolean; isPartnerSeat: boolean }>;
+    expect(initSeats).toHaveLength(7); // Boss Sofa 0 + 6 Player Sofas (1..6)
+    expect(initSeats.some((s) => s.seatIndex === 100)).toBe(false);
+
+    // 7 more users join (total 8 OK); 9th user blocked with 409 VOICE_ROOM_FULL
+    for (let i = 1; i <= 7; i += 1) {
+      expect((await app.inject({ method: 'POST', url: `/v1/voice/rooms/${roomId}/join`, headers: { 'x-genx-user-id': uids[i]! }, payload: {} })).statusCode).toBe(200);
+    }
+    const ninth = await app.inject({ method: 'POST', url: `/v1/voice/rooms/${roomId}/join`, headers: { 'x-genx-user-id': uids[8]! }, payload: {} });
+    expect(ninth.statusCode).toBe(409);
+    expect(ninth.json().code).toBe('VOICE_ROOM_FULL');
+
+    // Boss Sofa (0) strictly Leader-only; Leader can sit, Guest 1 rejected with 403
+    expect((await app.inject({ method: 'POST', url: `/v1/voice/rooms/${roomId}/seats`, headers: { 'x-genx-user-id': uids[1]! }, payload: { action: 'TAKE', seatIndex: 0 } })).statusCode).toBe(403);
+    expect((await app.inject({ method: 'POST', url: `/v1/voice/rooms/${roomId}/seats`, headers: { 'x-genx-user-id': uids[0]! }, payload: { action: 'TAKE', seatIndex: 0 } })).statusCode).toBe(200);
+
+    // Unseated player can toggle mic and receive canPublish audio token
+    expect((await app.inject({ method: 'POST', url: `/v1/voice/rooms/${roomId}/seats`, headers: { 'x-genx-user-id': uids[1]! }, payload: { action: 'SET_MIC', micOn: true } })).statusCode).toBe(200);
+    const tok = await app.inject({ method: 'POST', url: `/v1/voice/rooms/${roomId}/audio-token`, headers: { 'x-genx-user-id': uids[1]! } });
+    expect(tok.statusCode).toBe(200);
+    expect(tok.json().canPublish).toBe(true);
+
+    // Leader toggles Extra Companion Seat ON -> Guest 1 sits on Seat 100 -> Leader toggles OFF -> Seat 100 removed
+    const toggleOn = await app.inject({ method: 'PATCH', url: `/v1/voice/rooms/${roomId}`, headers: { 'x-genx-user-id': uids[0]! }, payload: { partnerSeatEnabled: true, idempotencyKey: randomUUID() } });
+    expect(toggleOn.statusCode).toBe(200);
+    expect((toggleOn.json().room.seats as Array<{ seatIndex: number }>).some((s) => s.seatIndex === 100)).toBe(true);
+    expect((await app.inject({ method: 'POST', url: `/v1/voice/rooms/${roomId}/seats`, headers: { 'x-genx-user-id': uids[1]! }, payload: { action: 'TAKE', seatIndex: 100 } })).statusCode).toBe(200);
+    const toggleOff = await app.inject({ method: 'PATCH', url: `/v1/voice/rooms/${roomId}`, headers: { 'x-genx-user-id': uids[0]! }, payload: { partnerSeatEnabled: false, idempotencyKey: randomUUID() } });
+    expect((toggleOff.json().room.seats as Array<{ seatIndex: number }>).some((s) => s.seatIndex === 100)).toBe(false);
+
+    // Temporary hall closes & vanishes from lobby when all 8 users leave
+    for (let i = 0; i < 8; i += 1) {
+      const lv = await app.inject({ method: 'POST', url: `/v1/voice/rooms/${roomId}/leave`, headers: { 'x-genx-user-id': uids[i]! }, payload: {} });
+      if (i === 7) expect(lv.json().ended).toBe(true);
+    }
+    const lobby = await app.inject({ method: 'GET', url: '/v1/voice/rooms?tab=POPULAR', headers: { 'x-genx-user-id': uids[0]! } });
+    expect((lobby.json().items as Array<{ id: string }>).some((r) => r.id === roomId)).toBe(false);
 
     await app.close();
   });
