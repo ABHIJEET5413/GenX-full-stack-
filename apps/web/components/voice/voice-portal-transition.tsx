@@ -1,11 +1,12 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { FastForward, Radio, Volume2, VolumeX } from 'lucide-react';
-import { useLocale } from '../app-providers';
+import { FastForward, Sparkles, Volume2, VolumeX } from 'lucide-react';
 import { playPortalWarpSound } from './voice-ambient-audio';
-import s from './voice-portal-transition.module.css';
 
+/**
+ * Polished Solaris Penthouse loading & arrival transition screen.
+ */
 export function VoicePortalTransition({
   direction,
   repeatVisit,
@@ -19,10 +20,9 @@ export function VoicePortalTransition({
   onToggleSound: () => void;
   onComplete: () => void;
 }) {
-  const { tr } = useLocale();
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const doneRef = useRef(false);
   const [fading, setFading] = useState(false);
+  const [progress, setProgress] = useState(12);
 
   const finish = () => {
     if (doneRef.current) return;
@@ -33,112 +33,127 @@ export function VoicePortalTransition({
 
   useEffect(() => {
     const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const durationMs = reduced ? 220 : direction === 'exit' ? 580 : repeatVisit ? 650 : 1_550;
+    const durationMs = reduced ? 200 : direction === 'exit' ? 520 : repeatVisit ? 650 : 1_350;
     playPortalWarpSound(direction, soundMuted);
+
+    const start = performance.now();
+    const tick = window.setInterval(() => {
+      const pct = Math.min(100, Math.round(((performance.now() - start) / durationMs) * 100));
+      setProgress(pct);
+    }, 36);
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter') finish();
     };
     window.addEventListener('keydown', onKey);
     const timer = window.setTimeout(finish, durationMs);
-
-    const canvas = canvasRef.current;
-    if (!canvas || reduced) {
-      return () => { window.clearTimeout(timer); window.removeEventListener('keydown', onKey); };
-    }
-
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return () => { window.clearTimeout(timer); window.removeEventListener('keydown', onKey); };
-
-    const stars = Array.from({ length: 120 }, (_, i) => ({
-      angle: (i / 120) * Math.PI * 2 + Math.random() * 0.25,
-      dist: 18 + Math.random() * Math.max(w, h) * 0.55,
-      speed: 220 + Math.random() * 480,
-      color: i % 3 === 0 ? '#fbbf24' : i % 3 === 1 ? '#2dd4bf' : '#c4b5fd',
-      width: 1.2 + Math.random() * 2.2,
-    }));
-
-    const start = performance.now();
-    let raf = 0;
-    const draw = (now: number) => {
-      const elapsed = Math.max(0, now - start);
-      const t = Math.min(1, elapsed / durationMs);
-      ctx.save();
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, w, h);
-
-      const cx = w / 2;
-      const cy = h / 2;
-      // Bending space concentric portal rings
-      for (let r = 0; r < 6; r += 1) {
-        const phase = direction === 'enter' ? (t * 2.4 + r / 6) % 1 : 1 - ((t * 2.2 + r / 6) % 1);
-        const radius = 36 + Math.pow(phase, 1.5) * Math.hypot(cx, cy);
-        ctx.beginPath();
-        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-        ctx.strokeStyle = r % 2 === 0 ? `rgba(251,191,36,${(1 - phase) * 0.42})` : `rgba(45,212,191,${(1 - phase) * 0.46})`;
-        ctx.lineWidth = 1.5 + (1 - phase) * 3;
-        ctx.stroke();
-      }
-
-      // Starlight radial streaks warping toward the portal
-      for (const st of stars) {
-        const move = (elapsed / 1000) * st.speed * (direction === 'enter' ? 1 : -1);
-        const maxR = Math.hypot(cx, cy);
-        const d1 = ((st.dist + move) % maxR + maxR) % maxR;
-        const tailLen = Math.min(68, 12 + (d1 / maxR) * 58);
-        const d0 = Math.max(8, d1 - tailLen);
-        ctx.beginPath();
-        ctx.moveTo(cx + Math.cos(st.angle) * d0, cy + Math.sin(st.angle) * d0);
-        ctx.lineTo(cx + Math.cos(st.angle) * d1, cy + Math.sin(st.angle) * d1);
-        ctx.strokeStyle = st.color;
-        ctx.globalAlpha = Math.min(0.85, d1 / (maxR * 0.35));
-        ctx.lineWidth = st.width;
-        ctx.stroke();
-      }
-      ctx.restore();
-      if (!doneRef.current) raf = window.requestAnimationFrame(draw);
-    };
-    raf = window.requestAnimationFrame(draw);
-
     return () => {
+      window.clearInterval(tick);
       window.clearTimeout(timer);
       window.removeEventListener('keydown', onKey);
-      window.cancelAnimationFrame(raf);
     };
   }, [direction, repeatVisit, soundMuted]);
 
   return (
     <div
-      className={`${s.portalOverlay} ${fading ? s.portalExiting : ''}`}
       role="status"
       aria-live="polite"
       data-testid="voice-portal-transition"
       data-portal-direction={direction}
+      style={{
+        position: 'fixed',
+        inset: 0,
+        zIndex: 2000,
+        display: 'grid',
+        placeItems: 'center',
+        background:
+          'radial-gradient(circle at 50% 34%, rgba(229, 184, 105, 0.2), transparent 48%), linear-gradient(180deg, #0b0d16 0%, #090a0f 100%)',
+        color: '#f5efe6',
+        opacity: fading ? 0 : 1,
+        transition: 'opacity 0.2s ease',
+      }}
     >
-      <canvas ref={canvasRef} className={s.portalCanvas} aria-hidden="true" />
-      <div className={s.portalControls}>
-        <button type="button" className={s.portalBtn} onClick={onToggleSound} aria-label="Toggle portal sound">
-          {soundMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
-          <span>{tr('voice.ambientSound')}</span>
+      <div style={{ position: 'absolute', top: 20, right: 24, display: 'flex', gap: 8 }}>
+        <button
+          type="button"
+          onClick={onToggleSound}
+          aria-label="Toggle sound"
+          style={{
+            height: 34,
+            padding: '0 13px',
+            borderRadius: 999,
+            border: '1px solid rgba(229,184,105,0.28)',
+            background: 'rgba(15,17,26,0.75)',
+            color: '#f5efe6',
+            fontSize: '0.75rem',
+            fontWeight: 700,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 6,
+            cursor: 'pointer',
+          }}
+        >
+          {soundMuted ? <VolumeX size={14} /> : <Volume2 size={14} color="#e5b869" />}
+          <span>{soundMuted ? 'Muted' : 'Audio On'}</span>
         </button>
-        <button type="button" className={s.portalBtn} onClick={finish} data-testid="voice-portal-skip">
-          <FastForward size={14} />
-          <span>{tr('voice.portalSkip')}</span>
+        <button
+          type="button"
+          onClick={finish}
+          data-testid="voice-portal-skip"
+          style={{
+            height: 34,
+            padding: '0 13px',
+            borderRadius: 999,
+            border: '1px solid rgba(229,184,105,0.42)',
+            background: 'rgba(229,184,105,0.14)',
+            color: '#f7dba0',
+            fontSize: '0.75rem',
+            fontWeight: 700,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 6,
+            cursor: 'pointer',
+          }}
+        >
+          <FastForward size={14} /> Skip
         </button>
       </div>
-      <div className={s.portalCore}>
-        <div className={s.portalRing}>
-          <Radio size={40} strokeWidth={1.8} />
+
+      <div style={{ display: 'grid', justifyItems: 'center', gap: 14, width: 'min(380px, 90vw)', textAlign: 'center' }}>
+        <div
+          style={{
+            width: 72,
+            height: 72,
+            borderRadius: 22,
+            display: 'grid',
+            placeItems: 'center',
+            background: 'linear-gradient(145deg, rgba(229,184,105,0.28), rgba(58,37,24,0.6))',
+            border: '1px solid rgba(229,184,105,0.55)',
+            boxShadow: '0 0 42px rgba(229,184,105,0.28)',
+            color: '#f7dba0',
+          }}
+        >
+          <Sparkles size={30} />
         </div>
-        <span className={s.portalRealmTag}>{tr('voice.realmName')}</span>
-        <h1 className={s.portalTitle}>
-          {direction === 'enter' ? tr('voice.portalEntering') : tr('voice.portalExiting')}
+        <span style={{ fontSize: '0.7rem', fontWeight: 800, letterSpacing: '0.18em', textTransform: 'uppercase', color: '#e5b869' }}>
+          GenX · Solaris Penthouse 3D
+        </span>
+        <h1 style={{ margin: 0, fontSize: '1.42rem', fontWeight: 800, letterSpacing: '-0.02em' }}>
+          {direction === 'enter' ? 'Preparing the Penthouse Lounge' : 'Returning to GenX'}
         </h1>
+        <div style={{ width: '100%', height: 5, borderRadius: 999, background: 'rgba(245,239,230,0.1)', overflow: 'hidden' }}>
+          <div
+            style={{
+              width: `${progress}%`,
+              height: '100%',
+              background: 'linear-gradient(90deg, #c69142, #f7dba0)',
+              transition: 'width 60ms linear',
+            }}
+          />
+        </div>
+        <span style={{ fontSize: '0.74rem', color: 'rgba(245,239,230,0.56)' }}>
+          {direction === 'enter' ? `Loading 3D lighting, shaders & spatial audio · ${progress}%` : 'Closing session…'}
+        </span>
       </div>
     </div>
   );

@@ -32,28 +32,24 @@ export async function prismaSeatAction(
     });
   } else if (input.action === 'SET_MIC') {
     const mySeat = room.seats.find((s) => s.occupantProfileId === actor.id);
-    if (!mySeat) throw new VoiceError(403, 'NOT_SEATED', 'Take a seat before turning on your mic.');
-    if (mySeat.mutedByHost && input.micOn) throw new VoiceError(403, 'MUTED_BY_HOST', 'A moderator muted your seat.');
-    await prisma.voiceRoomSeat.update({ where: { id: mySeat.id }, data: { micOn: Boolean(input.micOn) } });
+    if (mySeat) {
+      if (mySeat.mutedByHost && input.micOn) throw new VoiceError(403, 'MUTED_BY_HOST', 'A moderator muted your seat.');
+      await prisma.voiceRoomSeat.update({ where: { id: mySeat.id }, data: { micOn: Boolean(input.micOn) } });
+    }
   } else if (input.action === 'TAKE' || input.action === 'SHIFT' || input.action === 'ACCEPT_INVITE') {
     const idx = input.action === 'ACCEPT_INVITE' ? member.invitedSeatIdx : input.seatIndex;
     if (idx === null || idx === undefined) throw new VoiceError(400, 'SEAT_INDEX_REQUIRED', 'Choose a seat.');
     const seat = room.seats.find((s) => s.seatIndex === idx);
     if (!seat) throw new VoiceError(404, 'SEAT_NOT_FOUND', 'Seat not found.');
     if (seat.locked && !isStaff) throw new VoiceError(403, 'SEAT_LOCKED', 'Seat is locked.');
-    if (seat.isHostSeat && !isOwner) throw new VoiceError(403, 'HOST_SEAT_ONLY', 'Host seat only.');
+    if (seat.isHostSeat && !isOwner) throw new VoiceError(403, 'HOST_SEAT_ONLY', 'The Leader Sofa is reserved exclusively for the room leader.');
+    if (seat.isPartnerSeat && isOwner) throw new VoiceError(403, 'PARTNER_SEAT_ONLY', 'The companion seat beside the Leader Sofa is for a guest.');
     const invited = member.invitedSeatIdx === idx;
     if (room.seatApprovalRequired && !isStaff && !invited && input.action === 'TAKE') {
       throw new VoiceError(403, 'SEAT_APPROVAL_REQUIRED', 'Host seat approval required.');
     }
     if (seat.genderRule === 'MALE' && actor.gender !== 'MALE') throw new VoiceError(403, 'SEAT_GENDER_RESTRICTED', 'Male seats only (1–5).');
     if (seat.genderRule === 'FEMALE' && actor.gender !== 'FEMALE') throw new VoiceError(403, 'SEAT_GENDER_RESTRICTED', 'Female seats only (6–10).');
-    if (seat.isPartnerSeat) {
-      const bond = await prisma.voicePartnerBond.findFirst({
-        where: { status: 'ACTIVE', OR: [{ requesterId: room.ownerProfileId, recipientId: actor.id }, { requesterId: actor.id, recipientId: room.ownerProfileId }] },
-      });
-      if (!bond && !invited) throw new VoiceError(403, 'PARTNER_SEAT_RESTRICTED', 'Reserved for host’s bonded Partner or invited co-seat.');
-    }
 
     await prisma.$transaction(async (tx) => {
       const prev = await tx.voiceRoomSeat.findFirst({ where: { roomId, occupantProfileId: actor.id } });

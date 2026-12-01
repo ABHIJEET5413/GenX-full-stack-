@@ -3,6 +3,7 @@ import {
   computeBondTier,
   computeVoiceLevel,
   VOICE_COMMUNITY_RULES,
+  VOICE_MAX_ROOM_USERS,
   VOICE_ROOM_BACKGROUNDS,
   type VoiceRoomBackgroundId,
   type VoiceRoomPrivacy,
@@ -47,7 +48,7 @@ export function buildRoomSeats(
   roomType: VoiceRoomType,
   seatCount: number,
   partnerSeatEnabled: boolean,
-  ownerProfileId: string,
+  _ownerProfileId: string,
 ): Map<number, StoredSeat> {
   const seats = new Map<number, StoredSeat>();
   seats.set(0, {
@@ -58,7 +59,7 @@ export function buildRoomSeats(
     locked: false,
     mutedByHost: false,
     micOn: false,
-    occupantProfileId: ownerProfileId,
+    occupantProfileId: null,
     disconnectedAtMs: null,
   });
   if (partnerSeatEnabled) {
@@ -208,6 +209,10 @@ export function joinVoiceRoom(
     throw new VoiceError(403, 'VOICE_ROOM_BANNED', 'You have been removed from this room.');
   }
   const existing = room.members.get(prof.id);
+  const activeCount = [...room.members.values()].filter((m) => m.active).length;
+  if (!existing?.active && activeCount >= VOICE_MAX_ROOM_USERS) {
+    throw new VoiceError(409, 'VOICE_ROOM_FULL', `This hall is full (${VOICE_MAX_ROOM_USERS}/${VOICE_MAX_ROOM_USERS} players).`);
+  }
   if (!existing && room.privacy === 'PASSCODE' && room.ownerProfileId !== prof.id) {
     if (!passcode || hashRoomPasscode(passcode) !== room.passcodeHash) {
       throw new VoiceError(403, 'VOICE_ROOM_PASSCODE_INVALID', 'Enter the 4-digit room passcode to enter.');
@@ -393,8 +398,10 @@ export function updateVoiceRoom(
         seatIndex: 100, genderRule: 'ANY', isHostSeat: false, isPartnerSeat: true,
         locked: false, mutedByHost: false, micOn: false, occupantProfileId: null, disconnectedAtMs: null,
       });
+      notices.push(`${prof.displayName} opened the extra seat beside the Leader Sofa.`);
     } else if (!input.partnerSeatEnabled) {
       room.seats.delete(100);
+      notices.push(`${prof.displayName} closed the extra seat beside the Leader Sofa.`);
     }
   }
   if (input.seatCount !== undefined && isOwner && room.roomType === 'OPEN_SEATS' && input.seatCount !== room.seatCount) {

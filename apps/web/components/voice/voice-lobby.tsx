@@ -1,21 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  ArrowLeft,
-  Coins,
-  Flame,
-  Heart,
-  Plus,
-  Radio,
-  RefreshCw,
-  Settings,
-  Sparkles,
-  Trophy,
-  Volume2,
-  VolumeX,
-  WifiOff,
-} from 'lucide-react';
+import { Flame, Heart, Plus, RefreshCw, Sparkles, WifiOff } from 'lucide-react';
 import { useToast } from '@genx/ui-kit';
 import { retainSharedSocket, subscribeSharedSocket } from '../../lib/dm-socket-bus';
 import {
@@ -25,17 +11,21 @@ import {
   type VoiceSelfProfileDto,
 } from '../../lib/voice-api';
 import { VOICE_LOBBY_TAGS } from '../../lib/voice-catalog';
-import { useLocale } from '../app-providers';
+import type { GraphicsQuality } from './engine/voice-3d-types';
+import { VoiceLobbyBackdrop3D } from './engine/voice-lobby-backdrop-3d';
 import { VoiceCreateRoomModal } from './voice-create-room-modal';
 import { VoiceLobbyCard } from './voice-lobby-card';
+import { VoiceLobbyHeader } from './voice-lobby-header';
 import { VoiceMissionsModal } from './voice-missions-modal';
 import { VoiceProfileEditorModal } from './voice-profile-editor-modal';
 import { VoiceRankingsModal } from './voice-rankings-modal';
-import s from './voice-lobby.module.css';
+import sol from './voice-solaris.module.css';
 
 export function VoiceLobby({
   myUserId,
   profile,
+  graphicsQuality,
+  onGraphicsQualityChange,
   ambientOn,
   soundMuted,
   onToggleAmbient,
@@ -45,6 +35,8 @@ export function VoiceLobby({
 }: {
   myUserId: string;
   profile: VoiceSelfProfileDto;
+  graphicsQuality: GraphicsQuality;
+  onGraphicsQualityChange: (q: GraphicsQuality) => void;
   ambientOn: boolean;
   soundMuted: boolean;
   onToggleAmbient: () => void;
@@ -52,9 +44,8 @@ export function VoiceLobby({
   onEnterRoom: (room: VoiceRoomDetailDto) => void;
   onExitRealm: () => void;
 }) {
-  const { tr } = useLocale();
   const { addToast } = useToast();
-  const [tab, setTab] = useState<'POPULAR' | 'NEW' | 'CIRCLE' | 'FOLLOWING' | 'RECENT'>('POPULAR');
+  const [tab, setTab] = useState<'POPULAR' | 'NEW' | 'FOLLOWING' | 'RECENT'>('POPULAR');
   const [q, setQ] = useState('');
   const [language, setLanguage] = useState('ALL');
   const [tag, setTag] = useState('ALL');
@@ -86,7 +77,7 @@ export function VoiceLobby({
         lastEventAtRef.current = 0;
       }
     } catch (err: unknown) {
-      setError((err as { serverMessage?: string })?.serverMessage || 'Could not load Voice Rooms.');
+      setError((err as { serverMessage?: string })?.serverMessage || 'Could not load public 3D halls.');
     } finally {
       setLoading(false);
       setLoadingMore(false);
@@ -146,14 +137,14 @@ export function VoiceLobby({
       setPasscodeRoom(null);
       onEnterRoom(joined.room);
     } catch (err: unknown) {
-      addToast('error', (err as { serverMessage?: string })?.serverMessage || 'Could not enter room.');
+      addToast('error', (err as { serverMessage?: string })?.serverMessage || 'Could not enter hall.');
     }
   };
 
   const handleBondReply = async (bondId: string, action: 'ACCEPT' | 'DECLINE') => {
     try {
       await voiceApi.respondBond(bondId, action);
-      addToast('success', action === 'ACCEPT' ? 'Bond formed! Enjoy your Partner halo & co-seat.' : 'Bond request declined.');
+      addToast('success', action === 'ACCEPT' ? 'Bond formed! Your halo now shines inside the 3D hall.' : 'Bond declined.');
       const me = await voiceApi.getMe();
       if (me.profile) onProfileChange(me.profile);
     } catch (err: unknown) {
@@ -164,79 +155,75 @@ export function VoiceLobby({
   const incomingBonds = profile.pendingBonds.filter((b) => b.direction === 'INCOMING');
 
   return (
-    <div className={s.realmShell} data-testid="voice-lobby">
-      <div className={s.inner}>
+    <div className={sol.shell} data-testid="voice-lobby">
+      <VoiceLobbyBackdrop3D />
+      <div className={sol.backdropVignette} />
+
+      <div className={sol.lobbyContainer}>
         {offline && (
-          <div className={s.emptyPanel} style={{ padding: 12, display: 'flex', justifyContent: 'center' }} role="status">
-            <WifiOff size={15} /> You appear offline. Live voice rooms will reconnect automatically.
+          <div className={sol.emptyCard} style={{ padding: 14, display: 'flex', justifyContent: 'center' }} role="status">
+            <WifiOff size={15} /> Offline — public halls will reconnect automatically.
           </div>
         )}
 
-        <header className={s.topHeader}>
-          <div className={s.brandGroup}>
-            <div className={s.brandOrb}><Radio size={20} /></div>
-            <div>
-              <h1 className={s.brandTitle}>{tr('voice.title')}</h1>
-              <p className={s.brandSub}>{tr('voice.realmName')} · {profile.levelEmoji} {profile.displayName} (@{profile.voiceHandle})</p>
-            </div>
-          </div>
-
-          <div className={s.headerActions}>
-            <button type="button" className={s.coinPill} onClick={() => setMissionsOpen(true)} data-testid="voice-header-coins-btn">
-              <Coins size={15} />
-              <span data-testid="voice-coin-balance">{profile.coinBalance.toLocaleString()}</span>
-              {profile.claimableMissionsCount > 0 && <span className={s.claimDot}>{profile.claimableMissionsCount}</span>}
-            </button>
-            <button type="button" className={s.ghostBtn} onClick={() => setRankingsOpen(true)} data-testid="voice-rankings-btn">
-              <Trophy size={14} /> {tr('voice.rankings')}
-            </button>
-            <button type="button" className={s.ghostBtn} onClick={() => setEditorOpen(true)} data-testid="voice-edit-profile-btn">
-              <Settings size={14} /> {tr('voice.myProfile')}
-            </button>
-            <button type="button" className={s.ghostBtn} onClick={onToggleAmbient} aria-label="Toggle ambient sound">
-              {ambientOn ? <Volume2 size={14} color="#2dd4bf" /> : <VolumeX size={14} />}
-            </button>
-            <button type="button" className={s.createBtn} onClick={() => setCreateOpen(true)} data-testid="voice-open-create-btn">
-              <Plus size={16} /> {tr('voice.createRoom')}
-            </button>
-            <button type="button" className={s.ghostBtn} onClick={onExitRealm} data-testid="voice-exit-realm-btn">
-              <ArrowLeft size={14} /> {tr('voice.exitRealm')}
-            </button>
-          </div>
-        </header>
+        <VoiceLobbyHeader
+          profile={profile}
+          graphicsQuality={graphicsQuality}
+          onGraphicsQualityChange={onGraphicsQualityChange}
+          ambientOn={ambientOn}
+          soundMuted={soundMuted}
+          onToggleAmbient={onToggleAmbient}
+          onOpenMissions={() => setMissionsOpen(true)}
+          onOpenRankings={() => setRankingsOpen(true)}
+          onOpenEditor={() => setEditorOpen(true)}
+          onOpenCreate={() => setCreateOpen(true)}
+          onExitRealm={onExitRealm}
+        />
 
         {incomingBonds.map((b) => (
-          <div key={b.bondId} className={s.bondInviteBar} data-testid={`voice-bond-invite-${b.bondId}`}>
+          <div
+            key={b.bondId}
+            data-testid={`voice-bond-invite-${b.bondId}`}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+              padding: '12px 18px',
+              borderRadius: 16,
+              border: '1px solid rgba(244,114,182,0.4)',
+              background: 'rgba(24,14,26,0.82)',
+            }}
+          >
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: '0.84rem', fontWeight: 700 }}>
-              <Heart size={16} color="#f472b6" />
-              {b.partner.levelEmoji} {b.partner.displayName} invited you to become {b.bondType === 'PARTNER' ? 'Partners 💞' : 'Besties ✨'}!
+              <Heart size={15} color="#f472b6" />
+              {b.partner.displayName} invited you to become {b.bondType === 'PARTNER' ? 'Bonded Partners' : 'Besties'}!
             </span>
             <div style={{ display: 'flex', gap: 8 }}>
-              <button type="button" className={s.createBtn} style={{ height: 32 }} onClick={() => void handleBondReply(b.bondId, 'ACCEPT')} data-testid={`voice-bond-accept-${b.bondId}`}>
-                {tr('voice.acceptBond')}
+              <button type="button" className={sol.goldBtn} style={{ height: 32 }} onClick={() => void handleBondReply(b.bondId, 'ACCEPT')} data-testid={`voice-bond-accept-${b.bondId}`}>
+                Accept
               </button>
-              <button type="button" className={s.ghostBtn} style={{ height: 32 }} onClick={() => void handleBondReply(b.bondId, 'DECLINE')}>
-                {tr('voice.declineBond')}
+              <button type="button" className={sol.ghostBtn} style={{ height: 32 }} onClick={() => void handleBondReply(b.bondId, 'DECLINE')}>
+                Decline
               </button>
             </div>
           </div>
         ))}
 
-        <div className={s.controlsRow}>
-          <div className={s.tabsBar} role="tablist">
+        <div className={sol.controlStrip}>
+          <div className={sol.tabRail} role="tablist">
             {([
-              ['POPULAR', tr('voice.tabPopular'), Flame],
-              ['NEW', tr('voice.tabNew'), Sparkles],
-              ['CIRCLE', tr('voice.tabCircle'), Radio],
-              ['FOLLOWING', tr('voice.tabFollowing'), Heart],
-              ['RECENT', tr('voice.tabRecent'), RefreshCw],
+              ['POPULAR', 'Popular Halls', Flame],
+              ['NEW', 'Newly Opened', Sparkles],
+              ['FOLLOWING', 'Following', Heart],
+              ['RECENT', 'Recent', RefreshCw],
             ] as const).map(([key, label, Icon]) => (
               <button
                 key={key}
                 type="button"
                 role="tab"
                 aria-selected={tab === key}
-                className={`${s.tabBtn} ${tab === key ? s.tabBtnActive : ''}`}
+                className={`${sol.tabPill} ${tab === key ? sol.tabPillActive : ''}`}
                 onClick={() => setTab(key)}
                 data-testid={`voice-tab-${key}`}
               >
@@ -245,66 +232,74 @@ export function VoiceLobby({
             ))}
           </div>
 
-          <div className={s.filterGroup}>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
             <input
-              className={s.searchInput}
+              className={sol.searchInput}
+              style={{ width: 240 }}
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder={tr('voice.searchPlaceholder')}
+              placeholder="Search halls, topics, or leaders…"
               data-testid="voice-lobby-search"
             />
-            <select className={s.selectInput} value={language} onChange={(e) => setLanguage(e.target.value)} aria-label="Language filter">
+            <select className={sol.selectInput} value={language} onChange={(e) => setLanguage(e.target.value)} aria-label="Language filter">
               <option value="ALL">All languages</option>
               <option value="en">English</option>
               <option value="hi">Hindi</option>
               <option value="es">Spanish</option>
               <option value="ja">Japanese</option>
             </select>
-            <button type="button" className={s.ghostBtn} onClick={() => void fetchRooms(undefined, false, false)} aria-label="Refresh">
+            <button type="button" className={sol.ghostBtn} onClick={() => void fetchRooms(undefined, false, false)} aria-label="Refresh halls">
               <RefreshCw size={14} />
             </button>
           </div>
         </div>
 
-        <div className={s.tagRow}>
-          <button type="button" className={`${s.tagChip} ${tag === 'ALL' ? s.tagChipActive : ''}`} onClick={() => setTag('ALL')}>All Topics</button>
+        <div className={sol.tagStrip}>
+          <button type="button" className={`${sol.tagChip} ${tag === 'ALL' ? sol.tagChipActive : ''}`} onClick={() => setTag('ALL')}>
+            All Topics
+          </button>
           {VOICE_LOBBY_TAGS.map((t) => (
-            <button key={t} type="button" className={`${s.tagChip} ${tag === t ? s.tagChipActive : ''}`} onClick={() => setTag(t)}>
+            <button key={t} type="button" className={`${sol.tagChip} ${tag === t ? sol.tagChipActive : ''}`} onClick={() => setTag(t)}>
               #{t}
             </button>
           ))}
         </div>
 
         {error && (
-          <div className={s.emptyPanel} role="alert" data-testid="voice-lobby-error">
+          <div className={sol.emptyCard} role="alert" data-testid="voice-lobby-error">
             <strong>{error}</strong>
-            <button type="button" className={s.ghostBtn} onClick={() => void fetchRooms(undefined, false, false)}><RefreshCw size={14} /> Retry</button>
+            <button type="button" className={sol.ghostBtn} onClick={() => void fetchRooms(undefined, false, false)}>
+              <RefreshCw size={14} /> Retry
+            </button>
           </div>
         )}
 
         {loading ? (
-          <div className={s.roomsGrid}>
-            <div className={s.skeletonCard} />
-            <div className={s.skeletonCard} />
-            <div className={s.skeletonCard} />
+          <div className={sol.hallGrid}>
+            {[0, 1, 2].map((idx) => (
+              <div key={idx} className={sol.hallCard} style={{ height: 240, opacity: 0.45 }} />
+            ))}
           </div>
         ) : rooms.length === 0 ? (
-          <div className={s.emptyPanel} data-testid="voice-lobby-empty">
-            <Radio size={28} color="#fbbf24" />
-            <p style={{ margin: 0, fontWeight: 700 }}>{tr('voice.emptyLobby')}</p>
-            <button type="button" className={s.createBtn} onClick={() => setCreateOpen(true)}>
-              <Plus size={15} /> {tr('voice.createRoom')}
+          <div className={sol.emptyCard} data-testid="voice-lobby-empty">
+            <Sparkles size={30} color="#e5b869" />
+            <h2 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800 }}>No Live 3D Halls Right Now</h2>
+            <p style={{ margin: 0, fontSize: '0.84rem', color: 'rgba(245,239,230,0.68)', maxWidth: 440 }}>
+              Be the first to open a Solaris Penthouse hall. Up to 8 players can walk in, mingle, sit on lounge sofas, speak live, and exchange 3D gifts. Halls close automatically when empty.
+            </p>
+            <button type="button" className={sol.goldBtn} onClick={() => setCreateOpen(true)}>
+              <Plus size={15} /> Open New Hall
             </button>
           </div>
         ) : (
           <>
-            <div className={s.roomsGrid} data-testid="voice-rooms-grid">
+            <div className={sol.hallGrid} data-testid="voice-rooms-grid">
               {rooms.map((r) => <VoiceLobbyCard key={r.id} room={r} onEnter={(room) => void enterRoom(room)} />)}
             </div>
             {nextCursor && (
               <div style={{ display: 'flex', justifyContent: 'center' }}>
-                <button type="button" className={s.ghostBtn} disabled={loadingMore} onClick={() => void fetchRooms(nextCursor, true, false)}>
-                  {loadingMore ? 'Loading…' : tr('voice.loadMore')}
+                <button type="button" className={sol.ghostBtn} disabled={loadingMore} onClick={() => void fetchRooms(nextCursor, true, false)}>
+                  {loadingMore ? 'Loading…' : 'Load More Halls'}
                 </button>
               </div>
             )}
@@ -317,7 +312,7 @@ export function VoiceLobby({
         open={rankingsOpen}
         onClose={() => setRankingsOpen(false)}
         onSelectRoom={(rid) => {
-          void voiceApi.joinRoom(rid).then((r) => onEnterRoom(r.room)).catch(() => addToast('error', 'Room is closed or passcode protected.'));
+          void voiceApi.joinRoom(rid).then((r) => onEnterRoom(r.room)).catch(() => addToast('error', 'Hall is closed, full, or passcode protected.'));
         }}
       />
       <VoiceMissionsModal
@@ -330,13 +325,12 @@ export function VoiceLobby({
         <VoiceProfileEditorModal profile={profile} onUpdated={onProfileChange} onClose={() => setEditorOpen(false)} />
       )}
       {passcodeRoom && (
-        <div className={s.modalBackdrop} onClick={() => setPasscodeRoom(null)}>
-          <div className={s.modalCard} style={{ maxWidth: 380 }} onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ margin: 0 }}>Enter Room Passcode</h3>
-            <p style={{ margin: 0, fontSize: '0.82rem', color: 'rgba(226,232,240,0.75)' }}>{passcodeRoom.title} requires a 4-digit PIN.</p>
+        <div className={sol.modalOverlay} onClick={() => setPasscodeRoom(null)}>
+          <div className={sol.modalSheet} style={{ maxWidth: 380 }} onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ margin: 0 }}>Enter Hall Passcode</h3>
+            <p style={{ margin: 0, fontSize: '0.82rem', color: 'rgba(245,239,230,0.72)' }}>{passcodeRoom.title} requires a 4-digit PIN.</p>
             <input
-              className={s.searchInput}
-              style={{ width: '100%' }}
+              className={sol.searchInput}
               value={pinInput}
               onChange={(e) => setPinInput(e.target.value.replace(/\D/g, '').slice(0, 4))}
               placeholder="4-digit PIN"
@@ -344,8 +338,10 @@ export function VoiceLobby({
               autoFocus
             />
             <div style={{ display: 'flex', gap: 8 }}>
-              <button type="button" className={s.createBtn} style={{ flex: 1, justifyContent: 'center' }} onClick={() => void enterRoom(passcodeRoom, pinInput)}>Unlock & Enter</button>
-              <button type="button" className={s.ghostBtn} onClick={() => setPasscodeRoom(null)}>Cancel</button>
+              <button type="button" className={sol.goldBtn} style={{ flex: 1, justifyContent: 'center' }} onClick={() => void enterRoom(passcodeRoom, pinInput)}>
+                Unlock & Enter
+              </button>
+              <button type="button" className={sol.ghostBtn} onClick={() => setPasscodeRoom(null)}>Cancel</button>
             </div>
           </div>
         </div>

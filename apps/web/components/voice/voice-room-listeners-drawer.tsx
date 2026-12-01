@@ -5,6 +5,7 @@ import { Check, Hand, UserPlus, Users, Volume2, X } from 'lucide-react';
 import { useToast } from '@genx/ui-kit';
 import { voiceApi, type VoiceRoomDetailDto } from '../../lib/voice-api';
 import s from './voice-room-stage.module.css';
+import sol from './voice-solaris.module.css';
 
 export function VoiceRoomListenersDrawer({
   open,
@@ -49,32 +50,32 @@ export function VoiceRoomListenersDrawer({
   };
 
   return (
-    <div className={s.drawerBackdrop} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className={s.drawerSheet} role="dialog" aria-modal="true" aria-label="Room Members" data-testid="voice-listeners-drawer">
+    <div className={sol.modalOverlay} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className={sol.modalSheet} style={{ width: 'min(480px, 100%)' }} role="dialog" aria-modal="true" aria-label="Hall Players" data-testid="voice-listeners-drawer">
         <div className={s.drawerHeader}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Users size={17} color="#2dd4bf" />
-            <h2 style={{ margin: 0, fontSize: '1.02rem', fontWeight: 900, color: '#f8fafc' }}>
-              In This Room ({room.members.length})
+            <Users size={17} color="#e5b869" />
+            <h2 style={{ margin: 0, fontSize: '1.04rem', fontWeight: 800, color: '#f5efe6' }}>
+              In This 3D Hall ({room.members.length}/8)
             </h2>
           </div>
-          <button type="button" className={s.iconBtn} onClick={onClose} aria-label="Close member list"><X size={16} /></button>
+          <button type="button" className={sol.ghostBtn} style={{ height: 32, padding: '0 10px' }} onClick={onClose} aria-label="Close member list"><X size={15} /></button>
         </div>
 
         {/* Master Room Volume */}
         <div className={s.volumeBar}>
-          <Volume2 size={15} color="#2dd4bf" />
-          <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#cbd5e1' }}>Room Voice Volume</span>
+          <Volume2 size={15} color="#e5b869" />
+          <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#f5efe6' }}>Hall Voice Volume</span>
           <input
             type="range"
             min={0}
             max={100}
             value={Math.round(masterVolume * 100)}
             onChange={(e) => onVolumeChange(Number(e.target.value) / 100)}
-            style={{ flex: 1, accentColor: '#2dd4bf' }}
+            style={{ flex: 1, accentColor: '#e5b869' }}
             aria-label="Room voice volume"
           />
-          <span style={{ fontSize: '0.74rem', color: '#fde68a', fontWeight: 800, minWidth: 34, textAlign: 'right' }}>
+          <span style={{ fontSize: '0.74rem', color: '#f7dba0', fontWeight: 800, minWidth: 34, textAlign: 'right' }}>
             {Math.round(masterVolume * 100)}%
           </span>
         </div>
@@ -124,7 +125,7 @@ export function VoiceRoomListenersDrawer({
 
         {/* Seated */}
         <div className={s.memberSection}>
-          <div className={s.memberSectionTitle}>On Seats ({seated.length})</div>
+          <div className={s.memberSectionTitle}>Seated on Sofas ({seated.length})</div>
           {seated.map((m) => (
             <div key={m.profile.profileId} className={s.memberRow}>
               <button type="button" className={s.memberIdentityBtn} onClick={() => { onClose(); onSelectProfile(m.profile.profileId); }}>
@@ -133,10 +134,10 @@ export function VoiceRoomListenersDrawer({
                 </span>
                 <div style={{ textAlign: 'left' }}>
                   <div style={{ fontWeight: 800, fontSize: '0.84rem', color: '#f8fafc' }}>
-                    {m.profile.displayName} <span style={{ fontSize: '0.72rem', color: '#fde68a' }}>{m.profile.levelEmoji} Lv.{m.profile.level}</span>
+                    {m.profile.displayName} <span style={{ fontSize: '0.72rem', color: '#fde68a' }}>Lv.{m.profile.level}</span>
                   </div>
                   <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>
-                    @{m.profile.voiceHandle} · {m.role === 'OWNER' ? 'Host' : m.role === 'MODERATOR' ? 'Moderator' : `Seat #${m.seatIndex}`}
+                    @{m.profile.voiceHandle} · {m.role === 'OWNER' ? 'Hall Leader' : m.role === 'MODERATOR' ? 'Moderator' : m.seatIndex === 100 ? 'Companion Seat' : `Sofa #${m.seatIndex}`}
                   </div>
                 </div>
               </button>
@@ -144,11 +145,11 @@ export function VoiceRoomListenersDrawer({
           ))}
         </div>
 
-        {/* Audience */}
+        {/* Walking */}
         <div className={s.memberSection}>
-          <div className={s.memberSectionTitle}>Listeners ({audience.length})</div>
+          <div className={s.memberSectionTitle}>Walking in Hall ({audience.length})</div>
           {audience.length === 0 ? (
-            <div style={{ fontSize: '0.78rem', color: '#94a3b8', padding: '6px 0' }}>Everyone in the room is currently seated.</div>
+            <div style={{ fontSize: '0.78rem', color: '#94a3b8', padding: '6px 0' }}>Everyone in the hall is currently seated.</div>
           ) : (
             audience.map((m) => (
               <div key={m.profile.profileId} className={s.memberRow}>
@@ -158,9 +159,9 @@ export function VoiceRoomListenersDrawer({
                   </span>
                   <div style={{ textAlign: 'left' }}>
                     <div style={{ fontWeight: 800, fontSize: '0.84rem', color: '#f8fafc' }}>
-                      {m.profile.displayName} <span style={{ fontSize: '0.72rem', color: '#fde68a' }}>{m.profile.levelEmoji} Lv.{m.profile.level}</span>
+                      {m.profile.displayName} <span style={{ fontSize: '0.72rem', color: '#fde68a' }}>Lv.{m.profile.level}</span>
                     </div>
-                    <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>@{m.profile.voiceHandle} · Listener</div>
+                    <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>@{m.profile.voiceHandle} · Walking</div>
                   </div>
                 </button>
                 {isStaff && firstOpenSeat && (

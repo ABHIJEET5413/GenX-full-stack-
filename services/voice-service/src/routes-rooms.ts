@@ -255,7 +255,8 @@ export function registerVoiceRoomRoutes(
       const profile = await repository.getSelfProfile(actor.userId);
       if (!profile) return reply.code(403).send({ code: 'VOICE_PROFILE_REQUIRED' });
       const mySeat = room.seats.find((s) => s.occupant?.profileId === profile.profileId);
-      const canPublish = Boolean(mySeat && !mySeat.mutedByHost);
+      const isInHall = room.members.some((m) => m.profile.profileId === profile.profileId);
+      const canPublish = Boolean(isInHall && !mySeat?.mutedByHost);
       if (!livekit) {
         return { configured: false, url: '', roomName: `voice-realm-${room.id}`, token: '', canPublish, expiresAt: new Date(Date.now() + 3600_000).toISOString() };
       }

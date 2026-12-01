@@ -3,6 +3,58 @@ import { z } from 'zod';
 export const voiceGenderSchema = z.enum(['MALE', 'FEMALE', 'NON_BINARY', 'PREFER_NOT_TO_SAY']);
 export type VoiceGender = z.infer<typeof voiceGenderSchema>;
 
+export const VOICE_MAX_ROOM_USERS = 8;
+
+export const voiceAvatarConfigSchema = z
+  .object({
+    base: z.enum(['MALE', 'FEMALE']),
+    skinTone: z.string().regex(/^#[0-9a-fA-F]{6}$/).default('#d9a886'),
+    hair: z.coerce.number().int().min(0).max(4).default(0),
+    outfit: z.coerce.number().int().min(0).max(4).default(0),
+    shoes: z.coerce.number().int().min(0).max(4).default(0),
+    glasses: z.coerce.number().int().min(0).max(4).default(0),
+  })
+  .strict();
+
+export type VoiceAvatarConfig = z.infer<typeof voiceAvatarConfigSchema>;
+
+export function defaultAvatarConfigForGender(gender: VoiceGender): VoiceAvatarConfig {
+  return {
+    base: gender === 'MALE' ? 'MALE' : 'FEMALE',
+    skinTone: '#d9a886',
+    hair: 0,
+    outfit: 0,
+    shoes: 0,
+    glasses: 0,
+  };
+}
+
+export function normalizeAvatarConfig(raw: unknown, gender: VoiceGender): VoiceAvatarConfig {
+  const fallback = defaultAvatarConfigForGender(gender);
+  const parsed = voiceAvatarConfigSchema.safeParse(raw);
+  if (!parsed.success) return fallback;
+  const lockedBase: 'MALE' | 'FEMALE' =
+    gender === 'MALE' ? 'MALE' : gender === 'FEMALE' ? 'FEMALE' : parsed.data.base;
+  return { ...parsed.data, base: lockedBase };
+}
+
+export const voiceAvatarMoveSchema = z
+  .object({
+    roomId: z.string().uuid(),
+    x: z.number().min(-18).max(18),
+    y: z.number().min(-2).max(4),
+    z: z.number().min(-18).max(18),
+    rotY: z.number().min(-Math.PI * 4).max(Math.PI * 4),
+    speed: z.number().min(0).max(10),
+    animState: z.enum(['IDLE', 'WALK', 'TURN', 'SIT', 'STAND', 'REACT']),
+    seatIndex: z.number().int().nullable(),
+    micOn: z.boolean(),
+    speaking: z.boolean(),
+  })
+  .strict();
+
+export type VoiceAvatarMovePayload = z.infer<typeof voiceAvatarMoveSchema>;
+
 export const voiceRoomTypeSchema = z.enum(['OPEN_SEATS', 'CIRCLE']);
 export type VoiceRoomType = z.infer<typeof voiceRoomTypeSchema>;
 
@@ -36,6 +88,7 @@ export const voiceProfileCreateSchema = z
     ageYears: z.coerce.number().int().min(1).max(120),
     gender: voiceGenderSchema,
     avatarUrl: z.string().trim().max(400_000).optional(),
+    avatarConfig: voiceAvatarConfigSchema.optional(),
     bio: z.string().trim().max(120).optional(),
     acceptedRules: z.literal(true),
     idempotencyKey: z.string().uuid(),
@@ -47,6 +100,7 @@ export const voiceProfileUpdateSchema = z
     voiceHandle: voiceHandleSchema.optional(),
     displayName: z.string().trim().min(2).max(30).optional(),
     avatarUrl: z.string().trim().max(400_000).nullable().optional(),
+    avatarConfig: voiceAvatarConfigSchema.optional(),
     bio: z.string().trim().max(120).optional(),
   })
   .strict();
@@ -71,10 +125,10 @@ export const voiceRoomCreateSchema = z
     roomType: voiceRoomTypeSchema.default('OPEN_SEATS'),
     seatCount: z.coerce.number().int().refine((v) => v === 6 || v === 8 || v === 10, {
       message: 'Seat count must be 6, 8, or 10',
-    }).default(8),
-    partnerSeatEnabled: z.boolean().default(true),
+    }).default(6),
+    partnerSeatEnabled: z.boolean().default(false),
     seatApprovalRequired: z.boolean().default(false),
-    background: voiceRoomBackgroundSchema.default('AETHER_AURORA'),
+    background: voiceRoomBackgroundSchema.default('GOLDEN_PAVILION'),
     privacy: voiceRoomPrivacySchema.default('PUBLIC'),
     passcode: z.string().trim().regex(/^\d{4}$/).optional(),
     language: z.string().trim().toLowerCase().min(2).max(12).default('en'),

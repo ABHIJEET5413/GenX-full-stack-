@@ -1,5 +1,7 @@
 import {
+  normalizeAvatarConfig,
   VOICE_MISSIONS_CATALOG,
+  type VoiceAvatarConfig,
   type VoiceEconomyConfig,
   type VoiceGender,
 } from '@genx/shared-types';
@@ -170,7 +172,7 @@ export async function prismaCreateProfile(
   config: VoiceEconomyConfig,
   userId: string,
   accountAgeYears: number | null,
-  input: { voiceHandle: string; displayName: string; ageYears: number; gender: VoiceGender; avatarUrl?: string; bio?: string; idempotencyKey: string },
+  input: { voiceHandle: string; displayName: string; ageYears: number; gender: VoiceGender; avatarUrl?: string; avatarConfig?: VoiceAvatarConfig; bio?: string; idempotencyKey: string },
   nowMs: number,
 ): Promise<{ profile: VoiceSelfProfileDto; welcomeCoinsGranted: number }> {
   const gate = await prismaCheckAccess(prisma, config, userId, accountAgeYears, nowMs);
@@ -200,6 +202,7 @@ export async function prismaCreateProfile(
         voiceHandle: cleanHandle,
         displayName: stripHtml(input.displayName, 30) || cleanHandle,
         avatarUrl: input.avatarUrl ?? null,
+        avatarConfig: normalizeAvatarConfig(input.avatarConfig, input.gender) as unknown as Prisma.InputJsonValue,
         bio: stripHtml(input.bio ?? '', 120),
         ageYears: accountAgeYears ?? input.ageYears,
         gender: input.gender,
@@ -220,7 +223,7 @@ export async function prismaUpdateProfile(
   prisma: PrismaClient,
   config: VoiceEconomyConfig,
   userId: string,
-  input: { voiceHandle?: string; displayName?: string; avatarUrl?: string | null; bio?: string },
+  input: { voiceHandle?: string; displayName?: string; avatarUrl?: string | null; avatarConfig?: VoiceAvatarConfig; bio?: string },
   nowMs: number,
 ): Promise<VoiceSelfProfileDto> {
   const prof = await requireActivePrismaProfile(prisma, userId);
@@ -241,6 +244,10 @@ export async function prismaUpdateProfile(
   }
   if (input.displayName !== undefined) data.displayName = stripHtml(input.displayName, 30) || prof.displayName;
   if (input.avatarUrl !== undefined) data.avatarUrl = input.avatarUrl;
+  if (input.avatarConfig !== undefined) {
+    const g = prof.gender === 'MALE' || prof.gender === 'FEMALE' || prof.gender === 'NON_BINARY' ? prof.gender : 'PREFER_NOT_TO_SAY';
+    data.avatarConfig = normalizeAvatarConfig(input.avatarConfig, g) as unknown as Prisma.InputJsonValue;
+  }
   if (input.bio !== undefined) data.bio = stripHtml(input.bio, 120);
   const updated = await prisma.voiceProfile.update({ where: { id: prof.id }, data });
   return hydrateSelfProfile(prisma, config, updated, nowMs);

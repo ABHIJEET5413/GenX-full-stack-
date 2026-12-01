@@ -15,7 +15,9 @@ export type VoiceRealtimeEventType =
   | 'voice:level-up'
   | 'voice:bond-event'
   | 'voice:kicked'
-  | 'voice:room-ended';
+  | 'voice:room-ended'
+  | 'voice:avatar-move'
+  | 'voice:avatar-emote';
 
 export type VoiceAuthorizer = (
   userId: string,
@@ -25,6 +27,26 @@ export type VoiceAuthorizer = (
 export type VoiceDisconnectNotifier = (userId: string, roomId: string) => Promise<void>;
 
 const joinRoomSchema = z.object({ roomId: z.string().uuid() }).strict();
+const avatarMoveSchema = z
+  .object({
+    roomId: z.string().uuid(),
+    x: z.number().min(-18).max(18),
+    y: z.number().min(-2).max(4),
+    z: z.number().min(-18).max(18),
+    rotY: z.number().min(-15).max(15),
+    speed: z.number().min(0).max(10),
+    animState: z.enum(['IDLE', 'WALK', 'TURN', 'SIT', 'STAND', 'REACT']),
+    seatIndex: z.number().int().nullable(),
+    micOn: z.boolean(),
+    speaking: z.boolean(),
+  })
+  .strict();
+const avatarEmoteSchema = z
+  .object({
+    roomId: z.string().uuid(),
+    emote: z.enum(['WAVE', 'CLAP', 'CHEER', 'BOW', 'HEART']),
+  })
+  .strict();
 
 export const createHttpVoiceAuthorizer = (voiceServiceUrl: string | undefined): VoiceAuthorizer => {
   const base = voiceServiceUrl?.replace(/\/+$/, '');
@@ -69,6 +91,8 @@ export const bindVoiceSocketHandlers = (
   onDisconnectFromRoom?: VoiceDisconnectNotifier,
 ): void => {
   const joinedRooms = new Set<string>();
+  let voiceProfileId: string | null = null;
+  let lastMoveAt = 0;
 
   socket.on('voice:lobby-subscribe', async (callback?: (res: { ok: boolean; code?: string }) => void) => {
     const userId = (socket.data as { userId?: string }).userId;
@@ -76,7 +100,10 @@ export const bindVoiceSocketHandlers = (
     if (authorizer) {
       const auth = await authorizer(userId);
       if (!auth.allowed) { callback?.({ ok: false, code: auth.code ?? 'VOICE_ACCESS_DENIED' }); return; }
-      if (auth.profileId) await socket.join(voiceProfileChannel(auth.profileId));
+      if (auth.profileId) {
+        voiceProfileId = auth.profileId;
+        await socket.join(voiceProfileChannel(auth.profileId));
+      }
     }
     await socket.join(VOICE_LOBBY_CHANNEL);
     callback?.({ ok: true });
@@ -94,11 +121,37 @@ export const bindVoiceSocketHandlers = (
     if (authorizer) {
       const auth = await authorizer(userId, parsed.data.roomId);
       if (!auth.allowed) { callback?.({ ok: false, code: auth.code ?? 'VOICE_ACCESS_DENIED' }); return; }
-      if (auth.profileId) await socket.join(voiceProfileChannel(auth.profileId));
+      if (auth.profileId) {
+        voiceProfileId = auth.profileId;
+        await socket.join(voiceProfileChannel(auth.profileId));
+      }
     }
     joinedRooms.add(parsed.data.roomId);
     await socket.join(voiceRoomChannel(parsed.data.roomId));
     callback?.({ ok: true });
+  });
+
+  socket.on('voice:avatar-move', (input: unknown) => {
+    const now = Date.now();
+    if (now - lastMoveAt < 38) return;
+    const parsed = avatarMoveSchema.safeParse(input);
+    if (!parsed.success || !voiceProfileId || !joinedRooms.has(parsed.data.roomId)) return;
+    lastMoveAt = now;
+    socket.to(voiceRoomChannel(parsed.data.roomId)).emit('voice:avatar-move', {
+      ...parsed.data,
+      profileId: voiceProfileId,
+      atMs: now,
+    });
+  });
+
+  socket.on('voice:avatar-emote', (input: unknown) => {
+    const parsed = avatarEmoteSchema.safeParse(input);
+    if (!parsed.success || !voiceProfileId || !joinedRooms.has(parsed.data.roomId)) return;
+    socket.to(voiceRoomChannel(parsed.data.roomId)).emit('voice:avatar-emote', {
+      ...parsed.data,
+      profileId: voiceProfileId,
+      atMs: Date.now(),
+    });
   });
 
   socket.on('voice:leave', async (input: unknown) => {

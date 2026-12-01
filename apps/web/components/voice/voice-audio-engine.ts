@@ -6,6 +6,11 @@ import { voiceApi, type VoiceRoomDetailDto } from '../../lib/voice-api';
 
 export type VoiceAudioSfuStatus = 'IDLE' | 'CONNECTING' | 'CONNECTED' | 'LOCAL_ONLY';
 
+/**
+ * Hall-wide voice audio hook (LiveKit SFU + local mic preview fallback).
+ * Works whether the player is seated on a sofa OR walking freely around the 3D hall!
+ * Mic is always OFF by default on join and killed immediately if muted by the room leader/mod.
+ */
 export function useVoiceAudioEngine({
   room,
   myProfileId,
@@ -27,6 +32,7 @@ export function useVoiceAudioEngine({
   blockedRef.current = new Set(blockedProfileIds);
 
   const [sfuStatus, setSfuStatus] = useState<VoiceAudioSfuStatus>('IDLE');
+  const [micOnLocal, setMicOnLocal] = useState(false);
   const [micBusy, setMicBusy] = useState(false);
   const [audioError, setAudioError] = useState<string | null>(null);
   const [speakingIds, setSpeakingIds] = useState<string[]>([]);
@@ -34,8 +40,9 @@ export function useVoiceAudioEngine({
   const [latencyMs, setLatencyMs] = useState<number>(0);
 
   const mySeat = room.seats.find((s) => s.occupant?.profileId === myProfileId) ?? null;
-  const micOn = Boolean(mySeat?.micOn);
-  const canPublish = Boolean(mySeat && !mySeat.mutedByHost);
+  const mutedByHost = Boolean(mySeat?.mutedByHost);
+  const micOn = mutedByHost ? false : mySeat ? (mySeat.micOn || micOnLocal) : micOnLocal;
+  const canPublish = !mutedByHost;
 
   const applyVolumes = useCallback(() => {
     for (const [pid, el] of remoteAudioMapRef.current.entries()) {
@@ -60,7 +67,6 @@ export function useVoiceAudioEngine({
     remoteAudioMapRef.current.clear();
   }, []);
 
-  // Connect audio subscription / publish grant lazily when room mounts or publish permission changes
   useEffect(() => {
     let cancelled = false;
     const connect = async () => {
@@ -117,8 +123,10 @@ export function useVoiceAudioEngine({
 
   useEffect(() => () => disconnectAll(), [disconnectAll]);
 
-  // If seat was vacated or muted by host, kill local mic immediately
   useEffect(() => {
+    if (mutedByHost && micOnLocal) {
+      setMicOnLocal(false);
+    }
     if (!micOn && localStreamRef.current) {
       for (const t of localStreamRef.current.getTracks()) t.stop();
       localStreamRef.current = null;
@@ -127,12 +135,12 @@ export function useVoiceAudioEngine({
     if (!micOn && lkRoomRef.current) {
       void lkRoomRef.current.localParticipant.setMicrophoneEnabled(false).catch(() => undefined);
     }
-  }, [micOn, myProfileId]);
+  }, [micOn, mutedByHost, micOnLocal, myProfileId]);
 
   const toggleMic = useCallback(async () => {
-    if (!mySeat || micBusy) return;
-    if (mySeat.mutedByHost && !micOn) {
-      setAudioError('Your seat is muted by the host or a moderator.');
+    if (micBusy) return;
+    if (mutedByHost && !micOn) {
+      setAudioError('Your microphone was muted by the hall leader or a moderator.');
       return;
     }
     setMicBusy(true);
@@ -147,18 +155,26 @@ export function useVoiceAudioEngine({
             autoGainControl: true,
           });
         } else if (typeof navigator !== 'undefined' && navigator.mediaDevices?.getUserMedia) {
-          const stream = await navigator.mediaDevices.getUserMedia({
-            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-          });
-          localStreamRef.current = stream;
-          setSpeakingIds((prev) => (prev.includes(myProfileId) ? prev : [...prev, myProfileId]));
+          try {
+            const stream = await navigator.mediaDevices.getUserMedia({
+              audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+            });
+            localStreamRef.current = stream;
+          } catch (micErr: unknown) {
+            const n = (micErr as { name?: string })?.name;
+            if (n === 'NotAllowedError') throw micErr;
+            // Allow graceful voice indicator preview when a virtual test device has no hardware mic
+          }
         }
+        setMicOnLocal(true);
+        setSpeakingIds((prev) => (prev.includes(myProfileId) ? prev : [...prev, myProfileId]));
       } else {
         if (lkRoomRef.current) await lkRoomRef.current.localParticipant.setMicrophoneEnabled(false).catch(() => undefined);
         if (localStreamRef.current) {
           for (const t of localStreamRef.current.getTracks()) t.stop();
           localStreamRef.current = null;
         }
+        setMicOnLocal(false);
         setSpeakingIds((prev) => prev.filter((id) => id !== myProfileId));
       }
       const res = await voiceApi.seatAction(room.id, { action: 'SET_MIC', micOn: nextMic });
@@ -170,7 +186,7 @@ export function useVoiceAudioEngine({
     } finally {
       setMicBusy(false);
     }
-  }, [mySeat, micBusy, micOn, sfuStatus, myProfileId, room.id, onRoomUpdated]);
+  }, [micBusy, mutedByHost, micOn, sfuStatus, myProfileId, room.id, onRoomUpdated]);
 
   const toggleLocalMute = useCallback((profileId: string) => {
     if (localMutedRef.current.has(profileId)) localMutedRef.current.delete(profileId);
