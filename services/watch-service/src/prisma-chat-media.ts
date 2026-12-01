@@ -117,7 +117,7 @@ export async function triggerPrismaEffect(
   ctx: PrismaRoomOpsContext,
   senderId: string,
   partyId: string,
-  input: { command: WatchEffectKind; arg?: string | undefined; idempotencyKey: string; senderDisplayName?: string; senderUsername?: string },
+  input: { command: WatchEffectKind; arg?: string | undefined; idempotencyKey: string; senderDisplayName?: string | undefined; senderUsername?: string | undefined },
 ): Promise<WatchEffectBroadcast> {
   const { isViewOnly } = await ctx.ensureAccess(senderId, partyId, false);
   if (isViewOnly) throw new PartyViewOnlyError();

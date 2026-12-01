@@ -381,7 +381,7 @@ export class MemoryWatchRepository implements WatchRepository {
     if (me) me.handRaised = raised;
     return this.toState(partyId, role !== 'GUEST');
   }
-  async triggerEffect(senderId: string, partyId: string, input: { command: WatchEffectKind; arg?: string | undefined; idempotencyKey: string; senderDisplayName?: string; senderUsername?: string }): Promise<WatchEffectBroadcast> {
+  async triggerEffect(senderId: string, partyId: string, input: { command: WatchEffectKind; arg?: string | undefined; idempotencyKey: string; senderDisplayName?: string | undefined; senderUsername?: string | undefined }): Promise<WatchEffectBroadcast> {
     this.ensureAccess(senderId, partyId, false);
     return triggerMemoryEffect(this.stores(), senderId, partyId, input);
   }

@@ -109,7 +109,7 @@ export function triggerMemoryEffect(
   s: MemoryRoomStores,
   senderId: string,
   partyId: string,
-  input: { command: WatchEffectKind; arg?: string | undefined; idempotencyKey: string; senderDisplayName?: string; senderUsername?: string },
+  input: { command: WatchEffectKind; arg?: string | undefined; idempotencyKey: string; senderDisplayName?: string | undefined; senderUsername?: string | undefined },
 ): WatchEffectBroadcast {
   const p = s.parties.get(partyId)!;
   if (p.roomState !== 'ACTIVE') throw new PartyEndedError();

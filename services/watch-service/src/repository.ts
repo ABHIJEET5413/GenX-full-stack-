@@ -258,7 +258,7 @@ export interface WatchRepository {
   moderateMember(actorId: string, partyId: string, input: WatchModerationInput): Promise<WatchModerationResult>;
   updateMediaState(userId: string, partyId: string, input: { micEnabled: boolean; camEnabled: boolean }): Promise<WatchPartyState>;
   setHandRaised(userId: string, partyId: string, raised: boolean): Promise<WatchPartyState>;
-  triggerEffect(senderId: string, partyId: string, input: { command: WatchEffectKind; arg?: string | undefined; idempotencyKey: string; senderDisplayName?: string; senderUsername?: string }): Promise<WatchEffectBroadcast>;
+  triggerEffect(senderId: string, partyId: string, input: { command: WatchEffectKind; arg?: string | undefined; idempotencyKey: string; senderDisplayName?: string | undefined; senderUsername?: string | undefined }): Promise<WatchEffectBroadcast>;
   postChat(senderId: string, partyId: string, input: WatchPostChatInput): Promise<WatchPartyChatRecord>;
   listChat(viewerId: string, partyId: string, cursor: string | undefined, limit: number, ctx?: WatchViewerContext): Promise<WatchChatPage>;
   sweepInactiveRooms(): Promise<{ endedPartyIds: string[]; expiredInvites: WatchPartyInviteRecord[] }>;

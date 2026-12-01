@@ -302,7 +302,7 @@ export class PrismaWatchRepository implements WatchRepository {
     return this.loadFullState(partyId, role !== 'GUEST');
   }
 
-  triggerEffect(senderId: string, partyId: string, input: { command: WatchEffectKind; arg?: string | undefined; idempotencyKey: string; senderDisplayName?: string; senderUsername?: string }): Promise<WatchEffectBroadcast> {
+  triggerEffect(senderId: string, partyId: string, input: { command: WatchEffectKind; arg?: string | undefined; idempotencyKey: string; senderDisplayName?: string | undefined; senderUsername?: string | undefined }): Promise<WatchEffectBroadcast> {
     return triggerPrismaEffect(this.opsCtx(), senderId, partyId, input);
   }
   postChat(senderId: string, partyId: string, input: WatchPostChatInput) { return postPrismaChat(this.opsCtx(), senderId, partyId, input); }
