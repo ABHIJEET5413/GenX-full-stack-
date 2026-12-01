@@ -25,6 +25,12 @@ const SECONDARY_SERVICES: SecondaryService[] = [
     port: 3013,
     prefixes: ['/v1/trust', '/v1/privacy', '/v1/admin'],
   },
+  {
+    name: 'voice-service',
+    dir: 'services/voice-service',
+    port: 3014,
+    prefixes: ['/v1/voice'],
+  },
 ];
 
 const resolveTargetPort = (pathname: string): number | undefined => {

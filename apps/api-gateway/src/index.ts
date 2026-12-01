@@ -28,6 +28,8 @@ const env = loadEnv(
     COMMUNITY_SERVICE_URL: z.string().url().default('http://localhost:3011'),
     RECOMMENDATION_SERVICE_URL: z.string().url().default('http://localhost:3012'),
     TRUST_ADMIN_SERVICE_URL: z.string().url().default('http://localhost:3013'),
+    VOICE_SERVICE_URL: optionalString(),
+    ENABLE_VOICE_ROOMS: optionalString(),
     AUTH_JWT_SECRET: optionalString(),
     ENABLE_OBJECT_STORAGE: booleanFlag(),
     OBJECT_STORAGE_ENDPOINT: optionalString(),
@@ -75,11 +77,18 @@ const gameClient = new BaseHttpServiceClient(env.GAME_SERVICE_URL, upstreamTimeo
 const matchmakingClient = new BaseHttpServiceClient(env.MATCHMAKING_SERVICE_URL, upstreamTimeoutMs(env.MATCHMAKING_SERVICE_URL));
 const recommendationClient = new BaseHttpServiceClient(env.RECOMMENDATION_SERVICE_URL, upstreamTimeoutMs(env.RECOMMENDATION_SERVICE_URL));
 const trustClient = new BaseHttpServiceClient(env.TRUST_ADMIN_SERVICE_URL, upstreamTimeoutMs(env.TRUST_ADMIN_SERVICE_URL));
+const resolvedVoiceServiceUrl =
+  env.VOICE_SERVICE_URL ??
+  (env.WATCH_SERVICE_URL && !/\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(env.WATCH_SERVICE_URL)
+    ? env.WATCH_SERVICE_URL
+    : 'http://localhost:3014');
+const voiceClient = new BaseHttpServiceClient(resolvedVoiceServiceUrl, upstreamTimeoutMs(resolvedVoiceServiceUrl));
 
 const secondaryWake = createSecondaryWakeController(env.GAME_SERVICE_URL, {
   onReady: () => {
     liveClient.resetCircuit();
     watchClient.resetCircuit();
+    voiceClient.resetCircuit();
     gameClient.resetCircuit();
     matchmakingClient.resetCircuit();
     recommendationClient.resetCircuit();
@@ -96,6 +105,8 @@ const app = buildGateway({
   callClient: new BaseHttpServiceClient(env.CALL_SERVICE_URL, upstreamTimeoutMs(env.CALL_SERVICE_URL)),
   liveClient,
   watchClient,
+  voiceClient,
+  voiceRoomsEnabled: env.ENABLE_VOICE_ROOMS !== 'false',
   gameClient,
   matchmakingClient,
   communityClient: new BaseHttpServiceClient(env.COMMUNITY_SERVICE_URL, upstreamTimeoutMs(env.COMMUNITY_SERVICE_URL)),

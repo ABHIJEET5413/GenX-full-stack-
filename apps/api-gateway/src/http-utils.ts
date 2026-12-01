@@ -69,7 +69,7 @@ export class BaseHttpServiceClient {
           ...(isTeen ? { 'x-genx-teen': 'true' } : {}),
           ...(extraHeaders ?? {}),
         },
-        ...(body !== undefined ? { body: JSON.stringify(body) } : {})
+        ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
       });
       return { status: response.status, body: await parseResponseBody(response) };
     });

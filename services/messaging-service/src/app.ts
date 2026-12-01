@@ -39,6 +39,7 @@ import { BlockedInteractionError } from './dm-types.js';
 import { registerDmRoutes, type DmRealtimeHooks } from './routes-dm.js';
 import { registerNotificationRoutes } from './routes-notifications.js';
 import { registerWatchInternalRoutes, type WatchInternalHooks } from './routes-watch-internal.js';
+import { registerVoiceInternalRoutes, type VoiceBroadcastHook } from './routes-voice-internal.js';
 import type { PostRealtimeEventType } from './post-realtime.js';
 import type { PrismaClient } from './generated/prisma/index.js';
 import type { PresenceRecord, PresenceStore, PresenceVisibilityCheck } from './presence.js';
@@ -63,6 +64,7 @@ export type AppDependencies = {
   dmMutations?: DmMutationService | undefined;
   dmHooks?: DmRealtimeHooks | undefined;
   watchHooks?: WatchInternalHooks | undefined;
+  onVoiceBroadcast?: VoiceBroadcastHook | undefined;
   callCoordinator?: DmCallCoordinator | undefined;
   onMessageSent?: ((message: MessageRecord) => void) | undefined;
   onPostEvent?: ((event: { type: PostRealtimeEventType; postId: string; payload: Record<string, unknown> }) => void) | undefined;
@@ -82,15 +84,7 @@ export const buildApp = ({
   notifications,
   dmReader,
   dmMutations,
-  dmHooks,
-  watchHooks,
-  callCoordinator,
-  onMessageSent,
-  onPostEvent,
-  linkPreviewFetcher,
-  presenceStore,
-  presenceVisibilityCheck,
-  onPresenceUpdated,
+  dmHooks, watchHooks, onVoiceBroadcast, callCoordinator, onMessageSent, onPostEvent, linkPreviewFetcher, presenceStore, presenceVisibilityCheck, onPresenceUpdated,
 }: AppDependencies): FastifyInstance => {
   const app = Fastify({ logger: true, genReqId: () => crypto.randomUUID() }).withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler);
@@ -163,6 +157,7 @@ export const buildApp = ({
       onWatchInviteUpdated: watchHooks?.onWatchInviteUpdated,
     },
   });
+  registerVoiceInternalRoutes(app, onVoiceBroadcast);
 
   app.post('/v1/message-requests', { schema: { body: createMessageRequestSchema } }, async (request, reply) => {
     const requesterId = caller(request.headers['x-genx-user-id']);

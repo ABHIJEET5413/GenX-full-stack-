@@ -27,6 +27,7 @@ import { registerNotificationGatewayRoutes } from './routes/notifications-gw.js'
 import { registerPlayMatchmakingRoutes } from './routes/play.js';
 import { registerTrustAdminRoutes } from './routes/trust.js';
 import { registerUserRoutes } from './routes/user.js';
+import { registerVoiceRoomsGatewayRoutes } from './routes/voice-rooms.js';
 import type { ServiceForwardClient } from './routes/helpers.js';
 import { createSecondaryWakeController, type SecondaryWakeController } from './secondary-wake.js';
 import { registerSocketIoProxy } from './socket-proxy.js';
@@ -40,6 +41,8 @@ export type Dependencies = {
   callClient?: ServiceForwardClient | undefined;
   liveClient?: ServiceForwardClient | undefined;
   watchClient?: ServiceForwardClient | undefined;
+  voiceClient?: ServiceForwardClient | undefined;
+  voiceRoomsEnabled?: boolean | undefined;
   gameClient?: ServiceForwardClient | undefined;
   matchmakingClient?: ServiceForwardClient | undefined;
   communityClient?: ServiceForwardClient | undefined;
@@ -63,6 +66,8 @@ export const buildGateway = ({
   callClient,
   liveClient,
   watchClient,
+  voiceClient,
+  voiceRoomsEnabled = process.env.ENABLE_VOICE_ROOMS !== 'false',
   gameClient,
   matchmakingClient,
   communityClient,
@@ -134,6 +139,7 @@ export const buildGateway = ({
   };
   app.get('/v1/play/wakeup', handleSecondaryWake);
   app.get('/v1/watch/wakeup', handleSecondaryWake);
+  app.get('/v1/voice/wakeup', handleSecondaryWake);
   app.get('/metrics', async (_req, reply) => {
     reply.header('content-type', 'text/plain; version=0.0.4; charset=utf-8');
     return 'genx_gateway_up 1\n';
@@ -155,6 +161,15 @@ export const buildGateway = ({
   registerMessagingRoutes(app, { messagingClient, userClient, accessVerifier, mediaUrlSigner });
   registerNotificationGatewayRoutes(app, { messagingClient, userClient, accessVerifier, mediaUrlSigner });
   registerAvatarRoutes(app, { userClient, contentClient, accessVerifier, objectStorage, mediaUrlSigner });
+  registerVoiceRoomsGatewayRoutes(app, {
+    voiceClient,
+    authClient,
+    trustClient,
+    messagingClient,
+    accessVerifier,
+    objectStorage,
+    voiceRoomsEnabled,
+  });
   registerProfileGatewayRoutes(app, { authClient, userClient, contentClient, accessVerifier, mediaUrlSigner });
   registerDmGatewayRoutes(app, {
     messagingClient,

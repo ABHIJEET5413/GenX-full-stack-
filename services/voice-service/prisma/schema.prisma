@@ -1,0 +1,266 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("VOICE_DATABASE_URL")
+}
+
+model VoiceProfile {
+  id                  String   @id @default(uuid()) @db.Uuid
+  userId              String   @unique @db.Uuid
+  voiceHandle         String   @unique @db.VarChar(24)
+  displayName         String   @db.VarChar(32)
+  avatarUrl           String?
+  bio                 String   @default("") @db.VarChar(140)
+  ageYears            Int
+  gender              String   @db.VarChar(24)
+  coinBalance         Int      @default(0)
+  popularity          Int      @default(0)
+  level               Int      @default(1)
+  dailyStreak         Int      @default(0)
+  lastCheckinDate     String?  @db.VarChar(16)
+  lastHandleChangedAt DateTime?
+  suspendedAt         DateTime?
+  suspendedReason     String?  @db.VarChar(300)
+  activeRoomId        String?  @db.Uuid
+  lastActiveAt        DateTime @default(now())
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@index([popularity(sort: Desc), createdAt(sort: Desc), id(sort: Desc)])
+  @@index([suspendedAt])
+}
+
+model VoiceAgeDenial {
+  userId         String   @id @db.Uuid
+  declaredAge    Int
+  deniedAt       DateTime @default(now())
+}
+
+model VoiceProfileCorrection {
+  id             String   @id @default(uuid()) @db.Uuid
+  voiceProfileId String   @db.Uuid
+  field          String   @db.VarChar(16)
+  requestedValue String   @db.VarChar(32)
+  reason         String   @db.VarChar(400)
+  status         String   @default("PENDING") @db.VarChar(16)
+  idempotencyKey String   @db.Uuid
+  createdAt      DateTime @default(now())
+
+  @@unique([voiceProfileId, idempotencyKey])
+  @@index([voiceProfileId, createdAt(sort: Desc)])
+}
+
+model VoiceRoom {
+  id                   String   @id @default(uuid()) @db.Uuid
+  ownerProfileId       String   @db.Uuid
+  title                String   @db.VarChar(64)
+  topic                String   @default("") @db.VarChar(128)
+  roomType             String   @default("OPEN_SEATS") @db.VarChar(16)
+  seatCount            Int      @default(8)
+  partnerSeatEnabled   Boolean  @default(true)
+  seatApprovalRequired Boolean  @default(false)
+  background           String   @default("AETHER_AURORA") @db.VarChar(32)
+  privacy              String   @default("PUBLIC") @db.VarChar(16)
+  passcodeHash         String?  @db.VarChar(128)
+  language             String   @default("en") @db.VarChar(16)
+  tags                 Json     @default("[]")
+  slowModeSec          Int      @default(0)
+  status               String   @default("ACTIVE") @db.VarChar(16)
+  popularityScore      Int      @default(0)
+  seatedCount          Int      @default(1)
+  listenerCount        Int      @default(1)
+  chatClearedAt        DateTime?
+  lastActivityAt       DateTime @default(now())
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+  endedAt              DateTime?
+
+  seats    VoiceRoomSeat[]
+  members  VoiceRoomMember[]
+  messages VoiceRoomChat[]
+
+  @@index([status, popularityScore(sort: Desc), createdAt(sort: Desc), id(sort: Desc)])
+  @@index([status, roomType, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([status, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([ownerProfileId, status])
+}
+
+model VoiceRoomSeat {
+  id                String    @id @default(uuid()) @db.Uuid
+  roomId            String    @db.Uuid
+  seatIndex         Int
+  genderRule        String    @default("ANY") @db.VarChar(16)
+  isPartnerSeat     Boolean   @default(false)
+  isHostSeat        Boolean   @default(false)
+  locked            Boolean   @default(false)
+  mutedByHost       Boolean   @default(false)
+  micOn             Boolean   @default(false)
+  occupantProfileId String?   @db.Uuid
+  disconnectedAt    DateTime?
+  updatedAt         DateTime  @updatedAt
+  room              VoiceRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, seatIndex])
+  @@index([roomId, occupantProfileId])
+}
+
+model VoiceRoomMember {
+  id               String    @id @default(uuid()) @db.Uuid
+  roomId           String    @db.Uuid
+  voiceProfileId   String    @db.Uuid
+  role             String    @default("LISTENER") @db.VarChar(16)
+  active           Boolean   @default(true)
+  seatRequestedIdx Int?
+  invitedSeatIdx   Int?
+  joinedAt         DateTime  @default(now())
+  lastHeartbeatAt  DateTime  @default(now())
+  leftAt           DateTime?
+  room             VoiceRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, voiceProfileId])
+  @@index([roomId, active])
+}
+
+model VoiceRoomBan {
+  id             String   @id @default(uuid()) @db.Uuid
+  roomId         String   @db.Uuid
+  voiceProfileId String   @db.Uuid
+  bannedById     String   @db.Uuid
+  reason         String?  @db.VarChar(240)
+  createdAt      DateTime @default(now())
+
+  @@unique([roomId, voiceProfileId])
+}
+
+model VoiceRoomChat {
+  id             String    @id @default(uuid()) @db.Uuid
+  roomId         String    @db.Uuid
+  senderProfileId String?  @db.Uuid
+  senderHandle   String    @db.VarChar(24)
+  senderName     String    @db.VarChar(32)
+  senderLevel    Int       @default(1)
+  kind           String    @default("TEXT") @db.VarChar(16)
+  body           String    @db.VarChar(420)
+  meta           Json?
+  createdAt      DateTime  @default(now())
+  room           VoiceRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@index([roomId, createdAt(sort: Desc), id(sort: Desc)])
+}
+
+model VoiceCoinLedger {
+  id             String   @id @default(uuid()) @db.Uuid
+  voiceProfileId String   @db.Uuid
+  deltaCoins     Int
+  balanceAfter   Int
+  reason         String   @db.VarChar(40)
+  refId          String?  @db.VarChar(80)
+  idempotencyKey String   @db.VarChar(120)
+  meta           Json?
+  createdAt      DateTime @default(now())
+
+  @@unique([voiceProfileId, idempotencyKey])
+  @@index([voiceProfileId, createdAt(sort: Desc), id(sort: Desc)])
+}
+
+model VoiceGiftTransaction {
+  id                 String   @id @default(uuid()) @db.Uuid
+  roomId             String   @db.Uuid
+  senderProfileId    String   @db.Uuid
+  recipientProfileId String   @db.Uuid
+  giftId             String   @db.VarChar(40)
+  quantity           Int
+  totalCoins         Int
+  popularityGained   Int
+  comboCount         Int      @default(1)
+  targetMode         String   @default("SINGLE") @db.VarChar(16)
+  idempotencyKey     String   @db.VarChar(120)
+  createdAt          DateTime @default(now())
+
+  @@unique([senderProfileId, recipientProfileId, idempotencyKey])
+  @@index([senderProfileId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([recipientProfileId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([roomId, createdAt(sort: Desc)])
+  @@index([createdAt(sort: Desc)])
+}
+
+model VoiceRewardClaim {
+  id             String   @id @default(uuid()) @db.Uuid
+  voiceProfileId String   @db.Uuid
+  rewardKey      String   @db.VarChar(64)
+  periodKey      String   @db.VarChar(24)
+  coinsAwarded   Int
+  createdAt      DateTime @default(now())
+
+  @@unique([voiceProfileId, rewardKey, periodKey])
+  @@index([voiceProfileId, createdAt(sort: Desc)])
+}
+
+model VoiceMissionProgress {
+  id             String   @id @default(uuid()) @db.Uuid
+  voiceProfileId String   @db.Uuid
+  metric         String   @db.VarChar(32)
+  periodKey      String   @db.VarChar(24)
+  value          Int      @default(0)
+  updatedAt      DateTime @updatedAt
+
+  @@unique([voiceProfileId, metric, periodKey])
+}
+
+model VoicePartnerBond {
+  id            String   @id @default(uuid()) @db.Uuid
+  requesterId   String   @db.Uuid
+  recipientId   String   @db.Uuid
+  bondType      String   @default("PARTNER") @db.VarChar(16)
+  status        String   @default("PENDING") @db.VarChar(16)
+  affinityXp    Int      @default(0)
+  roomId        String?  @db.Uuid
+  createdAt     DateTime @default(now())
+  acceptedAt    DateTime?
+  endedAt       DateTime?
+
+  @@index([requesterId, status])
+  @@index([recipientId, status])
+  @@index([status, affinityXp(sort: Desc)])
+}
+
+model VoiceBlock {
+  id              String   @id @default(uuid()) @db.Uuid
+  blockerId       String   @db.Uuid
+  blockedId       String   @db.Uuid
+  createdAt       DateTime @default(now())
+
+  @@unique([blockerId, blockedId])
+  @@index([blockerId])
+}
+
+model VoiceFollow {
+  id         String   @id @default(uuid()) @db.Uuid
+  followerId String   @db.Uuid
+  targetId   String   @db.Uuid
+  createdAt  DateTime @default(now())
+
+  @@unique([followerId, targetId])
+  @@index([followerId])
+}
+
+model VoiceSafetyReport {
+  id              String   @id @default(uuid()) @db.Uuid
+  reporterId      String   @db.Uuid
+  targetType      String   @db.VarChar(24)
+  targetId        String   @db.Uuid
+  roomId          String?  @db.Uuid
+  category        String   @db.VarChar(32)
+  details         String   @db.VarChar(500)
+  evidenceJson    Json?
+  status          String   @default("OPEN") @db.VarChar(16)
+  idempotencyKey  String   @db.Uuid
+  createdAt       DateTime @default(now())
+
+  @@unique([reporterId, idempotencyKey])
+  @@index([status, createdAt(sort: Desc)])
+}

@@ -8,6 +8,7 @@ import type { SentDmEventPayload } from './dm-service.js';
 import type { DmCallCoordinator } from './call-realtime.js';
 import { canViewerJoinPostRoom, postRoom, type PostRealtimeEventType } from './post-realtime.js';
 import { bindWatchSocketHandlers, type WatchRoomAuthorizer } from './watch-realtime.js';
+import { bindVoiceSocketHandlers, type VoiceAuthorizer, type VoiceDisconnectNotifier } from './voice-realtime.js';
 import type { DmReadService } from './dm-read-queries.js';
 import type { PrismaClient } from './generated/prisma/index.js';
 import type { PresenceRecord, PresenceStatus, PresenceStore, PresenceVisibilityCheck } from './presence.js';
@@ -82,6 +83,8 @@ export type RealtimeGatewayOptions = {
   callCoordinator?: DmCallCoordinator | undefined;
   sessionValidator?: RealtimeSessionValidator | undefined;
   watchAuthorizer?: WatchRoomAuthorizer | undefined;
+  voiceAuthorizer?: VoiceAuthorizer | undefined;
+  voiceDisconnectNotifier?: VoiceDisconnectNotifier | undefined;
 };
 
 const uuid = z.string().uuid();
@@ -278,7 +281,7 @@ export const attachRealtimeGateway = (
   const options: RealtimeGatewayOptions = isPresenceStore(presenceOrOptions)
     ? { presenceStore: presenceOrOptions }
     : (presenceOrOptions ?? {});
-  const { presenceStore, presenceVisibilityCheck, dmPresence, dmReader, prisma, callCoordinator, sessionValidator, watchAuthorizer } = options;
+  const { presenceStore, presenceVisibilityCheck, dmPresence, dmReader, prisma, callCoordinator, sessionValidator, watchAuthorizer, voiceAuthorizer, voiceDisconnectNotifier } = options;
   const typingThrottle = new Map<string, number>();
 
   const resolvedOrigin = typeof webOrigin === 'string' && webOrigin.includes(',')
@@ -320,6 +323,7 @@ export const attachRealtimeGateway = (
     void socket.join(userRoom(socket.data.userId));
     callCoordinator?.bindSocket(socket as never);
     bindWatchSocketHandlers(socket as never, watchAuthorizer);
+    bindVoiceSocketHandlers(socket as never, voiceAuthorizer, voiceDisconnectNotifier);
 
     socket.on('conversation:join', async (input, callback) => {
       const parsed = joinSchema.safeParse(input);

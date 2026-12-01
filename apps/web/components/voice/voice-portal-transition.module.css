@@ -1,0 +1,122 @@
+.portalOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1400;
+  background: radial-gradient(circle at 50% 50%, #10162c 0%, #050712 68%, #020309 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  animation: portalFadeIn 0.25s ease forwards;
+}
+
+.portalExiting {
+  animation: portalFadeOut 0.35s ease forwards;
+}
+
+@keyframes portalFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes portalFadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+.portalCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.portalCore {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 24px;
+  pointer-events: none;
+}
+
+.portalRing {
+  width: 112px;
+  height: 112px;
+  border-radius: 999px;
+  border: 2px solid rgba(251, 191, 36, 0.72);
+  background: radial-gradient(circle, rgba(45, 212, 191, 0.28), rgba(15, 23, 42, 0.85) 70%);
+  box-shadow: 0 0 60px rgba(45, 212, 191, 0.45), 0 0 110px rgba(251, 191, 36, 0.28), inset 0 0 32px rgba(251, 191, 36, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fde68a;
+  animation: ringWarp 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes ringWarp {
+  0% { transform: scale(0.75) rotate(-18deg); opacity: 0.4; }
+  50% { transform: scale(1.08) rotate(8deg); opacity: 1; }
+  100% { transform: scale(1.38) rotate(0deg); opacity: 0.9; }
+}
+
+.portalRealmTag {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #5eead4;
+}
+
+.portalTitle {
+  margin: 0;
+  font-size: clamp(1.35rem, 3vw, 1.95rem);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  background: linear-gradient(135deg, #fef08a 0%, #fbbf24 45%, #2dd4bf 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.portalControls {
+  position: fixed;
+  top: 18px;
+  right: 18px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.portalBtn {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(10, 14, 28, 0.78);
+  backdrop-filter: blur(10px);
+  color: #f8fafc;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.portalBtn:hover {
+  border-color: rgba(251, 191, 36, 0.55);
+  background: rgba(20, 26, 48, 0.9);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portalRing {
+    animation: none;
+  }
+}

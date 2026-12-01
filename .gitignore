@@ -12,3 +12,4 @@ playwright-report/
 *.log
 docs/VERIFY_REPORT.md
 src/generated/
+**/src/generated/

@@ -1,0 +1,33 @@
+{
+  "name": "@genx/voice-service",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "GenX Voice Rooms — 18+ social voice world with Open & Circle seats, free coin ledger, gifts, popularity levels, partner bonds, and moderation",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "prisma generate && tsc --noEmit",
+    "lint": "prisma generate && tsc --noEmit",
+    "typecheck": "prisma generate && tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fastify/type-provider-zod": "^1.0.3",
+    "@genx/config": "workspace:*",
+    "@genx/cursor": "workspace:*",
+    "@genx/logger": "workspace:*",
+    "@genx/shared-types": "workspace:*",
+    "@prisma/client": "^6.2.1",
+    "fastify": "^5.2.1",
+    "ioredis": "^5.4.2",
+    "jose": "^6.2.19",
+    "zod": "^4.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "prisma": "^6.2.1",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3",
+    "vitest": "^2.1.8"
+  }
+}
