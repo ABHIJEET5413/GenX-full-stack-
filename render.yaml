@@ -41,6 +41,8 @@ services:
         value: ap-southeast-1
       - key: ENABLE_LIVEKIT
         value: "true"
+      - key: ENABLE_VOICE_ROOMS
+        value: "false"
       - key: ENABLE_NOTIFICATION_EMAIL
         value: "true"
       - key: NOTIFICATION_EMAIL_URL
@@ -58,6 +60,10 @@ services:
         value: https://genx-services-extra.onrender.com
       - key: TRUST_ADMIN_SERVICE_URL
         value: https://genx-services-extra.onrender.com
+      - key: VOICE_SERVICE_URL
+        value: https://genx-services-extra.onrender.com
+      - key: ENABLE_VOICE_ROOMS
+        value: "false"
       # Secrets (enter via dashboard)
       - key: AUTH_JWT_SECRET
         sync: false
@@ -128,6 +134,8 @@ services:
         value: "true"
       - key: ENABLE_LIVEKIT
         value: "true"
+      - key: ENABLE_VOICE_ROOMS
+        value: "false"
       - key: ENABLE_OBJECT_STORAGE
         value: "true"
       - key: OBJECT_STORAGE_BUCKET
@@ -148,6 +156,8 @@ services:
       - key: RECOMMENDATION_DATABASE_URL
         sync: false
       - key: TRUST_DATABASE_URL
+        sync: false
+      - key: VOICE_DATABASE_URL
         sync: false
       - key: OBJECT_STORAGE_ENDPOINT
         sync: false

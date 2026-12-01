@@ -5,7 +5,8 @@ import type { GatewayRequestContext } from '../anonymous-serializer.js';
 import type { ServiceResult } from '../http-utils.js';
 
 export type ServiceForwardClient = {
-  request(path: string, userId: string, requestId: string, body: unknown): Promise<ServiceResult>;
+  request(path: string, userId: string, requestId: string, body: unknown, isTeen?: boolean, extraHeaders?: Record<string, string>): Promise<ServiceResult>;
+  patch?(path: string, userId: string, requestId: string, body: unknown, isTeen?: boolean, extraHeaders?: Record<string, string>): Promise<ServiceResult>;
   get?(path: string, userId: string, requestId: string, extraHeaders?: Record<string, string>): Promise<ServiceResult>;
   delete?(path: string, userId: string, requestId: string): Promise<ServiceResult>;
 };

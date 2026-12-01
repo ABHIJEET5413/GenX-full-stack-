@@ -586,3 +586,5 @@ export * from './notifications.js';
 export * from './profile.js';
 export * from './play-world.js';
 export * from './watch-together.js';
+export * from './voice-economy-config.js';
+export * from './voice-rooms.js';

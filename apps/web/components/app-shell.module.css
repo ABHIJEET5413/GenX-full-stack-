@@ -426,6 +426,41 @@
   flex-shrink: 0;
 }
 
+.voiceNavLink {
+  gap: 8px;
+  padding: 7px 8px;
+  font-size: 0.84rem;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, #fbbf24 12%, transparent) 0%,
+    color-mix(in srgb, #2dd4bf 13%, transparent) 100%
+  );
+  border-color: color-mix(in srgb, #fbbf24 28%, transparent);
+}
+
+.voiceNavLink:hover {
+  border-color: color-mix(in srgb, #fbbf24 58%, transparent);
+  box-shadow: 0 6px 18px rgba(251, 191, 36, 0.18);
+}
+
+.voiceNavLink .navIcon {
+  color: #fbbf24;
+}
+
+.voiceWorldTag {
+  margin-left: auto;
+  padding: 1px 5px;
+  border-radius: 999px;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #fbbf24;
+  background: rgba(251, 191, 36, 0.12);
+  border: 1px solid rgba(251, 191, 36, 0.34);
+  flex-shrink: 0;
+}
+
 .navBadge {
   margin-left: auto;
   min-width: 20px;
@@ -676,6 +711,7 @@
   .navBadge,
   .playWorldTag,
   .watchWorldTag,
+  .voiceWorldTag,
   .controlRow,
   .bottomActions {
     display: none;
@@ -746,22 +782,24 @@
   .mobileControls {
     display: flex;
     align-items: center;
-    gap: 5px;
+    gap: 4px;
     min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
 
   .mobileWorldBtn {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    height: 32px;
-    padding: 0 9px;
+    gap: 3px;
+    height: 29px;
+    padding: 0 7px;
     border-radius: 999px;
     border: 1px solid var(--line);
     background: var(--surfaceElevated);
     color: var(--ink);
     text-decoration: none;
-    font-size: 0.72rem;
+    font-size: 0.68rem;
     font-weight: 700;
     white-space: nowrap;
     flex-shrink: 0;
@@ -775,6 +813,11 @@
     border-color: color-mix(in srgb, #ff2e93 36%, var(--line));
   }
 
+  .mobileVoiceBtn {
+    border-color: color-mix(in srgb, #fbbf24 40%, var(--line));
+    color: #fde68a;
+  }
+
   .mobileWatchFull {
     display: inline;
   }
@@ -784,6 +827,15 @@
   }
 
   @media (max-width: 440px) {
+    .mobileTop {
+      padding: 7px 8px;
+      gap: 4px;
+    }
+
+    .mobileTop .brandName {
+      display: none;
+    }
+
     .mobileWatchFull {
       display: none;
     }

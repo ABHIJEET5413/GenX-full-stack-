@@ -29,6 +29,13 @@ import {
 } from './realtime.js';
 import { attachRedisAdapter, redisUrlFor } from './realtime-redis.js';
 import { broadcastWatchEvent, createHttpWatchAuthorizer } from './watch-realtime.js';
+import {
+  broadcastVoiceEvent,
+  createHttpVoiceAuthorizer,
+  createHttpVoiceDisconnectNotifier,
+  VOICE_LOBBY_CHANNEL,
+  voiceProfileChannel,
+} from './voice-realtime.js';
 import { UnavailableMessagingRepository, type MessageRecord } from './repository.js';
 
 const prisma = process.env.MESSAGING_DATABASE_URL
@@ -119,6 +126,13 @@ const app = buildApp({
       }
     },
   },
+  onVoiceBroadcast: (ev) => {
+    if (!ioRef) return;
+    const extras: string[] = [];
+    for (const pid of ev.targetProfileIds ?? []) extras.push(voiceProfileChannel(pid));
+    if (ev.broadcastLobby) extras.push(VOICE_LOBBY_CHANNEL);
+    broadcastVoiceEvent(ioRef as never, ev.roomId ?? '', ev.event, ev.payload, extras);
+  },
   linkPreviewFetcher,
   ...(presenceStore ? { presenceStore } : {}),
   onMessageSent: (message) => publishMessage?.(message),
@@ -148,6 +162,9 @@ const sessionValidator = authServiceUrl
   : undefined;
 
 const watchAuthorizer = createHttpWatchAuthorizer(process.env.WATCH_SERVICE_URL ?? 'http://127.0.0.1:3008');
+const voiceServiceUrl = process.env.VOICE_SERVICE_URL ?? 'http://127.0.0.1:3014';
+const voiceAuthorizer = createHttpVoiceAuthorizer(voiceServiceUrl);
+const voiceDisconnectNotifier = createHttpVoiceDisconnectNotifier(voiceServiceUrl);
 
 const realtime =
   process.env.ENABLE_REALTIME === 'true' && process.env.AUTH_JWT_SECRET
@@ -156,7 +173,7 @@ const realtime =
         repository,
         process.env.AUTH_JWT_SECRET,
         process.env.WEB_ORIGIN ?? process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000',
-        { presenceStore, dmPresence, dmReader, prisma, callCoordinator, sessionValidator, watchAuthorizer },
+        { presenceStore, dmPresence, dmReader, prisma, callCoordinator, sessionValidator, watchAuthorizer, voiceAuthorizer, voiceDisconnectNotifier },
       )
     : undefined;
 ioRef = realtime;

@@ -1,3 +1,21 @@
+# Voice Rooms ("The Aether Realm") — Build Progress Tracker
+
+- **Branch:** `feat/voice-rooms` (local only — NOT pushed, NOT merged into `main`)
+- **Current Phase:** Built, Verified (Unit + Integration + 6-Account Playwright E2E + Economy Exploit Suite + Visual QA), Feature Flag OFF by Default
+- **Last Updated:** 2026-12-01
+
+## Voice Rooms Done
+- [x] Research brief authored in `docs/VOICE_ROOMS_BRIEF.md`
+- [x] Shared schemas & economy config in `packages/shared-types/src/{voice-economy-config.ts,voice-rooms.ts}`
+- [x] Dedicated microservice `services/voice-service` (port `3014`, additive reversible migration `20261203010000_voice_rooms_v1_core`, NOT run against prod DB)
+- [x] Gateway routes (`routes/voice-rooms-profile.ts`, `routes/voice-rooms.ts`), Socket.io realtime (`services/messaging-service/src/{voice-realtime.ts,routes-voice-internal.ts}`), secondary runner & `render.yaml` (`ENABLE_VOICE_ROOMS: "false"`)
+- [x] EN + HI translations in `packages/i18n/src/locales/{en,hi}.ts`
+- [x] Feature-flagged `"Voice Rooms"` sidebar/collapsed-rail/mobile entry directly below `"Watch Together"`
+- [x] Portal entry/exit, 18+ Safety Gate, Voice Onboarding (with circular photo cropper & +200 welcome coins), Live Lobby, Rankings, Missions/Gift History/Coin Ledger, Open Seats & Circle (`5♂ / 5♀`) seat stage, Partner/Bestie Bonds & Co-Seat, LiveKit audio engine + local preview fallback, Gift Drawer & Canvas2D celebrations, Profile/Moderation Card, Room Settings & Listeners Drawer
+- [x] Full verification green after final edits: `guards`, `shared-types`, `voice-service`, `messaging-service`, `api-gateway`, `i18n`, `web lint`, `web test`, `web build`, and isolated 6-account Playwright E2E + exploit verification (20 screenshots visually inspected).
+
+---
+
 # Watch Together — Build Progress Tracker
 
 - **Branch:** `main` (merged from `feat/watch-together` and pushed to `origin/main`)
