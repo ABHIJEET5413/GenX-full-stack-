@@ -162,7 +162,11 @@ const sessionValidator = authServiceUrl
   : undefined;
 
 const watchAuthorizer = createHttpWatchAuthorizer(process.env.WATCH_SERVICE_URL ?? 'http://127.0.0.1:3008');
-const voiceServiceUrl = process.env.VOICE_SERVICE_URL ?? 'http://127.0.0.1:3014';
+const voiceServiceUrl =
+  process.env.VOICE_SERVICE_URL ??
+  (process.env.WATCH_SERVICE_URL && !/\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(process.env.WATCH_SERVICE_URL)
+    ? process.env.WATCH_SERVICE_URL
+    : 'http://127.0.0.1:3014');
 const voiceAuthorizer = createHttpVoiceAuthorizer(voiceServiceUrl);
 const voiceDisconnectNotifier = createHttpVoiceDisconnectNotifier(voiceServiceUrl);
 

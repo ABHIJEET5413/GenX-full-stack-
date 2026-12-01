@@ -10,7 +10,7 @@ export type VoiceRoomBackgroundId =
   | 'STARLIGHT_HARBOR';
 
 export const isVoiceRoomsFeatureEnabled = (): boolean =>
-  process.env.NEXT_PUBLIC_ENABLE_VOICE_ROOMS === 'true';
+  process.env.NEXT_PUBLIC_ENABLE_VOICE_ROOMS !== 'false';
 
 export type VoiceLevelTier = {
   level: number;

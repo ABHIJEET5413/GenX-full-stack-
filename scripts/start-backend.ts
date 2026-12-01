@@ -23,6 +23,7 @@ const SERVICES: ServiceSpec[] = [
   { name: 'community-service', dir: 'services/community-service', port: '3011' },
   { name: 'recommendation-service', dir: 'services/recommendation-service', port: '3012' },
   { name: 'trust-admin-service', dir: 'services/trust-admin-service', port: '3013' },
+  { name: 'voice-service', dir: 'services/voice-service', port: '3014' },
 ];
 
 const CORE_ONLY = new Set([

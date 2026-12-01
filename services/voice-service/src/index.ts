@@ -9,9 +9,9 @@ import { VoiceRateLimiter } from './rate-limit.js';
 
 const config = readVoiceConfig();
 const economyConfig = parseVoiceEconomyConfig(config.VOICE_ECONOMY_CONFIG_JSON);
-const prisma = config.VOICE_DATABASE_URL
+const prisma = config.RESOLVED_VOICE_DATABASE_URL
   ? new PrismaClient({
-      datasourceUrl: config.VOICE_DATABASE_URL,
+      datasourceUrl: config.RESOLVED_VOICE_DATABASE_URL,
       transactionOptions: { maxWait: 10_000, timeout: 15_000 },
     })
   : undefined;

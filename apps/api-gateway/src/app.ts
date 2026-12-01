@@ -67,7 +67,7 @@ export const buildGateway = ({
   liveClient,
   watchClient,
   voiceClient,
-  voiceRoomsEnabled = process.env.ENABLE_VOICE_ROOMS === 'true',
+  voiceRoomsEnabled = process.env.ENABLE_VOICE_ROOMS !== 'false',
   gameClient,
   matchmakingClient,
   communityClient,
