@@ -121,53 +121,68 @@ export function VoiceRoom3DTopHud({
   return (
     <>
       <header className={sol.hudTopBar}>
-        <div className={sol.hudCluster}>
-          <button type="button" className={sol.ghostBtn} style={{ height: 32, padding: '0 10px' }} onClick={onLeave} aria-label="Leave hall" data-testid="voice-room-back-btn">
-            <ArrowLeft size={15} />
-          </button>
-          <div>
-            <div style={{ fontWeight: 800, fontSize: '0.94rem', color: '#f5efe6', display: 'flex', alignItems: 'center', gap: 6 }}>
-              <span>{room.title}</span>
-              <span style={{ fontSize: '0.68rem', color: '#e5b869', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 3 }}>
-                <Crown size={11} /> {room.owner.displayName}
-              </span>
-            </div>
-            <div style={{ display: 'flex', gap: 10, fontSize: '0.72rem', color: 'rgba(245,239,230,0.72)', marginTop: 2 }}>
-              <span data-testid="voice-room-listeners"><Users size={11} style={{ display: 'inline', marginRight: 3 }} /> {room.listenerCount}/{VOICE_MAX_ROOM_USERS}</span>
-              <span data-testid="voice-room-popularity" style={{ color: '#f7dba0' }}><Flame size={11} style={{ display: 'inline', marginRight: 2 }} /> {room.popularityScore.toLocaleString()}</span>
-              <span data-testid="voice-audio-status">{sfuStatus === 'CONNECTED' ? `SFU ${latencyMs}ms` : 'Voice Ready'}{socketOnline ? ' · Live' : ''}</span>
+        <div style={{ display: 'grid', gap: 8, pointerEvents: 'auto' }}>
+          <div className={sol.wasdGrid} aria-hidden="true">
+            <span />
+            <span className={sol.wasdKey}>W</span>
+            <span />
+            <span className={sol.wasdKey}>A</span>
+            <span className={sol.wasdKey}>S</span>
+            <span className={sol.wasdKey}>D</span>
+          </div>
+          <div className={sol.hudCluster}>
+            <button type="button" className={sol.ghostBtn} style={{ height: 28, padding: '0 8px' }} onClick={onLeave} aria-label="Leave hall" data-testid="voice-room-back-btn">
+              <ArrowLeft size={14} />
+            </button>
+            <Mic size={14} color="#e5b869" />
+            <div>
+              <div style={{ fontWeight: 700, fontSize: '0.84rem', color: '#f8f6f2', lineHeight: 1.15 }}>
+                {room.title}
+              </div>
+              <div style={{ display: 'flex', gap: 8, fontSize: '0.68rem', color: 'rgba(248,246,242,0.72)', marginTop: 2 }}>
+                <span data-testid="voice-room-popularity" style={{ color: '#f7dba0' }}><Flame size={10} style={{ display: 'inline', marginRight: 2 }} /> {room.popularityScore.toLocaleString()}</span>
+                <span data-testid="voice-audio-status">{sfuStatus === 'CONNECTED' ? `SFU ${latencyMs}ms` : 'Voice Ready'}{socketOnline ? ' · Live' : ''}</span>
+              </div>
             </div>
           </div>
         </div>
 
-        <div className={sol.hudCluster}>
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: '0.74rem', color: '#e5b869' }}>
-            <Monitor size={13} />
-            <select
-              value={graphicsQuality}
-              onChange={(e) => onGraphicsQualityChange(e.target.value as GraphicsQuality)}
-              data-testid="voice-room-graphics-select"
-              style={{ background: 'transparent', border: 'none', color: '#f5efe6', fontWeight: 700, fontSize: '0.74rem', outline: 'none', cursor: 'pointer' }}
-            >
-              {(['LOW', 'MEDIUM', 'HIGH', 'ULTRA'] as const).map((k) => (
-                <option key={k} value={k} style={{ background: '#10121c', color: '#f5efe6' }}>{GRAPHICS_PRESETS[k].label}</option>
-              ))}
-            </select>
-          </label>
-          <button type="button" className={sol.ghostBtn} style={{ height: 32, padding: '0 10px' }} onClick={onToggleSoundMuted} aria-label="Toggle 3D sound">
-            {soundMuted ? <VolumeX size={14} /> : <Volume2 size={14} color="#e5b869" />}
-          </button>
-          <button type="button" className={sol.ghostBtn} style={{ height: 32, padding: '0 12px' }} onClick={onOpenMembers} data-testid="voice-room-members-btn">
-            <Users size={14} /> Players ({room.listenerCount})
-          </button>
-          {isStaff && (
-            <button type="button" className={sol.ghostBtn} style={{ height: 32, padding: '0 12px' }} onClick={onOpenSettings} data-testid="voice-room-settings-btn">
-              <Settings size={14} color="#e5b869" /> Settings
+        <div style={{ display: 'grid', justifyItems: 'end', gap: 6, pointerEvents: 'auto' }}>
+          <div className={sol.hudCluster}>
+            <button type="button" className={sol.ghostBtn} style={{ height: 28, padding: '0 10px', fontSize: '0.74rem' }} onClick={onOpenMembers} data-testid="voice-room-members-btn">
+              <Users size={13} /> <span data-testid="voice-room-listeners">{room.listenerCount}/{VOICE_MAX_ROOM_USERS} Users</span>
             </button>
-          )}
-          <button type="button" className={sol.ghostBtn} style={{ height: 32, padding: '0 12px', borderColor: 'rgba(248,113,113,0.4)', color: '#fecaca' }} onClick={onLeave} data-testid="voice-room-leave-btn">
-            Leave
-          </button>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: '0.72rem', color: '#e5b869', padding: '0 4px' }}>
+              <Monitor size={12} />
+              <select
+                value={graphicsQuality}
+                onChange={(e) => onGraphicsQualityChange(e.target.value as GraphicsQuality)}
+                data-testid="voice-room-graphics-select"
+                style={{ background: 'transparent', border: 'none', color: '#f8f6f2', fontWeight: 700, fontSize: '0.72rem', outline: 'none', cursor: 'pointer' }}
+              >
+                {(['LOW', 'MEDIUM', 'HIGH', 'ULTRA'] as const).map((k) => (
+                  <option key={k} value={k} style={{ background: '#10121c', color: '#f8f6f2' }}>{GRAPHICS_PRESETS[k].label}</option>
+                ))}
+              </select>
+            </label>
+            <button type="button" className={sol.ghostBtn} style={{ height: 28, padding: '0 8px' }} onClick={onToggleSoundMuted} aria-label="Toggle 3D sound">
+              {soundMuted ? <VolumeX size={13} /> : <Volume2 size={13} color="#e5b869" />}
+            </button>
+            {isStaff && (
+              <button type="button" className={sol.ghostBtn} style={{ height: 28, padding: '0 10px', fontSize: '0.74rem' }} onClick={onOpenSettings} data-testid="voice-room-settings-btn">
+                <Settings size={13} color="#e5b869" /> Settings
+              </button>
+            )}
+            <button type="button" className={sol.ghostBtn} style={{ height: 28, padding: '0 10px', fontSize: '0.74rem', borderColor: 'rgba(248,113,113,0.4)', color: '#fecaca' }} onClick={onLeave} data-testid="voice-room-leave-btn">
+              Leave
+            </button>
+          </div>
+
+          <div className={sol.hudCluster} style={{ padding: '5px 11px', fontSize: '0.73rem', fontWeight: 700, color: '#f8f6f2' }}>
+            <Crown size={12} color="#e5b869" />
+            <span style={{ color: '#e5b869' }}>Leader</span>
+            <span style={{ opacity: 0.9 }}>{room.owner.displayName}</span>
+          </div>
         </div>
       </header>
 

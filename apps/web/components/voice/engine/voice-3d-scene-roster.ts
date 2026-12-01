@@ -64,7 +64,7 @@ type AvatarEntity = {
 };
 
 const SPAWN_RING: ReadonlyArray<[number, number]> = [
-  [0, 4.6], [-1.7, 4.8], [1.7, 4.8], [-2.5, 3.9], [2.5, 3.9], [-1.1, 3.2], [1.1, 3.2], [0, 2.5],
+  [0, 4.5], [-1.5, 4.6], [1.5, 4.6], [-1.4, 2.2], [1.4, 2.2], [-2.1, 4.8], [2.1, 4.8], [0, 3.6],
 ];
 
 /** Manages all multiplayer 3D avatars (up to 8), smooth interpolation, raycast picking & HUD projection */
@@ -102,7 +102,7 @@ export class Voice3DAvatarRoster {
         const rig = createHumanAvatarRig(member.avatarConfig, this.velvetBump);
         const hitMesh = new THREE.Mesh(
           new THREE.CapsuleGeometry(0.38, 1.25, 4, 8),
-          new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }),
+          new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }),
         );
         hitMesh.position.y = 0.96;
         rig.root.add(hitMesh);
@@ -211,7 +211,7 @@ export class Voice3DAvatarRoster {
   public projectHud(camera: THREE.Camera, width: number, height: number, myMicOn: boolean, mySpeaking: boolean): ProjectedAvatarHud[] {
     const out: ProjectedAvatarHud[] = [];
     for (const ent of this.avatars.values()) {
-      const headY = ent.y + (ent.info.seatIndex !== null ? 1.72 : 1.98);
+      const headY = ent.y + (ent.info.seatIndex !== null ? 1.54 : 1.92);
       this.projVec.set(ent.x, headY, ent.z).project(camera);
       const visible = this.projVec.z > -1 && this.projVec.z < 1 && Math.abs(this.projVec.x) <= 1.1 && Math.abs(this.projVec.y) <= 1.1;
       const isMe = ent.profileId === this.myProfileId;

@@ -1,0 +1,13 @@
+{
+  "id": "f2",
+  "source": "Female_Adult_07",
+  "textures": {
+    "bodyColor": "f007_body_color.webp",
+    "bodyNormal": "f007_body_normal.webp",
+    "bodySpec": "f007_body_specular.webp",
+    "headColor": "f007_head_color.webp",
+    "headNormal": "f007_head_normal.webp",
+    "headSpec": "f007_head_specular.webp",
+    "hairOpacity": "f007_opacity_color.webp"
+  }
+}

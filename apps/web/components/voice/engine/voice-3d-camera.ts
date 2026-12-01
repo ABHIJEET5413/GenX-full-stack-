@@ -45,11 +45,11 @@ export function stepDoorEntryCinematic(opts: {
   localPhys.speed = walkFrac < 0.99 ? Math.abs(smoothZ - prevZ) / Math.max(0.001, dt) : 0;
 
   const desiredCam = new THREE.Vector3(
-    Math.sin(t * 0.45) * 0.55 * (1 - Math.min(1, t / 4.2)),
-    1.65 + Math.min(1, t / 4.2) * 0.95,
-    smoothZ + 2.9 + Math.min(1, t / 4.2) * 2.1,
+    Math.sin(t * 0.45) * 0.42 * (1 - Math.min(1, t / 4.2)),
+    1.62 + Math.min(1, t / 4.2) * 0.18,
+    smoothZ + 2.75 + Math.min(1, t / 4.2) * 0.45,
   );
-  const desiredLook = new THREE.Vector3(0, 1.48, smoothZ - 4.2);
+  const desiredLook = new THREE.Vector3(0, 1.54, smoothZ - 4.8);
   camPosCurrent.lerp(desiredCam, 1 - Math.exp(-dt * 4.5));
   camLookCurrent.lerp(desiredLook, 1 - Math.exp(-dt * 5.0));
   camera.position.copy(camPosCurrent);
@@ -72,13 +72,18 @@ export function stepThirdPersonOrbitCamera(opts: {
   camLookCurrent: THREE.Vector3;
 }): void {
   const { dt, localPhys, mySeatIndex, camYaw, camPitch, camDist, camera, camPosCurrent, camLookCurrent } = opts;
-  const anchorY = localPhys.y + (mySeatIndex !== null ? 1.35 : 1.52);
+  const anchorY = localPhys.y + (mySeatIndex !== null ? 1.24 : 1.48);
   const horiz = Math.cos(camPitch) * camDist;
   const desiredX = Math.max(-8.8, Math.min(8.8, localPhys.x + Math.sin(camYaw) * horiz));
-  const desiredY = Math.max(0.95, Math.min(5.2, anchorY + Math.sin(camPitch) * camDist));
+  const desiredY = Math.max(1.25, Math.min(4.8, anchorY + Math.sin(camPitch) * camDist));
   const desiredZ = Math.max(-8.2, Math.min(6.95, localPhys.z + Math.cos(camYaw) * horiz));
+  // Aim across the lounge ahead of the player so panoramic skyline, sofas & upper mezzanine fill the frame
+  const lookAhead = mySeatIndex !== null ? 1.8 : 3.2;
+  const lookX = localPhys.x - Math.sin(camYaw) * lookAhead;
+  const lookZ = localPhys.z - Math.cos(camYaw) * lookAhead;
+  const lookY = mySeatIndex !== null ? 1.38 : 1.54;
   camPosCurrent.lerp(new THREE.Vector3(desiredX, desiredY, desiredZ), 1 - Math.exp(-dt * 8.5));
-  camLookCurrent.lerp(new THREE.Vector3(localPhys.x, anchorY, localPhys.z), 1 - Math.exp(-dt * 11));
+  camLookCurrent.lerp(new THREE.Vector3(lookX, lookY, lookZ), 1 - Math.exp(-dt * 11));
   camera.position.copy(camPosCurrent);
   camera.lookAt(camLookCurrent);
 }

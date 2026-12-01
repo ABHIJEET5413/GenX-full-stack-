@@ -206,7 +206,7 @@ async function main() {
       await alice.page.getByTestId('voice-avatar-shoes-1').click();
       await alice.page.getByTestId('voice-avatar-glasses-1').click();
       await alice.page.getByTestId('voice-onboard-rules').check();
-      await alice.page.waitForTimeout(700);
+      await alice.page.waitForTimeout(1_600);
       (report.screenshots as string[]).push(await shot(alice.page, 'voice-3d-onboarding-female.png'));
       await alice.page.getByTestId('voice-onboard-submit').click();
       await alice.page.getByTestId('voice-lobby').waitFor({ timeout: 15_000 });
@@ -239,7 +239,7 @@ async function main() {
       await bob.page.getByTestId('voice-avatar-tab-accessories').click();
       await bob.page.getByTestId('voice-avatar-glasses-1').click();
       await bob.page.getByTestId('voice-onboard-rules').check();
-      await bob.page.waitForTimeout(700);
+      await bob.page.waitForTimeout(1_600);
       (report.screenshots as string[]).push(await shot(bob.page, 'voice-3d-onboarding-male.png'));
       await bob.page.getByTestId('voice-onboard-submit').click();
       await bob.page.getByTestId('voice-lobby').waitFor({ timeout: 15_000 });
@@ -261,7 +261,7 @@ async function main() {
 
       // Let cinematic finish into third-person PC gameplay!
       await alice.page.getByTestId('voice-room-dock').waitFor({ timeout: 10_000 });
-      await alice.page.waitForTimeout(400);
+      await alice.page.waitForTimeout(1_400);
       (report.screenshots as string[]).push(await shot(alice.page, 'voice-3d-hall-alice.png'));
       (report.passed as string[]).push('Cinematic 3D door-opening entry & smooth transition to PC gameplay');
 

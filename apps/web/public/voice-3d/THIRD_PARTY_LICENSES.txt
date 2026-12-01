@@ -1,0 +1,9 @@
+Third-Party Open-Source 3D Assets used in GenX Voice Rooms:
+
+1. Microsoft Rocketbox Avatar Library (avatars & motion-capture animations)
+   Source: https://github.com/microsoft/Microsoft-Rocketbox
+   License: MIT License — Copyright (c) Microsoft Corporation.
+
+2. Poly Haven 3D Models, PBR Textures & HDRI Environment Maps
+   Source: https://polyhaven.com
+   License: CC0 1.0 Universal (Public Domain).

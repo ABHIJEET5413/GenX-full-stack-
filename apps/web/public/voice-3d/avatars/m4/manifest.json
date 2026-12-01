@@ -1,0 +1,13 @@
+{
+  "id": "m4",
+  "source": "Male_Adult_06",
+  "textures": {
+    "bodyColor": "m011_body_color.webp",
+    "bodyNormal": "m011_body_normal.webp",
+    "bodySpec": "m011_body_specular.webp",
+    "headColor": "m011_head_color.webp",
+    "headNormal": "m011_head_normal.webp",
+    "headSpec": "m011_head_specular.webp",
+    "hairOpacity": "m011_opacity_color.webp"
+  }
+}

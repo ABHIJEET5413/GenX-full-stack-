@@ -6,6 +6,7 @@ import { createSoftParticleTexture } from './voice-3d-materials';
 
 type ActiveGiftFlight = {
   mesh: THREE.Group;
+  giftBox: { group: THREE.Group; lid: THREE.Group };
   light: THREE.PointLight;
   trail: THREE.Points;
   trailPositions: Float32Array;
@@ -18,8 +19,54 @@ type ActiveGiftFlight = {
   onImpact?: (() => void) | undefined;
 };
 
+/** Luminous champagne-gold ribboned 3D gift box whose lid lifts open with warm bloom */
+function buildLuminousGiftBox(accentHex: string, scale = 1): { group: THREE.Group; lid: THREE.Group } {
+  const group = new THREE.Group();
+  const boxMat = new THREE.MeshStandardMaterial({
+    color: '#f5d999',
+    emissive: '#e5a94c',
+    emissiveIntensity: 0.92,
+    roughness: 0.28,
+    metalness: 0.3,
+    transparent: true,
+    opacity: 0.92,
+  });
+  const ribbonMat = new THREE.MeshStandardMaterial({
+    color: accentHex,
+    emissive: '#c78a28',
+    emissiveIntensity: 0.85,
+    roughness: 0.22,
+    metalness: 0.78,
+  });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.36, 0.46), boxMat);
+  body.position.y = 0.18;
+  const r1 = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.37, 0.08), ribbonMat);
+  r1.position.y = 0.18;
+  const r2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.37, 0.48), ribbonMat);
+  r2.position.y = 0.18;
+  group.add(body, r1, r2);
+
+  const lid = new THREE.Group();
+  lid.position.y = 0.38;
+  const lidTop = new THREE.Mesh(new THREE.BoxGeometry(0.51, 0.09, 0.51), boxMat);
+  const lidR1 = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.1, 0.08), ribbonMat);
+  const lidR2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.1, 0.52), ribbonMat);
+  const bowL = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.025, 8, 18), ribbonMat);
+  bowL.position.set(-0.08, 0.08, 0);
+  bowL.rotation.z = 0.35;
+  const bowR = bowL.clone();
+  bowR.position.x = 0.08;
+  bowR.rotation.z = -0.35;
+  lid.add(lidTop, lidR1, lidR2, bowL, bowR);
+  group.add(lid);
+
+  group.scale.setScalar(scale);
+  return { group, lid };
+}
+
 type ActiveMythicShow = {
   mesh: THREE.Group;
+  giftBox: { group: THREE.Group; lid: THREE.Group };
   spotlight: THREE.SpotLight;
   rain: THREE.Points;
   age: number;
@@ -50,11 +97,15 @@ export class Voice3DGiftChoreographer {
     mesh.position.copy(opts.from);
     this.scene.add(mesh);
 
-    const light = new THREE.PointLight(opts.accent, opts.tier === 'MYTHIC' ? 6 : 3.2, 8);
+    const giftBox = buildLuminousGiftBox(opts.accent, opts.tier === 'MYTHIC' ? 0.92 : 0.72);
+    giftBox.group.position.copy(opts.from).add(new THREE.Vector3(0.45, 0.25, 0.35));
+    this.scene.add(giftBox.group);
+
+    const light = new THREE.PointLight(opts.accent, opts.tier === 'MYTHIC' ? 6.8 : 4.2, 10);
     light.position.copy(opts.from);
     this.scene.add(light);
 
-    const trailCount = 26;
+    const trailCount = 34;
     const trailPositions = new Float32Array(trailCount * 3);
     for (let i = 0; i < trailCount; i += 1) {
       trailPositions[i * 3] = opts.from.x;
@@ -65,12 +116,12 @@ export class Voice3DGiftChoreographer {
     trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPositions, 3));
     const trail = new THREE.Points(
       trailGeo,
-      new THREE.PointsMaterial({ color: opts.accent, map: this.glowTex, size: 0.24, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false }),
+      new THREE.PointsMaterial({ color: '#ffdf94', map: this.glowTex, size: 0.28, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }),
     );
     this.scene.add(trail);
 
     this.flights.push({
-      mesh, light, trail, trailPositions,
+      mesh, giftBox, light, trail, trailPositions,
       start: opts.from.clone(),
       end: opts.to.clone(),
       age: 0,
@@ -86,16 +137,20 @@ export class Voice3DGiftChoreographer {
 
   private startMythicSpectacle(giftId: string, accent: string): void {
     if (this.mythicShow) this.clearMythic();
-    const mesh = create3DGiftModel(giftId, 3.2);
-    mesh.position.set(0, 2.8, 0.4);
+    const mesh = create3DGiftModel(giftId, 2.2);
+    mesh.position.set(0, 2.65, -0.45);
     this.scene.add(mesh);
+
+    const giftBox = buildLuminousGiftBox(accent, 0.95);
+    giftBox.group.position.set(0.65, 0.65, -1.65);
+    this.scene.add(giftBox.group);
 
     const spotlight = new THREE.SpotLight(accent, 9.5, 22, Math.PI * 0.45, 0.55);
     spotlight.position.set(0, 5.5, 0.4);
     spotlight.target.position.set(0, 0.4, 0.4);
     this.scene.add(spotlight, spotlight.target);
 
-    const rainCount = 160;
+    const rainCount = 180;
     const pos = new Float32Array(rainCount * 3);
     for (let i = 0; i < rainCount; i += 1) {
       pos[i * 3] = (Math.random() - 0.5) * 14;
@@ -106,16 +161,16 @@ export class Voice3DGiftChoreographer {
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     const rain = new THREE.Points(
       geo,
-      new THREE.PointsMaterial({ color: '#f6d38b', map: this.glowTex, size: 0.22, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }),
+      new THREE.PointsMaterial({ color: '#ffe099', map: this.glowTex, size: 0.24, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }),
     );
     this.scene.add(rain);
-    this.mythicShow = { mesh, spotlight, rain, age: 0, duration: 5.6 };
+    this.mythicShow = { mesh, giftBox, spotlight, rain, age: 0, duration: 5.6 };
   }
 
   private clearMythic(): void {
     const m = this.mythicShow;
     if (!m) return;
-    this.scene.remove(m.mesh, m.spotlight, m.spotlight.target, m.rain);
+    this.scene.remove(m.mesh, m.giftBox.group, m.spotlight, m.spotlight.target, m.rain);
     m.rain.geometry.dispose();
     (m.rain.material as THREE.Material).dispose();
     this.mythicShow = null;
@@ -139,6 +194,12 @@ export class Voice3DGiftChoreographer {
         f.mesh.rotation.z = Math.sin(elapsed * 6) * 0.14;
         f.light.position.copy(f.mesh.position);
 
+        // Glowing golden gift box opens and levitates at the sender/recipient reveal
+        f.giftBox.group.rotation.y += dt * 1.4;
+        f.giftBox.lid.position.y = 0.38 + Math.min(0.42, t * 0.85);
+        f.giftBox.lid.rotation.z = Math.sin(elapsed * 4) * 0.16;
+        f.giftBox.group.scale.setScalar(Math.max(0.01, (f.tier === 'MYTHIC' ? 0.92 : 0.72) * (1 - Math.max(0, (t - 0.65) / 0.35))));
+
         for (let k = f.trailPositions.length / 3 - 1; k > 0; k -= 1) {
           f.trailPositions[k * 3] = f.trailPositions[(k - 1) * 3]!;
           f.trailPositions[k * 3 + 1] = f.trailPositions[(k - 1) * 3 + 1]!;
@@ -161,7 +222,7 @@ export class Voice3DGiftChoreographer {
         f.mesh.scale.setScalar(Math.max(0.01, fade));
         f.light.intensity = fade * 5;
         if (after >= 0.95) {
-          this.scene.remove(f.mesh, f.light, f.trail);
+          this.scene.remove(f.mesh, f.giftBox.group, f.light, f.trail);
           f.trail.geometry.dispose();
           (f.trail.material as THREE.Material).dispose();
           this.flights.splice(i, 1);
@@ -174,8 +235,12 @@ export class Voice3DGiftChoreographer {
       m.age += dt;
       const p = m.age / m.duration;
       const angle = m.age * 1.15;
-      m.mesh.position.set(Math.cos(angle) * 2.4, 2.7 + Math.sin(m.age * 2.2) * 0.35, 0.4 + Math.sin(angle) * 1.9);
+      m.mesh.position.set(Math.cos(angle) * 2.2, 2.65 + Math.sin(m.age * 2.2) * 0.32, 0.3 + Math.sin(angle) * 1.7);
       m.mesh.rotation.y = -angle;
+      m.giftBox.group.rotation.y = m.age * 0.7;
+      m.giftBox.group.position.y = 0.72 + Math.sin(m.age * 2.6) * 0.1;
+      m.giftBox.lid.position.y = 0.40 + Math.min(0.32, m.age * 0.22) + Math.sin(m.age * 3.5) * 0.03;
+      m.giftBox.lid.rotation.z = Math.sin(m.age * 2.4) * 0.14;
       const rainAttr = m.rain.geometry.attributes.position as THREE.BufferAttribute;
       for (let i = 0; i < rainAttr.count; i += 1) {
         let y = rainAttr.getY(i) - dt * 0.95;
@@ -191,7 +256,7 @@ export class Voice3DGiftChoreographer {
 
   public dispose(): void {
     for (const f of this.flights) {
-      this.scene.remove(f.mesh, f.light, f.trail);
+      this.scene.remove(f.mesh, f.giftBox.group, f.light, f.trail);
       f.trail.geometry.dispose();
     }
     this.flights = [];

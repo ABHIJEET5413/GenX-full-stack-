@@ -76,21 +76,25 @@ export function VoiceRoom3DOverlays(p: Props) {
                 <div
                   data-testid={`voice-bubble-chat-${av.profileId}`}
                   style={{
-                    maxWidth: 230,
-                    padding: '8px 12px',
-                    borderRadius: 16,
-                    background: 'rgba(13, 15, 24, 0.9)',
-                    border: '1px solid rgba(229, 184, 105, 0.55)',
-                    color: '#f5efe6',
+                    position: 'relative',
+                    maxWidth: 250,
+                    padding: '8px 13px',
+                    borderRadius: 12,
+                    background: 'rgba(248, 246, 242, 0.96)',
+                    border: '1px solid rgba(255, 255, 255, 0.9)',
+                    color: '#171920',
                     fontSize: '0.78rem',
                     fontWeight: 600,
                     lineHeight: 1.35,
-                    boxShadow: '0 10px 28px rgba(0,0,0,0.5)',
-                    textAlign: 'center',
+                    boxShadow: '0 10px 26px rgba(0, 0, 0, 0.38)',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
                     wordBreak: 'break-word',
                   }}
                 >
-                  {bub.body}
+                  <Mic size={13} color="#2c3140" style={{ flexShrink: 0 }} />
+                  <span>{bub.body}</span>
                 </div>
               )}
 
@@ -198,21 +202,21 @@ export function VoiceRoom3DOverlays(p: Props) {
         </div>
       )}
 
-      {/* Compact PC Controls Guide (bottom-left) */}
-      {p.entryPhase === 'PLAYING' && (
+      {/* Compact PC Controls Guide (shown bottom-left when chat panel is closed) */}
+      {p.entryPhase === 'PLAYING' && !p.chatOpen && (
         <div
           style={{
             position: 'absolute',
-            bottom: 20,
+            bottom: 18,
             left: 18,
             zIndex: 18,
             padding: '8px 13px',
-            borderRadius: 14,
-            background: 'rgba(10, 12, 20, 0.66)',
-            border: '1px solid rgba(229, 184, 105, 0.18)',
+            borderRadius: 12,
+            background: 'rgba(16, 19, 27, 0.68)',
+            border: '1px solid rgba(255, 255, 255, 0.14)',
             backdropFilter: 'blur(10px)',
             fontSize: '0.71rem',
-            color: 'rgba(245, 239, 230, 0.72)',
+            color: 'rgba(248, 246, 242, 0.78)',
             display: 'flex',
             gap: 10,
             pointerEvents: 'none',
@@ -272,19 +276,19 @@ export function VoiceRoom3DOverlays(p: Props) {
             ))}
           </div>
 
-          <form onSubmit={p.onSendChat} style={{ display: 'flex', gap: 6, padding: 10, borderTop: '1px solid rgba(229,184,105,0.16)' }}>
+          <form onSubmit={p.onSendChat} style={{ display: 'flex', gap: 6, padding: 8, borderTop: '1px solid rgba(255,255,255,0.1)' }}>
             <input
               ref={p.chatInputRef}
               className={sol.searchInput}
-              style={{ flex: 1, height: 36 }}
+              style={{ flex: 1, height: 34, background: 'rgba(10,12,18,0.68)' }}
               value={p.chatText}
               onChange={(e) => p.onChatTextChange(e.target.value)}
-              placeholder="Say something (appears as 3D bubble)…"
+              placeholder="Type chat message…"
               maxLength={280}
               data-testid="voice-chat-input"
             />
-            <button type="submit" className={sol.goldBtn} style={{ height: 36, padding: '0 13px' }} disabled={p.sendingChat || !p.chatText.trim()} data-testid="voice-chat-send-btn">
-              <Send size={14} />
+            <button type="submit" className={sol.goldBtn} style={{ height: 34, padding: '0 12px' }} disabled={p.sendingChat || !p.chatText.trim()} data-testid="voice-chat-send-btn">
+              <Send size={13} />
             </button>
           </form>
         </aside>

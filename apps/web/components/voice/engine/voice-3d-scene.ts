@@ -4,27 +4,14 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { BokehPass } from 'three/examples/jsm/postprocessing/BokehPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { loadLoungeHdrEnv } from './voice-3d-assets';
 import { applyKeyToInput, computeSeatVisualStates, raycastHallInteraction, stepDoorEntryCinematic, stepThirdPersonOrbitCamera, type EntryStepState } from './voice-3d-camera';
-import {
-  detectNearbySeatPrompt,
-  getStandPositionForSeat,
-  stepLocalPlayerPhysics,
-  type KeyInputState,
-  type LocalPlayerPhysics,
-  type ProximityPrompt,
-  type SeatOccupancyInfo,
-} from './voice-3d-controller';
+import { detectNearbySeatPrompt, getStandPositionForSeat, stepLocalPlayerPhysics, type KeyInputState, type LocalPlayerPhysics, type ProximityPrompt, type SeatOccupancyInfo } from './voice-3d-controller';
 import { Voice3DGiftChoreographer } from './voice-3d-gifts';
 import { buildSolarisPenthouseHall, updateHallAtmosphere, type SolarisHallRefs } from './voice-3d-hall';
 import { createPenthouseEnvMap, createVelvetMicroTexture } from './voice-3d-materials';
-import {
-  Voice3DAvatarRoster,
-  type ProjectedAvatarHud,
-  type RemoteAvatarPose,
-  type SceneMemberInput,
-} from './voice-3d-scene-roster';
+import { Voice3DAvatarRoster, type ProjectedAvatarHud, type RemoteAvatarPose, type SceneMemberInput } from './voice-3d-scene-roster';
 import { Voice3DSoundEngine } from './voice-3d-sound';
 import { GRAPHICS_PRESETS, HALL_BOUNDS, HALL_SEAT_SLOTS, isSoftwareWebGLContext, type AvatarEmoteId, type GraphicsQuality } from './voice-3d-types';
 
@@ -54,7 +41,6 @@ export class Voice3DRoomScene {
   private renderer: THREE.WebGLRenderer;
   private composer: EffectComposer;
   private bloomPass: UnrealBloomPass;
-  private bokehPass: BokehPass | null = null;
   private outputPass: OutputPass;
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
@@ -81,10 +67,10 @@ export class Voice3DRoomScene {
   private keys: KeyInputState = { forward: false, backward: false, left: false, right: false, brisk: false, orbitLeft: false, orbitRight: false };
 
   private camYaw = 0;
-  private camPitch = 0.28;
-  private camDist = 5.4;
-  private camPosCurrent = new THREE.Vector3(0, 2.1, 13.4);
-  private camLookCurrent = new THREE.Vector3(0, 1.4, 8.2);
+  private camPitch = 0.08;
+  private camDist = 3.25;
+  private camPosCurrent = new THREE.Vector3(0, 2.0, 13.0);
+  private camLookCurrent = new THREE.Vector3(0, 1.5, 6.2);
   private orbitDrag = { active: false, downX: 0, downY: 0, lastX: 0, lastY: 0, moved: false };
 
   private entryState: EntryStepState = { entryElapsed: 0, entryDone: false, doorOpenedSfx: false, doorClosedSfx: false };
@@ -113,20 +99,28 @@ export class Voice3DRoomScene {
     this.renderer.setPixelRatio(this.isSoftware ? 1 : Math.min(window.devicePixelRatio || 1, preset.pixelRatioCap));
     this.renderer.setSize(w, h);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.12;
+    this.renderer.toneMapping = THREE.AgXToneMapping;
+    this.renderer.toneMappingExposure = 0.98;
     this.renderer.shadowMap.enabled = preset.shadows;
     this.renderer.shadowMap.type = this.isSoftware ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap;
     container.innerHTML = '';
     container.appendChild(this.renderer.domElement);
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color('#090b14');
-    this.scene.fog = new THREE.FogExp2('#090b14', 0.017);
+    this.scene.background = new THREE.Color('#0c1220');
+    this.scene.fog = new THREE.FogExp2('#0c1220', 0.008);
 
-    this.camera = new THREE.PerspectiveCamera(48, w / h, 0.15, 75);
+    this.camera = new THREE.PerspectiveCamera(52, w / h, 0.15, 75);
     this.envMap = createPenthouseEnvMap(this.renderer);
     this.scene.environment = preset.reflections ? this.envMap : null;
+    this.scene.environmentIntensity = 0.36;
+    void loadLoungeHdrEnv(this.renderer).then((hdrEnv) => {
+      if (!hdrEnv || this.disposed) { hdrEnv?.dispose(); return; }
+      const oldEnv = this.envMap;
+      this.envMap = hdrEnv;
+      if (GRAPHICS_PRESETS[this.quality].reflections) this.scene.environment = hdrEnv;
+      oldEnv.dispose();
+    });
     this.velvetBump = createVelvetMicroTexture();
 
     this.hall = buildSolarisPenthouseHall(this.velvetBump, preset.shadows);
@@ -134,13 +128,13 @@ export class Voice3DRoomScene {
     this.roster = new Voice3DAvatarRoster(this.scene, this.velvetBump, myProfileId);
     this.gifts = new Voice3DGiftChoreographer(this.scene);
 
-    this.composer = new EffectComposer(this.renderer);
+    const rt = new THREE.WebGLRenderTarget(w, h, { samples: this.isSoftware ? 0 : 4 });
+    this.composer = new EffectComposer(this.renderer, rt);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.bloomPass = new UnrealBloomPass(new THREE.Vector2(w, h), preset.bloomStrength, 0.45, 0.78);
+    this.bloomPass = new UnrealBloomPass(new THREE.Vector2(w, h), preset.bloomStrength, 0.42, 0.9);
     this.bloomPass.enabled = preset.bloom && !this.isSoftware;
     this.composer.addPass(this.bloomPass);
     this.outputPass = new OutputPass();
-    if (preset.dof && !this.isSoftware) this.ensureBokehPass(true);
     this.composer.addPass(this.outputPass);
 
     this.bindInputs();
@@ -148,20 +142,6 @@ export class Voice3DRoomScene {
     this.ro.observe(container);
     this.lastMs = performance.now();
     this.loop(this.lastMs);
-  }
-
-  private ensureBokehPass(enabled: boolean): void {
-    if (!enabled) {
-      if (this.bokehPass) this.bokehPass.enabled = false;
-      return;
-    }
-    if (!this.bokehPass) {
-      this.bokehPass = new BokehPass(this.scene, this.camera, { focus: 6.2, aperture: 0.00018, maxblur: 0.005 });
-      const outIdx = this.composer.passes.indexOf(this.outputPass);
-      if (outIdx >= 0) this.composer.passes.splice(outIdx, 0, this.bokehPass);
-      else this.composer.addPass(this.bokehPass);
-    }
-    this.bokehPass.enabled = true;
   }
 
   public setGraphicsQuality(quality: GraphicsQuality): void {
@@ -173,7 +153,6 @@ export class Voice3DRoomScene {
     this.scene.environment = p.reflections ? this.envMap : null;
     this.bloomPass.enabled = p.bloom && !this.isSoftware;
     this.bloomPass.strength = p.bloomStrength;
-    this.ensureBokehPass(p.dof && !this.isSoftware);
     this.handleResize();
   }
 
@@ -315,7 +294,7 @@ export class Voice3DRoomScene {
 
     if (!this.entryState.entryDone) {
       stepDoorEntryCinematic({
-        dt, state: this.entryState, hall: this.hall, sound: this.sound, localPhys: this.localPhys,
+        dt: Math.min(0.35, realDt), state: this.entryState, hall: this.hall, sound: this.sound, localPhys: this.localPhys,
         camera: this.camera, camPosCurrent: this.camPosCurrent, camLookCurrent: this.camLookCurrent,
         onProgress: this.callbacks.onEntryProgress,
       });
@@ -382,13 +361,8 @@ export class Voice3DRoomScene {
     dom.removeEventListener('pointerdown', this.onPointerDown);
     dom.removeEventListener('wheel', this.onWheel);
     dom.removeEventListener('contextmenu', this.onContextMenu);
-    this.roster.dispose();
-    this.gifts.dispose();
-    this.hall.dispose();
-    this.velvetBump.dispose();
-    this.envMap.dispose();
-    this.sound.dispose();
-    this.composer.dispose();
-    this.renderer.dispose();
+    this.roster.dispose(); this.gifts.dispose(); this.hall.dispose();
+    this.velvetBump.dispose(); this.envMap.dispose(); this.sound.dispose();
+    this.composer.dispose(); this.renderer.dispose();
   }
 }

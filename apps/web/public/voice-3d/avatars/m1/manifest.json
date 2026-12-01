@@ -1,0 +1,13 @@
+{
+  "id": "m1",
+  "source": "Business_Male_02",
+  "textures": {
+    "bodyColor": "m008_body_color.webp",
+    "bodyNormal": "m008_body_normal.webp",
+    "bodySpec": "m008_body_specular.webp",
+    "headColor": "m008_head_color.webp",
+    "headNormal": "m008_head_normal.webp",
+    "headSpec": "m008_head_specular.webp",
+    "hairOpacity": "m008_opacity_color.webp"
+  }
+}

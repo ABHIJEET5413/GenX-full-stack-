@@ -57,12 +57,12 @@ export const GRAPHICS_PRESETS: Record<GraphicsQuality, GraphicsPresetConfig> = {
   HIGH: {
     id: 'HIGH',
     label: 'High',
-    tagline: 'Cinematic · Bloom & reflections',
+    tagline: 'Cinematic · HDRI, soft shadows & bloom',
     pixelRatioCap: 1.75,
     shadows: true,
     shadowMapSize: 2048,
     bloom: true,
-    bloomStrength: 0.32,
+    bloomStrength: 0.24,
     dof: false,
     reflections: true,
     particleScale: 1.0,
@@ -70,12 +70,12 @@ export const GRAPHICS_PRESETS: Record<GraphicsQuality, GraphicsPresetConfig> = {
   ULTRA: {
     id: 'ULTRA',
     label: 'Ultra',
-    tagline: 'Showpiece · Full PBR, Bloom & DoF',
+    tagline: 'Showpiece · Full HDRI, SMAA & soft bloom',
     pixelRatioCap: 2.0,
     shadows: true,
     shadowMapSize: 2048,
     bloom: true,
-    bloomStrength: 0.42,
+    bloomStrength: 0.32,
     dof: true,
     reflections: true,
     particleScale: 1.35,
@@ -129,18 +129,18 @@ export const HAIR_OPTIONS: Record<VoiceAvatarBodyBase, readonly WardrobeOption[]
 
 export const OUTFIT_OPTIONS: Record<VoiceAvatarBodyBase, readonly WardrobeOption[]> = {
   MALE: [
-    { index: 0, name: 'Obsidian Tuxedo', primary: '#14161e', secondary: '#f3eee6', accent: '#e5b869' },
-    { index: 1, name: 'Champagne Blazer', primary: '#bda078', secondary: '#1b1d26', accent: '#e5b869' },
-    { index: 2, name: 'Cognac Bomber', primary: '#6e3a23', secondary: '#1e212b', accent: '#d99c52' },
-    { index: 3, name: 'Ivory Resort Suit', primary: '#e6dfd3', secondary: '#2c313f', accent: '#c99b56' },
-    { index: 4, name: 'Velvet Dinner Jacket', primary: '#351423', secondary: '#12131a', accent: '#e5b869' },
+    { index: 0, name: 'Obsidian Tailored Suit', primary: '#171920', secondary: '#f3eee6', accent: '#b91c1c' },
+    { index: 1, name: 'Midnight Executive Suit', primary: '#222b40', secondary: '#eef2f7', accent: '#3b5998' },
+    { index: 2, name: 'Cream Cashmere & Chinos', primary: '#d6c6b2', secondary: '#2c2926', accent: '#9c6644' },
+    { index: 3, name: 'Noir Leather Bomber', primary: '#232426', secondary: '#4d4637', accent: '#e2e8f0' },
+    { index: 4, name: 'Terracotta Henley & Denim', primary: '#a63832', secondary: '#2c3d4f', accent: '#64748b' },
   ],
   FEMALE: [
-    { index: 0, name: 'Champagne Satin Gown', primary: '#d8b47c', secondary: '#f4e3c1', accent: '#f7d996' },
-    { index: 1, name: 'Obsidian Cocktail', primary: '#171922', secondary: '#282c3a', accent: '#e5b869' },
-    { index: 2, name: 'Ivory Tailored Suit', primary: '#eae3d7', secondary: '#262934', accent: '#d4a357' },
-    { index: 3, name: 'Emerald Silk Slip', primary: '#144c41', secondary: '#1e6e5e', accent: '#e5b869' },
-    { index: 4, name: 'Rose-Gold Blazer Dress', primary: '#9e545b', secondary: '#c77c82', accent: '#f2ca85' },
+    { index: 0, name: 'Obsidian Executive Blazer', primary: '#1b1d24', secondary: '#f4f4f6', accent: '#e5b869' },
+    { index: 1, name: 'Charcoal Pinstripe Suit', primary: '#252830', secondary: '#e8eaef', accent: '#cbd5e1' },
+    { index: 2, name: 'Espresso Suede & Denim', primary: '#472d21', secondary: '#5c728a', accent: '#c9935b' },
+    { index: 3, name: 'Coral Tailored & Denim', primary: '#d96b7c', secondary: '#345274', accent: '#f5d0d6' },
+    { index: 4, name: 'Amethyst Evening Lounge', primary: '#7e3c96', secondary: '#1f2024', accent: '#d8b4fe' },
   ],
 };
 
@@ -202,44 +202,44 @@ export type HallSeatGeometry = {
 };
 
 export const HALL_BOUNDS = {
-  minX: -8.6,
-  maxX: 8.6,
-  minZ: -7.8,
-  maxZ: 6.7,
+  minX: -8.2,
+  maxX: 8.2,
+  minZ: -6.8,
+  maxZ: 6.5,
   doorZ: 7.4,
-  foyerStartZ: 10.6,
-  entryStopZ: 5.0,
+  foyerStartZ: 10.2,
+  entryStopZ: 3.65,
 } as const;
 
 export const HALL_SEAT_SLOTS: readonly HallSeatGeometry[] = [
-  { seatIndex: 0, label: 'Leader Sofa', kind: 'BOSS', x: 0, y: 0.24, z: -5.9, yaw: 0, sitSeatHeight: 0.72, interactRadius: 2.35, standOffsetDist: 1.55 },
-  { seatIndex: 100, label: 'Leader Companion Seat', kind: 'COMPANION', x: 2.55, y: 0.24, z: -5.6, yaw: -0.26, sitSeatHeight: 0.68, interactRadius: 1.95, standOffsetDist: 1.35 },
-  { seatIndex: 1, label: 'Lounge Sofa 1', kind: 'PLAYER', x: -4.65, y: 0, z: -2.25, yaw: 1.12, sitSeatHeight: 0.48, interactRadius: 2.0, standOffsetDist: 1.35 },
-  { seatIndex: 2, label: 'Lounge Sofa 2', kind: 'PLAYER', x: -5.05, y: 0, z: 0.75, yaw: 1.66, sitSeatHeight: 0.48, interactRadius: 2.0, standOffsetDist: 1.35 },
-  { seatIndex: 3, label: 'Lounge Sofa 3', kind: 'PLAYER', x: -3.25, y: 0, z: 3.35, yaw: 2.42, sitSeatHeight: 0.48, interactRadius: 2.0, standOffsetDist: 1.35 },
-  { seatIndex: 4, label: 'Lounge Sofa 4', kind: 'PLAYER', x: 3.25, y: 0, z: 3.35, yaw: -2.42, sitSeatHeight: 0.48, interactRadius: 2.0, standOffsetDist: 1.35 },
-  { seatIndex: 5, label: 'Lounge Sofa 5', kind: 'PLAYER', x: 5.05, y: 0, z: 0.75, yaw: -1.66, sitSeatHeight: 0.48, interactRadius: 2.0, standOffsetDist: 1.35 },
-  { seatIndex: 6, label: 'Lounge Sofa 6', kind: 'PLAYER', x: 4.65, y: 0, z: -2.25, yaw: -1.12, sitSeatHeight: 0.48, interactRadius: 2.0, standOffsetDist: 1.35 },
+  { seatIndex: 0, label: 'Leader Wingback Chair', kind: 'BOSS', x: -0.35, y: 0, z: -4.45, yaw: 0.08, sitSeatHeight: 0.46, interactRadius: 2.1, standOffsetDist: 1.3 },
+  { seatIndex: 100, label: 'Leader Companion Chair', kind: 'COMPANION', x: 1.55, y: 0, z: -4.25, yaw: -0.24, sitSeatHeight: 0.44, interactRadius: 1.9, standOffsetDist: 1.25 },
+  { seatIndex: 1, label: 'Lounge Sofa 1', kind: 'PLAYER', x: -3.55, y: 0, z: -2.25, yaw: 1.12, sitSeatHeight: 0.44, interactRadius: 2.0, standOffsetDist: 1.28 },
+  { seatIndex: 2, label: 'Lounge Sofa 2', kind: 'PLAYER', x: -3.95, y: 0, z: 0.45, yaw: 1.58, sitSeatHeight: 0.44, interactRadius: 2.0, standOffsetDist: 1.28 },
+  { seatIndex: 3, label: 'Lounge Sofa 3', kind: 'PLAYER', x: -2.65, y: 0, z: 2.85, yaw: 2.38, sitSeatHeight: 0.44, interactRadius: 2.0, standOffsetDist: 1.28 },
+  { seatIndex: 4, label: 'Lounge Sofa 4', kind: 'PLAYER', x: 2.65, y: 0, z: 2.85, yaw: -2.38, sitSeatHeight: 0.44, interactRadius: 2.0, standOffsetDist: 1.28 },
+  { seatIndex: 5, label: 'Lounge Sofa 5', kind: 'PLAYER', x: 3.95, y: 0, z: 0.45, yaw: -1.58, sitSeatHeight: 0.44, interactRadius: 2.0, standOffsetDist: 1.28 },
+  { seatIndex: 6, label: 'Lounge Sofa 6', kind: 'PLAYER', x: 3.55, y: 0, z: -2.25, yaw: -1.12, sitSeatHeight: 0.44, interactRadius: 2.0, standOffsetDist: 1.28 },
 ] as const;
 
 export type CircleCollider = { x: number; z: number; radius: number; companionOnly?: boolean };
 
 export const HALL_STATIC_COLLIDERS: readonly CircleCollider[] = [
-  { x: 0, z: 0.4, radius: 1.55 }, // Central travertine fire-table
-  { x: 0, z: -6.15, radius: 1.5 }, // Leader Boss Sofa
-  { x: 2.55, z: -5.75, radius: 0.95, companionOnly: true }, // Optional Companion Seat
-  { x: -4.85, z: -2.35, radius: 1.05 }, // Player Sofa 1
-  { x: -5.25, z: 0.75, radius: 1.05 }, // Player Sofa 2
-  { x: -3.4, z: 3.5, radius: 1.05 }, // Player Sofa 3
-  { x: 3.4, z: 3.5, radius: 1.05 }, // Player Sofa 4
-  { x: 5.25, z: 0.75, radius: 1.05 }, // Player Sofa 5
-  { x: 4.85, z: -2.35, radius: 1.05 }, // Player Sofa 6
-  { x: -7.5, z: -6.4, radius: 0.9 }, // Olive planter left
-  { x: 7.5, z: -6.4, radius: 0.9 }, // Olive planter right
-  { x: -7.6, z: 5.4, radius: 0.85 }, // Foyer planter left
-  { x: 7.6, z: 5.4, radius: 0.85 }, // Foyer planter right
-  { x: -7.8, z: -0.6, radius: 1.1 }, // Side sculptural console left
-  { x: 7.8, z: -0.6, radius: 1.1 }, // Backlit onyx bar right
+  { x: 0, z: -0.45, radius: 1.18 }, // Central stone & walnut coffee table
+  { x: -0.35, z: -4.65, radius: 0.92 }, // Leader Wingback Chair
+  { x: 1.55, z: -4.35, radius: 0.85, companionOnly: true }, // Optional Companion Chair
+  { x: -1.95, z: -4.55, radius: 0.55 }, // Left side table & lamp
+  { x: 2.95, z: -4.15, radius: 0.55 }, // Right side table & lamp
+  { x: -3.75, z: -2.35, radius: 1.05 }, // Player Sofa 1
+  { x: -4.15, z: 0.45, radius: 1.05 }, // Player Sofa 2
+  { x: -2.8, z: 3.0, radius: 1.05 }, // Player Sofa 3
+  { x: 2.8, z: 3.0, radius: 1.05 }, // Player Sofa 4
+  { x: 4.15, z: 0.45, radius: 1.05 }, // Player Sofa 5
+  { x: 3.75, z: -2.35, radius: 1.05 }, // Player Sofa 6
+  { x: -7.1, z: -5.8, radius: 0.8 }, // Corner botanical plant NW
+  { x: 7.0, z: -5.6, radius: 0.8 }, // Corner botanical plant NE
+  { x: -7.2, z: 5.2, radius: 0.8 }, // Corner botanical plant SW
+  { x: 7.2, z: 5.2, radius: 0.8 }, // Corner botanical plant SE
 ];
 
 export function defaultAvatarConfig(gender?: string): VoiceAvatarConfig {

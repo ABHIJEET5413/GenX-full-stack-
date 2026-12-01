@@ -1,14 +1,19 @@
 'use client';
 
 import * as THREE from 'three';
-import { buildCurvedLuxurySofa, buildOlivePlanter } from './voice-3d-furniture';
 import {
-  createFlutedWalnutTextures,
-  createObsidianMarbleTextures,
-  createSkylinePanoramaTexture,
-  createTravertineTextures,
-  createWovenRugTexture,
-} from './voice-3d-materials';
+  cloneFurnitureModel,
+  createContactShadowPlane,
+  loadImageTexture,
+  loadPbrTextureSet,
+} from './voice-3d-assets';
+import {
+  buildBotanicalPlanter,
+  buildCentralCoffeeTable,
+  buildEndTableWithLamp,
+  buildPhotorealSeatSlot,
+  buildPleatedCurtainPanel,
+} from './voice-3d-furniture';
 import { HALL_BOUNDS, HALL_SEAT_SLOTS } from './voice-3d-types';
 
 export type SeatVisualState = 'OPEN' | 'OCCUPIED' | 'LOCKED' | 'PROXIMITY' | 'MINE';
@@ -21,164 +26,198 @@ export type SolarisHallRefs = {
   companionGroup: THREE.Group;
   seatRings: Map<number, THREE.Mesh>;
   seatClickMeshes: Map<THREE.Object3D, number>;
-  fireLight: THREE.PointLight;
-  emberMesh: THREE.Mesh;
-  chandelier: THREE.Group;
+  lampLights: THREE.PointLight[];
   ambientLight: THREE.HemisphereLight;
-  mainSpot: THREE.SpotLight;
+  mainSpot: THREE.DirectionalLight;
   bossSpot: THREE.SpotLight;
   coveLights: THREE.Mesh[];
   dispose: () => void;
 };
 
-/** Builds the complete Solaris Penthouse 3D Hall, Double Entry Doors, Boss Dais, 6 Sofas & Skyline */
-export function buildSolarisPenthouseHall(velvetBump: THREE.Texture, shadowsEnabled: boolean): SolarisHallRefs {
+/**
+ * Builds the Photorealistic Twilight Sky-Penthouse Hall:
+ * - Poly Haven CC0 PBR marble tile perimeter + plush cream woven lounge rug
+ * - Floor-to-ceiling panoramic twilight waterfront windows + pleated sheer curtains
+ * - Upper glass-balustrade mezzanine balcony + veined marble art wall with gallery canvas
+ * - Real photoscanned CC0 sofas, wingback Boss Chair, Companion Chair, coffee table & plants
+ * - Hinged double walnut & brass entry doors for the 4.2s cinematic entrance
+ */
+export function buildSolarisPenthouseHall(_velvetBump: THREE.Texture, shadowsEnabled: boolean): SolarisHallRefs {
+  let disposed = false;
+  const isDisposed = () => disposed;
   const group = new THREE.Group();
-  const marble = createObsidianMarbleTextures(6);
-  const travertine = createTravertineTextures(3);
-  const walnut = createFlutedWalnutTextures(6, 2);
-  const rugTex = createWovenRugTexture();
-  const skylineTex = createSkylinePanoramaTexture();
-  const texturesToDispose = [
-    marble.map, marble.roughnessMap, marble.bumpMap,
-    travertine.map, travertine.roughnessMap, travertine.bumpMap,
-    walnut.map, walnut.roughnessMap, walnut.bumpMap,
-    rugTex, skylineTex,
-  ];
+
+  const floorPbr = loadPbrTextureSet('marble_01', 4, 4);
+  const rugPbr = loadPbrTextureSet('curly_teddy_natural', 6, 5);
+  const walnutPbr = loadPbrTextureSet('american_walnut_veneer', 3, 2);
+  const wallMarblePbr = loadPbrTextureSet('marble_01', 2, 2);
+  const skylineTex = loadImageTexture('/voice-3d/textures/skyline-waterfront.jpg', 1, 1, true);
+  const artTex = loadImageTexture('/voice-3d/textures/penthouse-art.jpg', 1, 1, true);
 
   const floorMat = new THREE.MeshStandardMaterial({
-    map: marble.map, roughnessMap: marble.roughnessMap, bumpMap: marble.bumpMap,
-    bumpScale: 0.005, roughness: 0.26, metalness: 0.2,
+    map: floorPbr.map, normalMap: floorPbr.normalMap, roughnessMap: floorPbr.roughnessMap,
+    color: '#1f2532', roughness: 0.24, metalness: 0.16, envMapIntensity: 0.85,
   });
-  const travMat = new THREE.MeshStandardMaterial({
-    map: travertine.map, roughnessMap: travertine.roughnessMap, bumpMap: travertine.bumpMap,
-    bumpScale: 0.008, roughness: 0.54, metalness: 0.06,
+  const rugMat = new THREE.MeshStandardMaterial({
+    map: rugPbr.map, normalMap: rugPbr.normalMap, roughnessMap: rugPbr.roughnessMap,
+    normalScale: new THREE.Vector2(1.15, 1.15), color: '#8f8476', roughness: 0.95, metalness: 0.0,
   });
   const walnutMat = new THREE.MeshStandardMaterial({
-    map: walnut.map, roughnessMap: walnut.roughnessMap, bumpMap: walnut.bumpMap,
-    bumpScale: 0.025, roughness: 0.58, metalness: 0.08,
+    map: walnutPbr.map, normalMap: walnutPbr.normalMap, roughnessMap: walnutPbr.roughnessMap,
+    color: '#6e503a', roughness: 0.52, metalness: 0.04, envMapIntensity: 0.65,
   });
-  const brassMat = new THREE.MeshStandardMaterial({ color: '#e5b869', metalness: 0.88, roughness: 0.22 });
-  const darkMetalMat = new THREE.MeshStandardMaterial({ color: '#141720', metalness: 0.65, roughness: 0.32 });
+  const marbleWallMat = new THREE.MeshStandardMaterial({
+    map: wallMarblePbr.map, normalMap: wallMarblePbr.normalMap, roughnessMap: wallMarblePbr.roughnessMap,
+    color: '#b4ada4', roughness: 0.34, metalness: 0.08, envMapIntensity: 0.85,
+  });
+  const steelMat = new THREE.MeshStandardMaterial({ color: '#171b24', metalness: 0.72, roughness: 0.32 });
+  const brassMat = new THREE.MeshStandardMaterial({ color: '#cfa55c', metalness: 0.88, roughness: 0.24 });
+  const plasterMat = new THREE.MeshStandardMaterial({ color: '#222022', roughness: 0.86, metalness: 0.02 });
+  const coveLights: THREE.Mesh[] = [];
+  const coveMat = new THREE.MeshStandardMaterial({ color: '#fff2db', emissive: '#ffc980', emissiveIntensity: 1.45, roughness: 0.4 });
 
-  // Floor & Coffered Ceiling
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(21, 24), floorMat);
+  // 1. Dark Polished Marble Tile Perimeter Floor & Thick Plush Lounge Rug
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(21, 23), floorMat);
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(0, 0, 2.2);
   floor.receiveShadow = true;
   group.add(floor);
 
-  const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(21, 24), new THREE.MeshStandardMaterial({ color: '#0d0f17', roughness: 0.82 }));
-  ceiling.rotation.x = Math.PI / 2;
-  ceiling.position.set(0, 5.8, 2.2);
-  group.add(ceiling);
-
-  // Woven Rug & Central Travertine Fire-Table
-  const rug = new THREE.Mesh(new THREE.PlaneGeometry(11.8, 8.8), new THREE.MeshStandardMaterial({ map: rugTex, roughness: 0.92 }));
-  rug.rotation.x = -Math.PI / 2;
-  rug.position.set(0, 0.008, 0.35);
+  const rug = new THREE.Mesh(new THREE.BoxGeometry(10.8, 0.018, 9.4), rugMat);
+  rug.position.set(0, 0.009, -0.5);
   rug.receiveShadow = true;
   group.add(rug);
 
-  const tableBase = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.04, 0.38, 32), travMat);
-  tableBase.position.set(0, 0.19, 0.4);
-  tableBase.castShadow = true;
-  tableBase.receiveShadow = true;
-  const tableRim = new THREE.Mesh(new THREE.TorusGeometry(1.2, 0.024, 10, 48), brassMat);
-  tableRim.rotation.x = Math.PI / 2;
-  tableRim.position.set(0, 0.38, 0.4);
-  const emberMesh = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.55, 0.55, 0.06, 24),
-    new THREE.MeshStandardMaterial({ color: '#ff8a3d', emissive: '#e86820', emissiveIntensity: 2.2, roughness: 0.4 }),
-  );
-  emberMesh.position.set(0, 0.39, 0.4);
-  const fireGlass = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.68, 0.68, 0.24, 28, 1, true),
-    new THREE.MeshPhysicalMaterial({ color: '#ffffff', transmission: 0.85, roughness: 0.06, transparent: true, opacity: 0.32 }),
-  );
-  fireGlass.position.set(0, 0.5, 0.4);
-  group.add(tableBase, tableRim, emberMesh, fireGlass);
+  // 2. Architectural Recessed Cove Ceiling
+  const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(21, 22), plasterMat);
+  ceiling.rotation.x = Math.PI / 2;
+  ceiling.position.set(0, 5.55, 2.0);
+  group.add(ceiling);
 
-  // Raised Travertine Dais & Twin Sculptural Floor Lamps for Boss Sofa
-  const dais = new THREE.Mesh(new THREE.BoxGeometry(7.8, 0.24, 3.2), travMat);
-  dais.position.set(0.65, 0.12, -6.15);
-  dais.receiveShadow = true;
-  dais.castShadow = true;
-  const daisTrim = new THREE.Mesh(new THREE.BoxGeometry(7.88, 0.025, 3.28), brassMat);
-  daisTrim.position.set(0.65, 0.242, -6.15);
-  group.add(dais, daisTrim);
-
-  for (const sx of [-1.65, 1.48]) {
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 2.15, 12), brassMat);
-    pole.position.set(sx, 1.32, -6.75);
-    const orb = new THREE.Mesh(
-      new THREE.SphereGeometry(0.18, 18, 16),
-      new THREE.MeshStandardMaterial({ color: '#fff4dd', emissive: '#ffcf7d', emissiveIntensity: 1.9, roughness: 0.2 }),
-    );
-    orb.position.set(sx, 2.42, -6.75);
-    group.add(pole, orb);
+  for (const [cx, cz, w, d] of [
+    [-2.5, -5.8, 12.2, 0.14], [-2.5, 4.6, 12.2, 0.14],
+    [-8.4, -0.6, 0.14, 10.6], [3.6, -0.6, 0.14, 10.6],
+  ] as const) {
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(w, 0.06, d), coveMat);
+    strip.position.set(cx, 5.44, cz);
+    coveLights.push(strip);
+    group.add(strip);
   }
 
-  // Fluted Walnut Walls, Indirect Coves, Backlit Onyx Bar & Console
-  const coveLights: THREE.Mesh[] = [];
-  const coveMat = new THREE.MeshBasicMaterial({ color: '#f3cb83' });
-  for (const sx of [-1, 1]) {
-    const wall = new THREE.Mesh(new THREE.BoxGeometry(0.4, 5.8, 17.5), walnutMat);
-    wall.position.set(sx * 9.5, 2.9, -0.5);
-    wall.receiveShadow = true;
-    const cove = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 15.8), coveMat);
-    cove.position.set(sx * 9.22, 5.45, -0.5);
-    group.add(wall, cove);
-    coveLights.push(cove);
-  }
-
-  const bar = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.15, 4.4), travMat);
-  bar.position.set(8.35, 0.58, -0.6);
-  bar.castShadow = true;
-  const onyxGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 4.1), new THREE.MeshBasicMaterial({ color: '#e5a454' }));
-  onyxGlow.position.set(7.76, 0.85, -0.6);
-  onyxGlow.rotation.y = -Math.PI / 2;
-  coveLights.push(onyxGlow);
-  const consoleTable = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.92, 3.8), darkMetalMat);
-  consoleTable.position.set(-8.45, 0.46, -0.6);
-  consoleTable.castShadow = true;
-  group.add(bar, onyxGlow, consoleTable);
-
-  // Panoramic Twilight Skyline Window (North Wall)
-  const skylineArc = new THREE.Mesh(
-    new THREE.CylinderGeometry(24, 24, 15, 48, 1, true, Math.PI * 0.65, Math.PI * 0.7),
-    new THREE.MeshBasicMaterial({ map: skylineTex, side: THREE.BackSide }),
+  // 3. Panoramic Twilight Waterfront Skyline Backdrop (un-fogged so skyscrapers & river reflections stay crystal sharp!)
+  const skylineMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(20, 20, 14.2, 64, 1, true, Math.PI * 0.42, Math.PI * 1.05),
+    new THREE.MeshBasicMaterial({ map: skylineTex, side: THREE.BackSide, fog: false }),
   );
-  skylineArc.position.set(0, 2.8, 7.5);
-  group.add(skylineArc);
-  for (let mx = -9; mx <= 9; mx += 3) {
-    const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.14, 5.8, 0.18), darkMetalMat);
-    mullion.position.set(mx, 2.9, -8.75);
+  skylineMesh.position.set(0.8, 2.35, 3.2);
+  group.add(skylineMesh);
+
+  const glassMat = new THREE.MeshPhysicalMaterial({
+    color: '#9dbce0', roughness: 0.08, metalness: 0.05, transparent: true, opacity: 0.06, envMapIntensity: 1.0,
+  });
+
+  // North window wall (z = -7.6)
+  for (let mx = -8.8; mx <= 8.8; mx += 2.93) {
+    const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.12, 5.6, 0.16), steelMat);
+    mullion.position.set(mx, 2.8, -7.6);
     group.add(mullion);
   }
-  const glassPane = new THREE.Mesh(
-    new THREE.PlaneGeometry(18.6, 5.6),
-    new THREE.MeshPhysicalMaterial({ color: '#b4d0ff', roughness: 0.06, metalness: 0.1, transparent: true, opacity: 0.11 }),
-  );
-  glassPane.position.set(0, 2.85, -8.72);
-  group.add(glassPane);
+  const northTransom = new THREE.Mesh(new THREE.BoxGeometry(18.2, 0.12, 0.16), steelMat);
+  northTransom.position.set(0, 3.85, -7.6);
+  const northGlass = new THREE.Mesh(new THREE.PlaneGeometry(18.0, 5.5), glassMat);
+  northGlass.position.set(0, 2.78, -7.56);
+  group.add(northTransom, northGlass);
 
-  // South Entry Wall + Hinged Double Walnut & Brass Doors + Entry Foyer
+  // West window wall (x = -8.9)
+  for (let mz = -7.4; mz <= 7.2; mz += 2.92) {
+    const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.16, 5.6, 0.12), steelMat);
+    mullion.position.set(-8.9, 2.8, mz);
+    group.add(mullion);
+  }
+  const westGlass = new THREE.Mesh(new THREE.PlaneGeometry(14.8, 5.5), glassMat);
+  westGlass.rotation.y = Math.PI / 2;
+  westGlass.position.set(-8.86, 2.78, -0.1);
+  group.add(westGlass);
+
+  // Pleated Sheer Taupe Floor-to-Ceiling Curtains Framing Window Corners & Columns
+  for (const [cx, cz, ry, w] of [
+    [-8.1, -7.25, 0, 1.35], [4.1, -7.25, 0, 1.25], [-8.55, 6.2, Math.PI / 2, 1.45], [-8.55, -6.2, Math.PI / 2, 1.25],
+  ] as const) {
+    const cur = buildPleatedCurtainPanel(w, 5.45);
+    cur.position.set(cx, 2.74, cz);
+    cur.rotation.y = ry;
+    group.add(cur);
+  }
+
+  // 4. East Architectural Wing: Warm Walnut Pillars, Veined Marble Gallery Wall, Art & Upper Glass Mezzanine
+  const eastWall = new THREE.Mesh(new THREE.BoxGeometry(0.35, 5.6, 15.2), marbleWallMat);
+  eastWall.position.set(9.1, 2.8, -0.1);
+  eastWall.receiveShadow = true;
+  group.add(eastWall);
+
+  // Walnut architectural columns + recessed vertical golden light strip
+  for (const [px, pz, sx, sz] of [[4.75, -7.2, 0.65, 0.65], [8.85, -4.4, 0.48, 1.4], [8.85, 3.8, 0.48, 1.8]] as const) {
+    const col = new THREE.Mesh(new THREE.BoxGeometry(sx, 5.6, sz), walnutMat);
+    col.position.set(px, 2.8, pz);
+    col.castShadow = true;
+    col.receiveShadow = true;
+    group.add(col);
+  }
+  const verticalGlow = new THREE.Mesh(new THREE.BoxGeometry(0.06, 4.9, 0.09), coveMat);
+  verticalGlow.position.set(8.88, 2.6, -3.55);
+  coveLights.push(verticalGlow);
+  group.add(verticalGlow);
+
+  // Framed Abstract Penthouse Gallery Canvas on Marble Feature Wall
+  const artFrame = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.78, 3.08), brassMat);
+  artFrame.position.set(8.88, 2.35, 0.1);
+  const artCanvas = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.96, 1.66),
+    new THREE.MeshStandardMaterial({ map: artTex, roughness: 0.65, metalness: 0.08 }),
+  );
+  artCanvas.rotation.y = -Math.PI / 2;
+  artCanvas.position.set(8.83, 2.35, 0.1);
+  group.add(artFrame, artCanvas);
+
+  // Upper Mezzanine Balcony Overlooking East Wing (steel fascia + smoked-glass balustrade)
+  const mezzBeam = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.28, 14.2), steelMat);
+  mezzBeam.position.set(7.45, 3.72, -0.2);
+  const mezzSoffit = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.06, 13.6), coveMat);
+  mezzSoffit.position.set(7.45, 3.57, -0.2);
+  coveLights.push(mezzSoffit);
+  const mezzGlass = new THREE.Mesh(
+    new THREE.BoxGeometry(0.05, 1.05, 13.8),
+    new THREE.MeshPhysicalMaterial({ color: '#7084a0', roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.28 }),
+  );
+  mezzGlass.position.set(5.9, 4.38, -0.2);
+  const mezzRail = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.06, 13.9), brassMat);
+  mezzRail.position.set(5.9, 4.92, -0.2);
+  group.add(mezzBeam, mezzSoffit, mezzGlass, mezzRail);
+
+  // Accent background lounge vignette on east marble nook
+  void cloneFurnitureModel('modern_arm_chair_01', 0.92, { tintHex: '#cfc5b6' }).then((acc) => {
+    if (!acc || isDisposed()) return;
+    acc.position.set(7.2, 0.01, -4.4);
+    acc.rotation.y = -0.8;
+    group.add(acc, createContactShadowPlane(1.15, 1.15, 0.6));
+  });
+
+  // 5. South Entry Wall + Hinged Double Walnut & Brass Doors + Entry Foyer
   for (const sx of [-1, 1]) {
-    const sideWall = new THREE.Mesh(new THREE.BoxGeometry(7.9, 5.8, 0.42), walnutMat);
-    sideWall.position.set(sx * 5.65, 2.9, HALL_BOUNDS.doorZ);
-    const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.16, 3.55, 0.52), brassMat);
+    const sideWall = new THREE.Mesh(new THREE.BoxGeometry(7.7, 5.6, 0.4), walnutMat);
+    sideWall.position.set(sx * 5.55, 2.8, HALL_BOUNDS.doorZ);
+    const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.15, 3.55, 0.5), brassMat);
     jamb.position.set(sx * 1.72, 1.77, HALL_BOUNDS.doorZ);
-    const foyerWall = new THREE.Mesh(new THREE.BoxGeometry(0.35, 5.8, 5.8), walnutMat);
-    foyerWall.position.set(sx * 3.2, 2.9, 10.3);
+    const foyerWall = new THREE.Mesh(new THREE.BoxGeometry(0.35, 5.6, 5.6), walnutMat);
+    foyerWall.position.set(sx * 3.1, 2.8, 10.2);
     group.add(sideWall, jamb, foyerWall);
   }
-  const headerWall = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.3, 0.42), walnutMat);
-  headerWall.position.set(0, 4.65, HALL_BOUNDS.doorZ);
-  const portalTop = new THREE.Mesh(new THREE.BoxGeometry(3.55, 0.16, 0.52), brassMat);
+  const headerWall = new THREE.Mesh(new THREE.BoxGeometry(3.5, 2.1, 0.4), walnutMat);
+  headerWall.position.set(0, 4.55, HALL_BOUNDS.doorZ);
+  const portalTop = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.15, 0.5), brassMat);
   portalTop.position.set(0, 3.52, HALL_BOUNDS.doorZ);
-  const foyerLight = new THREE.PointLight('#ffcf86', 2.4, 9);
-  foyerLight.position.set(0, 3.8, 9.6);
+  const foyerLight = new THREE.PointLight('#ffd69c', 3.0, 9.5);
+  foyerLight.position.set(0, 3.8, 9.4);
   group.add(headerWall, portalTop, foyerLight);
 
   const buildDoorLeaf = (side: -1 | 1): THREE.Group => {
@@ -193,7 +232,7 @@ export function buildSolarisPenthouseHall(velvetBump: THREE.Texture, shadowsEnab
     centerPanel.position.set(-side * 0.8, 1.74, 0);
     pivot.add(leaf, frameInset, centerPanel);
     for (const sz of [-0.14, 0.14]) {
-      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1.15, 10), brassMat);
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.12, 10), brassMat);
       handle.position.set(-side * 1.38, 1.48, sz);
       pivot.add(handle);
     }
@@ -203,32 +242,24 @@ export function buildSolarisPenthouseHall(velvetBump: THREE.Texture, shadowsEnab
   const rightDoorPivot = buildDoorLeaf(1);
   group.add(leftDoorPivot, rightDoorPivot);
 
-  // Brass Ring Chandelier & 4 Olive Planters
-  const chandelier = new THREE.Group();
-  chandelier.position.set(0, 4.65, 0.4);
-  for (const [r, yOff] of [[2.1, 0], [1.35, -0.32], [0.68, -0.58]] as const) {
-    const hoop = new THREE.Mesh(new THREE.TorusGeometry(r, 0.032, 12, 64), brassMat);
-    hoop.rotation.x = Math.PI / 2;
-    hoop.position.y = yOff;
-    const glowHoop = new THREE.Mesh(new THREE.TorusGeometry(r, 0.018, 8, 64), new THREE.MeshBasicMaterial({ color: '#ffebd0' }));
-    glowHoop.rotation.x = Math.PI / 2;
-    glowHoop.position.y = yOff - 0.028;
-    chandelier.add(hoop, glowHoop);
-  }
+  // 6. Photoscanned CC0 Furniture Ensemble (Central Coffee Table, Lamps, Botanicals & 8 Seats)
   group.add(
-    chandelier,
-    buildOlivePlanter(-7.5, -6.4, brassMat),
-    buildOlivePlanter(7.5, -6.4, brassMat),
-    buildOlivePlanter(-7.6, 5.4, brassMat),
-    buildOlivePlanter(7.6, 5.4, brassMat),
+    buildCentralCoffeeTable(isDisposed),
+    buildBotanicalPlanter(-7.1, -5.8, 1.38, isDisposed),
+    buildBotanicalPlanter(7.0, -5.6, 1.32, isDisposed),
+    buildBotanicalPlanter(-7.2, 5.2, 1.28, isDisposed),
+    buildBotanicalPlanter(7.2, 5.2, 1.25, isDisposed),
   );
 
-  // Sofas: Boss Sofa (0), Dynamic Companion Seat (100), 6 Player Sofas (1..6)
+  const lampLeft = buildEndTableWithLamp(-1.95, -4.55, brassMat, isDisposed);
+  const lampRight = buildEndTableWithLamp(2.95, -4.15, brassMat, isDisposed);
+  group.add(lampLeft.group, lampRight.group);
+
   const seatRings = new Map<number, THREE.Mesh>();
   const seatClickMeshes = new Map<THREE.Object3D, number>();
   let companionGroup = new THREE.Group();
   for (const slot of HALL_SEAT_SLOTS) {
-    const built = buildCurvedLuxurySofa(slot, velvetBump, brassMat, darkMetalMat);
+    const built = buildPhotorealSeatSlot(slot, isDisposed);
     seatRings.set(slot.seatIndex, built.ring);
     seatClickMeshes.set(built.hitBox, slot.seatIndex);
     if (slot.seatIndex === 100) {
@@ -238,29 +269,45 @@ export function buildSolarisPenthouseHall(velvetBump: THREE.Texture, shadowsEnab
     group.add(built.group);
   }
 
-  // Penthouse Lighting Rig
-  const ambientLight = new THREE.HemisphereLight('#ffe7c7', '#131d36', 0.92);
-  const mainSpot = new THREE.SpotLight('#ffddb0', 5.8, 28, Math.PI * 0.48, 0.65, 1.1);
-  mainSpot.position.set(0, 5.5, 0.5);
-  mainSpot.target.position.set(0, 0, 0.4);
+  // 7. Moody Twilight + Warm Architectural Lamp Lighting Rig
+  const ambientLight = new THREE.HemisphereLight('#96b7e6', '#2a1f18', 0.44);
+
+  // Cool twilight key light pouring from panoramic waterfront windows
+  const mainSpot = new THREE.DirectionalLight('#a7c4ee', 1.18);
+  mainSpot.position.set(-7.5, 6.4, -8.5);
+  mainSpot.target.position.set(0.5, 0.3, 0.4);
   mainSpot.castShadow = shadowsEnabled;
   mainSpot.shadow.mapSize.set(1024, 1024);
-  mainSpot.shadow.bias = -0.0006;
+  mainSpot.shadow.camera.near = 1;
+  mainSpot.shadow.camera.far = 26;
+  mainSpot.shadow.camera.left = -9.5;
+  mainSpot.shadow.camera.right = 9.5;
+  mainSpot.shadow.camera.top = 9.5;
+  mainSpot.shadow.camera.bottom = -9.5;
+  mainSpot.shadow.bias = -0.0004;
+  mainSpot.shadow.normalBias = 0.03;
 
-  const bossSpot = new THREE.SpotLight('#f5cb7f', 4.6, 18, Math.PI * 0.34, 0.6, 1.2);
-  bossSpot.position.set(0, 5.3, -3.5);
-  bossSpot.target.position.set(0, 0.4, -6.0);
+  // Warm overhead gallery spotlight centered over conversation rug & wingback Boss Chair
+  const bossSpot = new THREE.SpotLight('#ffd29b', 4.8, 20, Math.PI * 0.5, 0.78, 1.25);
+  bossSpot.position.set(0.2, 5.25, -0.6);
+  bossSpot.target.position.set(0, 0.2, -1.4);
 
-  const fireLight = new THREE.PointLight('#ff8f42', 3.2, 11, 1.4);
-  fireLight.position.set(0, 0.95, 0.4);
+  // Mezzanine warm architectural cove bounce
+  const mezzFill = new THREE.PointLight('#ffbe74', 3.1, 13, 1.5);
+  mezzFill.position.set(6.5, 3.1, 0.2);
 
-  const doorSpillLight = new THREE.SpotLight('#ffd699', 0.0, 14, Math.PI * 0.36, 0.7, 1.2);
+  // Golden entry spill light when double walnut doors swing open
+  const doorSpillLight = new THREE.SpotLight('#ffd89c', 0.0, 14, Math.PI * 0.36, 0.7, 1.2);
   doorSpillLight.position.set(0, 3.2, 5.8);
   doorSpillLight.target.position.set(0, 0.2, 10.6);
-  group.add(ambientLight, mainSpot, mainSpot.target, bossSpot, bossSpot.target, fireLight, doorSpillLight, doorSpillLight.target);
+
+  group.add(
+    ambientLight, mainSpot, mainSpot.target, bossSpot, bossSpot.target,
+    mezzFill, doorSpillLight, doorSpillLight.target,
+  );
 
   const dispose = () => {
-    texturesToDispose.forEach((t) => t.dispose());
+    disposed = true;
     group.traverse((o) => {
       if (o instanceof THREE.Mesh) {
         o.geometry.dispose();
@@ -272,21 +319,21 @@ export function buildSolarisPenthouseHall(velvetBump: THREE.Texture, shadowsEnab
 
   return {
     group, leftDoorPivot, rightDoorPivot, doorSpillLight, companionGroup,
-    seatRings, seatClickMeshes, fireLight, emberMesh, chandelier,
+    seatRings, seatClickMeshes, lampLights: [lampLeft.light, lampRight.light],
     ambientLight, mainSpot, bossSpot, coveLights, dispose,
   };
 }
 
 const ATMOSPHERE_PALETTES: Record<string, { main: string; cove: string; sky: string }> = {
-  GOLDEN_PAVILION: { main: '#ffddb0', cove: '#f3cb83', sky: '#ffe7c7' },
-  AETHER_AURORA: { main: '#c9f5ee', cove: '#4fd1c5', sky: '#b6f0e8' },
-  CELESTIAL_DUSK: { main: '#ffcfab', cove: '#f28b6e', sky: '#f8d2ba' },
-  MIDNIGHT_GARDEN: { main: '#d2f5df', cove: '#52c48c', sky: '#c6ebd5' },
-  NEBULA_VELVET: { main: '#e2d2ff', cove: '#b794f4', sky: '#d9c6ff' },
-  STARLIGHT_HARBOR: { main: '#cfe8ff', cove: '#63b3ed', sky: '#c9e4ff' },
+  GOLDEN_PAVILION: { main: '#c4daf5', cove: '#ffcf8f', sky: '#dce7f7' },
+  AETHER_AURORA: { main: '#b8f0ea', cove: '#7fe3d8', sky: '#c8f2ee' },
+  CELESTIAL_DUSK: { main: '#ffd2b3', cove: '#f6a87d', sky: '#f5d8c4' },
+  MIDNIGHT_GARDEN: { main: '#c7edd6', cove: '#9de0b5', sky: '#d4f0df' },
+  NEBULA_VELVET: { main: '#d8c9ff', cove: '#c7aff7', sky: '#e0d6fa' },
+  STARLIGHT_HARBOR: { main: '#b8d7ff', cove: '#93c5fd', sky: '#d1e4ff' },
 };
 
-/** Animates fire-table glow, chandelier shimmer, atmosphere lighting & sofa status rings */
+/** Animates twilight lounge atmosphere, table lamp glow & subtle proximity floor rings */
 export function updateHallAtmosphere(
   hall: SolarisHallRefs,
   backgroundId: string,
@@ -297,26 +344,24 @@ export function updateHallAtmosphere(
 ): void {
   hall.companionGroup.visible = companionEnabled;
   const pal = ATMOSPHERE_PALETTES[backgroundId] ?? ATMOSPHERE_PALETTES.GOLDEN_PAVILION!;
-  const dim = 1 - mythicDimFactor * 0.65;
+  const dim = 1 - mythicDimFactor * 0.58;
   hall.mainSpot.color.set(pal.main);
-  hall.mainSpot.intensity = 5.6 * dim;
-  hall.bossSpot.intensity = 4.5 * dim;
+  hall.mainSpot.intensity = 1.18 * dim;
+  hall.bossSpot.intensity = 4.8 * dim;
   hall.ambientLight.color.set(pal.sky);
-  hall.ambientLight.intensity = 0.92 * dim;
-  for (const cove of hall.coveLights) (cove.material as THREE.MeshBasicMaterial).color.set(pal.cove);
-
-  const flicker = 1 + Math.sin(elapsed * 7.2) * 0.1 + Math.cos(elapsed * 11.4) * 0.06;
-  hall.fireLight.intensity = 3.2 * flicker;
-  (hall.emberMesh.material as THREE.MeshStandardMaterial).emissiveIntensity = 2.0 * flicker;
-  hall.chandelier.rotation.y = Math.sin(elapsed * 0.25) * 0.03;
+  hall.ambientLight.intensity = 0.44 * dim;
+  for (const cove of hall.coveLights) {
+    (cove.material as THREE.MeshStandardMaterial).emissive.set(pal.cove);
+  }
+  const lampWave = 1 + Math.sin(elapsed * 2.1) * 0.03;
+  for (const l of hall.lampLights) l.intensity = 3.2 * lampWave * dim;
 
   for (const [seatIdx, ring] of hall.seatRings.entries()) {
     const st = seatStates.get(seatIdx) ?? 'OPEN';
     const mat = ring.material as THREE.MeshBasicMaterial;
-    if (st === 'PROXIMITY') { mat.color.set('#fde68a'); mat.opacity = 0.72 + Math.sin(elapsed * 8) * 0.22; }
-    else if (st === 'MINE') { mat.color.set('#e5b869'); mat.opacity = 0.65; }
-    else if (st === 'OCCUPIED') { mat.color.set('#d97736'); mat.opacity = 0.34; }
-    else if (st === 'LOCKED') { mat.color.set('#64748b'); mat.opacity = 0.22; }
-    else { mat.color.set(seatIdx === 0 ? '#e5b869' : '#5eead4'); mat.opacity = 0.36 + Math.sin(elapsed * 2.4 + seatIdx) * 0.08; }
+    if (st === 'PROXIMITY') { mat.color.set('#f5d08a'); mat.opacity = 0.52 + Math.sin(elapsed * 6) * 0.14; }
+    else if (st === 'MINE') { mat.color.set('#e5b869'); mat.opacity = 0.24; }
+    else if (st === 'LOCKED') { mat.color.set('#64748b'); mat.opacity = 0.12; }
+    else { mat.color.set('#f5efe6'); mat.opacity = 0.0; }
   }
 }

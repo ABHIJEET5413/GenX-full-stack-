@@ -1,0 +1,13 @@
+{
+  "id": "f1",
+  "source": "Business_Female_04",
+  "textures": {
+    "bodyColor": "f020_body_color.webp",
+    "bodyNormal": "f020_body_normal.webp",
+    "bodySpec": "f020_body_specular.webp",
+    "headColor": "f020_head_color.webp",
+    "headNormal": "f020_head_normal.webp",
+    "headSpec": "f020_head_specular.webp",
+    "hairOpacity": "f020_opacity_color.webp"
+  }
+}
