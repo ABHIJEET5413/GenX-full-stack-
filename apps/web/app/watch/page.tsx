@@ -8,6 +8,7 @@ import { AppShell, LockedFeatureNotice } from '../../components/app-shell';
 import { WatchLobby } from '../../components/watch/watch-lobby';
 import { WatchRoomStage } from '../../components/watch/watch-room-stage';
 import { formatApiError } from '../../lib/error-messages';
+import { ensurePlayBackendReady, type PlayBackendStatus } from '../../lib/play-api';
 import { watchApi, type WatchPartyStateDto } from '../../lib/watch-api';
 
 function WatchTogetherContent() {
@@ -26,6 +27,8 @@ function WatchTogetherContent() {
   const [activeParty, setActiveParty] = useState<WatchPartyStateDto | null>(null);
   const [joiningRoom, setJoiningRoom] = useState(false);
   const [joinError, setJoinError] = useState('');
+  const [backendStatus, setBackendStatus] = useState<PlayBackendStatus>('checking');
+  const [wakeSec, setWakeSec] = useState(0);
   const activePartyIdRef = useRef<string | null>(null);
   const exitingRef = useRef(false);
 
@@ -43,7 +46,18 @@ function WatchTogetherContent() {
   }, [isNormal]);
 
   useEffect(() => {
-    if (isNormal) void loadParties();
+    if (!isNormal) return;
+    const ac = new AbortController();
+    void ensurePlayBackendReady({
+      signal: ac.signal,
+      onStatus: (st, sec) => {
+        setBackendStatus(st);
+        setWakeSec(sec);
+      },
+    }).then((ready) => {
+      if (ready && !ac.signal.aborted) void loadParties();
+    });
+    return () => ac.abort();
   }, [isNormal, loadParties]);
 
   useEffect(() => {
@@ -55,6 +69,7 @@ function WatchTogetherContent() {
       setJoinError('');
       return;
     }
+    if (backendStatus === 'checking' || backendStatus === 'waking') return;
     if (exitingRef.current) return;
     if (activePartyIdRef.current === roomParam && !inviteParam) {
       setJoiningRoom(false);
@@ -93,7 +108,7 @@ function WatchTogetherContent() {
     };
     void enter();
     return () => { cancelled = true; };
-  }, [isNormal, roomParam, inviteParam, router, addToast]);
+  }, [isNormal, backendStatus, roomParam, inviteParam, router, addToast]);
 
   const handleExitToLobby = useCallback(() => {
     exitingRef.current = true;
@@ -133,6 +148,28 @@ function WatchTogetherContent() {
         </div>
       ) : (
         <>
+          {backendStatus === 'waking' && (
+            <div
+              role="status"
+              data-testid="watch-backend-wake-banner"
+              style={{
+                marginBottom: 14,
+                padding: '11px 16px',
+                borderRadius: 14,
+                border: '1px solid rgba(139, 92, 246, 0.4)',
+                background: 'rgba(139, 92, 246, 0.14)',
+                color: '#e9d5ff',
+                fontSize: '0.84rem',
+                fontWeight: 600,
+                display: 'flex',
+                alignItems: 'center',
+                gap: 10,
+              }}
+            >
+              <Spinner size="sm" />
+              <span>Waking up Watch Together server… ({wakeSec}s) — rooms will load automatically.</span>
+            </div>
+          )}
           {joinError && (
             <div
               role="alert"

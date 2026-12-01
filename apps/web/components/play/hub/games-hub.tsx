@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { Play, Search, Sparkles, Trophy } from 'lucide-react';
 import { Button, EmptyState } from '@genx/ui-kit';
-import type { OnlineGameKey, PlayHubGameStatDto } from '../../../lib/play-api';
+import type { OnlineGameKey, PlayBackendStatus, PlayHubGameStatDto } from '../../../lib/play-api';
 import { PlayLeaderboardPanel } from '../play-leaderboard-panel';
 import { GameCardArtwork } from './game-card-art';
 import { ONLINE_GAMES_CATALOG, type GameCategory } from './games-catalog';
@@ -21,11 +21,17 @@ export function OnlineGamesHub({
   countsByGame,
   myStatsByGame,
   lbRefresh,
+  backendStatus = 'ready',
+  wakeElapsedSec = 0,
+  onRetryWake,
   onLaunchGame,
 }: {
   countsByGame: Record<string, number>;
   myStatsByGame: Record<string, PlayHubGameStatDto>;
   lbRefresh: number;
+  backendStatus?: PlayBackendStatus;
+  wakeElapsedSec?: number;
+  onRetryWake?: () => void;
   onLaunchGame: (gameKey: OnlineGameKey) => void;
 }) {
   const [category, setCategory] = useState<GameCategory>('ALL');
@@ -172,7 +178,12 @@ export function OnlineGamesHub({
         )}
       </div>
 
-      <PlayLeaderboardPanel refreshKey={lbRefresh} />
+      <PlayLeaderboardPanel
+        refreshKey={lbRefresh}
+        backendStatus={backendStatus}
+        wakeElapsedSec={wakeElapsedSec}
+        {...(onRetryWake ? { onRetryWake } : {})}
+      />
     </div>
   );
 }

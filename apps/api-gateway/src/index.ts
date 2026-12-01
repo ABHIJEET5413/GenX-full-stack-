@@ -10,6 +10,7 @@ import { HttpContentServiceClient } from './content-client.js';
 import { BaseHttpServiceClient } from './http-utils.js';
 import { HttpMessagingServiceClient } from './messaging-client.js';
 import { HttpSearchServiceClient } from './search-client.js';
+import { createSecondaryWakeController } from './secondary-wake.js';
 
 const env = loadEnv(
   z.object({
@@ -68,6 +69,24 @@ const accessVerifier = env.AUTH_JWT_SECRET
   ? new AccessVerifier(env.AUTH_JWT_SECRET, (input) => authClient.validateSession(input, input.requestId ?? correlationId()))
   : undefined;
 
+const liveClient = new BaseHttpServiceClient(env.LIVE_SERVICE_URL, upstreamTimeoutMs(env.LIVE_SERVICE_URL));
+const watchClient = new BaseHttpServiceClient(env.WATCH_SERVICE_URL, upstreamTimeoutMs(env.WATCH_SERVICE_URL));
+const gameClient = new BaseHttpServiceClient(env.GAME_SERVICE_URL, upstreamTimeoutMs(env.GAME_SERVICE_URL));
+const matchmakingClient = new BaseHttpServiceClient(env.MATCHMAKING_SERVICE_URL, upstreamTimeoutMs(env.MATCHMAKING_SERVICE_URL));
+const recommendationClient = new BaseHttpServiceClient(env.RECOMMENDATION_SERVICE_URL, upstreamTimeoutMs(env.RECOMMENDATION_SERVICE_URL));
+const trustClient = new BaseHttpServiceClient(env.TRUST_ADMIN_SERVICE_URL, upstreamTimeoutMs(env.TRUST_ADMIN_SERVICE_URL));
+
+const secondaryWake = createSecondaryWakeController(env.GAME_SERVICE_URL, {
+  onReady: () => {
+    liveClient.resetCircuit();
+    watchClient.resetCircuit();
+    gameClient.resetCircuit();
+    matchmakingClient.resetCircuit();
+    recommendationClient.resetCircuit();
+    trustClient.resetCircuit();
+  },
+});
+
 const app = buildGateway({
   authClient,
   userClient: new HttpUserServiceClient(env.USER_SERVICE_URL, upstreamTimeoutMs(env.USER_SERVICE_URL)),
@@ -75,13 +94,15 @@ const app = buildGateway({
   messagingClient: new HttpMessagingServiceClient(env.MESSAGING_SERVICE_URL, upstreamTimeoutMs(env.MESSAGING_SERVICE_URL)),
   searchClient: new HttpSearchServiceClient(env.SEARCH_SERVICE_URL, upstreamTimeoutMs(env.SEARCH_SERVICE_URL)),
   callClient: new BaseHttpServiceClient(env.CALL_SERVICE_URL, upstreamTimeoutMs(env.CALL_SERVICE_URL)),
-  liveClient: new BaseHttpServiceClient(env.LIVE_SERVICE_URL, upstreamTimeoutMs(env.LIVE_SERVICE_URL)),
-  watchClient: new BaseHttpServiceClient(env.WATCH_SERVICE_URL, upstreamTimeoutMs(env.WATCH_SERVICE_URL)),
-  gameClient: new BaseHttpServiceClient(env.GAME_SERVICE_URL, upstreamTimeoutMs(env.GAME_SERVICE_URL)),
-  matchmakingClient: new BaseHttpServiceClient(env.MATCHMAKING_SERVICE_URL, upstreamTimeoutMs(env.MATCHMAKING_SERVICE_URL)),
+  liveClient,
+  watchClient,
+  gameClient,
+  matchmakingClient,
   communityClient: new BaseHttpServiceClient(env.COMMUNITY_SERVICE_URL, upstreamTimeoutMs(env.COMMUNITY_SERVICE_URL)),
-  recommendationClient: new BaseHttpServiceClient(env.RECOMMENDATION_SERVICE_URL, upstreamTimeoutMs(env.RECOMMENDATION_SERVICE_URL)),
-  trustClient: new BaseHttpServiceClient(env.TRUST_ADMIN_SERVICE_URL, upstreamTimeoutMs(env.TRUST_ADMIN_SERVICE_URL)),
+  recommendationClient,
+  trustClient,
+  secondaryServiceUrl: env.GAME_SERVICE_URL,
+  secondaryWake,
   ...(accessVerifier ? { accessVerifier } : {}),
   ...(objectStorage ? { mediaUrlSigner: objectStorage, objectStorage } : {}),
   messagingServiceUrl: env.MESSAGING_SERVICE_URL,

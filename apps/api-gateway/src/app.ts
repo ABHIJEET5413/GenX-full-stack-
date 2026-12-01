@@ -28,6 +28,7 @@ import { registerPlayMatchmakingRoutes } from './routes/play.js';
 import { registerTrustAdminRoutes } from './routes/trust.js';
 import { registerUserRoutes } from './routes/user.js';
 import type { ServiceForwardClient } from './routes/helpers.js';
+import { createSecondaryWakeController, type SecondaryWakeController } from './secondary-wake.js';
 import { registerSocketIoProxy } from './socket-proxy.js';
 
 export type Dependencies = {
@@ -48,6 +49,8 @@ export type Dependencies = {
   mediaUrlSigner?: { createDownload(objectKey: string): string } | undefined;
   objectStorage?: GatewayObjectStorage | undefined;
   messagingServiceUrl?: string | undefined;
+  secondaryServiceUrl?: string | undefined;
+  secondaryWake?: SecondaryWakeController | undefined;
   giphyApiKey?: string | undefined;
 };
 
@@ -69,6 +72,8 @@ export const buildGateway = ({
   mediaUrlSigner,
   objectStorage,
   messagingServiceUrl,
+  secondaryServiceUrl,
+  secondaryWake,
   giphyApiKey,
 }: Dependencies): FastifyInstance => {
   const app = Fastify({ logger: true, genReqId: () => correlationId() }).withTypeProvider<ZodTypeProvider>();
@@ -122,6 +127,13 @@ export const buildGateway = ({
   });
 
   app.get('/health/live', async () => ({ status: 'ok' }));
+  const wakeCtrl = secondaryWake ?? createSecondaryWakeController(secondaryServiceUrl);
+  const handleSecondaryWake = async (_req: unknown, reply: { header: (k: string, v: string) => unknown }) => {
+    reply.header('cache-control', 'no-store');
+    return wakeCtrl.checkAndWake();
+  };
+  app.get('/v1/play/wakeup', handleSecondaryWake);
+  app.get('/v1/watch/wakeup', handleSecondaryWake);
   app.get('/metrics', async (_req, reply) => {
     reply.header('content-type', 'text/plain; version=0.0.4; charset=utf-8');
     return 'genx_gateway_up 1\n';

@@ -14,13 +14,17 @@ export const parseResponseBody = async (response: Response): Promise<unknown> =>
 };
 
 export class BaseHttpServiceClient {
-  private readonly breaker: CircuitBreaker;
+  private breaker: CircuitBreaker;
 
   constructor(
     protected readonly baseUrl: string,
     private readonly timeoutMs = 5_000,
   ) {
     this.breaker = new CircuitBreaker(baseUrl, { failureThreshold: 5, resetTimeoutMs: 15_000 });
+  }
+
+  resetCircuit(): void {
+    this.breaker = new CircuitBreaker(this.baseUrl, { failureThreshold: 5, resetTimeoutMs: 15_000 });
   }
 
   async request(

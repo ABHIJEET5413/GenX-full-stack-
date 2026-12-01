@@ -113,22 +113,118 @@ const gatewayBase = (): string =>
     ? ''
     : (process.env.NEXT_PUBLIC_GATEWAY_URL ?? 'http://localhost:4000');
 
-async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+export type PlayBackendStatus = 'checking' | 'waking' | 'ready' | 'offline';
+export type PlayWakeupResponse = { ready: boolean; waking: boolean; elapsedMs: number };
+
+const COLD_START_STATUSES = new Set([502, 503, 504]);
+const COLD_START_CODES = new Set([
+  'GAME_SERVICE_UNAVAILABLE',
+  'SECONDARY_UPSTREAM_UNAVAILABLE',
+  'UPSTREAM_TIMEOUT',
+  'GATEWAY_TIMEOUT',
+]);
+
+const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+
+let lastPrewarmAtMs = 0;
+
+/** Silently nudges Render's secondary backend awake on Play / Watch Together hover or focus. */
+export function triggerPlayPrewarm(): void {
+  if (typeof window === 'undefined') return;
+  const now = Date.now();
+  if (now - lastPrewarmAtMs < 45_000) return;
+  lastPrewarmAtMs = now;
+  void fetch(`${gatewayBase()}/v1/play/wakeup`, {
+    method: 'GET',
+    credentials: 'include',
+    cache: 'no-store',
+  }).catch(() => undefined);
+}
+
+async function apiFetch<T>(
+  path: string,
+  init: RequestInit = {},
+  options?: { retryColdStart?: boolean; retryDelaysMs?: readonly number[] },
+): Promise<T> {
   const headers: Record<string, string> = {
     ...(init.body !== undefined ? { 'content-type': 'application/json' } : {}),
   };
-  const res = await fetch(`${gatewayBase()}${path}`, {
-    ...init,
-    headers,
-    credentials: 'include',
-  });
-  const text = await res.text();
-  const data = text ? (JSON.parse(text) as unknown) : undefined;
-  if (!res.ok) {
-    const err = (data ?? {}) as { code?: string; message?: string };
-    throw new Error(err.message || err.code || `PLAY_REQUEST_${res.status}`);
+  const isGet = !init.method || init.method.toUpperCase() === 'GET';
+  const delays = options?.retryColdStart ?? isGet ? (options?.retryDelaysMs ?? [2_000, 3_500]) : [];
+
+  for (let attempt = 0; attempt <= delays.length; attempt += 1) {
+    try {
+      const res = await fetch(`${gatewayBase()}${path}`, {
+        ...init,
+        headers,
+        credentials: 'include',
+      });
+      const text = await res.text();
+      let data: unknown = undefined;
+      if (text) {
+        try {
+          data = JSON.parse(text) as unknown;
+        } catch {
+          data = undefined;
+        }
+      }
+      if (res.ok) return data as T;
+      const err = (data ?? {}) as { code?: string; message?: string };
+      const code = err.code ?? `PLAY_REQUEST_${res.status}`;
+      const coldStart = COLD_START_STATUSES.has(res.status) || COLD_START_CODES.has(code);
+      if (coldStart && attempt < delays.length) {
+        await sleep(delays[attempt]!);
+        continue;
+      }
+      throw Object.assign(new Error(err.message || code), {
+        status: res.status,
+        code,
+        isColdStart: coldStart,
+      });
+    } catch (error) {
+      const isTagged = typeof error === 'object' && error !== null && 'status' in error;
+      if (!isTagged && attempt < delays.length) {
+        await sleep(delays[attempt]!);
+        continue;
+      }
+      throw error;
+    }
   }
-  return data as T;
+  throw Object.assign(new Error('GAME_SERVICE_UNAVAILABLE'), { status: 503, code: 'GAME_SERVICE_UNAVAILABLE', isColdStart: true });
+}
+
+/**
+ * Triggers Render's secondary backend (`genx-services-extra`) to wake up and polls
+ * `/v1/play/wakeup` until ready so Play hub & Weekly Rankings populate automatically.
+ */
+export async function ensurePlayBackendReady(options?: {
+  onStatus?: (status: PlayBackendStatus, elapsedSec: number) => void;
+  signal?: AbortSignal;
+  pollIntervalMs?: number;
+  maxWaitMs?: number;
+}): Promise<boolean> {
+  const pollIntervalMs = options?.pollIntervalMs ?? 2_500;
+  const maxWaitMs = options?.maxWaitMs ?? 95_000;
+  const startedAt = Date.now();
+  options?.onStatus?.('checking', 0);
+
+  while (!options?.signal?.aborted) {
+    const res = await playApi.wakeup();
+    if (options?.signal?.aborted) return false;
+    if (res.ready) {
+      options?.onStatus?.('ready', Math.floor((Date.now() - startedAt) / 1000));
+      return true;
+    }
+    const localElapsedMs = Date.now() - startedAt;
+    const displaySec = Math.max(1, Math.floor(Math.max(res.elapsedMs, localElapsedMs) / 1000));
+    if (localElapsedMs >= maxWaitMs) {
+      options?.onStatus?.('offline', displaySec);
+      return false;
+    }
+    options?.onStatus?.('waking', displaySec);
+    await sleep(pollIntervalMs);
+  }
+  return false;
 }
 
 function newIdempotencyKey(): string {
@@ -139,6 +235,27 @@ function newIdempotencyKey(): string {
 }
 
 export const playApi = {
+  async wakeup(): Promise<PlayWakeupResponse> {
+    try {
+      const res = await fetch(`${gatewayBase()}/v1/play/wakeup`, {
+        method: 'GET',
+        credentials: 'include',
+        cache: 'no-store',
+      });
+      if (!res.ok) return { ready: false, waking: true, elapsedMs: 0 };
+      const text = await res.text();
+      if (!text) return { ready: false, waking: true, elapsedMs: 0 };
+      const parsed = JSON.parse(text) as Partial<PlayWakeupResponse>;
+      return {
+        ready: parsed.ready === true,
+        waking: parsed.waking !== false && parsed.ready !== true,
+        elapsedMs: typeof parsed.elapsedMs === 'number' ? parsed.elapsedMs : 0,
+      };
+    } catch {
+      return { ready: false, waking: true, elapsedMs: 0 };
+    }
+  },
+
   heartbeat(body: {
     realm: PlayRealm;
     gameKey?: string;
@@ -215,10 +332,15 @@ export const playApi = {
     });
   },
 
-  leaderboard(gameKey: PlayLeaderboardKey = 'OVERALL', cursor?: string, limit = 20): Promise<PlayLeaderboardResponse> {
+  leaderboard(
+    gameKey: PlayLeaderboardKey = 'OVERALL',
+    cursor?: string,
+    limit = 20,
+    retryDelaysMs?: readonly number[],
+  ): Promise<PlayLeaderboardResponse> {
     const qs = new URLSearchParams({ gameKey, limit: String(limit) });
     if (cursor) qs.set('cursor', cursor);
-    return apiFetch<PlayLeaderboardResponse>(`/v1/play/leaderboard?${qs.toString()}`);
+    return apiFetch<PlayLeaderboardResponse>(`/v1/play/leaderboard?${qs.toString()}`, {}, { retryColdStart: true, ...(retryDelaysMs ? { retryDelaysMs } : {}) });
   },
 
   getLeaderboard(gameKey: PlayLeaderboardKey = 'OVERALL', limit = 20): Promise<PlayLeaderboardResponse> {

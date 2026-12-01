@@ -1,7 +1,7 @@
 # Watch Together — Build Progress Tracker
 
-- **Branch:** `feat/watch-together` (local commit only — NEVER merged to `main`, NEVER pushed)
-- **Current Phase:** Complete & Verified (12/12 multi-browser E2E + full build/test/guard suite PASS)
+- **Branch:** `main` (merged from `feat/watch-together` and pushed to `origin/main`)
+- **Current Phase:** Shipped & Migrated (Play/Watch Render auto-wakeup added, Neon migrations applied, merged & pushed)
 - **Last Updated:** 2026-12-01
 
 ## Done

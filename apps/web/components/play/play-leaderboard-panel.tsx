@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Clock, Coins, Crown, RefreshCw, Trophy } from 'lucide-react';
-import { Avatar, Button, EmptyState, Skeleton } from '@genx/ui-kit';
+import { Avatar, Button, EmptyState, Skeleton, Spinner } from '@genx/ui-kit';
 import { useAuth } from '../app-providers';
-import { playApi, type PlayLeaderboardKey, type PlayLeaderboardResponse } from '../../lib/play-api';
+import { playApi, type PlayBackendStatus, type PlayLeaderboardKey, type PlayLeaderboardResponse } from '../../lib/play-api';
 import s from './play-world.module.css';
 
 const LEADERBOARD_SCOPES: Array<{ key: PlayLeaderboardKey; label: string }> = [
@@ -23,21 +23,39 @@ function formatResetCountdown(iso: string): string {
   return `${d}d ${h}h ${m}m`;
 }
 
-export function PlayLeaderboardPanel({ refreshKey }: { refreshKey: number }) {
+export function PlayLeaderboardPanel({
+  refreshKey,
+  backendStatus = 'ready',
+  wakeElapsedSec = 0,
+  onRetryWake,
+}: {
+  refreshKey: number;
+  backendStatus?: PlayBackendStatus;
+  wakeElapsedSec?: number;
+  onRetryWake?: () => void;
+}) {
   const { user } = useAuth();
   const [gameKey, setGameKey] = useState<PlayLeaderboardKey>('OVERALL');
   const [data, setData] = useState<PlayLeaderboardResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(async (scope: PlayLeaderboardKey, cursor?: string) => {
     if (cursor) setLoadingMore(true);
-    else setLoading(true);
+    else {
+      setLoading(true);
+      setLoadFailed(false);
+    }
     try {
       const res = await playApi.leaderboard(scope, cursor, 20);
       setData((prev) => (cursor && prev ? { ...res, items: [...prev.items, ...res.items] } : res));
+      setLoadFailed(false);
     } catch {
-      if (!cursor) setData(null);
+      if (!cursor) {
+        setData(null);
+        setLoadFailed(true);
+      }
     } finally {
       setLoading(false);
       setLoadingMore(false);
@@ -45,8 +63,18 @@ export function PlayLeaderboardPanel({ refreshKey }: { refreshKey: number }) {
   }, []);
 
   useEffect(() => {
+    if (backendStatus === 'checking' || backendStatus === 'waking') {
+      setLoading(true);
+      setLoadFailed(false);
+      return;
+    }
+    if (backendStatus === 'offline') {
+      setLoading(false);
+      setLoadFailed(true);
+      return;
+    }
     void load(gameKey);
-  }, [gameKey, refreshKey, load]);
+  }, [gameKey, refreshKey, backendStatus, load]);
 
   const topThree = data?.items.slice(0, 3) ?? [];
 
@@ -66,7 +94,15 @@ export function PlayLeaderboardPanel({ refreshKey }: { refreshKey: number }) {
               Resets in {formatResetCountdown(data.nextResetAt)}
             </span>
           )}
-          <button type="button" className={s.iconPill} onClick={() => void load(gameKey)} aria-label="Refresh leaderboard">
+          <button
+            type="button"
+            className={s.iconPill}
+            onClick={() => {
+              if (backendStatus !== 'ready' && onRetryWake) onRetryWake();
+              else void load(gameKey);
+            }}
+            aria-label="Refresh leaderboard"
+          >
             <RefreshCw size={14} />
           </button>
         </div>
@@ -87,13 +123,39 @@ export function PlayLeaderboardPanel({ refreshKey }: { refreshKey: number }) {
         ))}
       </div>
 
-      {loading && (
+      {(loading || backendStatus === 'checking' || backendStatus === 'waking') && (
         <div className={s.lbSkeletons}>
+          {backendStatus === 'waking' && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', borderRadius: 12, background: 'rgba(139, 92, 246, 0.14)', border: '1px solid rgba(139, 92, 246, 0.35)', fontSize: '0.82rem', color: '#e9d5ff' }}>
+              <Spinner size="sm" />
+              <span>Starting Rankings server… ({wakeElapsedSec}s) — loads automatically</span>
+            </div>
+          )}
           {[0, 1, 2, 3].map((i) => <Skeleton key={i} height={48} radius={14} />)}
         </div>
       )}
 
-      {!loading && (!data || data.items.length === 0) && (
+      {!loading && backendStatus !== 'waking' && backendStatus !== 'checking' && loadFailed && (
+        <EmptyState
+          icon={<Trophy size={26} />}
+          title="Rankings server is waking up"
+          description="Tap Wake & Retry to load live Weekly Rankings."
+          secondaryAction={
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => {
+                if (onRetryWake) onRetryWake();
+                else void load(gameKey);
+              }}
+            >
+              Wake & Retry
+            </Button>
+          }
+        />
+      )}
+
+      {!loading && backendStatus === 'ready' && !loadFailed && data && data.items.length === 0 && (
         <EmptyState
           icon={<Trophy size={26} />}
           title="No weekly scores yet"

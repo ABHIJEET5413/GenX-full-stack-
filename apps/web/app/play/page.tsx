@@ -14,8 +14,10 @@ import { PlayInviteModal } from '../../components/play/play-invite-modal';
 import { PlayPortalOverlay } from '../../components/play/play-portal-overlay';
 import { PlaySettingsModal } from '../../components/play/play-settings-modal';
 import {
+  ensurePlayBackendReady,
   playApi,
   type OnlineGameKey,
+  type PlayBackendStatus,
   type PlayGameKey,
   type PlayHubGameStatDto,
   type PlayInviteDto,
@@ -67,6 +69,9 @@ export default function PlayWorldPage() {
   const [invites, setInvites] = useState<PlayInviteDto[]>([]);
   const [activeRoom, setActiveRoom] = useState<PlayRoomDto | null>(null);
   const [lbRefresh, setLbRefresh] = useState(0);
+  const [backendStatus, setBackendStatus] = useState<PlayBackendStatus>('checking');
+  const [wakeElapsedSec, setWakeElapsedSec] = useState(0);
+  const [wakeAttempt, setWakeAttempt] = useState(0);
 
   const isNormal = authStatus === 'authenticated' && user?.accountType === 'NORMAL';
   const isGuest = authStatus === 'authenticated' && user?.accountType === 'ANONYMOUS';
@@ -109,6 +114,24 @@ export default function PlayWorldPage() {
     };
   }, [isNormal]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Automatically wake Render's secondary backend (`genx-services-extra`) on entering /play
+  useEffect(() => {
+    if (!isNormal) return;
+    const ac = new AbortController();
+    void ensurePlayBackendReady({
+      signal: ac.signal,
+      onStatus: (status, sec) => {
+        setBackendStatus(status);
+        setWakeElapsedSec(sec);
+      },
+    }).then((ready) => {
+      if (ready && !ac.signal.aborted) {
+        setLbRefresh((n) => n + 1);
+      }
+    });
+    return () => ac.abort();
+  }, [isNormal, wakeAttempt]);
+
   const refreshHubStats = useCallback(() => {
     void playApi
       .getHubSummary()
@@ -120,13 +143,13 @@ export default function PlayWorldPage() {
   }, []);
 
   useEffect(() => {
-    if (!isNormal) return;
+    if (!isNormal || backendStatus !== 'ready') return;
     refreshHubStats();
-  }, [isNormal, lbRefresh, refreshHubStats]);
+  }, [isNormal, backendStatus, lbRefresh, refreshHubStats]);
 
-  // Strictly Play-scoped online presence (reports exact active gameKey + overall count)
+  // Strictly Play-scoped online presence (waits until backend is awake so cold starts never drop beats)
   useEffect(() => {
-    if (!isNormal) return;
+    if (!isNormal || backendStatus !== 'ready') return;
     const sendBeat = () => {
       void playApi
         .heartbeat({
@@ -149,12 +172,12 @@ export default function PlayWorldPage() {
     const interval = setInterval(sendBeat, 20_000);
     const onHide = () => playApi.leaveBeacon();
     window.addEventListener('pagehide', onHide);
-    return () => {
+      return () => {
       clearInterval(interval);
       window.removeEventListener('pagehide', onHide);
       void playApi.leave().catch(() => undefined);
     };
-  }, [isNormal, activeRealm, presenceGameKey, activeActivity, user?.avatarSmallUrl, user?.name, user?.username]);
+  }, [isNormal, backendStatus, activeRealm, presenceGameKey, activeActivity, user?.avatarSmallUrl, user?.name, user?.username]);
 
   const handleRespondInvite = async (inv: PlayInviteDto, action: 'ACCEPT' | 'DECLINE') => {
     try {
@@ -249,86 +272,54 @@ export default function PlayWorldPage() {
 
       <header className={s.hudBar}>
         <div className={s.hudGroup}>
-          <Link
-            href="/"
-            className={s.exitLink}
-            onClick={() => {
-              playAudio.stop();
-              playApi.leaveBeacon();
-            }}
-          >
-            <ArrowLeft size={15} aria-hidden="true" />
-            <span>Return to GenX</span>
+          <Link href="/" className={s.exitLink} onClick={() => { playAudio.stop(); playApi.leaveBeacon(); }}>
+            <ArrowLeft size={15} aria-hidden="true" /> <span>Return to GenX</span>
           </Link>
 
           <div className={s.worldTabs} role="tablist" aria-label="Play World realms">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={section === 'ONLINE'}
-              className={`${s.worldTab} ${section === 'ONLINE' ? s.worldTabActive : ''}`}
-              onClick={() => setSection('ONLINE')}
-            >
-              <Gamepad2 size={15} aria-hidden="true" />
-              <span>Online Games</span>
+            <button type="button" role="tab" aria-selected={section === 'ONLINE'} className={`${s.worldTab} ${section === 'ONLINE' ? s.worldTabActive : ''}`} onClick={() => setSection('ONLINE')}>
+              <Gamepad2 size={15} aria-hidden="true" /> <span>Online Games</span>
             </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={section === 'COUPLE'}
-              className={`${s.worldTab} ${section === 'COUPLE' ? s.worldTabActive : ''}`}
-              onClick={() => setSection('COUPLE')}
-            >
-              <Heart size={15} aria-hidden="true" />
-              <span>Couple Games</span>
+            <button type="button" role="tab" aria-selected={section === 'COUPLE'} className={`${s.worldTab} ${section === 'COUPLE' ? s.worldTabActive : ''}`} onClick={() => setSection('COUPLE')}>
+              <Heart size={15} aria-hidden="true" /> <span>Couple Games</span>
             </button>
           </div>
         </div>
 
         <div className={s.hudGroup}>
           {section === 'COUPLE' ? (
-            <button
-              type="button"
-              className={s.onlineBadgeBtn}
-              onClick={() => {
-                setInviteRealm(coupleMode);
-                setInviteGameKey(coupleMode === 'COUPLE_NSFW' ? 'COUPLE_AFTER_DARK' : 'COUPLE_SPARK');
-                setInviteOpen(true);
-              }}
-            >
-              <span className={s.onlineDot} aria-hidden="true" />
-              <Users size={14} aria-hidden="true" />
-              <span>{Math.max(1, onlinePlayers.length)} Online in Play</span>
+            <button type="button" className={s.onlineBadgeBtn} onClick={() => { setInviteRealm(coupleMode); setInviteGameKey(coupleMode === 'COUPLE_NSFW' ? 'COUPLE_AFTER_DARK' : 'COUPLE_SPARK'); setInviteOpen(true); }}>
+              <span className={s.onlineDot} aria-hidden="true" /> <Users size={14} aria-hidden="true" /> <span>{Math.max(1, onlinePlayers.length)} Online in Play</span>
             </button>
           ) : (
             <span className={s.onlineBadgeBtn} style={{ cursor: 'default' }}>
-              <span className={s.onlineDot} aria-hidden="true" />
-              <Users size={14} aria-hidden="true" />
-              <span>{Math.max(1, onlinePlayers.length)} Online in Play</span>
+              <span className={s.onlineDot} aria-hidden="true" /> <Users size={14} aria-hidden="true" /> <span>{Math.max(1, onlinePlayers.length)} Online in Play</span>
             </span>
           )}
-
-          <button
-            type="button"
-            className={s.iconPill}
-            aria-label={settings.musicEnabled ? 'Mute background music' : 'Unmute background music'}
-            onClick={() => updateSettings({ ...settings, musicEnabled: !settings.musicEnabled })}
-          >
+          <button type="button" className={s.iconPill} aria-label={settings.musicEnabled ? 'Mute background music' : 'Unmute background music'} onClick={() => updateSettings({ ...settings, musicEnabled: !settings.musicEnabled })}>
             {settings.musicEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
           </button>
-
-          <button
-            type="button"
-            className={s.iconPill}
-            aria-label="Play audio and settings"
-            onClick={() => setSettingsOpen(true)}
-          >
+          <button type="button" className={s.iconPill} aria-label="Play audio and settings" onClick={() => setSettingsOpen(true)}>
             <Settings size={15} />
           </button>
         </div>
       </header>
 
       <main className={s.content}>
+        {(backendStatus === 'waking' || backendStatus === 'offline') && (
+          <div className={s.inviteBanner} role="status" data-testid="play-backend-wake-banner">
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+              {backendStatus === 'waking' && <Spinner size="sm" />}
+              {backendStatus === 'waking'
+                ? `Waking up Play & Rankings server… (${wakeElapsedSec}s) — leaderboard will appear automatically.`
+                : 'Play server is still starting up. Tap Retry to connect.'}
+            </span>
+            {backendStatus === 'offline' && (
+              <Button type="button" size="sm" onClick={() => setWakeAttempt((n) => n + 1)}>Retry</Button>
+            )}
+          </div>
+        )}
+
         {invites.map((inv) => (
           <div key={inv.id} className={s.inviteBanner} role="status">
             <span>
@@ -346,6 +337,9 @@ export default function PlayWorldPage() {
             countsByGame={countsByGame}
             myStatsByGame={myStatsByGame}
             lbRefresh={lbRefresh}
+            backendStatus={backendStatus}
+            wakeElapsedSec={wakeElapsedSec}
+            onRetryWake={() => setWakeAttempt((n) => n + 1)}
             onLaunchGame={(gk) => setActiveGame(gk)}
           />
         ) : (
