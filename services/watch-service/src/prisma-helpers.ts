@@ -6,18 +6,23 @@ import {
   WATCH_MAX_QUEUE_ITEMS,
   type WatchControlPolicy,
   type WatchInviteStatus,
+  type WatchMemberRole,
   type WatchPlaybackStatus,
   type WatchQueueItem,
+  type WatchRoomPrivacy,
   type WatchRoomState,
   type WatchRoomTheme,
+  type WatchVoicePolicy,
 } from '@genx/shared-types';
 import {
   computeEffectivePositionMs,
+  type WatchAvatarPreview,
   type WatchPartyChatRecord,
   type WatchPartyInviteRecord,
   type WatchPartyMemberRecord,
   type WatchPartyRecord,
   type WatchPartyState,
+  type WatchPartySummary,
 } from './repository.js';
 
 export type PrismaPartyRow = {
@@ -28,10 +33,19 @@ export type PrismaPartyRow = {
   sourceType: string;
   sourceUrl: string;
   isPrivate: boolean;
+  privacy: string;
   roomState: string;
   controlPolicy: string;
+  voicePolicy: string;
   locked: boolean;
+  slowModeSec: number;
+  chatFilterEnabled: boolean;
   theme: string;
+  tags: unknown;
+  language: string;
+  shareCode: string | null;
+  activeMemberCount: number;
+  chatClearedAt: Date | null;
   livekitRoomName: string | null;
   queue: unknown;
   status: string;
@@ -52,6 +66,10 @@ export type PrismaMemberRow = {
   avatarUrl: string | null;
   micEnabled: boolean;
   camEnabled: boolean;
+  canSpeak: boolean;
+  handRaised: boolean;
+  isViewOnly: boolean;
+  chatMutedUntil: Date | null;
   active: boolean;
   joinedAt: Date;
 };
@@ -79,6 +97,7 @@ export type PrismaChatRow = {
   senderAvatarUrl: string | null;
   kind: string;
   body: string;
+  meta: unknown;
   createdAt: Date;
 };
 
@@ -95,7 +114,17 @@ export function parseQueueJson(raw: unknown): WatchQueueItem[] {
   );
 }
 
+export function parseTagsJson(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((x): x is string => typeof x === 'string' && x.length > 0).slice(0, 4);
+}
+
 export function toPartyRecord(p: PrismaPartyRow): WatchPartyRecord {
+  const privacy = (p.privacy === 'PUBLIC' || p.privacy === 'FRIENDS' || p.privacy === 'PRIVATE'
+    ? p.privacy
+    : p.isPrivate
+      ? 'PRIVATE'
+      : 'PUBLIC') as WatchRoomPrivacy;
   return {
     id: p.id,
     hostId: p.hostId,
@@ -104,11 +133,20 @@ export function toPartyRecord(p: PrismaPartyRow): WatchPartyRecord {
     sourceType: p.sourceType,
     sourceUrl: p.sourceUrl,
     videoId: p.sourceType === 'YOUTUBE' ? extractYouTubeVideoId(p.sourceUrl) : null,
-    isPrivate: p.isPrivate,
+    isPrivate: privacy === 'PRIVATE',
+    privacy,
     roomState: p.roomState as WatchRoomState,
     controlPolicy: p.controlPolicy as WatchControlPolicy,
+    voicePolicy: (p.voicePolicy === 'STAGE_APPROVAL' || p.voicePolicy === 'HOST_MOD_ONLY' ? p.voicePolicy : 'OPEN') as WatchVoicePolicy,
     locked: p.locked,
+    slowModeSec: p.slowModeSec ?? 0,
+    chatFilterEnabled: p.chatFilterEnabled ?? true,
     theme: p.theme as WatchRoomTheme,
+    tags: parseTagsJson(p.tags),
+    language: p.language || 'en',
+    shareCode: p.shareCode ?? null,
+    activeMemberCount: p.activeMemberCount ?? 1,
+    chatClearedAt: p.chatClearedAt ?? null,
     livekitRoomName: p.livekitRoomName,
     queue: parseQueueJson(p.queue),
     status: p.status as WatchPlaybackStatus,
@@ -124,14 +162,19 @@ export function toPartyRecord(p: PrismaPartyRow): WatchPartyRecord {
 
 export function toMemberRecord(m: PrismaMemberRow): WatchPartyMemberRecord {
   const short = `user_${m.userId.slice(0, 6)}`;
+  const role: WatchMemberRole = m.role === 'HOST' ? 'HOST' : m.role === 'MODERATOR' ? 'MODERATOR' : 'GUEST';
   return {
     userId: m.userId,
-    role: m.role === 'HOST' ? 'HOST' : 'GUEST',
+    role,
     username: m.username || short,
     displayName: m.displayName || m.username || short,
     avatarUrl: m.avatarUrl ?? null,
     micEnabled: m.micEnabled,
     camEnabled: m.camEnabled,
+    canSpeak: m.canSpeak,
+    handRaised: m.handRaised,
+    isViewOnly: m.isViewOnly,
+    chatMutedUntil: m.chatMutedUntil ?? null,
     active: m.active,
     joinedAt: m.joinedAt,
   };
@@ -155,6 +198,7 @@ export function toInviteRecord(i: PrismaInviteRow): WatchPartyInviteRecord {
 
 export function toChatRecord(c: PrismaChatRow): WatchPartyChatRecord {
   const short = `user_${c.senderId.slice(0, 6)}`;
+  const kind = c.kind === 'SYSTEM' ? 'SYSTEM' : c.kind === 'EFFECT' ? 'EFFECT' : 'TEXT';
   return {
     id: c.id,
     partyId: c.partyId,
@@ -162,8 +206,9 @@ export function toChatRecord(c: PrismaChatRow): WatchPartyChatRecord {
     senderUsername: c.senderUsername || short,
     senderDisplayName: c.senderDisplayName || c.senderUsername || short,
     senderAvatarUrl: c.senderAvatarUrl ?? null,
-    kind: c.kind === 'SYSTEM' ? 'SYSTEM' : 'TEXT',
+    kind,
     body: c.body,
+    meta: c.meta && typeof c.meta === 'object' ? (c.meta as Record<string, unknown>) : null,
     createdAt: c.createdAt,
   };
 }
@@ -173,20 +218,62 @@ export function toPartyState(
   membersRaw: PrismaMemberRow[],
   nowMs: number,
   invitesRaw?: PrismaInviteRow[],
+  includeShareCode = false,
 ): WatchPartyState {
   const rec = toPartyRecord(p);
   const activeMembers = membersRaw.filter((m) => m.active).map(toMemberRecord);
-  const activeCameraCount = activeMembers.filter((m) => m.camEnabled).length;
-  const activeMicCount = activeMembers.filter((m) => m.micEnabled).length;
   return {
     ...rec,
+    shareCode: includeShareCode ? rec.shareCode : null,
     effectivePositionMs: computeEffectivePositionMs(rec, nowMs),
     serverNowMs: nowMs,
     memberCount: activeMembers.length,
-    activeCameraCount,
-    activeMicCount,
+    activeCameraCount: activeMembers.filter((m) => m.camEnabled).length,
+    activeMicCount: activeMembers.filter((m) => m.micEnabled).length,
+    skipVoteCount: 0,
     members: activeMembers,
     ...(invitesRaw ? { pendingInvites: invitesRaw.map(toInviteRecord) } : {}),
+    limits: {
+      maxParticipants: WATCH_MAX_PARTICIPANTS,
+      maxActiveCameras: WATCH_MAX_ACTIVE_CAMERAS,
+      maxActiveMics: WATCH_MAX_ACTIVE_MICS,
+      maxQueueItems: WATCH_MAX_QUEUE_ITEMS,
+    },
+  };
+}
+
+export function toPartySummary(
+  p: PrismaPartyRow,
+  membersRaw: PrismaMemberRow[],
+  viewerId: string,
+  nowMs: number,
+  myInv?: PrismaInviteRow | null,
+): WatchPartySummary {
+  const rec = toPartyRecord(p);
+  const active = membersRaw.filter((m) => m.active).map(toMemberRecord);
+  const hostMember = active.find((m) => m.userId === rec.hostId) ?? membersRaw.map(toMemberRecord).find((m) => m.userId === rec.hostId);
+  const host: WatchAvatarPreview = {
+    userId: rec.hostId,
+    username: hostMember?.username ?? `user_${rec.hostId.slice(0, 6)}`,
+    displayName: hostMember?.displayName ?? 'Host',
+    avatarUrl: hostMember?.avatarUrl ?? null,
+  };
+  return {
+    ...rec,
+    shareCode: rec.hostId === viewerId ? rec.shareCode : null,
+    effectivePositionMs: computeEffectivePositionMs(rec, nowMs),
+    memberCount: active.length,
+    activeMicCount: active.filter((m) => m.micEnabled).length,
+    host,
+    participantPreviews: active.slice(0, 5).map((m) => ({
+      userId: m.userId,
+      username: m.username,
+      displayName: m.displayName,
+      avatarUrl: m.avatarUrl,
+    })),
+    myInviteId: myInv?.id ?? null,
+    myInviteStatus: (myInv?.status as WatchInviteStatus | undefined) ?? null,
+    myInviteExpiresAt: myInv?.expiresAt ?? null,
     limits: {
       maxParticipants: WATCH_MAX_PARTICIPANTS,
       maxActiveCameras: WATCH_MAX_ACTIVE_CAMERAS,

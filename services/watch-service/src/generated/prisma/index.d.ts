@@ -1477,6 +1477,8 @@ export namespace Prisma {
   }
 
   export type WatchPartyAvgAggregateOutputType = {
+    slowModeSec: number | null
+    activeMemberCount: number | null
     positionMs: number | null
     playbackRate: number | null
     serverTimestampMs: number | null
@@ -1484,6 +1486,8 @@ export namespace Prisma {
   }
 
   export type WatchPartySumAggregateOutputType = {
+    slowModeSec: number | null
+    activeMemberCount: number | null
     positionMs: number | null
     playbackRate: number | null
     serverTimestampMs: bigint | null
@@ -1498,10 +1502,18 @@ export namespace Prisma {
     sourceType: string | null
     sourceUrl: string | null
     isPrivate: boolean | null
+    privacy: string | null
     roomState: string | null
     controlPolicy: string | null
+    voicePolicy: string | null
     locked: boolean | null
+    slowModeSec: number | null
+    chatFilterEnabled: boolean | null
     theme: string | null
+    language: string | null
+    shareCode: string | null
+    activeMemberCount: number | null
+    chatClearedAt: Date | null
     livekitRoomName: string | null
     status: string | null
     positionMs: number | null
@@ -1522,10 +1534,18 @@ export namespace Prisma {
     sourceType: string | null
     sourceUrl: string | null
     isPrivate: boolean | null
+    privacy: string | null
     roomState: string | null
     controlPolicy: string | null
+    voicePolicy: string | null
     locked: boolean | null
+    slowModeSec: number | null
+    chatFilterEnabled: boolean | null
     theme: string | null
+    language: string | null
+    shareCode: string | null
+    activeMemberCount: number | null
+    chatClearedAt: Date | null
     livekitRoomName: string | null
     status: string | null
     positionMs: number | null
@@ -1546,10 +1566,19 @@ export namespace Prisma {
     sourceType: number
     sourceUrl: number
     isPrivate: number
+    privacy: number
     roomState: number
     controlPolicy: number
+    voicePolicy: number
     locked: number
+    slowModeSec: number
+    chatFilterEnabled: number
     theme: number
+    tags: number
+    language: number
+    shareCode: number
+    activeMemberCount: number
+    chatClearedAt: number
     livekitRoomName: number
     queue: number
     status: number
@@ -1566,6 +1595,8 @@ export namespace Prisma {
 
 
   export type WatchPartyAvgAggregateInputType = {
+    slowModeSec?: true
+    activeMemberCount?: true
     positionMs?: true
     playbackRate?: true
     serverTimestampMs?: true
@@ -1573,6 +1604,8 @@ export namespace Prisma {
   }
 
   export type WatchPartySumAggregateInputType = {
+    slowModeSec?: true
+    activeMemberCount?: true
     positionMs?: true
     playbackRate?: true
     serverTimestampMs?: true
@@ -1587,10 +1620,18 @@ export namespace Prisma {
     sourceType?: true
     sourceUrl?: true
     isPrivate?: true
+    privacy?: true
     roomState?: true
     controlPolicy?: true
+    voicePolicy?: true
     locked?: true
+    slowModeSec?: true
+    chatFilterEnabled?: true
     theme?: true
+    language?: true
+    shareCode?: true
+    activeMemberCount?: true
+    chatClearedAt?: true
     livekitRoomName?: true
     status?: true
     positionMs?: true
@@ -1611,10 +1652,18 @@ export namespace Prisma {
     sourceType?: true
     sourceUrl?: true
     isPrivate?: true
+    privacy?: true
     roomState?: true
     controlPolicy?: true
+    voicePolicy?: true
     locked?: true
+    slowModeSec?: true
+    chatFilterEnabled?: true
     theme?: true
+    language?: true
+    shareCode?: true
+    activeMemberCount?: true
+    chatClearedAt?: true
     livekitRoomName?: true
     status?: true
     positionMs?: true
@@ -1635,10 +1684,19 @@ export namespace Prisma {
     sourceType?: true
     sourceUrl?: true
     isPrivate?: true
+    privacy?: true
     roomState?: true
     controlPolicy?: true
+    voicePolicy?: true
     locked?: true
+    slowModeSec?: true
+    chatFilterEnabled?: true
     theme?: true
+    tags?: true
+    language?: true
+    shareCode?: true
+    activeMemberCount?: true
+    chatClearedAt?: true
     livekitRoomName?: true
     queue?: true
     status?: true
@@ -1747,10 +1805,19 @@ export namespace Prisma {
     sourceType: string
     sourceUrl: string
     isPrivate: boolean
+    privacy: string
     roomState: string
     controlPolicy: string
+    voicePolicy: string
     locked: boolean
+    slowModeSec: number
+    chatFilterEnabled: boolean
     theme: string
+    tags: JsonValue
+    language: string
+    shareCode: string | null
+    activeMemberCount: number
+    chatClearedAt: Date | null
     livekitRoomName: string | null
     queue: JsonValue
     status: string
@@ -1791,10 +1858,19 @@ export namespace Prisma {
     sourceType?: boolean
     sourceUrl?: boolean
     isPrivate?: boolean
+    privacy?: boolean
     roomState?: boolean
     controlPolicy?: boolean
+    voicePolicy?: boolean
     locked?: boolean
+    slowModeSec?: boolean
+    chatFilterEnabled?: boolean
     theme?: boolean
+    tags?: boolean
+    language?: boolean
+    shareCode?: boolean
+    activeMemberCount?: boolean
+    chatClearedAt?: boolean
     livekitRoomName?: boolean
     queue?: boolean
     status?: boolean
@@ -1821,10 +1897,19 @@ export namespace Prisma {
     sourceType?: boolean
     sourceUrl?: boolean
     isPrivate?: boolean
+    privacy?: boolean
     roomState?: boolean
     controlPolicy?: boolean
+    voicePolicy?: boolean
     locked?: boolean
+    slowModeSec?: boolean
+    chatFilterEnabled?: boolean
     theme?: boolean
+    tags?: boolean
+    language?: boolean
+    shareCode?: boolean
+    activeMemberCount?: boolean
+    chatClearedAt?: boolean
     livekitRoomName?: boolean
     queue?: boolean
     status?: boolean
@@ -1846,10 +1931,19 @@ export namespace Prisma {
     sourceType?: boolean
     sourceUrl?: boolean
     isPrivate?: boolean
+    privacy?: boolean
     roomState?: boolean
     controlPolicy?: boolean
+    voicePolicy?: boolean
     locked?: boolean
+    slowModeSec?: boolean
+    chatFilterEnabled?: boolean
     theme?: boolean
+    tags?: boolean
+    language?: boolean
+    shareCode?: boolean
+    activeMemberCount?: boolean
+    chatClearedAt?: boolean
     livekitRoomName?: boolean
     queue?: boolean
     status?: boolean
@@ -1871,10 +1965,19 @@ export namespace Prisma {
     sourceType?: boolean
     sourceUrl?: boolean
     isPrivate?: boolean
+    privacy?: boolean
     roomState?: boolean
     controlPolicy?: boolean
+    voicePolicy?: boolean
     locked?: boolean
+    slowModeSec?: boolean
+    chatFilterEnabled?: boolean
     theme?: boolean
+    tags?: boolean
+    language?: boolean
+    shareCode?: boolean
+    activeMemberCount?: boolean
+    chatClearedAt?: boolean
     livekitRoomName?: boolean
     queue?: boolean
     status?: boolean
@@ -1888,7 +1991,7 @@ export namespace Prisma {
     updatedAt?: boolean
   }
 
-  export type WatchPartyOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "hostId" | "title" | "videoTitle" | "sourceType" | "sourceUrl" | "isPrivate" | "roomState" | "controlPolicy" | "locked" | "theme" | "livekitRoomName" | "queue" | "status" | "positionMs" | "playbackRate" | "serverTimestampMs" | "version" | "lastActivityAt" | "endedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["watchParty"]>
+  export type WatchPartyOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "hostId" | "title" | "videoTitle" | "sourceType" | "sourceUrl" | "isPrivate" | "privacy" | "roomState" | "controlPolicy" | "voicePolicy" | "locked" | "slowModeSec" | "chatFilterEnabled" | "theme" | "tags" | "language" | "shareCode" | "activeMemberCount" | "chatClearedAt" | "livekitRoomName" | "queue" | "status" | "positionMs" | "playbackRate" | "serverTimestampMs" | "version" | "lastActivityAt" | "endedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["watchParty"]>
   export type WatchPartyInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     members?: boolean | WatchParty$membersArgs<ExtArgs>
     chat?: boolean | WatchParty$chatArgs<ExtArgs>
@@ -1915,10 +2018,19 @@ export namespace Prisma {
       sourceType: string
       sourceUrl: string
       isPrivate: boolean
+      privacy: string
       roomState: string
       controlPolicy: string
+      voicePolicy: string
       locked: boolean
+      slowModeSec: number
+      chatFilterEnabled: boolean
       theme: string
+      tags: Prisma.JsonValue
+      language: string
+      shareCode: string | null
+      activeMemberCount: number
+      chatClearedAt: Date | null
       livekitRoomName: string | null
       queue: Prisma.JsonValue
       status: string
@@ -2364,10 +2476,19 @@ export namespace Prisma {
     readonly sourceType: FieldRef<"WatchParty", 'String'>
     readonly sourceUrl: FieldRef<"WatchParty", 'String'>
     readonly isPrivate: FieldRef<"WatchParty", 'Boolean'>
+    readonly privacy: FieldRef<"WatchParty", 'String'>
     readonly roomState: FieldRef<"WatchParty", 'String'>
     readonly controlPolicy: FieldRef<"WatchParty", 'String'>
+    readonly voicePolicy: FieldRef<"WatchParty", 'String'>
     readonly locked: FieldRef<"WatchParty", 'Boolean'>
+    readonly slowModeSec: FieldRef<"WatchParty", 'Int'>
+    readonly chatFilterEnabled: FieldRef<"WatchParty", 'Boolean'>
     readonly theme: FieldRef<"WatchParty", 'String'>
+    readonly tags: FieldRef<"WatchParty", 'Json'>
+    readonly language: FieldRef<"WatchParty", 'String'>
+    readonly shareCode: FieldRef<"WatchParty", 'String'>
+    readonly activeMemberCount: FieldRef<"WatchParty", 'Int'>
+    readonly chatClearedAt: FieldRef<"WatchParty", 'DateTime'>
     readonly livekitRoomName: FieldRef<"WatchParty", 'String'>
     readonly queue: FieldRef<"WatchParty", 'Json'>
     readonly status: FieldRef<"WatchParty", 'String'>
@@ -2900,6 +3021,10 @@ export namespace Prisma {
     avatarUrl: string | null
     micEnabled: boolean | null
     camEnabled: boolean | null
+    canSpeak: boolean | null
+    handRaised: boolean | null
+    isViewOnly: boolean | null
+    chatMutedUntil: Date | null
     active: boolean | null
     joinedAt: Date | null
     leftAt: Date | null
@@ -2914,6 +3039,10 @@ export namespace Prisma {
     avatarUrl: string | null
     micEnabled: boolean | null
     camEnabled: boolean | null
+    canSpeak: boolean | null
+    handRaised: boolean | null
+    isViewOnly: boolean | null
+    chatMutedUntil: Date | null
     active: boolean | null
     joinedAt: Date | null
     leftAt: Date | null
@@ -2928,6 +3057,10 @@ export namespace Prisma {
     avatarUrl: number
     micEnabled: number
     camEnabled: number
+    canSpeak: number
+    handRaised: number
+    isViewOnly: number
+    chatMutedUntil: number
     active: number
     joinedAt: number
     leftAt: number
@@ -2944,6 +3077,10 @@ export namespace Prisma {
     avatarUrl?: true
     micEnabled?: true
     camEnabled?: true
+    canSpeak?: true
+    handRaised?: true
+    isViewOnly?: true
+    chatMutedUntil?: true
     active?: true
     joinedAt?: true
     leftAt?: true
@@ -2958,6 +3095,10 @@ export namespace Prisma {
     avatarUrl?: true
     micEnabled?: true
     camEnabled?: true
+    canSpeak?: true
+    handRaised?: true
+    isViewOnly?: true
+    chatMutedUntil?: true
     active?: true
     joinedAt?: true
     leftAt?: true
@@ -2972,6 +3113,10 @@ export namespace Prisma {
     avatarUrl?: true
     micEnabled?: true
     camEnabled?: true
+    canSpeak?: true
+    handRaised?: true
+    isViewOnly?: true
+    chatMutedUntil?: true
     active?: true
     joinedAt?: true
     leftAt?: true
@@ -3059,6 +3204,10 @@ export namespace Prisma {
     avatarUrl: string | null
     micEnabled: boolean
     camEnabled: boolean
+    canSpeak: boolean
+    handRaised: boolean
+    isViewOnly: boolean
+    chatMutedUntil: Date | null
     active: boolean
     joinedAt: Date
     leftAt: Date | null
@@ -3090,6 +3239,10 @@ export namespace Prisma {
     avatarUrl?: boolean
     micEnabled?: boolean
     camEnabled?: boolean
+    canSpeak?: boolean
+    handRaised?: boolean
+    isViewOnly?: boolean
+    chatMutedUntil?: boolean
     active?: boolean
     joinedAt?: boolean
     leftAt?: boolean
@@ -3105,6 +3258,10 @@ export namespace Prisma {
     avatarUrl?: boolean
     micEnabled?: boolean
     camEnabled?: boolean
+    canSpeak?: boolean
+    handRaised?: boolean
+    isViewOnly?: boolean
+    chatMutedUntil?: boolean
     active?: boolean
     joinedAt?: boolean
     leftAt?: boolean
@@ -3120,6 +3277,10 @@ export namespace Prisma {
     avatarUrl?: boolean
     micEnabled?: boolean
     camEnabled?: boolean
+    canSpeak?: boolean
+    handRaised?: boolean
+    isViewOnly?: boolean
+    chatMutedUntil?: boolean
     active?: boolean
     joinedAt?: boolean
     leftAt?: boolean
@@ -3135,12 +3296,16 @@ export namespace Prisma {
     avatarUrl?: boolean
     micEnabled?: boolean
     camEnabled?: boolean
+    canSpeak?: boolean
+    handRaised?: boolean
+    isViewOnly?: boolean
+    chatMutedUntil?: boolean
     active?: boolean
     joinedAt?: boolean
     leftAt?: boolean
   }
 
-  export type WatchPartyMemberOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"partyId" | "userId" | "role" | "username" | "displayName" | "avatarUrl" | "micEnabled" | "camEnabled" | "active" | "joinedAt" | "leftAt", ExtArgs["result"]["watchPartyMember"]>
+  export type WatchPartyMemberOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"partyId" | "userId" | "role" | "username" | "displayName" | "avatarUrl" | "micEnabled" | "camEnabled" | "canSpeak" | "handRaised" | "isViewOnly" | "chatMutedUntil" | "active" | "joinedAt" | "leftAt", ExtArgs["result"]["watchPartyMember"]>
   export type WatchPartyMemberInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     party?: boolean | WatchPartyDefaultArgs<ExtArgs>
   }
@@ -3165,6 +3330,10 @@ export namespace Prisma {
       avatarUrl: string | null
       micEnabled: boolean
       camEnabled: boolean
+      canSpeak: boolean
+      handRaised: boolean
+      isViewOnly: boolean
+      chatMutedUntil: Date | null
       active: boolean
       joinedAt: Date
       leftAt: Date | null
@@ -3600,6 +3769,10 @@ export namespace Prisma {
     readonly avatarUrl: FieldRef<"WatchPartyMember", 'String'>
     readonly micEnabled: FieldRef<"WatchPartyMember", 'Boolean'>
     readonly camEnabled: FieldRef<"WatchPartyMember", 'Boolean'>
+    readonly canSpeak: FieldRef<"WatchPartyMember", 'Boolean'>
+    readonly handRaised: FieldRef<"WatchPartyMember", 'Boolean'>
+    readonly isViewOnly: FieldRef<"WatchPartyMember", 'Boolean'>
+    readonly chatMutedUntil: FieldRef<"WatchPartyMember", 'DateTime'>
     readonly active: FieldRef<"WatchPartyMember", 'Boolean'>
     readonly joinedAt: FieldRef<"WatchPartyMember", 'DateTime'>
     readonly leftAt: FieldRef<"WatchPartyMember", 'DateTime'>
@@ -6269,6 +6442,7 @@ export namespace Prisma {
     senderAvatarUrl: number
     kind: number
     body: number
+    meta: number
     idempotencyKey: number
     createdAt: number
     _all: number
@@ -6310,6 +6484,7 @@ export namespace Prisma {
     senderAvatarUrl?: true
     kind?: true
     body?: true
+    meta?: true
     idempotencyKey?: true
     createdAt?: true
     _all?: true
@@ -6396,6 +6571,7 @@ export namespace Prisma {
     senderAvatarUrl: string | null
     kind: string
     body: string
+    meta: JsonValue | null
     idempotencyKey: string
     createdAt: Date
     _count: WatchPartyChatCountAggregateOutputType | null
@@ -6426,6 +6602,7 @@ export namespace Prisma {
     senderAvatarUrl?: boolean
     kind?: boolean
     body?: boolean
+    meta?: boolean
     idempotencyKey?: boolean
     createdAt?: boolean
     party?: boolean | WatchPartyDefaultArgs<ExtArgs>
@@ -6440,6 +6617,7 @@ export namespace Prisma {
     senderAvatarUrl?: boolean
     kind?: boolean
     body?: boolean
+    meta?: boolean
     idempotencyKey?: boolean
     createdAt?: boolean
     party?: boolean | WatchPartyDefaultArgs<ExtArgs>
@@ -6454,6 +6632,7 @@ export namespace Prisma {
     senderAvatarUrl?: boolean
     kind?: boolean
     body?: boolean
+    meta?: boolean
     idempotencyKey?: boolean
     createdAt?: boolean
     party?: boolean | WatchPartyDefaultArgs<ExtArgs>
@@ -6468,11 +6647,12 @@ export namespace Prisma {
     senderAvatarUrl?: boolean
     kind?: boolean
     body?: boolean
+    meta?: boolean
     idempotencyKey?: boolean
     createdAt?: boolean
   }
 
-  export type WatchPartyChatOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "partyId" | "senderId" | "senderUsername" | "senderDisplayName" | "senderAvatarUrl" | "kind" | "body" | "idempotencyKey" | "createdAt", ExtArgs["result"]["watchPartyChat"]>
+  export type WatchPartyChatOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "partyId" | "senderId" | "senderUsername" | "senderDisplayName" | "senderAvatarUrl" | "kind" | "body" | "meta" | "idempotencyKey" | "createdAt", ExtArgs["result"]["watchPartyChat"]>
   export type WatchPartyChatInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     party?: boolean | WatchPartyDefaultArgs<ExtArgs>
   }
@@ -6497,6 +6677,7 @@ export namespace Prisma {
       senderAvatarUrl: string | null
       kind: string
       body: string
+      meta: Prisma.JsonValue | null
       idempotencyKey: string
       createdAt: Date
     }, ExtArgs["result"]["watchPartyChat"]>
@@ -6931,6 +7112,7 @@ export namespace Prisma {
     readonly senderAvatarUrl: FieldRef<"WatchPartyChat", 'String'>
     readonly kind: FieldRef<"WatchPartyChat", 'String'>
     readonly body: FieldRef<"WatchPartyChat", 'String'>
+    readonly meta: FieldRef<"WatchPartyChat", 'Json'>
     readonly idempotencyKey: FieldRef<"WatchPartyChat", 'String'>
     readonly createdAt: FieldRef<"WatchPartyChat", 'DateTime'>
   }
@@ -9381,10 +9563,19 @@ export namespace Prisma {
     sourceType: 'sourceType',
     sourceUrl: 'sourceUrl',
     isPrivate: 'isPrivate',
+    privacy: 'privacy',
     roomState: 'roomState',
     controlPolicy: 'controlPolicy',
+    voicePolicy: 'voicePolicy',
     locked: 'locked',
+    slowModeSec: 'slowModeSec',
+    chatFilterEnabled: 'chatFilterEnabled',
     theme: 'theme',
+    tags: 'tags',
+    language: 'language',
+    shareCode: 'shareCode',
+    activeMemberCount: 'activeMemberCount',
+    chatClearedAt: 'chatClearedAt',
     livekitRoomName: 'livekitRoomName',
     queue: 'queue',
     status: 'status',
@@ -9410,6 +9601,10 @@ export namespace Prisma {
     avatarUrl: 'avatarUrl',
     micEnabled: 'micEnabled',
     camEnabled: 'camEnabled',
+    canSpeak: 'canSpeak',
+    handRaised: 'handRaised',
+    isViewOnly: 'isViewOnly',
+    chatMutedUntil: 'chatMutedUntil',
     active: 'active',
     joinedAt: 'joinedAt',
     leftAt: 'leftAt'
@@ -9456,6 +9651,7 @@ export namespace Prisma {
     senderAvatarUrl: 'senderAvatarUrl',
     kind: 'kind',
     body: 'body',
+    meta: 'meta',
     idempotencyKey: 'idempotencyKey',
     createdAt: 'createdAt'
   };
@@ -9500,6 +9696,14 @@ export namespace Prisma {
   };
 
   export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
+
+
+  export const NullableJsonNullValueInput: {
+    DbNull: typeof DbNull,
+    JsonNull: typeof JsonNull
+  };
+
+  export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
 
 
   export const QueryMode: {
@@ -9554,6 +9758,20 @@ export namespace Prisma {
 
 
   /**
+   * Reference to a field of type 'Int'
+   */
+  export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
+    
+
+
+  /**
+   * Reference to a field of type 'Int[]'
+   */
+  export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
+    
+
+
+  /**
    * Reference to a field of type 'Json'
    */
   export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Json'>
@@ -9568,16 +9786,16 @@ export namespace Prisma {
 
 
   /**
-   * Reference to a field of type 'Int'
+   * Reference to a field of type 'DateTime'
    */
-  export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
+  export type DateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime'>
     
 
 
   /**
-   * Reference to a field of type 'Int[]'
+   * Reference to a field of type 'DateTime[]'
    */
-  export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
+  export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime[]'>
     
 
 
@@ -9607,20 +9825,6 @@ export namespace Prisma {
    */
   export type ListBigIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BigInt[]'>
     
-
-
-  /**
-   * Reference to a field of type 'DateTime'
-   */
-  export type DateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime'>
-    
-
-
-  /**
-   * Reference to a field of type 'DateTime[]'
-   */
-  export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime[]'>
-    
   /**
    * Deep Input Types
    */
@@ -9637,10 +9841,19 @@ export namespace Prisma {
     sourceType?: StringFilter<"WatchParty"> | string
     sourceUrl?: StringFilter<"WatchParty"> | string
     isPrivate?: BoolFilter<"WatchParty"> | boolean
+    privacy?: StringFilter<"WatchParty"> | string
     roomState?: StringFilter<"WatchParty"> | string
     controlPolicy?: StringFilter<"WatchParty"> | string
+    voicePolicy?: StringFilter<"WatchParty"> | string
     locked?: BoolFilter<"WatchParty"> | boolean
+    slowModeSec?: IntFilter<"WatchParty"> | number
+    chatFilterEnabled?: BoolFilter<"WatchParty"> | boolean
     theme?: StringFilter<"WatchParty"> | string
+    tags?: JsonFilter<"WatchParty">
+    language?: StringFilter<"WatchParty"> | string
+    shareCode?: StringNullableFilter<"WatchParty"> | string | null
+    activeMemberCount?: IntFilter<"WatchParty"> | number
+    chatClearedAt?: DateTimeNullableFilter<"WatchParty"> | Date | string | null
     livekitRoomName?: StringNullableFilter<"WatchParty"> | string | null
     queue?: JsonFilter<"WatchParty">
     status?: StringFilter<"WatchParty"> | string
@@ -9666,10 +9879,19 @@ export namespace Prisma {
     sourceType?: SortOrder
     sourceUrl?: SortOrder
     isPrivate?: SortOrder
+    privacy?: SortOrder
     roomState?: SortOrder
     controlPolicy?: SortOrder
+    voicePolicy?: SortOrder
     locked?: SortOrder
+    slowModeSec?: SortOrder
+    chatFilterEnabled?: SortOrder
     theme?: SortOrder
+    tags?: SortOrder
+    language?: SortOrder
+    shareCode?: SortOrderInput | SortOrder
+    activeMemberCount?: SortOrder
+    chatClearedAt?: SortOrderInput | SortOrder
     livekitRoomName?: SortOrderInput | SortOrder
     queue?: SortOrder
     status?: SortOrder
@@ -9689,6 +9911,7 @@ export namespace Prisma {
 
   export type WatchPartyWhereUniqueInput = Prisma.AtLeast<{
     id?: string
+    shareCode?: string
     AND?: WatchPartyWhereInput | WatchPartyWhereInput[]
     OR?: WatchPartyWhereInput[]
     NOT?: WatchPartyWhereInput | WatchPartyWhereInput[]
@@ -9698,10 +9921,18 @@ export namespace Prisma {
     sourceType?: StringFilter<"WatchParty"> | string
     sourceUrl?: StringFilter<"WatchParty"> | string
     isPrivate?: BoolFilter<"WatchParty"> | boolean
+    privacy?: StringFilter<"WatchParty"> | string
     roomState?: StringFilter<"WatchParty"> | string
     controlPolicy?: StringFilter<"WatchParty"> | string
+    voicePolicy?: StringFilter<"WatchParty"> | string
     locked?: BoolFilter<"WatchParty"> | boolean
+    slowModeSec?: IntFilter<"WatchParty"> | number
+    chatFilterEnabled?: BoolFilter<"WatchParty"> | boolean
     theme?: StringFilter<"WatchParty"> | string
+    tags?: JsonFilter<"WatchParty">
+    language?: StringFilter<"WatchParty"> | string
+    activeMemberCount?: IntFilter<"WatchParty"> | number
+    chatClearedAt?: DateTimeNullableFilter<"WatchParty"> | Date | string | null
     livekitRoomName?: StringNullableFilter<"WatchParty"> | string | null
     queue?: JsonFilter<"WatchParty">
     status?: StringFilter<"WatchParty"> | string
@@ -9717,7 +9948,7 @@ export namespace Prisma {
     chat?: WatchPartyChatListRelationFilter
     invites?: WatchPartyInviteListRelationFilter
     bans?: WatchPartyBanListRelationFilter
-  }, "id">
+  }, "id" | "shareCode">
 
   export type WatchPartyOrderByWithAggregationInput = {
     id?: SortOrder
@@ -9727,10 +9958,19 @@ export namespace Prisma {
     sourceType?: SortOrder
     sourceUrl?: SortOrder
     isPrivate?: SortOrder
+    privacy?: SortOrder
     roomState?: SortOrder
     controlPolicy?: SortOrder
+    voicePolicy?: SortOrder
     locked?: SortOrder
+    slowModeSec?: SortOrder
+    chatFilterEnabled?: SortOrder
     theme?: SortOrder
+    tags?: SortOrder
+    language?: SortOrder
+    shareCode?: SortOrderInput | SortOrder
+    activeMemberCount?: SortOrder
+    chatClearedAt?: SortOrderInput | SortOrder
     livekitRoomName?: SortOrderInput | SortOrder
     queue?: SortOrder
     status?: SortOrder
@@ -9760,10 +10000,19 @@ export namespace Prisma {
     sourceType?: StringWithAggregatesFilter<"WatchParty"> | string
     sourceUrl?: StringWithAggregatesFilter<"WatchParty"> | string
     isPrivate?: BoolWithAggregatesFilter<"WatchParty"> | boolean
+    privacy?: StringWithAggregatesFilter<"WatchParty"> | string
     roomState?: StringWithAggregatesFilter<"WatchParty"> | string
     controlPolicy?: StringWithAggregatesFilter<"WatchParty"> | string
+    voicePolicy?: StringWithAggregatesFilter<"WatchParty"> | string
     locked?: BoolWithAggregatesFilter<"WatchParty"> | boolean
+    slowModeSec?: IntWithAggregatesFilter<"WatchParty"> | number
+    chatFilterEnabled?: BoolWithAggregatesFilter<"WatchParty"> | boolean
     theme?: StringWithAggregatesFilter<"WatchParty"> | string
+    tags?: JsonWithAggregatesFilter<"WatchParty">
+    language?: StringWithAggregatesFilter<"WatchParty"> | string
+    shareCode?: StringNullableWithAggregatesFilter<"WatchParty"> | string | null
+    activeMemberCount?: IntWithAggregatesFilter<"WatchParty"> | number
+    chatClearedAt?: DateTimeNullableWithAggregatesFilter<"WatchParty"> | Date | string | null
     livekitRoomName?: StringNullableWithAggregatesFilter<"WatchParty"> | string | null
     queue?: JsonWithAggregatesFilter<"WatchParty">
     status?: StringWithAggregatesFilter<"WatchParty"> | string
@@ -9789,6 +10038,10 @@ export namespace Prisma {
     avatarUrl?: StringNullableFilter<"WatchPartyMember"> | string | null
     micEnabled?: BoolFilter<"WatchPartyMember"> | boolean
     camEnabled?: BoolFilter<"WatchPartyMember"> | boolean
+    canSpeak?: BoolFilter<"WatchPartyMember"> | boolean
+    handRaised?: BoolFilter<"WatchPartyMember"> | boolean
+    isViewOnly?: BoolFilter<"WatchPartyMember"> | boolean
+    chatMutedUntil?: DateTimeNullableFilter<"WatchPartyMember"> | Date | string | null
     active?: BoolFilter<"WatchPartyMember"> | boolean
     joinedAt?: DateTimeFilter<"WatchPartyMember"> | Date | string
     leftAt?: DateTimeNullableFilter<"WatchPartyMember"> | Date | string | null
@@ -9804,6 +10057,10 @@ export namespace Prisma {
     avatarUrl?: SortOrderInput | SortOrder
     micEnabled?: SortOrder
     camEnabled?: SortOrder
+    canSpeak?: SortOrder
+    handRaised?: SortOrder
+    isViewOnly?: SortOrder
+    chatMutedUntil?: SortOrderInput | SortOrder
     active?: SortOrder
     joinedAt?: SortOrder
     leftAt?: SortOrderInput | SortOrder
@@ -9823,6 +10080,10 @@ export namespace Prisma {
     avatarUrl?: StringNullableFilter<"WatchPartyMember"> | string | null
     micEnabled?: BoolFilter<"WatchPartyMember"> | boolean
     camEnabled?: BoolFilter<"WatchPartyMember"> | boolean
+    canSpeak?: BoolFilter<"WatchPartyMember"> | boolean
+    handRaised?: BoolFilter<"WatchPartyMember"> | boolean
+    isViewOnly?: BoolFilter<"WatchPartyMember"> | boolean
+    chatMutedUntil?: DateTimeNullableFilter<"WatchPartyMember"> | Date | string | null
     active?: BoolFilter<"WatchPartyMember"> | boolean
     joinedAt?: DateTimeFilter<"WatchPartyMember"> | Date | string
     leftAt?: DateTimeNullableFilter<"WatchPartyMember"> | Date | string | null
@@ -9838,6 +10099,10 @@ export namespace Prisma {
     avatarUrl?: SortOrderInput | SortOrder
     micEnabled?: SortOrder
     camEnabled?: SortOrder
+    canSpeak?: SortOrder
+    handRaised?: SortOrder
+    isViewOnly?: SortOrder
+    chatMutedUntil?: SortOrderInput | SortOrder
     active?: SortOrder
     joinedAt?: SortOrder
     leftAt?: SortOrderInput | SortOrder
@@ -9858,6 +10123,10 @@ export namespace Prisma {
     avatarUrl?: StringNullableWithAggregatesFilter<"WatchPartyMember"> | string | null
     micEnabled?: BoolWithAggregatesFilter<"WatchPartyMember"> | boolean
     camEnabled?: BoolWithAggregatesFilter<"WatchPartyMember"> | boolean
+    canSpeak?: BoolWithAggregatesFilter<"WatchPartyMember"> | boolean
+    handRaised?: BoolWithAggregatesFilter<"WatchPartyMember"> | boolean
+    isViewOnly?: BoolWithAggregatesFilter<"WatchPartyMember"> | boolean
+    chatMutedUntil?: DateTimeNullableWithAggregatesFilter<"WatchPartyMember"> | Date | string | null
     active?: BoolWithAggregatesFilter<"WatchPartyMember"> | boolean
     joinedAt?: DateTimeWithAggregatesFilter<"WatchPartyMember"> | Date | string
     leftAt?: DateTimeNullableWithAggregatesFilter<"WatchPartyMember"> | Date | string | null
@@ -10022,6 +10291,7 @@ export namespace Prisma {
     senderAvatarUrl?: StringNullableFilter<"WatchPartyChat"> | string | null
     kind?: StringFilter<"WatchPartyChat"> | string
     body?: StringFilter<"WatchPartyChat"> | string
+    meta?: JsonNullableFilter<"WatchPartyChat">
     idempotencyKey?: UuidFilter<"WatchPartyChat"> | string
     createdAt?: DateTimeFilter<"WatchPartyChat"> | Date | string
     party?: XOR<WatchPartyScalarRelationFilter, WatchPartyWhereInput>
@@ -10036,6 +10306,7 @@ export namespace Prisma {
     senderAvatarUrl?: SortOrderInput | SortOrder
     kind?: SortOrder
     body?: SortOrder
+    meta?: SortOrderInput | SortOrder
     idempotencyKey?: SortOrder
     createdAt?: SortOrder
     party?: WatchPartyOrderByWithRelationInput
@@ -10054,6 +10325,7 @@ export namespace Prisma {
     senderAvatarUrl?: StringNullableFilter<"WatchPartyChat"> | string | null
     kind?: StringFilter<"WatchPartyChat"> | string
     body?: StringFilter<"WatchPartyChat"> | string
+    meta?: JsonNullableFilter<"WatchPartyChat">
     idempotencyKey?: UuidFilter<"WatchPartyChat"> | string
     createdAt?: DateTimeFilter<"WatchPartyChat"> | Date | string
     party?: XOR<WatchPartyScalarRelationFilter, WatchPartyWhereInput>
@@ -10068,6 +10340,7 @@ export namespace Prisma {
     senderAvatarUrl?: SortOrderInput | SortOrder
     kind?: SortOrder
     body?: SortOrder
+    meta?: SortOrderInput | SortOrder
     idempotencyKey?: SortOrder
     createdAt?: SortOrder
     _count?: WatchPartyChatCountOrderByAggregateInput
@@ -10087,6 +10360,7 @@ export namespace Prisma {
     senderAvatarUrl?: StringNullableWithAggregatesFilter<"WatchPartyChat"> | string | null
     kind?: StringWithAggregatesFilter<"WatchPartyChat"> | string
     body?: StringWithAggregatesFilter<"WatchPartyChat"> | string
+    meta?: JsonNullableWithAggregatesFilter<"WatchPartyChat">
     idempotencyKey?: UuidWithAggregatesFilter<"WatchPartyChat"> | string
     createdAt?: DateTimeWithAggregatesFilter<"WatchPartyChat"> | Date | string
   }
@@ -10214,10 +10488,19 @@ export namespace Prisma {
     sourceType: string
     sourceUrl: string
     isPrivate?: boolean
+    privacy?: string
     roomState?: string
     controlPolicy?: string
+    voicePolicy?: string
     locked?: boolean
+    slowModeSec?: number
+    chatFilterEnabled?: boolean
     theme?: string
+    tags?: JsonNullValueInput | InputJsonValue
+    language?: string
+    shareCode?: string | null
+    activeMemberCount?: number
+    chatClearedAt?: Date | string | null
     livekitRoomName?: string | null
     queue?: JsonNullValueInput | InputJsonValue
     status?: string
@@ -10243,10 +10526,19 @@ export namespace Prisma {
     sourceType: string
     sourceUrl: string
     isPrivate?: boolean
+    privacy?: string
     roomState?: string
     controlPolicy?: string
+    voicePolicy?: string
     locked?: boolean
+    slowModeSec?: number
+    chatFilterEnabled?: boolean
     theme?: string
+    tags?: JsonNullValueInput | InputJsonValue
+    language?: string
+    shareCode?: string | null
+    activeMemberCount?: number
+    chatClearedAt?: Date | string | null
     livekitRoomName?: string | null
     queue?: JsonNullValueInput | InputJsonValue
     status?: string
@@ -10272,10 +10564,19 @@ export namespace Prisma {
     sourceType?: StringFieldUpdateOperationsInput | string
     sourceUrl?: StringFieldUpdateOperationsInput | string
     isPrivate?: BoolFieldUpdateOperationsInput | boolean
+    privacy?: StringFieldUpdateOperationsInput | string
     roomState?: StringFieldUpdateOperationsInput | string
     controlPolicy?: StringFieldUpdateOperationsInput | string
+    voicePolicy?: StringFieldUpdateOperationsInput | string
     locked?: BoolFieldUpdateOperationsInput | boolean
+    slowModeSec?: IntFieldUpdateOperationsInput | number
+    chatFilterEnabled?: BoolFieldUpdateOperationsInput | boolean
     theme?: StringFieldUpdateOperationsInput | string
+    tags?: JsonNullValueInput | InputJsonValue
+    language?: StringFieldUpdateOperationsInput | string
+    shareCode?: NullableStringFieldUpdateOperationsInput | string | null
+    activeMemberCount?: IntFieldUpdateOperationsInput | number
+    chatClearedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     livekitRoomName?: NullableStringFieldUpdateOperationsInput | string | null
     queue?: JsonNullValueInput | InputJsonValue
     status?: StringFieldUpdateOperationsInput | string
@@ -10301,10 +10602,19 @@ export namespace Prisma {
     sourceType?: StringFieldUpdateOperationsInput | string
     sourceUrl?: StringFieldUpdateOperationsInput | string
     isPrivate?: BoolFieldUpdateOperationsInput | boolean
+    privacy?: StringFieldUpdateOperationsInput | string
     roomState?: StringFieldUpdateOperationsInput | string
     controlPolicy?: StringFieldUpdateOperationsInput | string
+    voicePolicy?: StringFieldUpdateOperationsInput | string
     locked?: BoolFieldUpdateOperationsInput | boolean
+    slowModeSec?: IntFieldUpdateOperationsInput | number
+    chatFilterEnabled?: BoolFieldUpdateOperationsInput | boolean
     theme?: StringFieldUpdateOperationsInput | string
+    tags?: JsonNullValueInput | InputJsonValue
+    language?: StringFieldUpdateOperationsInput | string
+    shareCode?: NullableStringFieldUpdateOperationsInput | string | null
+    activeMemberCount?: IntFieldUpdateOperationsInput | number
+    chatClearedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     livekitRoomName?: NullableStringFieldUpdateOperationsInput | string | null
     queue?: JsonNullValueInput | InputJsonValue
     status?: StringFieldUpdateOperationsInput | string
@@ -10330,10 +10640,19 @@ export namespace Prisma {
     sourceType: string
     sourceUrl: string
     isPrivate?: boolean
+    privacy?: string
     roomState?: string
     controlPolicy?: string
+    voicePolicy?: string
     locked?: boolean
+    slowModeSec?: number
+    chatFilterEnabled?: boolean
     theme?: string
+    tags?: JsonNullValueInput | InputJsonValue
+    language?: string
+    shareCode?: string | null
+    activeMemberCount?: number
+    chatClearedAt?: Date | string | null
     livekitRoomName?: string | null
     queue?: JsonNullValueInput | InputJsonValue
     status?: string
@@ -10355,10 +10674,19 @@ export namespace Prisma {
     sourceType?: StringFieldUpdateOperationsInput | string
     sourceUrl?: StringFieldUpdateOperationsInput | string
     isPrivate?: BoolFieldUpdateOperationsInput | boolean
+    privacy?: StringFieldUpdateOperationsInput | string
     roomState?: StringFieldUpdateOperationsInput | string
     controlPolicy?: StringFieldUpdateOperationsInput | string
+    voicePolicy?: StringFieldUpdateOperationsInput | string
     locked?: BoolFieldUpdateOperationsInput | boolean
+    slowModeSec?: IntFieldUpdateOperationsInput | number
+    chatFilterEnabled?: BoolFieldUpdateOperationsInput | boolean
     theme?: StringFieldUpdateOperationsInput | string
+    tags?: JsonNullValueInput | InputJsonValue
+    language?: StringFieldUpdateOperationsInput | string
+    shareCode?: NullableStringFieldUpdateOperationsInput | string | null
+    activeMemberCount?: IntFieldUpdateOperationsInput | number
+    chatClearedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     livekitRoomName?: NullableStringFieldUpdateOperationsInput | string | null
     queue?: JsonNullValueInput | InputJsonValue
     status?: StringFieldUpdateOperationsInput | string
@@ -10380,10 +10708,19 @@ export namespace Prisma {
     sourceType?: StringFieldUpdateOperationsInput | string
     sourceUrl?: StringFieldUpdateOperationsInput | string
     isPrivate?: BoolFieldUpdateOperationsInput | boolean
+    privacy?: StringFieldUpdateOperationsInput | string
     roomState?: StringFieldUpdateOperationsInput | string
     controlPolicy?: StringFieldUpdateOperationsInput | string
+    voicePolicy?: StringFieldUpdateOperationsInput | string
     locked?: BoolFieldUpdateOperationsInput | boolean
+    slowModeSec?: IntFieldUpdateOperationsInput | number
+    chatFilterEnabled?: BoolFieldUpdateOperationsInput | boolean
     theme?: StringFieldUpdateOperationsInput | string
+    tags?: JsonNullValueInput | InputJsonValue
+    language?: StringFieldUpdateOperationsInput | string
+    shareCode?: NullableStringFieldUpdateOperationsInput | string | null
+    activeMemberCount?: IntFieldUpdateOperationsInput | number
+    chatClearedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     livekitRoomName?: NullableStringFieldUpdateOperationsInput | string | null
     queue?: JsonNullValueInput | InputJsonValue
     status?: StringFieldUpdateOperationsInput | string
@@ -10405,6 +10742,10 @@ export namespace Prisma {
     avatarUrl?: string | null
     micEnabled?: boolean
     camEnabled?: boolean
+    canSpeak?: boolean
+    handRaised?: boolean
+    isViewOnly?: boolean
+    chatMutedUntil?: Date | string | null
     active?: boolean
     joinedAt?: Date | string
     leftAt?: Date | string | null
@@ -10420,6 +10761,10 @@ export namespace Prisma {
     avatarUrl?: string | null
     micEnabled?: boolean
     camEnabled?: boolean
+    canSpeak?: boolean
+    handRaised?: boolean
+    isViewOnly?: boolean
+    chatMutedUntil?: Date | string | null
     active?: boolean
     joinedAt?: Date | string
     leftAt?: Date | string | null
@@ -10433,6 +10778,10 @@ export namespace Prisma {
     avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
     micEnabled?: BoolFieldUpdateOperationsInput | boolean
     camEnabled?: BoolFieldUpdateOperationsInput | boolean
+    canSpeak?: BoolFieldUpdateOperationsInput | boolean
+    handRaised?: BoolFieldUpdateOperationsInput | boolean
+    isViewOnly?: BoolFieldUpdateOperationsInput | boolean
+    chatMutedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     active?: BoolFieldUpdateOperationsInput | boolean
     joinedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     leftAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -10448,6 +10797,10 @@ export namespace Prisma {
     avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
     micEnabled?: BoolFieldUpdateOperationsInput | boolean
     camEnabled?: BoolFieldUpdateOperationsInput | boolean
+    canSpeak?: BoolFieldUpdateOperationsInput | boolean
+    handRaised?: BoolFieldUpdateOperationsInput | boolean
+    isViewOnly?: BoolFieldUpdateOperationsInput | boolean
+    chatMutedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     active?: BoolFieldUpdateOperationsInput | boolean
     joinedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     leftAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -10462,6 +10815,10 @@ export namespace Prisma {
     avatarUrl?: string | null
     micEnabled?: boolean
     camEnabled?: boolean
+    canSpeak?: boolean
+    handRaised?: boolean
+    isViewOnly?: boolean
+    chatMutedUntil?: Date | string | null
     active?: boolean
     joinedAt?: Date | string
     leftAt?: Date | string | null
@@ -10475,6 +10832,10 @@ export namespace Prisma {
     avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
     micEnabled?: BoolFieldUpdateOperationsInput | boolean
     camEnabled?: BoolFieldUpdateOperationsInput | boolean
+    canSpeak?: BoolFieldUpdateOperationsInput | boolean
+    handRaised?: BoolFieldUpdateOperationsInput | boolean
+    isViewOnly?: BoolFieldUpdateOperationsInput | boolean
+    chatMutedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     active?: BoolFieldUpdateOperationsInput | boolean
     joinedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     leftAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -10489,6 +10850,10 @@ export namespace Prisma {
     avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
     micEnabled?: BoolFieldUpdateOperationsInput | boolean
     camEnabled?: BoolFieldUpdateOperationsInput | boolean
+    canSpeak?: BoolFieldUpdateOperationsInput | boolean
+    handRaised?: BoolFieldUpdateOperationsInput | boolean
+    isViewOnly?: BoolFieldUpdateOperationsInput | boolean
+    chatMutedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     active?: BoolFieldUpdateOperationsInput | boolean
     joinedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     leftAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -10661,6 +11026,7 @@ export namespace Prisma {
     senderAvatarUrl?: string | null
     kind?: string
     body: string
+    meta?: NullableJsonNullValueInput | InputJsonValue
     idempotencyKey: string
     createdAt?: Date | string
     party: WatchPartyCreateNestedOneWithoutChatInput
@@ -10675,6 +11041,7 @@ export namespace Prisma {
     senderAvatarUrl?: string | null
     kind?: string
     body: string
+    meta?: NullableJsonNullValueInput | InputJsonValue
     idempotencyKey: string
     createdAt?: Date | string
   }
@@ -10687,6 +11054,7 @@ export namespace Prisma {
     senderAvatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
     kind?: StringFieldUpdateOperationsInput | string
     body?: StringFieldUpdateOperationsInput | string
+    meta?: NullableJsonNullValueInput | InputJsonValue
     idempotencyKey?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     party?: WatchPartyUpdateOneRequiredWithoutChatNestedInput
@@ -10701,6 +11069,7 @@ export namespace Prisma {
     senderAvatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
     kind?: StringFieldUpdateOperationsInput | string
     body?: StringFieldUpdateOperationsInput | string
+    meta?: NullableJsonNullValueInput | InputJsonValue
     idempotencyKey?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -10714,6 +11083,7 @@ export namespace Prisma {
     senderAvatarUrl?: string | null
     kind?: string
     body: string
+    meta?: NullableJsonNullValueInput | InputJsonValue
     idempotencyKey: string
     createdAt?: Date | string
   }
@@ -10726,6 +11096,7 @@ export namespace Prisma {
     senderAvatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
     kind?: StringFieldUpdateOperationsInput | string
     body?: StringFieldUpdateOperationsInput | string
+    meta?: NullableJsonNullValueInput | InputJsonValue
     idempotencyKey?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -10739,6 +11110,7 @@ export namespace Prisma {
     senderAvatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
     kind?: StringFieldUpdateOperationsInput | string
     body?: StringFieldUpdateOperationsInput | string
+    meta?: NullableJsonNullValueInput | InputJsonValue
     idempotencyKey?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -10901,19 +11273,15 @@ export namespace Prisma {
     not?: NestedBoolFilter<$PrismaModel> | boolean
   }
 
-  export type StringNullableFilter<$PrismaModel = never> = {
-    equals?: string | StringFieldRefInput<$PrismaModel> | null
-    in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
-    notIn?: string[] | ListStringFieldRefInput<$PrismaModel> | null
-    lt?: string | StringFieldRefInput<$PrismaModel>
-    lte?: string | StringFieldRefInput<$PrismaModel>
-    gt?: string | StringFieldRefInput<$PrismaModel>
-    gte?: string | StringFieldRefInput<$PrismaModel>
-    contains?: string | StringFieldRefInput<$PrismaModel>
-    startsWith?: string | StringFieldRefInput<$PrismaModel>
-    endsWith?: string | StringFieldRefInput<$PrismaModel>
-    mode?: QueryMode
-    not?: NestedStringNullableFilter<$PrismaModel> | string | null
+  export type IntFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel>
+    in?: number[] | ListIntFieldRefInput<$PrismaModel>
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntFilter<$PrismaModel> | number
   }
   export type JsonFilter<$PrismaModel = never> =
     | PatchUndefined<
@@ -10939,15 +11307,30 @@ export namespace Prisma {
     not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
   }
 
-  export type IntFilter<$PrismaModel = never> = {
-    equals?: number | IntFieldRefInput<$PrismaModel>
-    in?: number[] | ListIntFieldRefInput<$PrismaModel>
-    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
-    lt?: number | IntFieldRefInput<$PrismaModel>
-    lte?: number | IntFieldRefInput<$PrismaModel>
-    gt?: number | IntFieldRefInput<$PrismaModel>
-    gte?: number | IntFieldRefInput<$PrismaModel>
-    not?: NestedIntFilter<$PrismaModel> | number
+  export type StringNullableFilter<$PrismaModel = never> = {
+    equals?: string | StringFieldRefInput<$PrismaModel> | null
+    in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    notIn?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    lt?: string | StringFieldRefInput<$PrismaModel>
+    lte?: string | StringFieldRefInput<$PrismaModel>
+    gt?: string | StringFieldRefInput<$PrismaModel>
+    gte?: string | StringFieldRefInput<$PrismaModel>
+    contains?: string | StringFieldRefInput<$PrismaModel>
+    startsWith?: string | StringFieldRefInput<$PrismaModel>
+    endsWith?: string | StringFieldRefInput<$PrismaModel>
+    mode?: QueryMode
+    not?: NestedStringNullableFilter<$PrismaModel> | string | null
+  }
+
+  export type DateTimeNullableFilter<$PrismaModel = never> = {
+    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
+    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    not?: NestedDateTimeNullableFilter<$PrismaModel> | Date | string | null
   }
 
   export type FloatFilter<$PrismaModel = never> = {
@@ -10981,17 +11364,6 @@ export namespace Prisma {
     gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
     gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
     not?: NestedDateTimeFilter<$PrismaModel> | Date | string
-  }
-
-  export type DateTimeNullableFilter<$PrismaModel = never> = {
-    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
-    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
-    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
-    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    not?: NestedDateTimeNullableFilter<$PrismaModel> | Date | string | null
   }
 
   export type WatchPartyMemberListRelationFilter = {
@@ -11047,10 +11419,19 @@ export namespace Prisma {
     sourceType?: SortOrder
     sourceUrl?: SortOrder
     isPrivate?: SortOrder
+    privacy?: SortOrder
     roomState?: SortOrder
     controlPolicy?: SortOrder
+    voicePolicy?: SortOrder
     locked?: SortOrder
+    slowModeSec?: SortOrder
+    chatFilterEnabled?: SortOrder
     theme?: SortOrder
+    tags?: SortOrder
+    language?: SortOrder
+    shareCode?: SortOrder
+    activeMemberCount?: SortOrder
+    chatClearedAt?: SortOrder
     livekitRoomName?: SortOrder
     queue?: SortOrder
     status?: SortOrder
@@ -11065,6 +11446,8 @@ export namespace Prisma {
   }
 
   export type WatchPartyAvgOrderByAggregateInput = {
+    slowModeSec?: SortOrder
+    activeMemberCount?: SortOrder
     positionMs?: SortOrder
     playbackRate?: SortOrder
     serverTimestampMs?: SortOrder
@@ -11079,10 +11462,18 @@ export namespace Prisma {
     sourceType?: SortOrder
     sourceUrl?: SortOrder
     isPrivate?: SortOrder
+    privacy?: SortOrder
     roomState?: SortOrder
     controlPolicy?: SortOrder
+    voicePolicy?: SortOrder
     locked?: SortOrder
+    slowModeSec?: SortOrder
+    chatFilterEnabled?: SortOrder
     theme?: SortOrder
+    language?: SortOrder
+    shareCode?: SortOrder
+    activeMemberCount?: SortOrder
+    chatClearedAt?: SortOrder
     livekitRoomName?: SortOrder
     status?: SortOrder
     positionMs?: SortOrder
@@ -11103,10 +11494,18 @@ export namespace Prisma {
     sourceType?: SortOrder
     sourceUrl?: SortOrder
     isPrivate?: SortOrder
+    privacy?: SortOrder
     roomState?: SortOrder
     controlPolicy?: SortOrder
+    voicePolicy?: SortOrder
     locked?: SortOrder
+    slowModeSec?: SortOrder
+    chatFilterEnabled?: SortOrder
     theme?: SortOrder
+    language?: SortOrder
+    shareCode?: SortOrder
+    activeMemberCount?: SortOrder
+    chatClearedAt?: SortOrder
     livekitRoomName?: SortOrder
     status?: SortOrder
     positionMs?: SortOrder
@@ -11120,6 +11519,8 @@ export namespace Prisma {
   }
 
   export type WatchPartySumOrderByAggregateInput = {
+    slowModeSec?: SortOrder
+    activeMemberCount?: SortOrder
     positionMs?: SortOrder
     playbackRate?: SortOrder
     serverTimestampMs?: SortOrder
@@ -11167,22 +11568,20 @@ export namespace Prisma {
     _max?: NestedBoolFilter<$PrismaModel>
   }
 
-  export type StringNullableWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: string | StringFieldRefInput<$PrismaModel> | null
-    in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
-    notIn?: string[] | ListStringFieldRefInput<$PrismaModel> | null
-    lt?: string | StringFieldRefInput<$PrismaModel>
-    lte?: string | StringFieldRefInput<$PrismaModel>
-    gt?: string | StringFieldRefInput<$PrismaModel>
-    gte?: string | StringFieldRefInput<$PrismaModel>
-    contains?: string | StringFieldRefInput<$PrismaModel>
-    startsWith?: string | StringFieldRefInput<$PrismaModel>
-    endsWith?: string | StringFieldRefInput<$PrismaModel>
-    mode?: QueryMode
-    not?: NestedStringNullableWithAggregatesFilter<$PrismaModel> | string | null
-    _count?: NestedIntNullableFilter<$PrismaModel>
-    _min?: NestedStringNullableFilter<$PrismaModel>
-    _max?: NestedStringNullableFilter<$PrismaModel>
+  export type IntWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel>
+    in?: number[] | ListIntFieldRefInput<$PrismaModel>
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntWithAggregatesFilter<$PrismaModel> | number
+    _count?: NestedIntFilter<$PrismaModel>
+    _avg?: NestedFloatFilter<$PrismaModel>
+    _sum?: NestedIntFilter<$PrismaModel>
+    _min?: NestedIntFilter<$PrismaModel>
+    _max?: NestedIntFilter<$PrismaModel>
   }
   export type JsonWithAggregatesFilter<$PrismaModel = never> =
     | PatchUndefined<
@@ -11211,20 +11610,36 @@ export namespace Prisma {
     _max?: NestedJsonFilter<$PrismaModel>
   }
 
-  export type IntWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: number | IntFieldRefInput<$PrismaModel>
-    in?: number[] | ListIntFieldRefInput<$PrismaModel>
-    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
-    lt?: number | IntFieldRefInput<$PrismaModel>
-    lte?: number | IntFieldRefInput<$PrismaModel>
-    gt?: number | IntFieldRefInput<$PrismaModel>
-    gte?: number | IntFieldRefInput<$PrismaModel>
-    not?: NestedIntWithAggregatesFilter<$PrismaModel> | number
-    _count?: NestedIntFilter<$PrismaModel>
-    _avg?: NestedFloatFilter<$PrismaModel>
-    _sum?: NestedIntFilter<$PrismaModel>
-    _min?: NestedIntFilter<$PrismaModel>
-    _max?: NestedIntFilter<$PrismaModel>
+  export type StringNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: string | StringFieldRefInput<$PrismaModel> | null
+    in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    notIn?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    lt?: string | StringFieldRefInput<$PrismaModel>
+    lte?: string | StringFieldRefInput<$PrismaModel>
+    gt?: string | StringFieldRefInput<$PrismaModel>
+    gte?: string | StringFieldRefInput<$PrismaModel>
+    contains?: string | StringFieldRefInput<$PrismaModel>
+    startsWith?: string | StringFieldRefInput<$PrismaModel>
+    endsWith?: string | StringFieldRefInput<$PrismaModel>
+    mode?: QueryMode
+    not?: NestedStringNullableWithAggregatesFilter<$PrismaModel> | string | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedStringNullableFilter<$PrismaModel>
+    _max?: NestedStringNullableFilter<$PrismaModel>
+  }
+
+  export type DateTimeNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
+    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    not?: NestedDateTimeNullableWithAggregatesFilter<$PrismaModel> | Date | string | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedDateTimeNullableFilter<$PrismaModel>
+    _max?: NestedDateTimeNullableFilter<$PrismaModel>
   }
 
   export type FloatWithAggregatesFilter<$PrismaModel = never> = {
@@ -11273,20 +11688,6 @@ export namespace Prisma {
     _max?: NestedDateTimeFilter<$PrismaModel>
   }
 
-  export type DateTimeNullableWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
-    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
-    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
-    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    not?: NestedDateTimeNullableWithAggregatesFilter<$PrismaModel> | Date | string | null
-    _count?: NestedIntNullableFilter<$PrismaModel>
-    _min?: NestedDateTimeNullableFilter<$PrismaModel>
-    _max?: NestedDateTimeNullableFilter<$PrismaModel>
-  }
-
   export type WatchPartyScalarRelationFilter = {
     is?: WatchPartyWhereInput
     isNot?: WatchPartyWhereInput
@@ -11306,6 +11707,10 @@ export namespace Prisma {
     avatarUrl?: SortOrder
     micEnabled?: SortOrder
     camEnabled?: SortOrder
+    canSpeak?: SortOrder
+    handRaised?: SortOrder
+    isViewOnly?: SortOrder
+    chatMutedUntil?: SortOrder
     active?: SortOrder
     joinedAt?: SortOrder
     leftAt?: SortOrder
@@ -11320,6 +11725,10 @@ export namespace Prisma {
     avatarUrl?: SortOrder
     micEnabled?: SortOrder
     camEnabled?: SortOrder
+    canSpeak?: SortOrder
+    handRaised?: SortOrder
+    isViewOnly?: SortOrder
+    chatMutedUntil?: SortOrder
     active?: SortOrder
     joinedAt?: SortOrder
     leftAt?: SortOrder
@@ -11334,6 +11743,10 @@ export namespace Prisma {
     avatarUrl?: SortOrder
     micEnabled?: SortOrder
     camEnabled?: SortOrder
+    canSpeak?: SortOrder
+    handRaised?: SortOrder
+    isViewOnly?: SortOrder
+    chatMutedUntil?: SortOrder
     active?: SortOrder
     joinedAt?: SortOrder
     leftAt?: SortOrder
@@ -11444,6 +11857,29 @@ export namespace Prisma {
     reason?: SortOrder
     createdAt?: SortOrder
   }
+  export type JsonNullableFilter<$PrismaModel = never> =
+    | PatchUndefined<
+        Either<Required<JsonNullableFilterBase<$PrismaModel>>, Exclude<keyof Required<JsonNullableFilterBase<$PrismaModel>>, 'path'>>,
+        Required<JsonNullableFilterBase<$PrismaModel>>
+      >
+    | OptionalFlat<Omit<Required<JsonNullableFilterBase<$PrismaModel>>, 'path'>>
+
+  export type JsonNullableFilterBase<$PrismaModel = never> = {
+    equals?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+    path?: string[]
+    mode?: QueryMode | EnumQueryModeFieldRefInput<$PrismaModel>
+    string_contains?: string | StringFieldRefInput<$PrismaModel>
+    string_starts_with?: string | StringFieldRefInput<$PrismaModel>
+    string_ends_with?: string | StringFieldRefInput<$PrismaModel>
+    array_starts_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_ends_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_contains?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    lt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    lte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+  }
 
   export type WatchPartyChatSenderIdIdempotencyKeyCompoundUniqueInput = {
     senderId: string
@@ -11459,6 +11895,7 @@ export namespace Prisma {
     senderAvatarUrl?: SortOrder
     kind?: SortOrder
     body?: SortOrder
+    meta?: SortOrder
     idempotencyKey?: SortOrder
     createdAt?: SortOrder
   }
@@ -11487,6 +11924,32 @@ export namespace Prisma {
     body?: SortOrder
     idempotencyKey?: SortOrder
     createdAt?: SortOrder
+  }
+  export type JsonNullableWithAggregatesFilter<$PrismaModel = never> =
+    | PatchUndefined<
+        Either<Required<JsonNullableWithAggregatesFilterBase<$PrismaModel>>, Exclude<keyof Required<JsonNullableWithAggregatesFilterBase<$PrismaModel>>, 'path'>>,
+        Required<JsonNullableWithAggregatesFilterBase<$PrismaModel>>
+      >
+    | OptionalFlat<Omit<Required<JsonNullableWithAggregatesFilterBase<$PrismaModel>>, 'path'>>
+
+  export type JsonNullableWithAggregatesFilterBase<$PrismaModel = never> = {
+    equals?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+    path?: string[]
+    mode?: QueryMode | EnumQueryModeFieldRefInput<$PrismaModel>
+    string_contains?: string | StringFieldRefInput<$PrismaModel>
+    string_starts_with?: string | StringFieldRefInput<$PrismaModel>
+    string_ends_with?: string | StringFieldRefInput<$PrismaModel>
+    array_starts_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_ends_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_contains?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    lt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    lte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedJsonNullableFilter<$PrismaModel>
+    _max?: NestedJsonNullableFilter<$PrismaModel>
   }
 
   export type WatchOperationUserIdIdempotencyKeyCompoundUniqueInput = {
@@ -11610,16 +12073,20 @@ export namespace Prisma {
     set?: boolean
   }
 
-  export type NullableStringFieldUpdateOperationsInput = {
-    set?: string | null
-  }
-
   export type IntFieldUpdateOperationsInput = {
     set?: number
     increment?: number
     decrement?: number
     multiply?: number
     divide?: number
+  }
+
+  export type NullableStringFieldUpdateOperationsInput = {
+    set?: string | null
+  }
+
+  export type NullableDateTimeFieldUpdateOperationsInput = {
+    set?: Date | string | null
   }
 
   export type FloatFieldUpdateOperationsInput = {
@@ -11640,10 +12107,6 @@ export namespace Prisma {
 
   export type DateTimeFieldUpdateOperationsInput = {
     set?: Date | string
-  }
-
-  export type NullableDateTimeFieldUpdateOperationsInput = {
-    set?: Date | string | null
   }
 
   export type WatchPartyMemberUpdateManyWithoutPartyNestedInput = {
@@ -11844,6 +12307,17 @@ export namespace Prisma {
     not?: NestedBoolFilter<$PrismaModel> | boolean
   }
 
+  export type NestedIntFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel>
+    in?: number[] | ListIntFieldRefInput<$PrismaModel>
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntFilter<$PrismaModel> | number
+  }
+
   export type NestedStringNullableFilter<$PrismaModel = never> = {
     equals?: string | StringFieldRefInput<$PrismaModel> | null
     in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
@@ -11858,15 +12332,15 @@ export namespace Prisma {
     not?: NestedStringNullableFilter<$PrismaModel> | string | null
   }
 
-  export type NestedIntFilter<$PrismaModel = never> = {
-    equals?: number | IntFieldRefInput<$PrismaModel>
-    in?: number[] | ListIntFieldRefInput<$PrismaModel>
-    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
-    lt?: number | IntFieldRefInput<$PrismaModel>
-    lte?: number | IntFieldRefInput<$PrismaModel>
-    gt?: number | IntFieldRefInput<$PrismaModel>
-    gte?: number | IntFieldRefInput<$PrismaModel>
-    not?: NestedIntFilter<$PrismaModel> | number
+  export type NestedDateTimeNullableFilter<$PrismaModel = never> = {
+    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
+    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    not?: NestedDateTimeNullableFilter<$PrismaModel> | Date | string | null
   }
 
   export type NestedFloatFilter<$PrismaModel = never> = {
@@ -11900,17 +12374,6 @@ export namespace Prisma {
     gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
     gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
     not?: NestedDateTimeFilter<$PrismaModel> | Date | string
-  }
-
-  export type NestedDateTimeNullableFilter<$PrismaModel = never> = {
-    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
-    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
-    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
-    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    not?: NestedDateTimeNullableFilter<$PrismaModel> | Date | string | null
   }
 
   export type NestedUuidWithAggregatesFilter<$PrismaModel = never> = {
@@ -11952,6 +12415,45 @@ export namespace Prisma {
     _max?: NestedBoolFilter<$PrismaModel>
   }
 
+  export type NestedIntWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel>
+    in?: number[] | ListIntFieldRefInput<$PrismaModel>
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntWithAggregatesFilter<$PrismaModel> | number
+    _count?: NestedIntFilter<$PrismaModel>
+    _avg?: NestedFloatFilter<$PrismaModel>
+    _sum?: NestedIntFilter<$PrismaModel>
+    _min?: NestedIntFilter<$PrismaModel>
+    _max?: NestedIntFilter<$PrismaModel>
+  }
+  export type NestedJsonFilter<$PrismaModel = never> =
+    | PatchUndefined<
+        Either<Required<NestedJsonFilterBase<$PrismaModel>>, Exclude<keyof Required<NestedJsonFilterBase<$PrismaModel>>, 'path'>>,
+        Required<NestedJsonFilterBase<$PrismaModel>>
+      >
+    | OptionalFlat<Omit<Required<NestedJsonFilterBase<$PrismaModel>>, 'path'>>
+
+  export type NestedJsonFilterBase<$PrismaModel = never> = {
+    equals?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+    path?: string[]
+    mode?: QueryMode | EnumQueryModeFieldRefInput<$PrismaModel>
+    string_contains?: string | StringFieldRefInput<$PrismaModel>
+    string_starts_with?: string | StringFieldRefInput<$PrismaModel>
+    string_ends_with?: string | StringFieldRefInput<$PrismaModel>
+    array_starts_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_ends_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_contains?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    lt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    lte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+  }
+
   export type NestedStringNullableWithAggregatesFilter<$PrismaModel = never> = {
     equals?: string | StringFieldRefInput<$PrismaModel> | null
     in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
@@ -11979,44 +12481,19 @@ export namespace Prisma {
     gte?: number | IntFieldRefInput<$PrismaModel>
     not?: NestedIntNullableFilter<$PrismaModel> | number | null
   }
-  export type NestedJsonFilter<$PrismaModel = never> =
-    | PatchUndefined<
-        Either<Required<NestedJsonFilterBase<$PrismaModel>>, Exclude<keyof Required<NestedJsonFilterBase<$PrismaModel>>, 'path'>>,
-        Required<NestedJsonFilterBase<$PrismaModel>>
-      >
-    | OptionalFlat<Omit<Required<NestedJsonFilterBase<$PrismaModel>>, 'path'>>
 
-  export type NestedJsonFilterBase<$PrismaModel = never> = {
-    equals?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
-    path?: string[]
-    mode?: QueryMode | EnumQueryModeFieldRefInput<$PrismaModel>
-    string_contains?: string | StringFieldRefInput<$PrismaModel>
-    string_starts_with?: string | StringFieldRefInput<$PrismaModel>
-    string_ends_with?: string | StringFieldRefInput<$PrismaModel>
-    array_starts_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
-    array_ends_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
-    array_contains?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
-    lt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
-    lte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
-    gt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
-    gte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
-    not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
-  }
-
-  export type NestedIntWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: number | IntFieldRefInput<$PrismaModel>
-    in?: number[] | ListIntFieldRefInput<$PrismaModel>
-    notIn?: number[] | ListIntFieldRefInput<$PrismaModel>
-    lt?: number | IntFieldRefInput<$PrismaModel>
-    lte?: number | IntFieldRefInput<$PrismaModel>
-    gt?: number | IntFieldRefInput<$PrismaModel>
-    gte?: number | IntFieldRefInput<$PrismaModel>
-    not?: NestedIntWithAggregatesFilter<$PrismaModel> | number
-    _count?: NestedIntFilter<$PrismaModel>
-    _avg?: NestedFloatFilter<$PrismaModel>
-    _sum?: NestedIntFilter<$PrismaModel>
-    _min?: NestedIntFilter<$PrismaModel>
-    _max?: NestedIntFilter<$PrismaModel>
+  export type NestedDateTimeNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
+    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
+    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
+    not?: NestedDateTimeNullableWithAggregatesFilter<$PrismaModel> | Date | string | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedDateTimeNullableFilter<$PrismaModel>
+    _max?: NestedDateTimeNullableFilter<$PrismaModel>
   }
 
   export type NestedFloatWithAggregatesFilter<$PrismaModel = never> = {
@@ -12065,20 +12542,6 @@ export namespace Prisma {
     _max?: NestedDateTimeFilter<$PrismaModel>
   }
 
-  export type NestedDateTimeNullableWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: Date | string | DateTimeFieldRefInput<$PrismaModel> | null
-    in?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
-    notIn?: Date[] | string[] | ListDateTimeFieldRefInput<$PrismaModel> | null
-    lt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    lte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
-    not?: NestedDateTimeNullableWithAggregatesFilter<$PrismaModel> | Date | string | null
-    _count?: NestedIntNullableFilter<$PrismaModel>
-    _min?: NestedDateTimeNullableFilter<$PrismaModel>
-    _max?: NestedDateTimeNullableFilter<$PrismaModel>
-  }
-
   export type NestedUuidNullableFilter<$PrismaModel = never> = {
     equals?: string | StringFieldRefInput<$PrismaModel> | null
     in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
@@ -12103,6 +12566,29 @@ export namespace Prisma {
     _min?: NestedStringNullableFilter<$PrismaModel>
     _max?: NestedStringNullableFilter<$PrismaModel>
   }
+  export type NestedJsonNullableFilter<$PrismaModel = never> =
+    | PatchUndefined<
+        Either<Required<NestedJsonNullableFilterBase<$PrismaModel>>, Exclude<keyof Required<NestedJsonNullableFilterBase<$PrismaModel>>, 'path'>>,
+        Required<NestedJsonNullableFilterBase<$PrismaModel>>
+      >
+    | OptionalFlat<Omit<Required<NestedJsonNullableFilterBase<$PrismaModel>>, 'path'>>
+
+  export type NestedJsonNullableFilterBase<$PrismaModel = never> = {
+    equals?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+    path?: string[]
+    mode?: QueryMode | EnumQueryModeFieldRefInput<$PrismaModel>
+    string_contains?: string | StringFieldRefInput<$PrismaModel>
+    string_starts_with?: string | StringFieldRefInput<$PrismaModel>
+    string_ends_with?: string | StringFieldRefInput<$PrismaModel>
+    array_starts_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_ends_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_contains?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    lt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    lte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+  }
 
   export type WatchPartyMemberCreateWithoutPartyInput = {
     userId: string
@@ -12112,6 +12598,10 @@ export namespace Prisma {
     avatarUrl?: string | null
     micEnabled?: boolean
     camEnabled?: boolean
+    canSpeak?: boolean
+    handRaised?: boolean
+    isViewOnly?: boolean
+    chatMutedUntil?: Date | string | null
     active?: boolean
     joinedAt?: Date | string
     leftAt?: Date | string | null
@@ -12125,6 +12615,10 @@ export namespace Prisma {
     avatarUrl?: string | null
     micEnabled?: boolean
     camEnabled?: boolean
+    canSpeak?: boolean
+    handRaised?: boolean
+    isViewOnly?: boolean
+    chatMutedUntil?: Date | string | null
     active?: boolean
     joinedAt?: Date | string
     leftAt?: Date | string | null
@@ -12148,6 +12642,7 @@ export namespace Prisma {
     senderAvatarUrl?: string | null
     kind?: string
     body: string
+    meta?: NullableJsonNullValueInput | InputJsonValue
     idempotencyKey: string
     createdAt?: Date | string
   }
@@ -12160,6 +12655,7 @@ export namespace Prisma {
     senderAvatarUrl?: string | null
     kind?: string
     body: string
+    meta?: NullableJsonNullValueInput | InputJsonValue
     idempotencyKey: string
     createdAt?: Date | string
   }
@@ -12264,6 +12760,10 @@ export namespace Prisma {
     avatarUrl?: StringNullableFilter<"WatchPartyMember"> | string | null
     micEnabled?: BoolFilter<"WatchPartyMember"> | boolean
     camEnabled?: BoolFilter<"WatchPartyMember"> | boolean
+    canSpeak?: BoolFilter<"WatchPartyMember"> | boolean
+    handRaised?: BoolFilter<"WatchPartyMember"> | boolean
+    isViewOnly?: BoolFilter<"WatchPartyMember"> | boolean
+    chatMutedUntil?: DateTimeNullableFilter<"WatchPartyMember"> | Date | string | null
     active?: BoolFilter<"WatchPartyMember"> | boolean
     joinedAt?: DateTimeFilter<"WatchPartyMember"> | Date | string
     leftAt?: DateTimeNullableFilter<"WatchPartyMember"> | Date | string | null
@@ -12297,6 +12797,7 @@ export namespace Prisma {
     senderAvatarUrl?: StringNullableFilter<"WatchPartyChat"> | string | null
     kind?: StringFilter<"WatchPartyChat"> | string
     body?: StringFilter<"WatchPartyChat"> | string
+    meta?: JsonNullableFilter<"WatchPartyChat">
     idempotencyKey?: UuidFilter<"WatchPartyChat"> | string
     createdAt?: DateTimeFilter<"WatchPartyChat"> | Date | string
   }
@@ -12370,10 +12871,19 @@ export namespace Prisma {
     sourceType: string
     sourceUrl: string
     isPrivate?: boolean
+    privacy?: string
     roomState?: string
     controlPolicy?: string
+    voicePolicy?: string
     locked?: boolean
+    slowModeSec?: number
+    chatFilterEnabled?: boolean
     theme?: string
+    tags?: JsonNullValueInput | InputJsonValue
+    language?: string
+    shareCode?: string | null
+    activeMemberCount?: number
+    chatClearedAt?: Date | string | null
     livekitRoomName?: string | null
     queue?: JsonNullValueInput | InputJsonValue
     status?: string
@@ -12398,10 +12908,19 @@ export namespace Prisma {
     sourceType: string
     sourceUrl: string
     isPrivate?: boolean
+    privacy?: string
     roomState?: string
     controlPolicy?: string
+    voicePolicy?: string
     locked?: boolean
+    slowModeSec?: number
+    chatFilterEnabled?: boolean
     theme?: string
+    tags?: JsonNullValueInput | InputJsonValue
+    language?: string
+    shareCode?: string | null
+    activeMemberCount?: number
+    chatClearedAt?: Date | string | null
     livekitRoomName?: string | null
     queue?: JsonNullValueInput | InputJsonValue
     status?: string
@@ -12442,10 +12961,19 @@ export namespace Prisma {
     sourceType?: StringFieldUpdateOperationsInput | string
     sourceUrl?: StringFieldUpdateOperationsInput | string
     isPrivate?: BoolFieldUpdateOperationsInput | boolean
+    privacy?: StringFieldUpdateOperationsInput | string
     roomState?: StringFieldUpdateOperationsInput | string
     controlPolicy?: StringFieldUpdateOperationsInput | string
+    voicePolicy?: StringFieldUpdateOperationsInput | string
     locked?: BoolFieldUpdateOperationsInput | boolean
+    slowModeSec?: IntFieldUpdateOperationsInput | number
+    chatFilterEnabled?: BoolFieldUpdateOperationsInput | boolean
     theme?: StringFieldUpdateOperationsInput | string
+    tags?: JsonNullValueInput | InputJsonValue
+    language?: StringFieldUpdateOperationsInput | string
+    shareCode?: NullableStringFieldUpdateOperationsInput | string | null
+    activeMemberCount?: IntFieldUpdateOperationsInput | number
+    chatClearedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     livekitRoomName?: NullableStringFieldUpdateOperationsInput | string | null
     queue?: JsonNullValueInput | InputJsonValue
     status?: StringFieldUpdateOperationsInput | string
@@ -12470,10 +12998,19 @@ export namespace Prisma {
     sourceType?: StringFieldUpdateOperationsInput | string
     sourceUrl?: StringFieldUpdateOperationsInput | string
     isPrivate?: BoolFieldUpdateOperationsInput | boolean
+    privacy?: StringFieldUpdateOperationsInput | string
     roomState?: StringFieldUpdateOperationsInput | string
     controlPolicy?: StringFieldUpdateOperationsInput | string
+    voicePolicy?: StringFieldUpdateOperationsInput | string
     locked?: BoolFieldUpdateOperationsInput | boolean
+    slowModeSec?: IntFieldUpdateOperationsInput | number
+    chatFilterEnabled?: BoolFieldUpdateOperationsInput | boolean
     theme?: StringFieldUpdateOperationsInput | string
+    tags?: JsonNullValueInput | InputJsonValue
+    language?: StringFieldUpdateOperationsInput | string
+    shareCode?: NullableStringFieldUpdateOperationsInput | string | null
+    activeMemberCount?: IntFieldUpdateOperationsInput | number
+    chatClearedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     livekitRoomName?: NullableStringFieldUpdateOperationsInput | string | null
     queue?: JsonNullValueInput | InputJsonValue
     status?: StringFieldUpdateOperationsInput | string
@@ -12498,10 +13035,19 @@ export namespace Prisma {
     sourceType: string
     sourceUrl: string
     isPrivate?: boolean
+    privacy?: string
     roomState?: string
     controlPolicy?: string
+    voicePolicy?: string
     locked?: boolean
+    slowModeSec?: number
+    chatFilterEnabled?: boolean
     theme?: string
+    tags?: JsonNullValueInput | InputJsonValue
+    language?: string
+    shareCode?: string | null
+    activeMemberCount?: number
+    chatClearedAt?: Date | string | null
     livekitRoomName?: string | null
     queue?: JsonNullValueInput | InputJsonValue
     status?: string
@@ -12526,10 +13072,19 @@ export namespace Prisma {
     sourceType: string
     sourceUrl: string
     isPrivate?: boolean
+    privacy?: string
     roomState?: string
     controlPolicy?: string
+    voicePolicy?: string
     locked?: boolean
+    slowModeSec?: number
+    chatFilterEnabled?: boolean
     theme?: string
+    tags?: JsonNullValueInput | InputJsonValue
+    language?: string
+    shareCode?: string | null
+    activeMemberCount?: number
+    chatClearedAt?: Date | string | null
     livekitRoomName?: string | null
     queue?: JsonNullValueInput | InputJsonValue
     status?: string
@@ -12570,10 +13125,19 @@ export namespace Prisma {
     sourceType?: StringFieldUpdateOperationsInput | string
     sourceUrl?: StringFieldUpdateOperationsInput | string
     isPrivate?: BoolFieldUpdateOperationsInput | boolean
+    privacy?: StringFieldUpdateOperationsInput | string
     roomState?: StringFieldUpdateOperationsInput | string
     controlPolicy?: StringFieldUpdateOperationsInput | string
+    voicePolicy?: StringFieldUpdateOperationsInput | string
     locked?: BoolFieldUpdateOperationsInput | boolean
+    slowModeSec?: IntFieldUpdateOperationsInput | number
+    chatFilterEnabled?: BoolFieldUpdateOperationsInput | boolean
     theme?: StringFieldUpdateOperationsInput | string
+    tags?: JsonNullValueInput | InputJsonValue
+    language?: StringFieldUpdateOperationsInput | string
+    shareCode?: NullableStringFieldUpdateOperationsInput | string | null
+    activeMemberCount?: IntFieldUpdateOperationsInput | number
+    chatClearedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     livekitRoomName?: NullableStringFieldUpdateOperationsInput | string | null
     queue?: JsonNullValueInput | InputJsonValue
     status?: StringFieldUpdateOperationsInput | string
@@ -12598,10 +13162,19 @@ export namespace Prisma {
     sourceType?: StringFieldUpdateOperationsInput | string
     sourceUrl?: StringFieldUpdateOperationsInput | string
     isPrivate?: BoolFieldUpdateOperationsInput | boolean
+    privacy?: StringFieldUpdateOperationsInput | string
     roomState?: StringFieldUpdateOperationsInput | string
     controlPolicy?: StringFieldUpdateOperationsInput | string
+    voicePolicy?: StringFieldUpdateOperationsInput | string
     locked?: BoolFieldUpdateOperationsInput | boolean
+    slowModeSec?: IntFieldUpdateOperationsInput | number
+    chatFilterEnabled?: BoolFieldUpdateOperationsInput | boolean
     theme?: StringFieldUpdateOperationsInput | string
+    tags?: JsonNullValueInput | InputJsonValue
+    language?: StringFieldUpdateOperationsInput | string
+    shareCode?: NullableStringFieldUpdateOperationsInput | string | null
+    activeMemberCount?: IntFieldUpdateOperationsInput | number
+    chatClearedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     livekitRoomName?: NullableStringFieldUpdateOperationsInput | string | null
     queue?: JsonNullValueInput | InputJsonValue
     status?: StringFieldUpdateOperationsInput | string
@@ -12626,10 +13199,19 @@ export namespace Prisma {
     sourceType: string
     sourceUrl: string
     isPrivate?: boolean
+    privacy?: string
     roomState?: string
     controlPolicy?: string
+    voicePolicy?: string
     locked?: boolean
+    slowModeSec?: number
+    chatFilterEnabled?: boolean
     theme?: string
+    tags?: JsonNullValueInput | InputJsonValue
+    language?: string
+    shareCode?: string | null
+    activeMemberCount?: number
+    chatClearedAt?: Date | string | null
     livekitRoomName?: string | null
     queue?: JsonNullValueInput | InputJsonValue
     status?: string
@@ -12654,10 +13236,19 @@ export namespace Prisma {
     sourceType: string
     sourceUrl: string
     isPrivate?: boolean
+    privacy?: string
     roomState?: string
     controlPolicy?: string
+    voicePolicy?: string
     locked?: boolean
+    slowModeSec?: number
+    chatFilterEnabled?: boolean
     theme?: string
+    tags?: JsonNullValueInput | InputJsonValue
+    language?: string
+    shareCode?: string | null
+    activeMemberCount?: number
+    chatClearedAt?: Date | string | null
     livekitRoomName?: string | null
     queue?: JsonNullValueInput | InputJsonValue
     status?: string
@@ -12698,10 +13289,19 @@ export namespace Prisma {
     sourceType?: StringFieldUpdateOperationsInput | string
     sourceUrl?: StringFieldUpdateOperationsInput | string
     isPrivate?: BoolFieldUpdateOperationsInput | boolean
+    privacy?: StringFieldUpdateOperationsInput | string
     roomState?: StringFieldUpdateOperationsInput | string
     controlPolicy?: StringFieldUpdateOperationsInput | string
+    voicePolicy?: StringFieldUpdateOperationsInput | string
     locked?: BoolFieldUpdateOperationsInput | boolean
+    slowModeSec?: IntFieldUpdateOperationsInput | number
+    chatFilterEnabled?: BoolFieldUpdateOperationsInput | boolean
     theme?: StringFieldUpdateOperationsInput | string
+    tags?: JsonNullValueInput | InputJsonValue
+    language?: StringFieldUpdateOperationsInput | string
+    shareCode?: NullableStringFieldUpdateOperationsInput | string | null
+    activeMemberCount?: IntFieldUpdateOperationsInput | number
+    chatClearedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     livekitRoomName?: NullableStringFieldUpdateOperationsInput | string | null
     queue?: JsonNullValueInput | InputJsonValue
     status?: StringFieldUpdateOperationsInput | string
@@ -12726,10 +13326,19 @@ export namespace Prisma {
     sourceType?: StringFieldUpdateOperationsInput | string
     sourceUrl?: StringFieldUpdateOperationsInput | string
     isPrivate?: BoolFieldUpdateOperationsInput | boolean
+    privacy?: StringFieldUpdateOperationsInput | string
     roomState?: StringFieldUpdateOperationsInput | string
     controlPolicy?: StringFieldUpdateOperationsInput | string
+    voicePolicy?: StringFieldUpdateOperationsInput | string
     locked?: BoolFieldUpdateOperationsInput | boolean
+    slowModeSec?: IntFieldUpdateOperationsInput | number
+    chatFilterEnabled?: BoolFieldUpdateOperationsInput | boolean
     theme?: StringFieldUpdateOperationsInput | string
+    tags?: JsonNullValueInput | InputJsonValue
+    language?: StringFieldUpdateOperationsInput | string
+    shareCode?: NullableStringFieldUpdateOperationsInput | string | null
+    activeMemberCount?: IntFieldUpdateOperationsInput | number
+    chatClearedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     livekitRoomName?: NullableStringFieldUpdateOperationsInput | string | null
     queue?: JsonNullValueInput | InputJsonValue
     status?: StringFieldUpdateOperationsInput | string
@@ -12754,10 +13363,19 @@ export namespace Prisma {
     sourceType: string
     sourceUrl: string
     isPrivate?: boolean
+    privacy?: string
     roomState?: string
     controlPolicy?: string
+    voicePolicy?: string
     locked?: boolean
+    slowModeSec?: number
+    chatFilterEnabled?: boolean
     theme?: string
+    tags?: JsonNullValueInput | InputJsonValue
+    language?: string
+    shareCode?: string | null
+    activeMemberCount?: number
+    chatClearedAt?: Date | string | null
     livekitRoomName?: string | null
     queue?: JsonNullValueInput | InputJsonValue
     status?: string
@@ -12782,10 +13400,19 @@ export namespace Prisma {
     sourceType: string
     sourceUrl: string
     isPrivate?: boolean
+    privacy?: string
     roomState?: string
     controlPolicy?: string
+    voicePolicy?: string
     locked?: boolean
+    slowModeSec?: number
+    chatFilterEnabled?: boolean
     theme?: string
+    tags?: JsonNullValueInput | InputJsonValue
+    language?: string
+    shareCode?: string | null
+    activeMemberCount?: number
+    chatClearedAt?: Date | string | null
     livekitRoomName?: string | null
     queue?: JsonNullValueInput | InputJsonValue
     status?: string
@@ -12826,10 +13453,19 @@ export namespace Prisma {
     sourceType?: StringFieldUpdateOperationsInput | string
     sourceUrl?: StringFieldUpdateOperationsInput | string
     isPrivate?: BoolFieldUpdateOperationsInput | boolean
+    privacy?: StringFieldUpdateOperationsInput | string
     roomState?: StringFieldUpdateOperationsInput | string
     controlPolicy?: StringFieldUpdateOperationsInput | string
+    voicePolicy?: StringFieldUpdateOperationsInput | string
     locked?: BoolFieldUpdateOperationsInput | boolean
+    slowModeSec?: IntFieldUpdateOperationsInput | number
+    chatFilterEnabled?: BoolFieldUpdateOperationsInput | boolean
     theme?: StringFieldUpdateOperationsInput | string
+    tags?: JsonNullValueInput | InputJsonValue
+    language?: StringFieldUpdateOperationsInput | string
+    shareCode?: NullableStringFieldUpdateOperationsInput | string | null
+    activeMemberCount?: IntFieldUpdateOperationsInput | number
+    chatClearedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     livekitRoomName?: NullableStringFieldUpdateOperationsInput | string | null
     queue?: JsonNullValueInput | InputJsonValue
     status?: StringFieldUpdateOperationsInput | string
@@ -12854,10 +13490,19 @@ export namespace Prisma {
     sourceType?: StringFieldUpdateOperationsInput | string
     sourceUrl?: StringFieldUpdateOperationsInput | string
     isPrivate?: BoolFieldUpdateOperationsInput | boolean
+    privacy?: StringFieldUpdateOperationsInput | string
     roomState?: StringFieldUpdateOperationsInput | string
     controlPolicy?: StringFieldUpdateOperationsInput | string
+    voicePolicy?: StringFieldUpdateOperationsInput | string
     locked?: BoolFieldUpdateOperationsInput | boolean
+    slowModeSec?: IntFieldUpdateOperationsInput | number
+    chatFilterEnabled?: BoolFieldUpdateOperationsInput | boolean
     theme?: StringFieldUpdateOperationsInput | string
+    tags?: JsonNullValueInput | InputJsonValue
+    language?: StringFieldUpdateOperationsInput | string
+    shareCode?: NullableStringFieldUpdateOperationsInput | string | null
+    activeMemberCount?: IntFieldUpdateOperationsInput | number
+    chatClearedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     livekitRoomName?: NullableStringFieldUpdateOperationsInput | string | null
     queue?: JsonNullValueInput | InputJsonValue
     status?: StringFieldUpdateOperationsInput | string
@@ -12882,6 +13527,10 @@ export namespace Prisma {
     avatarUrl?: string | null
     micEnabled?: boolean
     camEnabled?: boolean
+    canSpeak?: boolean
+    handRaised?: boolean
+    isViewOnly?: boolean
+    chatMutedUntil?: Date | string | null
     active?: boolean
     joinedAt?: Date | string
     leftAt?: Date | string | null
@@ -12895,6 +13544,7 @@ export namespace Prisma {
     senderAvatarUrl?: string | null
     kind?: string
     body: string
+    meta?: NullableJsonNullValueInput | InputJsonValue
     idempotencyKey: string
     createdAt?: Date | string
   }
@@ -12928,6 +13578,10 @@ export namespace Prisma {
     avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
     micEnabled?: BoolFieldUpdateOperationsInput | boolean
     camEnabled?: BoolFieldUpdateOperationsInput | boolean
+    canSpeak?: BoolFieldUpdateOperationsInput | boolean
+    handRaised?: BoolFieldUpdateOperationsInput | boolean
+    isViewOnly?: BoolFieldUpdateOperationsInput | boolean
+    chatMutedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     active?: BoolFieldUpdateOperationsInput | boolean
     joinedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     leftAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -12941,6 +13595,10 @@ export namespace Prisma {
     avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
     micEnabled?: BoolFieldUpdateOperationsInput | boolean
     camEnabled?: BoolFieldUpdateOperationsInput | boolean
+    canSpeak?: BoolFieldUpdateOperationsInput | boolean
+    handRaised?: BoolFieldUpdateOperationsInput | boolean
+    isViewOnly?: BoolFieldUpdateOperationsInput | boolean
+    chatMutedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     active?: BoolFieldUpdateOperationsInput | boolean
     joinedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     leftAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -12954,6 +13612,10 @@ export namespace Prisma {
     avatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
     micEnabled?: BoolFieldUpdateOperationsInput | boolean
     camEnabled?: BoolFieldUpdateOperationsInput | boolean
+    canSpeak?: BoolFieldUpdateOperationsInput | boolean
+    handRaised?: BoolFieldUpdateOperationsInput | boolean
+    isViewOnly?: BoolFieldUpdateOperationsInput | boolean
+    chatMutedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     active?: BoolFieldUpdateOperationsInput | boolean
     joinedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     leftAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -12967,6 +13629,7 @@ export namespace Prisma {
     senderAvatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
     kind?: StringFieldUpdateOperationsInput | string
     body?: StringFieldUpdateOperationsInput | string
+    meta?: NullableJsonNullValueInput | InputJsonValue
     idempotencyKey?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -12979,6 +13642,7 @@ export namespace Prisma {
     senderAvatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
     kind?: StringFieldUpdateOperationsInput | string
     body?: StringFieldUpdateOperationsInput | string
+    meta?: NullableJsonNullValueInput | InputJsonValue
     idempotencyKey?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -12991,6 +13655,7 @@ export namespace Prisma {
     senderAvatarUrl?: NullableStringFieldUpdateOperationsInput | string | null
     kind?: StringFieldUpdateOperationsInput | string
     body?: StringFieldUpdateOperationsInput | string
+    meta?: NullableJsonNullValueInput | InputJsonValue
     idempotencyKey?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }

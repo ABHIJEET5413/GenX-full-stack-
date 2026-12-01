@@ -386,4 +386,19 @@ export class PrismaUserRepository implements UserRepository {
     return setMyAvatarRecordTx(this.prisma, ownerId, next);
   }
   getAvatarKeys(userId: string) { return getUserAvatarKeysTx(this.prisma, userId); }
+
+  async getWatchContext(userId: string): Promise<{ followerIds: string[]; followingIds: string[]; blockedUserIds: string[] }> {
+    const [followers, following, blocks] = await Promise.all([
+      this.prisma.relationship.findMany({ where: { targetUserId: userId, status: 'FOLLOWING' }, select: { sourceUserId: true }, take: 500 }),
+      this.prisma.relationship.findMany({ where: { sourceUserId: userId, status: 'FOLLOWING' }, select: { targetUserId: true }, take: 500 }),
+      this.prisma.block.findMany({ where: { OR: [{ sourceUserId: userId }, { targetUserId: userId }] }, select: { sourceUserId: true, targetUserId: true }, take: 500 }),
+    ]);
+    const blocked = new Set<string>();
+    for (const b of blocks) blocked.add(b.sourceUserId === userId ? b.targetUserId : b.sourceUserId);
+    return {
+      followerIds: followers.map((r) => r.sourceUserId),
+      followingIds: following.map((r) => r.targetUserId),
+      blockedUserIds: [...blocked],
+    };
+  }
 }

@@ -1,33 +1,48 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Eye, EyeOff, GripHorizontal, Mic, MicOff, Video } from 'lucide-react';
+import { Eye, EyeOff, Maximize2, Mic, MicOff, Minimize2, Pin, Users } from 'lucide-react';
 import type { Track } from 'livekit-client';
-import { useLocale } from '../app-providers';
 import type { WatchCameraTile } from './watch-media-engine';
 import s from './watch-camera-overlay.module.css';
 
-type DockSize = 'compact' | 'medium' | 'large';
+type Corner = 'top-right' | 'bottom-right' | 'top-left' | 'bottom-left';
 
-const SIZE_WIDTH: Record<DockSize, number> = {
-  compact: 188,
-  medium: 272,
-  large: 370,
-};
+function cornerCoords(
+  corner: Corner,
+  bounds: { width: number; height: number },
+  boxW: number,
+  boxH: number,
+): { x: number; y: number } {
+  const compact = bounds.width < 600;
+  const padX = compact ? 10 : 14;
+  const topSafe = compact ? 52 : 64;
+  const bottomSafe = compact ? 92 : 112;
+  const maxX = Math.max(padX, bounds.width - boxW - padX);
+  const maxY = Math.max(topSafe, bounds.height - boxH - bottomSafe);
+  if (corner === 'top-left') return { x: padX, y: topSafe };
+  if (corner === 'top-right') return { x: maxX, y: topSafe };
+  if (corner === 'bottom-left') return { x: padX, y: maxY };
+  return { x: maxX, y: maxY };
+}
 
-function CameraVideoNode({
-  track,
-  isLocal,
-  displayName,
-}: {
-  track: Track | MediaStreamTrack | null | undefined;
-  isLocal: boolean;
-  displayName: string;
-}) {
+function nearestCorner(x: number, y: number, bounds: { width: number; height: number }, boxW: number, boxH: number): Corner {
+  const cx = x + boxW / 2;
+  const cy = y + boxH / 2;
+  const isRight = cx >= bounds.width / 2;
+  const isBottom = cy >= bounds.height / 2;
+  if (isBottom && isRight) return 'bottom-right';
+  if (isBottom && !isRight) return 'bottom-left';
+  if (!isBottom && !isRight) return 'top-left';
+  return 'top-right';
+}
+
+function TileVisual({ tile }: { tile: WatchCameraTile }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
   useEffect(() => {
     const el = videoRef.current;
+    const track = tile.videoTrack;
     if (!el || !track) return;
     if ('attach' in track && typeof track.attach === 'function') {
       track.attach(el);
@@ -38,10 +53,24 @@ function CameraVideoNode({
       return () => { el.srcObject = null; };
     }
     return undefined;
-  }, [track]);
+  }, [tile.videoTrack]);
 
-  if (!track) {
-    return <span className={s.avatarFallback}>{displayName.slice(0, 1).toUpperCase()}</span>;
+  if (!tile.camEnabled || !tile.videoTrack) {
+    return (
+      <div className={s.avatarStage}>
+        {tile.avatarUrl ? (
+          <img
+            src={tile.avatarUrl}
+            alt={tile.displayName}
+            className={`${s.avatarCircle} ${tile.speaking ? s.avatarSpeakingRing : ''}`}
+          />
+        ) : (
+          <span className={`${s.avatarCircle} ${tile.speaking ? s.avatarSpeakingRing : ''}`}>
+            {tile.displayName.slice(0, 1).toUpperCase()}
+          </span>
+        )}
+      </div>
+    );
   }
 
   return (
@@ -50,7 +79,7 @@ function CameraVideoNode({
       autoPlay
       playsInline
       muted
-      className={`${s.videoEl} ${isLocal ? s.videoLocal : ''}`}
+      className={`${s.videoEl} ${tile.isLocal ? s.videoLocal : ''}`}
     />
   );
 }
@@ -58,117 +87,256 @@ function CameraVideoNode({
 export function WatchCameraOverlay({
   tiles,
   boundsRef,
+  controlsVisible,
 }: {
   tiles: WatchCameraTile[];
   boundsRef: React.RefObject<HTMLDivElement | null>;
+  controlsVisible: boolean;
 }) {
-  const { tr } = useLocale();
-  const [hidden, setHidden] = useState(false);
-  const [size, setSize] = useState<DockSize>('medium');
-  const [pos, setPos] = useState<{ x: number; y: number }>({ x: 16, y: 68 });
-  const dragRef = useRef<{ startX: number; startY: number; origX: number; origY: number } | null>(null);
+  const [selfHidden, setSelfHidden] = useState(false);
+  const [selfCorner, setSelfCorner] = useState<Corner>('bottom-right');
+  const [selfPos, setSelfPos] = useState<{ x: number; y: number } | null>(null);
+  const [selfDragging, setSelfDragging] = useState(false);
+
+  const [remotesCollapsed, setRemotesCollapsed] = useState(false);
+  const [remoteCorner, setRemoteCorner] = useState<Corner>('top-right');
+  const [remotePos, setRemotePos] = useState<{ x: number; y: number } | null>(null);
+  const [remoteDragging, setRemoteDragging] = useState(false);
+  const [pinnedId, setPinnedId] = useState<string | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+
+  const dragSelfRef = useRef<{ sx: number; sy: number; ox: number; oy: number; pointerId: number; moved: boolean } | null>(null);
+  const dragRemoteRef = useRef<{ sx: number; sy: number; ox: number; oy: number; pointerId: number; moved: boolean } | null>(null);
+
+  const selfTile = tiles.find((t) => t.isLocal) ?? null;
+  const remoteTiles = tiles
+    .filter((t) => !t.isLocal)
+    .sort((a, b) => (a.userId === pinnedId ? -1 : b.userId === pinnedId ? 1 : 0));
+
+  const getBounds = () => {
+    const r = boundsRef.current?.getBoundingClientRect();
+    return { width: r?.width || 960, height: r?.height || 540 };
+  };
+
+  useEffect(() => {
+    const snapAll = () => {
+      const b = getBounds();
+      const compact = b.width < 600;
+      const selfW = compact ? 104 : 152;
+      const selfH = compact ? 66 : 96;
+      const remW = compact ? (expandedId ? 164 : 104) : (expandedId ? 248 : 148);
+      const remH = compact ? 92 : 130;
+      setSelfPos(cornerCoords(selfCorner, b, selfW, selfH));
+      setRemotePos(cornerCoords(remoteCorner, b, remW, remH));
+    };
+    snapAll();
+    const el = boundsRef.current;
+    const ro = typeof ResizeObserver !== 'undefined' && el ? new ResizeObserver(snapAll) : null;
+    if (ro && el) ro.observe(el);
+    window.addEventListener('resize', snapAll);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', snapAll);
+    };
+  }, [boundsRef, selfCorner, remoteCorner, expandedId]);
 
   if (tiles.length === 0) return null;
 
-  if (hidden) {
-    return (
-      <button
-        type="button"
-        className={s.collapsedPill}
-        onClick={() => setHidden(false)}
-        data-testid="watch-show-cameras-btn"
-      >
-        <Eye size={14} aria-hidden="true" />
-        {tr('watch.showCameras')} ({tiles.length})
-      </button>
-    );
-  }
-
-  const width = SIZE_WIDTH[size];
-  const cols = tiles.length === 1 ? 1 : size === 'compact' ? 1 : 2;
-
-  const onPointerDown = (e: React.PointerEvent) => {
-    if ((e.target as HTMLElement).closest('button')) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    dragRef.current = { startX: e.clientX, startY: e.clientY, origX: pos.x, origY: pos.y };
-  };
-
-  const onPointerMove = (e: React.PointerEvent) => {
-    if (!dragRef.current) return;
-    const rect = boundsRef.current?.getBoundingClientRect();
-    const dx = e.clientX - dragRef.current.startX;
-    const dy = e.clientY - dragRef.current.startY;
-    const maxX = rect ? Math.max(12, rect.width - width - 12) : 800;
-    const maxY = rect ? Math.max(56, rect.height - 140) : 500;
-    // Dock uses right-aligned x offset for natural top-right default placement.
-    const nextX = Math.max(12, Math.min(maxX, dragRef.current.origX - dx));
-    const nextY = Math.max(56, Math.min(maxY, dragRef.current.origY + dy));
-    setPos({ x: nextX, y: nextY });
-  };
-
-  const onPointerUp = () => {
-    dragRef.current = null;
-  };
+  const initBounds = getBounds();
+  const compactNow = initBounds.width < 600;
+  const selfStylePos = selfPos ?? cornerCoords(selfCorner, initBounds, compactNow ? 104 : 152, compactNow ? 66 : 96);
+  const remoteStylePos = remotePos ?? cornerCoords(remoteCorner, initBounds, compactNow ? 104 : 148, compactNow ? 92 : 120);
 
   return (
-    <div
-      className={s.dock}
-      style={{ right: pos.x, top: pos.y, width }}
-      onClick={(e) => e.stopPropagation()}
-      data-testid="watch-camera-overlay"
-      data-camera-size={size}
-    >
-      <div
-        className={s.header}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        data-testid="watch-camera-drag-handle"
-      >
-        <span className={s.headerLeft}>
-          <GripHorizontal size={13} aria-hidden="true" />
-          <Video size={12} aria-hidden="true" />
-          {tr('watch.camerasTitle')} ({tiles.length})
-        </span>
-        <span className={s.headerBtns}>
-          {(['compact', 'medium', 'large'] as const).map((sz) => (
-            <button
-              key={sz}
-              type="button"
-              className={`${s.miniBtn} ${size === sz ? s.miniBtnActive : ''}`}
-              onClick={() => setSize(sz)}
-              data-testid={`watch-camera-size-${sz}`}
-            >
-              {sz === 'compact' ? 'S' : sz === 'medium' ? 'M' : 'L'}
-            </button>
-          ))}
+    <div data-testid="watch-camera-overlay">
+      {/* Floating Remote Participant Tiles (FaceTime / WhatsApp style) */}
+      {remoteTiles.length > 0 &&
+        (remotesCollapsed ? (
           <button
             type="button"
-            className={s.miniBtn}
-            onClick={() => setHidden(true)}
-            aria-label={tr('watch.hideCameras')}
-            data-testid="watch-hide-cameras-btn"
+            className={s.collapsedAvatarPill}
+            style={{ right: 14, top: 64 }}
+            onClick={(e) => { e.stopPropagation(); setRemotesCollapsed(false); }}
+            data-testid="watch-expand-remote-tiles"
           >
-            <EyeOff size={12} aria-hidden="true" />
+            <span style={{ display: 'inline-flex', alignItems: 'center' }}>
+              {remoteTiles.slice(0, 4).map((t) => (
+                <span key={t.userId} className={`${s.miniAvatar} ${t.speaking ? s.avatarSpeakingRing : ''}`}>
+                  {t.displayName.slice(0, 1).toUpperCase()}
+                </span>
+              ))}
+            </span>
+            <Users size={13} aria-hidden="true" />
+            <span>{remoteTiles.length}</span>
           </button>
-        </span>
-      </div>
-
-      <div className={s.grid} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
-        {tiles.map((tile) => (
+        ) : (
           <div
-            key={tile.userId}
-            className={`${s.tile} ${tile.speaking ? s.tileSpeaking : ''}`}
-            data-testid={`watch-camera-tile-${tile.userId}`}
+            className={`${s.floatingCluster} ${remoteDragging ? s.dragging : ''} ${!controlsVisible ? s.idleSoft : ''}`}
+            style={{ left: remoteStylePos.x, top: remoteStylePos.y }}
+            onClick={(e) => e.stopPropagation()}
+            onPointerDown={(e) => {
+              if ((e.target as HTMLElement).closest('button')) return;
+              dragRemoteRef.current = { sx: e.clientX, sy: e.clientY, ox: remoteStylePos.x, oy: remoteStylePos.y, pointerId: e.pointerId, moved: false };
+            }}
+            onPointerMove={(e) => {
+              const d = dragRemoteRef.current;
+              if (!d) return;
+              const dx = e.clientX - d.sx;
+              const dy = e.clientY - d.sy;
+              if (!d.moved) {
+                if (Math.hypot(dx, dy) < 6) return;
+                d.moved = true;
+                setRemoteDragging(true);
+                try { e.currentTarget.setPointerCapture(d.pointerId); } catch { /* ignore */ }
+              }
+              const b = getBounds();
+              const w = b.width < 600 ? (expandedId ? 164 : 104) : (expandedId ? 248 : 148);
+              const nx = Math.max(10, Math.min(b.width - w - 10, d.ox + dx));
+              const ny = Math.max(52, Math.min(b.height - 110, d.oy + dy));
+              setRemotePos({ x: nx, y: ny });
+            }}
+            onPointerUp={() => {
+              const d = dragRemoteRef.current;
+              dragRemoteRef.current = null;
+              if (!d || !d.moved) return;
+              setRemoteDragging(false);
+              const b = getBounds();
+              const compact = b.width < 600;
+              const w = compact ? (expandedId ? 164 : 104) : (expandedId ? 248 : 148);
+              const h = compact ? 92 : 120;
+              const cur = remotePos ?? remoteStylePos;
+              const nextC = nearestCorner(cur.x, cur.y, b, w, h);
+              setRemoteCorner(nextC);
+              setRemotePos(cornerCoords(nextC, b, w, h));
+            }}
+            data-testid="watch-remote-tiles"
+            data-snap-corner={remoteCorner}
           >
-            <CameraVideoNode track={tile.videoTrack} isLocal={tile.isLocal} displayName={tile.displayName} />
-            <div className={s.nameBar}>
-              <span className={s.nameText}>{tile.isLocal ? `${tile.displayName} (You)` : tile.displayName}</span>
-              {tile.micEnabled ? <Mic size={11} color="#34d399" /> : <MicOff size={11} color="#f87171" />}
+            <div className={s.clusterControls}>
+              <button
+                type="button"
+                className={s.iconChip}
+                onClick={() => setRemotesCollapsed(true)}
+                aria-label="Collapse participant tiles to avatars"
+                data-testid="watch-collapse-remote-tiles"
+              >
+                <Minimize2 size={11} />
+              </button>
+            </div>
+            {remoteTiles.slice(0, 5).map((tile) => {
+              const isExpanded = expandedId === tile.userId;
+              const isPinned = pinnedId === tile.userId;
+              return (
+                <div
+                  key={tile.userId}
+                  className={`${s.remoteTile} ${isExpanded ? s.remoteExpanded : ''} ${tile.speaking ? s.tileSpeaking : ''}`}
+                  onClick={() => setExpandedId((cur) => (cur === tile.userId ? null : tile.userId))}
+                  data-testid={`watch-camera-tile-${tile.userId}`}
+                  data-expanded={isExpanded ? 'true' : 'false'}
+                >
+                  <TileVisual tile={tile} />
+                  <div className={s.hoverTools}>
+                    <button
+                      type="button"
+                      className={`${s.iconChip} ${isPinned ? s.iconChipActive : ''}`}
+                      onClick={(e) => { e.stopPropagation(); setPinnedId((cur) => (cur === tile.userId ? null : tile.userId)); }}
+                      aria-label={isPinned ? 'Unpin participant' : 'Pin participant'}
+                      data-testid={`watch-pin-tile-${tile.userId}`}
+                    >
+                      <Pin size={11} />
+                    </button>
+                    <button
+                      type="button"
+                      className={s.iconChip}
+                      onClick={(e) => { e.stopPropagation(); setExpandedId((cur) => (cur === tile.userId ? null : tile.userId)); }}
+                      aria-label={isExpanded ? 'Shrink tile' : 'Enlarge tile'}
+                    >
+                      {isExpanded ? <Minimize2 size={11} /> : <Maximize2 size={11} />}
+                    </button>
+                  </div>
+                  <div className={s.tileFooter}>
+                    <span className={s.tileName}>{tile.displayName}</span>
+                    {tile.micEnabled ? <Mic size={11} color="#34d399" /> : <MicOff size={11} color="#f87171" />}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ))}
+
+      {/* Mirrored Corner-Snapping Self-View Tile */}
+      {selfTile &&
+        (selfHidden ? (
+          <button
+            type="button"
+            className={s.selfPeekPill}
+            onClick={(e) => { e.stopPropagation(); setSelfHidden(false); }}
+            data-testid="watch-show-self-tile"
+          >
+            <Eye size={13} /> Self view
+          </button>
+        ) : (
+          <div
+            className={`${s.selfTile} ${selfDragging ? s.dragging : ''} ${selfTile.speaking ? s.tileSpeaking : ''} ${!controlsVisible ? s.idleSoft : ''}`}
+            style={{ left: selfStylePos.x, top: selfStylePos.y }}
+            onClick={(e) => e.stopPropagation()}
+            onPointerDown={(e) => {
+              if ((e.target as HTMLElement).closest('button')) return;
+              dragSelfRef.current = { sx: e.clientX, sy: e.clientY, ox: selfStylePos.x, oy: selfStylePos.y, pointerId: e.pointerId, moved: false };
+            }}
+            onPointerMove={(e) => {
+              const d = dragSelfRef.current;
+              if (!d) return;
+              const dx = e.clientX - d.sx;
+              const dy = e.clientY - d.sy;
+              if (!d.moved) {
+                if (Math.hypot(dx, dy) < 6) return;
+                d.moved = true;
+                setSelfDragging(true);
+                try { e.currentTarget.setPointerCapture(d.pointerId); } catch { /* ignore */ }
+              }
+              const b = getBounds();
+              const w = b.width < 600 ? 104 : 152;
+              const nx = Math.max(10, Math.min(b.width - w - 10, d.ox + dx));
+              const ny = Math.max(52, Math.min(b.height - 92, d.oy + dy));
+              setSelfPos({ x: nx, y: ny });
+            }}
+            onPointerUp={() => {
+              const d = dragSelfRef.current;
+              dragSelfRef.current = null;
+              if (!d || !d.moved) return;
+              setSelfDragging(false);
+              const b = getBounds();
+              const compact = b.width < 600;
+              const w = compact ? 104 : 152;
+              const h = compact ? 66 : 96;
+              const cur = selfPos ?? selfStylePos;
+              const nextC = nearestCorner(cur.x, cur.y, b, w, h);
+              setSelfCorner(nextC);
+              setSelfPos(cornerCoords(nextC, b, w, h));
+            }}
+            data-testid={`watch-camera-tile-${selfTile.userId}`}
+            data-self-view="true"
+            data-snap-corner={selfCorner}
+          >
+            <TileVisual tile={selfTile} />
+            <div className={s.hoverTools}>
+              <button
+                type="button"
+                className={s.iconChip}
+                onClick={(e) => { e.stopPropagation(); setSelfHidden(true); }}
+                aria-label="Hide self view"
+                data-testid="watch-hide-self-tile"
+              >
+                <EyeOff size={11} />
+              </button>
+            </div>
+            <div className={s.tileFooter}>
+              <span className={s.tileName}>You</span>
+              {selfTile.micEnabled ? <Mic size={11} color="#34d399" /> : <MicOff size={11} color="#f87171" />}
             </div>
           </div>
         ))}
-      </div>
     </div>
   );
 }

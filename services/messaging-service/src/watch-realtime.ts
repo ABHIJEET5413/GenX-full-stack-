@@ -1,22 +1,28 @@
 import type { Socket } from 'socket.io';
 import { z } from 'zod';
 
+export const WATCH_LOBBY_ROOM = 'watch:lobby';
 export const watchRoom = (partyId: string): string => `watch:${partyId}`;
 
 export type WatchRealtimeEventType =
   | 'watch:state'
   | 'watch:chat'
+  | 'watch:chat-cleared'
   | 'watch:reaction'
+  | 'watch:effect'
   | 'watch:member-joined'
   | 'watch:member-left'
   | 'watch:member-media'
+  | 'watch:hand-updated'
   | 'watch:queue-updated'
   | 'watch:settings-updated'
+  | 'watch:privacy-updated'
   | 'watch:host-transferred'
   | 'watch:kicked'
   | 'watch:muted-by-host'
   | 'watch:room-ended'
-  | 'watch:invite-updated';
+  | 'watch:invite-updated'
+  | 'watch:lobby-event';
 
 export type WatchRoomAuthorizer = (userId: string, partyId: string) => Promise<boolean>;
 
@@ -42,6 +48,14 @@ export const bindWatchSocketHandlers = (
   socket: Socket,
   authorizer: WatchRoomAuthorizer | undefined,
 ): void => {
+  socket.on('watch:lobby-subscribe', async () => {
+    await socket.join(WATCH_LOBBY_ROOM);
+  });
+
+  socket.on('watch:lobby-unsubscribe', async () => {
+    await socket.leave(WATCH_LOBBY_ROOM);
+  });
+
   socket.on('watch:join', async (input: unknown, callback?: (result: { ok: boolean; code?: string }) => void) => {
     const parsed = watchRoomJoinSchema.safeParse(input);
     if (!parsed.success) {

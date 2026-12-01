@@ -1,10 +1,37 @@
 # Watch Together — Build Progress Tracker
 
-- **Branch:** `main` (merged from `feat/watch-together` and pushed to `origin/main`)
-- **Current Phase:** Shipped & Migrated (Play/Watch Render auto-wakeup added, Neon migrations applied, merged & pushed)
+- **Branch:** `feat/watch-together-v2` (branched from `main` `a8ed77c`; committed locally — NOT merged or pushed)
+- **Current Phase:** Watch Together V2 Built & Verified Locally (Visual QA + 5-Account E2E 12/12 PASS)
 - **Last Updated:** 2026-12-01
 
-## Done
+## V2 Upgrade Done (`feat/watch-together-v2`)
+- [x] Audited v1 screenshots & authored `docs/WATCH_TOGETHER_V2_BRIEF.md`
+- [x] Authored additive, reversible Prisma migration (NOT run against prod Neon):
+  - `services/watch-service/prisma/migrations/20261202010000_watch_together_v2_lobby_privacy_moderation/migration.sql`
+- [x] **Live Discovery Lobby (`WatchLobby`, `WatchLobbyPublicSection`, `WatchLobbyCard`, `WatchCreateModal`):**
+  - Prominent Quick Start + modal (`PRIVATE | FRIENDS | PUBLIC` picker, YouTube search/paste, optional advanced settings)
+  - Real-time `Invited` (with Join/Ignore), `My rooms` (Reopen/End), `Friends watching`, and keyset-paginated `Public rooms` (16:9 thumbnails + gradient fallback, host, avatar stack/count, live duration, active mic badge, tags, language, sort, search)
+  - Lobby YouTube search bar (3-tier: URL+oEmbed -> optional YouTube Data API v3 w/ 10m cache -> embeddable curated catalog)
+  - Loading skeletons, designed empty states, retryable error state, offline banner, and `ANONYMOUS` view-only public viewing
+- [x] **Redesigned Room, Seamless YouTube Chrome & Ambient Panel:**
+  - Minimal floating auto-hiding top bar, clean YouTube player without clashing center badges, collapsible ambient right panel with pinned Now Playing card, Chat (`@mentions`, emoji picker, slash command picker, system lines), People (Host/Mod badges, raised hands queue, local mute-for-me, per-person volume slider, moderation, report/block), Queue (search+paste, upvote, reorder, vote-skip, Up Next countdown), and Room settings/privacy/revocable share link
+- [x] **WhatsApp/FaceTime Camera & Mic Rebuild:**
+  - Removed old `"Cameras (1)"` box & `S/M/L` controls completely
+  - Mirrored draggable corner-snapping self-view tile (hideable) + draggable corner-snapping remote tiles (`ResizeObserver`-synced across fullscreen & sidebar toggles, collapse to avatar pill, pin, click to enlarge, pulsing green speaking rings for camera-off speakers)
+  - Auto-hiding round call-style floating dock (Mic / Raise Hand, Camera, Quick Tricks/Reactions, Devices & Audio Settings) + optional Push-to-Talk (`Hold V`)
+- [x] **Couple Secret Tricks (Slash-Command Canvas Effects):**
+  - `/` autocomplete menu with previews + 8 public commands (`/kiss`, `/hug`, `/hearts`, `/petals`, `/confetti`, `/note`, `/stars`, `/popcorn`) + 4 hidden unlockable secrets (`/moonlight`, `/butterfly`, `/heartbeat`, `/fireworks`)
+  - Synchronized 60fps canvas animations, Web Audio chimes (muteable), anti-spam (`3 / 15s`), `prefers-reduced-motion`, user `Full / Subtle / Off` setting
+- [x] **Public-Room Safety & Moderation:**
+  - `HOST`, `MODERATOR`, `GUEST` hierarchy, Stage Approval (`STAGE_APPROVAL` default on public rooms) + Raise Hand, Slow Mode (`0/5/15/30s`), Lock Room, Clear Chat, Kick/Ban, live privacy tightening with optional `evictUnauthorized`, XSS/profanity/spam-link sanitizer, bilateral block exclusion (`GET /v1/relationships/watch-context`), anti-spam public hosting (`1` active public room/host, `5/hr`, configurable min account age `24h`), `12`-person room cap, and `ANONYMOUS` view-only mode
+- [x] **Verification & Visual QA:**
+  - `corepack pnpm guards`: **5/5 PASS** (441 TS source files)
+  - `@genx/watch-service`: **5/5 PASS** (privacy isolation, bilateral blocks, revocable codes, live eviction, moderation, slow mode, XSS/profanity, guest view-only, account-age guard, effect rate limit, 13th-user `ROOM_FULL`, keyset pagination)
+  - `@genx/api-gateway`: **41/41 PASS**; `@genx/i18n`: **4/4 PASS**; `@genx/messaging-service` + `@genx/user-service` unit tests: **PASS**
+  - `@genx/web`: `lint` PASS, **56/56 PASS**, `next build` **32/32 routes PASS**
+  - Isolated 5-account Playwright E2E (`tests/e2e/run-watch-together-v2-verification.ts`): **12/12 PASS**, `0` page errors across all 5 sessions, sync drift `83ms` (Bob) / `179ms` (Charlie), public lobby live update `568ms`, invite lobby card `1969ms`, canvas effects `60 FPS`, visual QA reviewed & polished at `1440px`, `1920px`, and `390px` mobile.
+
+## V1 Foundation Done (Merged to `main`)
 - [x] Created branch `feat/watch-together` from `main`
 - [x] Audited existing `watch-service`, `call-service` (LiveKit JWT), `messaging-service` (DMs, `share-service`, `notification-v2`, Socket.io + Redis adapter), `trust-admin-service` (PrivacySettings), `api-gateway`, `packages/i18n`, and `apps/web/components/app-shell.tsx`
 - [x] Completed competitive & technical research (Rave, Teleparty, Discord Watch Together, Scener, Watch2Gether, YouTube IFrame API drift sync, LiveKit SFU simulcast/pricing, 100k-user scale & bottlenecks)

@@ -1,118 +1,164 @@
 'use client';
 
 import {
+  ArrowLeft,
+  Globe,
   HelpCircle,
+  Lock,
   LogOut,
-  Mic,
-  MicOff,
   PanelRightClose,
   PanelRightOpen,
-  Sliders,
   UserPlus,
-  Video,
-  VideoOff,
+  Users,
   Wifi,
   WifiOff,
 } from 'lucide-react';
+import type { WatchRoomPrivacy } from '../../lib/watch-api';
 import { useLocale } from '../app-providers';
 import s from './watch-room-stage.module.css';
 
 export function WatchRoomTopBar({
   title,
-  isHost,
-  isFullscreen,
+  privacy,
+  memberCount,
+  isHostOrMod,
+  isAnonymous,
   controlsVisible,
   socketConnected,
   syncState,
   driftMs,
-  micEnabled,
-  camEnabled,
-  mediaBusy,
   panelOpen,
+  unreadCount,
   onOpenInvite,
-  onToggleMic,
-  onToggleCam,
-  onOpenDevices,
+  onOpenSettings,
   onTogglePanel,
   onToggleShortcuts,
   onLeave,
 }: {
   title: string;
-  isHost: boolean;
-  isFullscreen: boolean;
+  privacy: WatchRoomPrivacy;
+  memberCount: number;
+  isHostOrMod: boolean;
+  isAnonymous: boolean;
   controlsVisible: boolean;
   socketConnected: boolean;
   syncState: 'SYNCED' | 'ADJUSTING' | 'BUFFERING';
   driftMs: number;
-  micEnabled: boolean;
-  camEnabled: boolean;
-  mediaBusy: boolean;
   panelOpen: boolean;
+  unreadCount: number;
   onOpenInvite: () => void;
-  onToggleMic: () => void;
-  onToggleCam: () => void;
-  onOpenDevices: () => void;
+  onOpenSettings: () => void;
   onTogglePanel: () => void;
   onToggleShortcuts: () => void;
   onLeave: () => void;
 }) {
   const { tr } = useLocale();
 
+  const privacyLabel =
+    privacy === 'PUBLIC'
+      ? tr('watch.privacyPublic')
+      : privacy === 'FRIENDS'
+        ? tr('watch.privacyFriends')
+        : tr('watch.privacyPrivate');
+
   return (
-    <header className={`${s.topBar} ${isFullscreen ? s.topBarFloating : ''} ${isFullscreen && !controlsVisible ? s.topBarHidden : ''}`}>
+    <header
+      className={`${s.topBar} ${s.topBarFloating} ${!controlsVisible ? s.topBarHidden : ''}`}
+      onClick={(e) => e.stopPropagation()}
+      data-testid="watch-room-topbar"
+    >
       <div className={s.titleGroup}>
+        <button
+          type="button"
+          className={s.iconTopBtn}
+          onClick={onLeave}
+          aria-label={tr('watch.leaveRoom')}
+          title={tr('watch.leaveRoom')}
+        >
+          <ArrowLeft size={16} />
+        </button>
+
         <span className={s.roomTitle} title={title}>{title}</span>
-        <span className={`${s.syncPill} ${!socketConnected || syncState !== 'SYNCED' ? s.syncWarn : ''}`} data-testid="watch-sync-pill">
-          {socketConnected ? <Wifi size={12} /> : <WifiOff size={12} />}
-          {!socketConnected
-            ? tr('watch.syncReconnecting')
-            : syncState === 'SYNCED'
-              ? `${tr('watch.syncSynced')} · ${Math.abs(driftMs)}ms`
-              : tr('watch.syncAdjusting')}
+
+        <button
+          type="button"
+          className={s.privacyPill}
+          onClick={isHostOrMod ? onOpenSettings : undefined}
+          title={isHostOrMod ? 'Click to change room privacy' : privacyLabel}
+          data-testid="watch-privacy-pill"
+          data-privacy={privacy}
+        >
+          {privacy === 'PUBLIC' ? <Globe size={11} /> : privacy === 'FRIENDS' ? <Users size={11} /> : <Lock size={11} />}
+          <span>{privacyLabel}</span>
+          <span style={{ opacity: 0.65 }}>· {memberCount}</span>
+        </button>
+
+        <span
+          className={`${s.syncPill} ${!socketConnected || syncState !== 'SYNCED' ? s.syncWarn : ''}`}
+          title={socketConnected ? `Sync drift: ${Math.abs(driftMs)}ms` : 'Reconnecting'}
+          data-testid="watch-sync-pill"
+        >
+          {socketConnected ? <Wifi size={11} /> : <WifiOff size={11} />}
+          <span>
+            {!socketConnected
+              ? tr('watch.syncReconnecting')
+              : syncState === 'BUFFERING'
+                ? 'Buffering…'
+                : syncState === 'SYNCED'
+                  ? `${tr('watch.syncSynced')} · ${Math.abs(driftMs)}ms`
+                  : tr('watch.syncAdjusting')}
+          </span>
         </span>
       </div>
 
       <div className={s.actionsGroup}>
-        {isHost && (
-          <button type="button" className={`${s.barBtn} ${s.inviteBtn}`} onClick={onOpenInvite} aria-label={tr('watch.inviteFriends')} data-testid="watch-open-invite-btn">
-            <UserPlus size={14} /> <span className={s.barBtnLabel}>{tr('watch.inviteFriends')}</span>
+        {isHostOrMod && !isAnonymous && (
+          <button
+            type="button"
+            className={`${s.barBtn} ${s.inviteBtn}`}
+            onClick={onOpenInvite}
+            aria-label={tr('watch.inviteFriends')}
+            data-testid="watch-open-invite-btn"
+          >
+            <UserPlus size={14} />
+            <span className={s.barBtnLabel}>{tr('watch.inviteFriends')}</span>
           </button>
         )}
+
         <button
           type="button"
-          className={`${s.barBtn} ${micEnabled ? s.barBtnActive : ''}`}
-          disabled={mediaBusy}
-          onClick={onToggleMic}
-          aria-pressed={micEnabled}
-          aria-label={micEnabled ? tr('watch.micOn') : tr('watch.micOff')}
-          data-testid="watch-mic-toggle"
+          className={s.iconTopBtn}
+          onClick={onTogglePanel}
+          aria-label="Toggle room panel"
+          title="Toggle chat & people panel"
+          data-testid="watch-panel-toggle"
+          style={{ position: 'relative' }}
         >
-          {micEnabled ? <Mic size={14} /> : <MicOff size={14} />}
-          <span className={s.barBtnLabel}>{micEnabled ? tr('watch.micOn') : tr('watch.micOff')}</span>
+          {panelOpen ? <PanelRightClose size={15} /> : <PanelRightOpen size={15} />}
+          {!panelOpen && unreadCount > 0 && (
+            <span className={s.unreadDot}>{unreadCount > 9 ? '9+' : unreadCount}</span>
+          )}
         </button>
+
         <button
           type="button"
-          className={`${s.barBtn} ${camEnabled ? s.barBtnActive : ''}`}
-          disabled={mediaBusy}
-          onClick={onToggleCam}
-          aria-pressed={camEnabled}
-          aria-label={camEnabled ? tr('watch.camOn') : tr('watch.camOff')}
-          data-testid="watch-cam-toggle"
+          className={`${s.iconTopBtn} ${s.shortcutsBtn}`}
+          onClick={onToggleShortcuts}
+          aria-label={tr('watch.shortcutsTitle')}
+          title={tr('watch.shortcutsTitle')}
         >
-          {camEnabled ? <Video size={14} /> : <VideoOff size={14} />}
-          <span className={s.barBtnLabel}>{camEnabled ? tr('watch.camOn') : tr('watch.camOff')}</span>
+          <HelpCircle size={15} />
         </button>
-        <button type="button" className={s.barBtn} onClick={onOpenDevices} aria-label={tr('watch.devicesTitle')} data-testid="watch-devices-btn">
-          <Sliders size={14} />
-        </button>
-        <button type="button" className={s.barBtn} onClick={onTogglePanel} aria-label="Toggle chat panel" data-testid="watch-panel-toggle">
-          {panelOpen ? <PanelRightClose size={14} /> : <PanelRightOpen size={14} />}
-        </button>
-        <button type="button" className={`${s.barBtn} ${s.shortcutsBtn}`} onClick={onToggleShortcuts} aria-label={tr('watch.shortcutsTitle')}>
-          <HelpCircle size={14} />
-        </button>
-        <button type="button" className={`${s.barBtn} ${s.leaveBtn}`} onClick={onLeave} aria-label={tr('watch.leaveRoom')} data-testid="watch-leave-btn">
-          <LogOut size={14} /> <span className={s.barBtnLabel}>{tr('watch.leaveRoom')}</span>
+
+        <button
+          type="button"
+          className={`${s.barBtn} ${s.leaveBtn}`}
+          onClick={onLeave}
+          aria-label={tr('watch.leaveRoom')}
+          data-testid="watch-leave-btn"
+        >
+          <LogOut size={14} />
+          <span className={s.barBtnLabel}>{tr('watch.leaveRoom')}</span>
         </button>
       </div>
     </header>
@@ -124,14 +170,16 @@ export function WatchShortcutsModal({ open, onClose }: { open: boolean; onClose:
   if (!open) return null;
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 1300, background: 'rgba(5,6,12,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }} onClick={onClose}>
-      <div style={{ width: 'min(360px, 100%)', borderRadius: 18, background: '#121322', border: '1px solid rgba(255,255,255,0.14)', padding: 20, display: 'grid', gap: 10 }} onClick={(e) => e.stopPropagation()}>
+      <div style={{ width: 'min(380px, 100%)', borderRadius: 20, background: '#121322', border: '1px solid rgba(255,255,255,0.14)', padding: 20, display: 'grid', gap: 10 }} onClick={(e) => e.stopPropagation()}>
         <h3 style={{ margin: 0 }}>{tr('watch.shortcutsTitle')}</h3>
-        <div style={{ display: 'grid', gap: 6, fontSize: '0.84rem', color: 'rgba(255,255,255,0.82)' }}>
+        <div style={{ display: 'grid', gap: 7, fontSize: '0.84rem', color: 'rgba(255,255,255,0.84)' }}>
           <div><strong>Space</strong> — Play / Pause</div>
           <div><strong>F</strong> — Toggle full screen</div>
           <div><strong>M</strong> — Toggle microphone</div>
+          <div><strong>Hold V</strong> — Push-to-Talk (when enabled)</div>
           <div><strong>C</strong> — Toggle camera</div>
           <div><strong>Type in full screen / T</strong> — Floating quick chat</div>
+          <div><strong>/</strong> — Open Couple & Room Tricks menu</div>
           <div><strong>Esc</strong> — Dismiss floating chat or modal</div>
         </div>
       </div>

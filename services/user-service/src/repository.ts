@@ -117,6 +117,9 @@ export interface UserRepository {
   getAvatarKeys?(
     userId: string,
   ): Promise<{ avatarObjectKey: string | null; avatarSmallObjectKey: string | null; avatarVersion: number }>;
+  getWatchContext?(
+    userId: string,
+  ): Promise<{ followerIds: string[]; followingIds: string[]; blockedUserIds: string[] }>;
 }
 
 export class RelationshipBlockedError extends Error { constructor() { super('Blocked users cannot interact'); } }

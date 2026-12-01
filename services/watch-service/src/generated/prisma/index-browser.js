@@ -129,10 +129,19 @@ exports.Prisma.WatchPartyScalarFieldEnum = {
   sourceType: 'sourceType',
   sourceUrl: 'sourceUrl',
   isPrivate: 'isPrivate',
+  privacy: 'privacy',
   roomState: 'roomState',
   controlPolicy: 'controlPolicy',
+  voicePolicy: 'voicePolicy',
   locked: 'locked',
+  slowModeSec: 'slowModeSec',
+  chatFilterEnabled: 'chatFilterEnabled',
   theme: 'theme',
+  tags: 'tags',
+  language: 'language',
+  shareCode: 'shareCode',
+  activeMemberCount: 'activeMemberCount',
+  chatClearedAt: 'chatClearedAt',
   livekitRoomName: 'livekitRoomName',
   queue: 'queue',
   status: 'status',
@@ -155,6 +164,10 @@ exports.Prisma.WatchPartyMemberScalarFieldEnum = {
   avatarUrl: 'avatarUrl',
   micEnabled: 'micEnabled',
   camEnabled: 'camEnabled',
+  canSpeak: 'canSpeak',
+  handRaised: 'handRaised',
+  isViewOnly: 'isViewOnly',
+  chatMutedUntil: 'chatMutedUntil',
   active: 'active',
   joinedAt: 'joinedAt',
   leftAt: 'leftAt'
@@ -192,6 +205,7 @@ exports.Prisma.WatchPartyChatScalarFieldEnum = {
   senderAvatarUrl: 'senderAvatarUrl',
   kind: 'kind',
   body: 'body',
+  meta: 'meta',
   idempotencyKey: 'idempotencyKey',
   createdAt: 'createdAt'
 };
@@ -220,6 +234,11 @@ exports.Prisma.SortOrder = {
 };
 
 exports.Prisma.JsonNullValueInput = {
+  JsonNull: Prisma.JsonNull
+};
+
+exports.Prisma.NullableJsonNullValueInput = {
+  DbNull: Prisma.DbNull,
   JsonNull: Prisma.JsonNull
 };
 

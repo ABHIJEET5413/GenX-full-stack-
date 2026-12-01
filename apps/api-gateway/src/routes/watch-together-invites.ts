@@ -8,7 +8,7 @@ import {
 } from '@genx/shared-types';
 import type { AccessVerifier } from '../access-verifier.js';
 import type { MessagingServiceClient } from '../messaging-client.js';
-import { requireNormalUser, type ServiceForwardClient } from './helpers.js';
+import { requireNormalUser, requirePublicPostViewer, type ServiceForwardClient } from './helpers.js';
 
 export type WatchTogetherClients = {
   watchClient?: ServiceForwardClient | undefined;
@@ -65,14 +65,16 @@ export async function emitWatchRealtime(
   event: string,
   payload: Record<string, unknown>,
   targetUserIds?: string[],
+  broadcastLobby = false,
 ): Promise<void> {
   if (!messagingClient) return;
   await messagingClient
     .request('/internal/watch/broadcast', actorId, requestId, {
-      partyId,
+      ...(partyId ? { partyId } : {}),
       event,
       payload,
       ...(targetUserIds?.length ? { targetUserIds } : {}),
+      ...(broadcastLobby ? { broadcastLobby: true } : {}),
     })
     .catch(() => undefined);
 }
@@ -117,14 +119,9 @@ export const registerWatchInviteAndLeaveRoutes = (
       const skipped: Array<{ recipientId: string; reason: string }> = [];
 
       for (const recipientId of input.recipientIds) {
-        if (recipientId === identity.userId) {
-          skipped.push({ recipientId, reason: 'SELF_INVITE' });
-          continue;
-        }
+        if (recipientId === identity.userId) { skipped.push({ recipientId, reason: 'SELF_INVITE' }); continue; }
         if (userClient?.get) {
-          const rel = await userClient
-            .get(`/v1/relationships/can-interact/${encodeURIComponent(recipientId)}`, identity.userId, request.id)
-            .catch(() => null);
+          const rel = await userClient.get(`/v1/relationships/can-interact/${encodeURIComponent(recipientId)}`, identity.userId, request.id).catch(() => null);
           if (rel && rel.status === 200 && (rel.body as { allowed?: boolean } | null)?.allowed === false) {
             skipped.push({ recipientId, reason: 'BLOCKED' });
             continue;
@@ -132,16 +129,11 @@ export const registerWatchInviteAndLeaveRoutes = (
         }
         let policy: 'EVERYONE' | 'FOLLOWING' | 'NOBODY' = 'EVERYONE';
         if (trustClient?.get) {
-          const pRes = await trustClient
-            .get(`/v1/privacy/users/${encodeURIComponent(recipientId)}/watch-invite-policy`, identity.userId, request.id)
-            .catch(() => null);
+          const pRes = await trustClient.get(`/v1/privacy/users/${encodeURIComponent(recipientId)}/watch-invite-policy`, identity.userId, request.id).catch(() => null);
           const raw = (pRes?.body as { watchInvitePolicy?: string } | null)?.watchInvitePolicy;
           if (raw === 'NOBODY' || raw === 'FOLLOWING' || raw === 'EVERYONE') policy = raw;
         }
-        if (policy === 'NOBODY') {
-          skipped.push({ recipientId, reason: 'INVITE_POLICY_NOBODY' });
-          continue;
-        }
+        if (policy === 'NOBODY') { skipped.push({ recipientId, reason: 'INVITE_POLICY_NOBODY' }); continue; }
         policyByRecipient.set(recipientId, policy);
         allowedIds.push(recipientId);
       }
@@ -161,13 +153,8 @@ export const registerWatchInviteAndLeaveRoutes = (
         };
         const hostProfile = await resolveWatchUserSummary(userClient, mediaUrlSigner, identity.userId, request.id);
         let deliveryResults: Array<{
-          inviteId: string;
-          recipientId: string;
-          delivered: boolean;
-          reason?: string;
-          dmConversationId?: string;
-          dmMessageId?: string;
-          notificationId?: string;
+          inviteId: string; recipientId: string; delivered: boolean; reason?: string;
+          dmConversationId?: string; dmMessageId?: string; notificationId?: string;
         }> = [];
 
         if (messagingClient && body.invites.length > 0) {
@@ -182,18 +169,16 @@ export const registerWatchInviteAndLeaveRoutes = (
               expiresAt: body.invites[0]!.expiresAt,
               invites: body.invites.map((inv) => {
                 const targetId = inv.inviteeId ?? inv.recipientId ?? '';
-                return {
-                  inviteId: inv.id,
-                  recipientId: targetId,
-                  recipientPolicy: policyByRecipient.get(targetId) ?? 'EVERYONE',
-                };
+                return { inviteId: inv.id, recipientId: targetId, recipientPolicy: policyByRecipient.get(targetId) ?? 'EVERYONE' };
               }),
             })
             .catch(() => null);
           const parsed = (delRes?.body as { results?: typeof deliveryResults } | null)?.results ?? [];
           deliveryResults = parsed;
+          const deliveredTargets: string[] = [];
           for (const item of parsed) {
             if (item.delivered) {
+              deliveredTargets.push(item.recipientId);
               await watchClient
                 .request(`/v1/watch/invites/${encodeURIComponent(item.inviteId)}/refs`, identity.userId, request.id, {
                   dmConversationId: item.dmConversationId,
@@ -204,6 +189,13 @@ export const registerWatchInviteAndLeaveRoutes = (
             } else {
               skipped.push({ recipientId: item.recipientId, reason: item.reason ?? 'DELIVERY_FAILED' });
             }
+          }
+          if (deliveredTargets.length > 0) {
+            await emitWatchRealtime(messagingClient, identity.userId, request.id, '', 'watch:lobby-event', {
+              kind: 'INVITE_RECEIVED',
+              partyId: body.party.id,
+              atMs: Date.now(),
+            }, deliveredTargets, false);
           }
         }
         return reply.code(res.status).send({ ...body, delivered: deliveryResults, skipped });
@@ -232,35 +224,23 @@ export const registerWatchInviteAndLeaveRoutes = (
         });
         if (res.status >= 200 && res.status < 300 && res.body && typeof res.body === 'object') {
           const data = res.body as {
-            invite: {
-              id: string;
-              partyId: string;
-              inviteeId?: string;
-              recipientId?: string;
-              inviterId: string;
-              status: string;
-              dmConversationId?: string | null;
-              dmMessageId?: string | null;
-              notificationId?: string | null;
-            };
+            invite: { id: string; partyId: string; inviteeId?: string; recipientId?: string; inviterId: string; status: string; dmConversationId?: string | null; dmMessageId?: string | null; notificationId?: string | null };
             party?: Record<string, unknown>;
           };
-          await syncWatchInviteStatuses(messagingClient, identity.userId, request.id, [
-            {
-              inviteId: data.invite.id,
-              partyId: data.invite.partyId,
-              recipientId: data.invite.inviteeId ?? data.invite.recipientId ?? identity.userId,
-              hostId: data.invite.inviterId,
-              dmConversationId: data.invite.dmConversationId,
-              dmMessageId: data.invite.dmMessageId,
-              notificationId: data.invite.notificationId,
-              status: data.invite.status,
-            },
-          ]);
+          await syncWatchInviteStatuses(messagingClient, identity.userId, request.id, [{
+            inviteId: data.invite.id,
+            partyId: data.invite.partyId,
+            recipientId: data.invite.inviteeId ?? data.invite.recipientId ?? identity.userId,
+            hostId: data.invite.inviterId,
+            dmConversationId: data.invite.dmConversationId,
+            dmMessageId: data.invite.dmMessageId,
+            notificationId: data.invite.notificationId,
+            status: data.invite.status,
+          }]);
           if (data.party && data.invite.status === 'ACCEPTED') {
-            const payload = { userId: identity.userId, party: data.party, serverNowMs: Date.now() };
-            await emitWatchRealtime(messagingClient, identity.userId, request.id, data.invite.partyId, 'watch:member-joined', payload);
+            await emitWatchRealtime(messagingClient, identity.userId, request.id, data.invite.partyId, 'watch:member-joined', { userId: identity.userId, party: data.party, serverNowMs: Date.now() });
             await emitWatchRealtime(messagingClient, identity.userId, request.id, data.invite.partyId, 'watch:state', { party: data.party, serverNowMs: Date.now() });
+            await emitWatchRealtime(messagingClient, identity.userId, request.id, '', 'watch:lobby-event', { kind: 'UPSERT', partyId: data.invite.partyId, atMs: Date.now() }, undefined, true);
           }
         }
         return reply.code(res.status).send(res.body);
@@ -272,52 +252,32 @@ export const registerWatchInviteAndLeaveRoutes = (
 
   app.post('/v1/watch/parties/:partyId/leave', { schema: { params: watchPartyParamsSchema, body: watchLeaveRoomSchema } }, async (request, reply) => {
     if (!watchClient || !accessVerifier) return reply.code(503).send({ code: WATCH_DOWN, requestId: request.id });
-    const identity = await requireNormalUser(request, reply, accessVerifier);
+    const identity = await requirePublicPostViewer(request, reply, accessVerifier);
     if (!identity) return reply;
     const { partyId } = watchPartyParamsSchema.parse(request.params);
     try {
       const res = await watchClient.request(`/v1/watch/parties/${encodeURIComponent(partyId)}/leave`, identity.userId, request.id, request.body);
       if (res.status >= 200 && res.status < 300 && res.body && typeof res.body === 'object') {
         const out = res.body as {
-          party: Record<string, unknown>;
-          roomEnded: boolean;
-          newHostId: string | null;
-          expiredInvites: Array<{
-            id: string;
-            partyId: string;
-            inviteeId?: string;
-            recipientId?: string;
-            inviterId: string;
-            status: string;
-            dmConversationId?: string | null;
-            dmMessageId?: string | null;
-            notificationId?: string | null;
-          }>;
+          party: Record<string, unknown>; roomEnded: boolean; newHostId: string | null;
+          expiredInvites: Array<{ id: string; partyId: string; inviteeId?: string; recipientId?: string; inviterId: string; status: string; dmConversationId?: string | null; dmMessageId?: string | null; notificationId?: string | null }>;
         };
         if (out.expiredInvites?.length) {
-          await syncWatchInviteStatuses(
-            messagingClient,
-            identity.userId,
-            request.id,
-            out.expiredInvites.map((inv) => ({
-              inviteId: inv.id,
-              partyId: inv.partyId,
-              recipientId: inv.inviteeId ?? inv.recipientId ?? '',
-              hostId: inv.inviterId,
-              dmConversationId: inv.dmConversationId,
-              dmMessageId: inv.dmMessageId,
-              notificationId: inv.notificationId,
-              status: inv.status,
-            })),
-          );
+          await syncWatchInviteStatuses(messagingClient, identity.userId, request.id, out.expiredInvites.map((inv) => ({
+            inviteId: inv.id, partyId: inv.partyId, recipientId: inv.inviteeId ?? inv.recipientId ?? '',
+            hostId: inv.inviterId, dmConversationId: inv.dmConversationId, dmMessageId: inv.dmMessageId,
+            notificationId: inv.notificationId, status: inv.status,
+          })));
         }
         if (out.roomEnded) {
           await emitWatchRealtime(messagingClient, identity.userId, request.id, partyId, 'watch:room-ended', { partyId, party: out.party, serverNowMs: Date.now() });
+          await emitWatchRealtime(messagingClient, identity.userId, request.id, '', 'watch:lobby-event', { kind: 'REMOVE', partyId, atMs: Date.now() }, undefined, true);
         } else {
           if (out.newHostId) {
             await emitWatchRealtime(messagingClient, identity.userId, request.id, partyId, 'watch:host-transferred', { partyId, newHostId: out.newHostId, party: out.party });
           }
           await emitWatchRealtime(messagingClient, identity.userId, request.id, partyId, 'watch:member-left', { userId: identity.userId, party: out.party, serverNowMs: Date.now() });
+          await emitWatchRealtime(messagingClient, identity.userId, request.id, '', 'watch:lobby-event', { kind: 'UPSERT', partyId, atMs: Date.now() }, undefined, true);
         }
       }
       return reply.code(res.status).send(res.body);

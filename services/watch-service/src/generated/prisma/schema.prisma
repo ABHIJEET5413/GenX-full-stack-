@@ -16,10 +16,19 @@ model WatchParty {
   sourceType        String             @db.VarChar(16)
   sourceUrl         String
   isPrivate         Boolean            @default(true)
+  privacy           String             @default("PRIVATE") @db.VarChar(16)
   roomState         String             @default("ACTIVE") @db.VarChar(16)
   controlPolicy     String             @default("HOST_ONLY") @db.VarChar(16)
+  voicePolicy       String             @default("OPEN") @db.VarChar(24)
   locked            Boolean            @default(false)
+  slowModeSec       Int                @default(0)
+  chatFilterEnabled Boolean            @default(true)
   theme             String             @default("MIDNIGHT") @db.VarChar(24)
+  tags              Json               @default("[]")
+  language          String             @default("en") @db.VarChar(16)
+  shareCode         String?            @unique @db.VarChar(32)
+  activeMemberCount Int                @default(1)
+  chatClearedAt     DateTime?
   livekitRoomName   String?
   queue             Json               @default("[]")
   status            String             @default("PAUSED") @db.VarChar(16)
@@ -38,21 +47,27 @@ model WatchParty {
 
   @@index([createdAt, id])
   @@index([roomState, lastActivityAt])
+  @@index([roomState, privacy, activeMemberCount, createdAt, id])
+  @@index([roomState, privacy, createdAt, id])
 }
 
 model WatchPartyMember {
-  partyId     String     @db.Uuid
-  userId      String     @db.Uuid
-  role        String     @default("GUEST") @db.VarChar(16)
-  username    String?    @db.VarChar(40)
-  displayName String?    @db.VarChar(80)
-  avatarUrl   String?
-  micEnabled  Boolean    @default(false)
-  camEnabled  Boolean    @default(false)
-  active      Boolean    @default(true)
-  joinedAt    DateTime   @default(now())
-  leftAt      DateTime?
-  party       WatchParty @relation(fields: [partyId], references: [id], onDelete: Cascade)
+  partyId        String     @db.Uuid
+  userId         String     @db.Uuid
+  role           String     @default("GUEST") @db.VarChar(16)
+  username       String?    @db.VarChar(40)
+  displayName    String?    @db.VarChar(80)
+  avatarUrl      String?
+  micEnabled     Boolean    @default(false)
+  camEnabled     Boolean    @default(false)
+  canSpeak       Boolean    @default(false)
+  handRaised     Boolean    @default(false)
+  isViewOnly     Boolean    @default(false)
+  chatMutedUntil DateTime?
+  active         Boolean    @default(true)
+  joinedAt       DateTime   @default(now())
+  leftAt         DateTime?
+  party          WatchParty @relation(fields: [partyId], references: [id], onDelete: Cascade)
 
   @@id([partyId, userId])
   @@index([userId, joinedAt])
@@ -99,6 +114,7 @@ model WatchPartyChat {
   senderAvatarUrl   String?
   kind              String     @default("TEXT") @db.VarChar(16)
   body              String
+  meta              Json?
   idempotencyKey    String     @db.Uuid
   createdAt         DateTime   @default(now())
   party             WatchParty @relation(fields: [partyId], references: [id], onDelete: Cascade)

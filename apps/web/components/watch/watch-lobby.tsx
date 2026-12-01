@@ -1,253 +1,324 @@
 'use client';
 
-import { useState } from 'react';
-import { Lock, Play, Plus, RefreshCw, Tv, Users } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Bell, Plus, RefreshCw, Search, Sparkles, Users, WifiOff, X } from 'lucide-react';
+import { useToast } from '@genx/ui-kit';
+import { retainSharedSocket, subscribeSharedSocket } from '../../lib/dm-socket-bus';
 import { formatApiError } from '../../lib/error-messages';
 import {
   watchApi,
-  type WatchControlPolicy,
+  type WatchLobbyResponseDto,
+  type WatchLobbySort,
   type WatchPartyStateDto,
-  type WatchRoomTheme,
+  type WatchPartySummaryDto,
+  type WatchYouTubeSearchItemDto,
 } from '../../lib/watch-api';
-import { parseYouTubeVideoId, youtubeThumbUrl } from '../../lib/watch-sync';
 import { useLocale } from '../app-providers';
+import { WatchCreateModal } from './watch-create-modal';
+import { WatchLobbyCard } from './watch-lobby-card';
+import { WatchLobbyPublicSection } from './watch-lobby-public';
 import s from './watch-lobby.module.css';
 
-const STARTER_VIDEOS = [
-  { label: 'Lofi Beats', url: 'https://www.youtube.com/watch?v=jfKfPfyJRdk', title: 'Lofi Hip Hop Radio — Beats to Study/Relax' },
-  { label: 'Big Buck Bunny 4K', url: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ', title: 'Big Buck Bunny 60fps 4K' },
-  { label: 'YouTube Demo', url: 'https://www.youtube.com/watch?v=M7lc1UVf-VE', title: 'YouTube Developers Live' },
-] as const;
-
 export function WatchLobby({
-  parties,
-  loading,
-  onRefresh,
+  myUserId,
+  isAnonymous,
+  backendReady,
   onCreated,
   onOpenRoom,
 }: {
-  parties: WatchPartyStateDto[];
-  loading: boolean;
-  onRefresh: () => void;
+  myUserId: string | null;
+  isAnonymous: boolean;
+  backendReady: boolean;
   onCreated: (party: WatchPartyStateDto) => void;
-  onOpenRoom: (partyId: string) => void;
+  onOpenRoom: (partyId: string, inviteId?: string) => void;
 }) {
   const { tr } = useLocale();
-  const [title, setTitle] = useState('');
-  const [sourceUrl, setSourceUrl] = useState<string>(STARTER_VIDEOS[1].url);
-  const [videoTitle, setVideoTitle] = useState<string>(STARTER_VIDEOS[1].title);
-  const [controlPolicy, setControlPolicy] = useState<WatchControlPolicy>('HOST_ONLY');
-  const [theme, setTheme] = useState<WatchRoomTheme>('MIDNIGHT');
-  const [creating, setCreating] = useState(false);
-  const [error, setError] = useState('');
+  const { addToast } = useToast();
 
-  const parsedVideoId = parseYouTubeVideoId(sourceUrl);
-  const previewThumb = youtubeThumbUrl(parsedVideoId);
+  const [lobby, setLobby] = useState<WatchLobbyResponseDto | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [offline, setOffline] = useState(false);
 
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!parsedVideoId) {
-      setError('Please paste a valid YouTube link or 11-character video ID.');
-      return;
-    }
-    setError('');
-    setCreating(true);
+  const [publicItems, setPublicItems] = useState<WatchPartySummaryDto[]>([]);
+  const [publicCursor, setPublicCursor] = useState<string | undefined>(undefined);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [tagFilter, setTagFilter] = useState('ALL');
+  const [langFilter, setLangFilter] = useState('ALL');
+  const [sortBy, setSortBy] = useState<WatchLobbySort>('ACTIVE');
+  const [publicSearch, setPublicSearch] = useState('');
+
+  const [ytQuery, setYtQuery] = useState('');
+  const [ytResults, setYtResults] = useState<WatchYouTubeSearchItemDto[]>([]);
+  const [ytSearching, setYtSearching] = useState(false);
+
+  const [createOpen, setCreateOpen] = useState(false);
+  const [pickedVideo, setPickedVideo] = useState<WatchYouTubeSearchItemDto | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const lastEventAtRef = useRef<number>(0);
+
+  const hasCustomPublicFilters = tagFilter !== 'ALL' || langFilter !== 'ALL' || sortBy !== 'ACTIVE' || publicSearch.trim().length > 0;
+
+  const fetchLobby = useCallback(async (silent = false) => {
+    if (!backendReady || !myUserId) return;
+    if (!silent) setLoading(true);
+    setLoadError('');
     try {
-      const party = await watchApi.createParty({
-        title: title.trim() || tr('watch.roomTitlePlaceholder'),
-        sourceUrl: sourceUrl.trim(),
-        videoTitle: videoTitle.trim() || 'YouTube Video',
-        controlPolicy,
-        theme,
-      });
-      onCreated(party);
+      const data = await watchApi.getLobby();
+      setLobby(data);
+      if (!hasCustomPublicFilters) {
+        setPublicItems(data.publicRooms);
+        setPublicCursor(data.publicNextCursor);
+      }
+      if (lastEventAtRef.current > 0) {
+        document.documentElement.dataset.watchLobbyLatencyMs = String(Date.now() - lastEventAtRef.current);
+        lastEventAtRef.current = 0;
+      }
     } catch (err: unknown) {
-      setError(formatApiError(err) || 'Could not create watch room.');
+      setLoadError(formatApiError(err) || 'Could not load Watch Together lobby.');
     } finally {
-      setCreating(false);
+      if (!silent) setLoading(false);
     }
+  }, [backendReady, myUserId, hasCustomPublicFilters]);
+
+  const fetchFilteredPublic = useCallback(async (cursor?: string, append = false) => {
+    if (!backendReady || !myUserId) return;
+    if (append) setLoadingMore(true);
+    try {
+      const page = await watchApi.listPublic({
+        ...(cursor ? { cursor } : {}),
+        limit: 18,
+        sort: sortBy,
+        tag: tagFilter,
+        language: langFilter,
+        q: publicSearch.trim(),
+      });
+      setPublicItems((prev) => (append ? [...prev, ...page.items] : page.items));
+      setPublicCursor(page.nextCursor);
+    } catch { /* keep previous */ }
+    finally { if (append) setLoadingMore(false); }
+  }, [backendReady, myUserId, sortBy, tagFilter, langFilter, publicSearch]);
+
+  useEffect(() => {
+    const syncOnline = () => setOffline(typeof navigator !== 'undefined' && !navigator.onLine);
+    syncOnline();
+    window.addEventListener('online', syncOnline);
+    window.addEventListener('offline', syncOnline);
+    return () => { window.removeEventListener('online', syncOnline); window.removeEventListener('offline', syncOnline); };
+  }, []);
+
+  useEffect(() => { void fetchLobby(false); }, [fetchLobby]);
+
+  useEffect(() => {
+    if (!hasCustomPublicFilters) return;
+    const t = window.setTimeout(() => void fetchFilteredPublic(undefined, false), 180);
+    return () => window.clearTimeout(t);
+  }, [hasCustomPublicFilters, fetchFilteredPublic]);
+
+  useEffect(() => {
+    if (!myUserId || !backendReady) return;
+    const release = retainSharedSocket(myUserId);
+    const unsub = subscribeSharedSocket((sock) => {
+      if (!sock) return;
+      const subscribe = () => sock.emit('watch:lobby-subscribe');
+      if (sock.connected) subscribe();
+      let timer: number | null = null;
+      const scheduleRefresh = (ev?: { atMs?: number }) => {
+        if (ev?.atMs) lastEventAtRef.current = ev.atMs;
+        if (timer) window.clearTimeout(timer);
+        timer = window.setTimeout(() => {
+          void fetchLobby(true);
+          if (hasCustomPublicFilters) void fetchFilteredPublic(undefined, false);
+        }, 120);
+      };
+      sock.on('connect', subscribe);
+      sock.on('watch:lobby-event', scheduleRefresh);
+      sock.on('watch:invite-updated', scheduleRefresh);
+      return () => {
+        if (timer) window.clearTimeout(timer);
+        sock.emit('watch:lobby-unsubscribe');
+        sock.off('connect', subscribe);
+        sock.off('watch:lobby-event', scheduleRefresh);
+        sock.off('watch:invite-updated', scheduleRefresh);
+      };
+    });
+    return () => { unsub(); release(); };
+  }, [myUserId, backendReady, fetchLobby, fetchFilteredPublic, hasCustomPublicFilters]);
+
+  useEffect(() => {
+    const q = ytQuery.trim();
+    if (!q || isAnonymous) { setYtResults([]); return; }
+    let cancelled = false;
+    setYtSearching(true);
+    const timer = window.setTimeout(() => {
+      void watchApi.searchYouTube(q, 6)
+        .then((res) => { if (!cancelled) setYtResults(res.items ?? []); })
+        .catch(() => { if (!cancelled) setYtResults([]); })
+        .finally(() => { if (!cancelled) setYtSearching(false); });
+    }, 220);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [ytQuery, isAnonymous]);
+
+  const handleIgnoreInvite = async (inviteId: string) => {
+    setBusyId(inviteId);
+    try {
+      await watchApi.respondInvite(inviteId, 'IGNORE');
+      addToast('info', 'Invite ignored.');
+      void fetchLobby(true);
+    } catch (err: unknown) {
+      addToast('error', formatApiError(err) || 'Could not ignore invite.');
+    } finally { setBusyId(null); }
   };
+
+  const handleEndMyRoom = async (partyId: string) => {
+    setBusyId(partyId);
+    try {
+      await watchApi.leaveParty(partyId, true);
+      addToast('info', 'Room ended.');
+      void fetchLobby(true);
+    } catch { /* ignore */ }
+    finally { setBusyId(null); }
+  };
+
+  const invited = lobby?.invited ?? [];
+  const myRooms = lobby?.myRooms ?? [];
+  const friendsWatching = lobby?.friendsWatching ?? [];
+  const livePublicCount = lobby?.livePublicCount ?? publicItems.length;
 
   return (
     <div className={s.shell} data-testid="watch-lobby">
-      <section className={s.hero}>
-        <div className={s.badgeRow}>
-          <span className={s.heroBadge}>
-            <Lock size={12} aria-hidden="true" />
-            {tr('watch.title')} · {tr('watch.tag')}
-          </span>
-          <span className={s.capNote}>{tr('watch.roomCapacityNote')}</span>
+      {offline && (
+        <div role="status" className={s.emptyPanel} style={{ padding: 14, flexDirection: 'row', display: 'flex', justifyContent: 'center' }}>
+          <WifiOff size={16} /> <span>You appear to be offline. Live rooms will resume when your connection returns.</span>
         </div>
-        <h1 className={s.heroTitle}>{tr('watch.title')}</h1>
-        <p className={s.heroSub}>{tr('watch.subtitle')}</p>
-      </section>
+      )}
 
-      <div className={s.grid}>
-        <form className={s.card} onSubmit={(e) => void handleCreate(e)} data-testid="watch-create-form">
-          <h2 className={s.cardTitle}>
-            <Plus size={18} aria-hidden="true" />
-            {tr('watch.createRoom')}
-          </h2>
-
-          <div className={s.field}>
-            <label className={s.label} htmlFor="watch-room-title">{tr('watch.roomTitleLabel')}</label>
-            <input
-              id="watch-room-title"
-              className={s.input}
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder={tr('watch.roomTitlePlaceholder')}
-              maxLength={140}
-              data-testid="watch-room-title-input"
-            />
+      <section className={s.hero}>
+        <div className={s.heroTop}>
+          <div className={s.heroTitleWrap}>
+            <div className={s.liveRow}>
+              <span className={s.livePill}><span className={s.liveDot} />{livePublicCount} {tr('watch.liveNowCount')}</span>
+              {isAnonymous && <span className={s.pillDark}>{tr('watch.guestViewOnlyBadge')}</span>}
+            </div>
+            <h1 className={s.heroTitle}>{tr('watch.title')}</h1>
+            <p className={s.heroSub}>{tr('watch.lobbySubtitle')}</p>
           </div>
 
-          <div className={s.field}>
-            <label className={s.label} htmlFor="watch-youtube-url">{tr('watch.youtubeUrlLabel')}</label>
-            <input
-              id="watch-youtube-url"
-              className={s.input}
-              value={sourceUrl}
-              onChange={(e) => {
-                setSourceUrl(e.target.value);
-                setVideoTitle('YouTube Video');
-              }}
-              placeholder={tr('watch.youtubeUrlPlaceholder')}
-              required
-              data-testid="watch-youtube-url-input"
-            />
-            <div className={s.starterRow}>
-              {STARTER_VIDEOS.map((item) => (
-                <button
-                  key={item.url}
-                  type="button"
-                  className={s.starterChip}
-                  onClick={() => {
-                    setSourceUrl(item.url);
-                    setVideoTitle(item.title);
-                  }}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {parsedVideoId && previewThumb && (
-            <div className={s.previewBox}>
-              <img src={previewThumb} alt={videoTitle} className={s.previewThumb} />
-              <div className={s.previewMeta}>
-                <span className={s.previewId}>YouTube · {parsedVideoId}</span>
-                <span>{videoTitle}</span>
-              </div>
-            </div>
-          )}
-
-          <div className={s.field}>
-            <span className={s.label}>{tr('watch.controlPolicyLabel')}</span>
-            <div className={s.segmented} role="radiogroup" aria-label={tr('watch.controlPolicyLabel')}>
-              <button
-                type="button"
-                className={`${s.segBtn} ${controlPolicy === 'HOST_ONLY' ? s.segBtnActive : ''}`}
-                onClick={() => setControlPolicy('HOST_ONLY')}
-              >
-                {tr('watch.controlHostOnly')}
-              </button>
-              <button
-                type="button"
-                className={`${s.segBtn} ${controlPolicy === 'EVERYONE' ? s.segBtnActive : ''}`}
-                onClick={() => setControlPolicy('EVERYONE')}
-              >
-                {tr('watch.controlEveryone')}
-              </button>
-            </div>
-          </div>
-
-          <div className={s.field}>
-            <span className={s.label}>{tr('watch.themeLabel')}</span>
-            <div className={s.themeGrid} role="radiogroup" aria-label={tr('watch.themeLabel')}>
-              {([
-                ['MIDNIGHT', 'watch.themeMidnight'],
-                ['CINEMA', 'watch.themeCinema'],
-                ['SUNSET', 'watch.themeSunset'],
-                ['LOFI', 'watch.themeLofi'],
-              ] as const).map(([val, key]) => (
-                <button
-                  key={val}
-                  type="button"
-                  className={`${s.segBtn} ${theme === val ? s.segBtnActive : ''}`}
-                  onClick={() => setTheme(val)}
-                >
-                  {tr(key)}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {error && <div className={s.errorText} role="alert">{error}</div>}
-
-          <button type="submit" className={s.createBtn} disabled={creating || !parsedVideoId} data-testid="watch-create-submit">
-            <Play size={16} fill="currentColor" aria-hidden="true" />
-            {creating ? tr('watch.creating') : tr('watch.createRoom')}
-          </button>
-        </form>
-
-        <section className={s.card} aria-label={tr('watch.activeRooms')}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <h2 className={s.cardTitle}>
-              <Tv size={18} aria-hidden="true" />
-              {tr('watch.activeRooms')}
-            </h2>
-            <button
-              type="button"
-              className={s.starterChip}
-              onClick={onRefresh}
-              disabled={loading}
-              aria-label="Refresh rooms"
-            >
-              <RefreshCw size={13} aria-hidden="true" />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <button type="button" className={s.ghostBtn} onClick={() => void fetchLobby(false)} aria-label="Refresh lobby" data-testid="watch-lobby-refresh">
+              <RefreshCw size={15} />
+            </button>
+            <button type="button" className={s.startBtn} disabled={isAnonymous} onClick={() => { setPickedVideo(null); setCreateOpen(true); }} data-testid="watch-open-create-btn">
+              <Plus size={18} aria-hidden="true" /> {tr('watch.startRoom')}
             </button>
           </div>
+        </div>
 
-          {parties.length === 0 ? (
-            <div className={s.emptyBox} data-testid="watch-empty-rooms">
-              <Tv size={30} strokeWidth={1.6} aria-hidden="true" />
-              <strong>{tr('watch.emptyRoomsTitle')}</strong>
-              <p>{tr('watch.emptyRoomsDesc')}</p>
+        {!isAnonymous && (
+          <div>
+            <div className={s.searchBarWrap}>
+              <Search size={17} style={{ opacity: 0.6 }} aria-hidden="true" />
+              <input className={s.searchInput} value={ytQuery} onChange={(e) => setYtQuery(e.target.value)} placeholder={tr('watch.lobbySearchYtPlaceholder')} aria-label={tr('watch.lobbySearchYtPlaceholder')} data-testid="watch-lobby-yt-search" />
+              {ytQuery && (
+                <button type="button" className={s.ghostBtn} style={{ height: 30, padding: '0 9px' }} onClick={() => setYtQuery('')} aria-label="Clear search"><X size={13} /></button>
+              )}
+            </div>
+            {ytQuery.trim().length > 0 && (
+              <div className={s.ytResultsTray} data-testid="watch-lobby-yt-results">
+                {ytSearching && ytResults.length === 0 ? (
+                  <span style={{ fontSize: '0.8rem', color: 'rgba(255,255,255,0.65)', padding: 8 }}>Searching YouTube…</span>
+                ) : (
+                  ytResults.map((vid) => (
+                    <button key={vid.videoId} type="button" className={s.ytPickCard} onClick={() => { setPickedVideo(vid); setCreateOpen(true); }} data-testid={`watch-lobby-yt-item-${vid.videoId}`}>
+                      <img src={vid.thumbnailUrl} alt={vid.title} className={s.ytPickThumb} />
+                      <div className={s.ytPickMeta}>
+                        <span className={s.ytPickTitle}>{vid.title}</span>
+                        <span className={s.ytPickChan}>{vid.channelTitle} · {tr('watch.startWithVideo')}</span>
+                      </div>
+                    </button>
+                  ))
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </section>
+
+      {loadError && (
+        <div role="alert" className={s.emptyPanel} data-testid="watch-lobby-error">
+          <strong>{loadError}</strong>
+          <button type="button" className={s.ghostBtn} onClick={() => void fetchLobby(false)}><RefreshCw size={14} /> {tr('explore.retry')}</button>
+        </div>
+      )}
+
+      {!isAnonymous && invited.length > 0 && (
+        <section className={s.section} aria-label={tr('watch.invitedSection')} data-testid="watch-section-invited">
+          <div className={s.sectionHead}>
+            <h2 className={s.sectionTitle}><Bell size={18} color="#ff2e93" aria-hidden="true" /> {tr('watch.invitedSection')} <span className={s.countChip}>{invited.length}</span></h2>
+          </div>
+          <div className={s.cardsGrid}>
+            {invited.map((room) => (
+              <WatchLobbyCard key={room.id} room={room} variant="invited" busy={busyId === room.myInviteId} onJoin={(r) => onOpenRoom(r.id, r.myInviteId ?? undefined)} onIgnore={(invId) => void handleIgnoreInvite(invId)} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {!isAnonymous && myRooms.length > 0 && (
+        <section className={s.section} aria-label={tr('watch.myRoomsSection')} data-testid="watch-section-mine">
+          <div className={s.sectionHead}>
+            <h2 className={s.sectionTitle}><Sparkles size={18} color="#a78bfa" aria-hidden="true" /> {tr('watch.myRoomsSection')} <span className={s.countChip}>{myRooms.length}</span></h2>
+          </div>
+          <div className={s.cardsGrid}>
+            {myRooms.map((room) => (
+              <WatchLobbyCard key={room.id} room={room} variant="mine" busy={busyId === room.id} onJoin={(r) => onOpenRoom(r.id)} onEndMine={(id) => void handleEndMyRoom(id)} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {!isAnonymous && (
+        <section className={s.section} aria-label={tr('watch.friendsSection')} data-testid="watch-section-friends">
+          <div className={s.sectionHead}>
+            <h2 className={s.sectionTitle}><Users size={18} color="#38bdf8" aria-hidden="true" /> {tr('watch.friendsSection')} <span className={s.countChip}>{friendsWatching.length}</span></h2>
+          </div>
+          {loading && !lobby ? (
+            <div className={s.cardsGrid}><div className={s.skeletonCard} /><div className={s.skeletonCard} /></div>
+          ) : friendsWatching.length === 0 ? (
+            <div className={s.emptyPanel} style={{ padding: '22px 18px' }} data-testid="watch-friends-empty">
+              <span style={{ fontSize: '0.86rem', color: 'rgba(226,232,240,0.74)' }}>{tr('watch.friendsEmpty')}</span>
             </div>
           ) : (
-            <div className={s.roomList}>
-              {parties.map((party) => {
-                const thumb = youtubeThumbUrl(party.videoId);
-                return (
-                  <div key={party.id} className={s.roomItem} data-testid={`watch-room-item-${party.id}`}>
-                    {thumb ? (
-                      <img src={thumb} alt={party.videoTitle} className={s.roomThumb} />
-                    ) : (
-                      <div className={s.roomThumb} />
-                    )}
-                    <div className={s.roomInfo}>
-                      <span className={s.roomName}>{party.title}</span>
-                      <span className={s.roomMeta}>
-                        <Users size={12} aria-hidden="true" />
-                        {party.memberCount}/{party.limits?.maxParticipants ?? 12} · {party.status}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      className={s.enterBtn}
-                      onClick={() => onOpenRoom(party.id)}
-                      data-testid={`watch-enter-room-${party.id}`}
-                    >
-                      {tr('watch.inviteJoin')}
-                    </button>
-                  </div>
-                );
-              })}
+            <div className={s.cardsGrid}>
+              {friendsWatching.map((room) => (
+                <WatchLobbyCard key={room.id} room={room} variant="friends" onJoin={(r) => onOpenRoom(r.id)} />
+              ))}
             </div>
           )}
         </section>
-      </div>
+      )}
+
+      <WatchLobbyPublicSection
+        publicItems={publicItems}
+        publicCursor={publicCursor}
+        loading={loading}
+        hasLoadedOnce={Boolean(lobby)}
+        loadingMore={loadingMore}
+        isAnonymous={isAnonymous}
+        tagFilter={tagFilter}
+        langFilter={langFilter}
+        sortBy={sortBy}
+        publicSearch={publicSearch}
+        onTagChange={setTagFilter}
+        onLangChange={setLangFilter}
+        onSortChange={setSortBy}
+        onSearchChange={setPublicSearch}
+        onLoadMore={() => void fetchFilteredPublic(publicCursor, true)}
+        onOpenCreate={() => { setPickedVideo(null); setCreateOpen(true); }}
+        onOpenRoom={(id) => onOpenRoom(id)}
+      />
+
+      <WatchCreateModal open={createOpen} initialVideo={pickedVideo} onClose={() => setCreateOpen(false)} onCreated={onCreated} />
     </div>
   );
 }

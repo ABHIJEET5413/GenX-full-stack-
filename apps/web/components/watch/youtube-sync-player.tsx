@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Maximize2, Minimize2, Pause, Play, RefreshCw, SkipForward, Volume2, VolumeX } from 'lucide-react';
+import { Loader2, Pause, Volume2 } from 'lucide-react';
 import type { WatchPartyStateDto, WatchPlaybackStatus } from '../../lib/watch-api';
 import {
   computeExpectedPositionSec,
@@ -12,6 +12,7 @@ import {
 import { useLocale } from '../app-providers';
 import { YouTubeErrorOverlay } from './youtube-error-overlay';
 import { loadYouTubeIframeApi, type YTPlayerInstance } from './youtube-iframe-loader';
+import { YouTubePlayerControls } from './youtube-player-controls';
 import s from './youtube-sync-player.module.css';
 
 export function YouTubeSyncPlayer({
@@ -53,8 +54,8 @@ export function YouTubeSyncPlayer({
   clockDeltaRef.current = clockDeltaMs;
   const onMetricsRef = useRef(onMetricsUpdate);
   onMetricsRef.current = onMetricsUpdate;
-  const [ytStateCode, setYtStateCode] = useState(-1);
 
+  const [ytStateCode, setYtStateCode] = useState(-1);
   const [ytReady, setYtReady] = useState(false);
   const [fallbackMode, setFallbackMode] = useState(false);
   const [autoplayMuted, setAutoplayMuted] = useState(false);
@@ -63,9 +64,9 @@ export function YouTubeSyncPlayer({
   const [durationSec, setDurationSec] = useState(600);
   const [driftMs, setDriftMs] = useState(0);
   const [muted, setMuted] = useState(false);
+  const [upNextCountdown, setUpNextCountdown] = useState<number | null>(null);
 
   const fallbackPosRef = useRef<number>(party.effectivePositionMs / 1000);
-
   const effectiveVol = Math.max(0, Math.min(1, muted ? 0 : videoVolume * (autoDuck && anyoneSpeaking ? 0.55 : 1)));
 
   useEffect(() => {
@@ -82,6 +83,18 @@ export function YouTubeSyncPlayer({
       else if (!autoplayMuted) p.unMute();
     } catch { /* player transitioning */ }
   }, [effectiveVol, ytReady, autoplayMuted]);
+
+  // Smooth "Up Next" countdown when video finishes and queue has items.
+  useEffect(() => {
+    if (upNextCountdown === null) return;
+    if (upNextCountdown <= 0) {
+      setUpNextCountdown(null);
+      if (canControl && partyRef.current.queue.length > 0) onPlayNextQueue();
+      return;
+    }
+    const id = window.setTimeout(() => setUpNextCountdown((c) => (c !== null ? c - 1 : null)), 1000);
+    return () => window.clearTimeout(id);
+  }, [upNextCountdown, canControl, onPlayNextQueue]);
 
   const applyAuthority = useCallback((forceSnap: boolean) => {
     const cur = partyRef.current;
@@ -104,6 +117,7 @@ export function YouTubeSyncPlayer({
       if (cur.videoId && loadedVideoRef.current !== cur.videoId) {
         loadedVideoRef.current = cur.videoId;
         setYtErrorCode(null);
+        setUpNextCountdown(null);
         if (cur.status === 'PLAYING') p.loadVideoById({ videoId: cur.videoId, startSeconds: expectedSec });
         else p.cueVideoById({ videoId: cur.videoId, startSeconds: expectedSec });
       }
@@ -190,20 +204,17 @@ export function YouTubeSyncPlayer({
               setFallbackMode(false);
             },
             onStateChange: (e) => {
-              if (e.data === 0 && canControl && partyRef.current.queue.length > 0) {
-                onPlayNextQueue();
+              setYtStateCode(e.data);
+              if (e.data === 0 && partyRef.current.queue.length > 0) {
+                setUpNextCountdown(4);
               }
             },
-            onError: (e) => {
-              setYtErrorCode(e.data);
-            },
+            onError: (e) => { setYtErrorCode(e.data); },
           },
         });
         playerRef.current = player;
       })
-      .catch(() => {
-        if (!disposed) setFallbackMode(true);
-      });
+      .catch(() => { if (!disposed) setFallbackMode(true); });
 
     return () => {
       disposed = true;
@@ -218,8 +229,8 @@ export function YouTubeSyncPlayer({
     lastVersionRef.current = party.version;
     if (versionChanged) {
       setYtErrorCode(null);
-      const serverNow = Date.now() + clockDeltaRef.current;
-      fallbackPosRef.current = computeExpectedPositionSec(party, serverNow);
+      setUpNextCountdown(null);
+      fallbackPosRef.current = computeExpectedPositionSec(party, Date.now() + clockDeltaRef.current);
     }
     applyAuthority(versionChanged);
   }, [party, applyAuthority]);
@@ -243,8 +254,7 @@ export function YouTubeSyncPlayer({
 
   const handleTogglePlay = () => {
     if (!canControl) return;
-    const nextStatus: WatchPlaybackStatus = party.status === 'PLAYING' ? 'PAUSED' : 'PLAYING';
-    onSyncCommand({ status: nextStatus, positionMs: currentPosMs() });
+    onSyncCommand({ status: party.status === 'PLAYING' ? 'PAUSED' : 'PLAYING', positionMs: currentPosMs() });
   };
 
   const handleSeek = (nextSec: number) => {
@@ -261,6 +271,7 @@ export function YouTubeSyncPlayer({
   };
 
   const thumb = youtubeThumbUrl(party.videoId);
+  const nextQueued = party.queue[0] ?? null;
 
   return (
     <div
@@ -290,9 +301,34 @@ export function YouTubeSyncPlayer({
 
       <div className={s.clickShield} onDoubleClick={onToggleFullscreen} onClick={handleTogglePlay} />
 
-      {party.status === 'PAUSED' && !ytErrorCode && (
-        <div className={s.waitingPill}>
-          {canControl ? 'Paused · Click or press Space to play' : tr('watch.waitingForHost')}
+      {!ytErrorCode && (party.status === 'PAUSED' || ytStateCode === 3) && controlsVisible && (
+        <div className={s.statusWhisper} data-testid="watch-status-whisper">
+          {ytStateCode === 3 ? (
+            <><Loader2 size={13} className="spin" /> Buffering synced stream…</>
+          ) : canControl ? (
+            <><Pause size={12} /> Paused · Space to play</>
+          ) : (
+            <><Pause size={12} /> {tr('watch.waitingForHost')}</>
+          )}
+        </div>
+      )}
+
+      {upNextCountdown !== null && nextQueued && (
+        <div className={s.upNextCard} onClick={(e) => e.stopPropagation()} data-testid="watch-up-next-card">
+          <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#f9a8d4' }}>
+            UP NEXT IN {upNextCountdown}s
+          </span>
+          <strong style={{ fontSize: '0.86rem' }}>{nextQueued.title}</strong>
+          <div style={{ display: 'flex', gap: 8 }}>
+            {canControl && (
+              <button type="button" className={s.swapBtn} style={{ height: 32, flex: 1 }} onClick={() => { setUpNextCountdown(null); onPlayNextQueue(); }}>
+                Play now
+              </button>
+            )}
+            <button type="button" className={s.skipBtn} style={{ height: 32 }} onClick={() => setUpNextCountdown(null)}>
+              Cancel
+            </button>
+          </div>
         </div>
       )}
 
@@ -322,74 +358,28 @@ export function YouTubeSyncPlayer({
         />
       )}
 
-      <div className={`${s.controlsBar} ${!controlsVisible ? s.controlsHidden : ''}`} onClick={(e) => e.stopPropagation()}>
-        <div className={s.scrubberRow}>
-          <input
-            type="range"
-            min={0}
-            max={Math.max(10, Math.floor(durationSec))}
-            value={Math.min(Math.floor(displaySec), Math.max(10, Math.floor(durationSec)))}
-            disabled={!canControl}
-            onChange={(e) => handleSeek(Number(e.target.value))}
-            className={s.scrubber}
-            aria-label="Seek video"
-            data-testid="watch-seek-slider"
-          />
-          <span className={s.clock}>
-            {formatWatchClock(displaySec)} / {formatWatchClock(durationSec)}
-          </span>
-        </div>
-
-        <div className={s.btnRow}>
-          <div className={s.btnGroup}>
-            <button
-              type="button"
-              className={s.ctrlBtn}
-              disabled={!canControl}
-              onClick={handleTogglePlay}
-              aria-label={party.status === 'PLAYING' ? 'Pause' : 'Play'}
-              data-testid="watch-play-pause-btn"
-            >
-              {party.status === 'PLAYING' ? <Pause size={15} /> : <Play size={15} fill="currentColor" />}
-              {party.status === 'PLAYING' ? 'Pause' : 'Play'}
-            </button>
-
-            {canControl && party.queue.length > 0 && (
-              <button type="button" className={s.ctrlBtn} onClick={onPlayNextQueue} data-testid="watch-next-queue-btn">
-                <SkipForward size={15} />
-              </button>
-            )}
-
-            <button type="button" className={s.ctrlBtn} onClick={() => setMuted((m) => !m)} aria-label="Toggle video audio">
-              {muted || effectiveVol === 0 ? <VolumeX size={15} /> : <Volume2 size={15} />}
-            </button>
-            <input
-              type="range"
-              min={0}
-              max={100}
-              value={Math.round(effectiveVol * 100)}
-              onChange={(e) => {
-                const v = Number(e.target.value) / 100;
-                setMuted(v === 0);
-                setAutoplayMuted(false);
-                try { playerRef.current?.unMute(); playerRef.current?.setVolume(Number(e.target.value)); } catch { /* ignore */ }
-              }}
-              className={s.volSlider}
-              aria-label={tr('watch.videoVolume')}
-            />
-          </div>
-
-          <div className={s.btnGroup}>
-            <button type="button" className={s.ctrlBtn} onClick={() => applyAuthority(true)} data-testid="watch-resync-btn">
-              <RefreshCw size={13} aria-hidden="true" /> {tr('watch.syncResync')}
-            </button>
-            <button type="button" className={s.ctrlBtn} onClick={onToggleFullscreen} aria-label={isFullscreen ? tr('watch.exitFullscreen') : tr('watch.enterFullscreen')} data-testid="watch-fullscreen-btn">
-              {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
-              {isFullscreen ? tr('watch.exitFullscreen') : tr('watch.enterFullscreen')}
-            </button>
-          </div>
-        </div>
-      </div>
+      <YouTubePlayerControls
+        controlsVisible={controlsVisible}
+        canControl={canControl}
+        status={party.status}
+        hasQueue={party.queue.length > 0}
+        displaySec={displaySec}
+        durationSec={durationSec}
+        muted={muted}
+        effectiveVol={effectiveVol}
+        isFullscreen={isFullscreen}
+        onSeek={handleSeek}
+        onTogglePlay={handleTogglePlay}
+        onPlayNextQueue={onPlayNextQueue}
+        onToggleMute={() => setMuted((m) => !m)}
+        onVolumeChange={(pct) => {
+          setMuted(pct === 0);
+          setAutoplayMuted(false);
+          try { playerRef.current?.unMute(); playerRef.current?.setVolume(pct); } catch { /* ignore */ }
+        }}
+        onResync={() => applyAuthority(true)}
+        onToggleFullscreen={onToggleFullscreen}
+      />
     </div>
   );
 }

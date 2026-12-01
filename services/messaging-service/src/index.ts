@@ -108,6 +108,7 @@ const app = buildApp({
     onWatchBroadcast: (ev) => {
       if (ioRef) {
         const extras = (ev.targetUserIds ?? []).map((uid) => `user:${uid}`);
+        if (ev.broadcastLobby) extras.push('watch:lobby');
         broadcastWatchEvent(ioRef as never, ev.partyId, ev.event, ev.payload, extras);
       }
     },

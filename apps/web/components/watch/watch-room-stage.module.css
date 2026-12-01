@@ -4,13 +4,13 @@
   z-index: 900;
   display: flex;
   flex-direction: column;
-  background: #070811;
+  background: #06070f;
   color: #f4f4fb;
   overflow: hidden;
 }
 
 .themeMidnight {
-  background: radial-gradient(circle at 15% 15%, #191734, #070811 72%);
+  background: radial-gradient(circle at 18% 15%, #1d183b, #06070f 72%);
 }
 
 .themeCinema {
@@ -18,25 +18,22 @@
 }
 
 .themeSunset {
-  background: radial-gradient(circle at 80% 10%, #311428, #0b0812 72%);
+  background: radial-gradient(circle at 80% 10%, #36152c, #0a0712 72%);
 }
 
 .themeLofi {
-  background: radial-gradient(circle at 20% 85%, #162333, #090c16 74%);
+  background: radial-gradient(circle at 20% 85%, #162638, #080b15 74%);
 }
 
 .topBar {
   position: relative;
   z-index: 35;
   min-height: 54px;
-  padding: 8px 14px;
+  padding: 10px 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  background: rgba(8, 10, 18, 0.86);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   transition: opacity 0.25s ease, transform 0.25s ease;
 }
 
@@ -45,8 +42,7 @@
   top: 0;
   left: 0;
   right: 0;
-  background: linear-gradient(180deg, rgba(6, 7, 14, 0.88), transparent);
-  border-bottom: none;
+  background: linear-gradient(180deg, rgba(5, 6, 13, 0.86), rgba(5, 6, 13, 0.25) 75%, transparent);
 }
 
 .topBarHidden {
@@ -59,16 +55,32 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .roomTitle {
-  font-size: 0.94rem;
+  font-size: 0.92rem;
   font-weight: 800;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 240px;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+}
+
+.privacyPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(11, 12, 24, 0.72);
+  backdrop-filter: blur(10px);
+  color: #f8fafc;
+  font-size: 0.71rem;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .syncPill {
@@ -78,34 +90,53 @@
   padding: 3px 9px;
   border-radius: 999px;
   font-family: var(--font-mono, monospace);
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 700;
-  background: rgba(52, 211, 153, 0.14);
-  color: #34d399;
+  background: rgba(16, 185, 129, 0.16);
+  backdrop-filter: blur(8px);
+  color: #6ee7b7;
   border: 1px solid rgba(52, 211, 153, 0.35);
 }
 
 .syncWarn {
   background: rgba(251, 191, 36, 0.16);
-  color: #fbbf24;
-  border-color: rgba(251, 191, 36, 0.4);
+  color: #fde68a;
+  border-color: rgba(251, 191, 36, 0.42);
 }
 
 .actionsGroup {
   display: flex;
   align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.iconTopBtn {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(11, 12, 24, 0.72);
+  backdrop-filter: blur(10px);
+  color: #fff;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.iconTopBtn:hover {
+  background: rgba(255, 255, 255, 0.16);
 }
 
 .barBtn {
   height: 34px;
-  padding: 0 11px;
-  border-radius: 10px;
+  padding: 0 12px;
+  border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.15);
-  background: rgba(255, 255, 255, 0.07);
+  background: rgba(11, 12, 24, 0.74);
+  backdrop-filter: blur(10px);
   color: #fff;
-  font-size: 0.78rem;
+  font-size: 0.77rem;
   font-weight: 700;
   cursor: pointer;
   display: inline-flex;
@@ -113,25 +144,33 @@
   gap: 6px;
 }
 
-.barBtn:hover {
-  background: rgba(255, 255, 255, 0.14);
-}
-
-.barBtnActive {
-  border-color: rgba(52, 211, 153, 0.6);
-  background: rgba(52, 211, 153, 0.2);
-  color: #a7f3d0;
-}
-
 .inviteBtn {
   border: none;
   background: linear-gradient(135deg, #ff2e93, #8b5cf6);
+  box-shadow: 0 8px 20px rgba(255, 46, 147, 0.34);
 }
 
 .leaveBtn {
-  border-color: rgba(248, 113, 113, 0.45);
-  background: rgba(248, 113, 113, 0.16);
+  border-color: rgba(248, 113, 113, 0.42);
+  background: rgba(127, 29, 29, 0.45);
   color: #fecaca;
+}
+
+.unreadDot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #ff2e93;
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .barBtnLabel {
@@ -142,26 +181,26 @@
   display: inline-flex;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 680px) {
   .topBar {
     min-height: 48px;
-    padding: 6px 10px;
+    padding: 8px 10px;
     gap: 6px;
   }
   .roomTitle {
-    max-width: 110px;
-    font-size: 0.84rem;
+    max-width: 112px;
+    font-size: 0.82rem;
   }
   .syncPill {
     display: none;
   }
-  .actionsGroup {
-    gap: 4px;
-    flex-wrap: nowrap;
-  }
   .barBtn {
     height: 32px;
-    padding: 0 8px;
+    padding: 0 9px;
+  }
+  .iconTopBtn {
+    width: 32px;
+    height: 32px;
   }
   .barBtnLabel,
   .shortcutsBtn {
@@ -192,20 +231,32 @@
 
 .noticeBanner {
   position: absolute;
-  top: 62px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 36;
-  padding: 7px 14px;
-  border-radius: 999px;
-  background: rgba(15, 16, 28, 0.92);
-  border: 1px solid rgba(251, 191, 36, 0.45);
+  top: 58px;
+  left: 14px;
+  z-index: 32;
+  max-width: min(380px, calc(100% - 190px));
+  padding: 5px 11px;
+  border-radius: 12px;
+  background: rgba(15, 16, 28, 0.86);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(251, 191, 36, 0.36);
   color: #fde68a;
-  font-size: 0.78rem;
-  font-weight: 700;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.35;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
+}
+
+@media (max-width: 680px) {
+  .noticeBanner {
+    top: 52px;
+    left: 10px;
+    max-width: calc(100% - 130px);
+    font-size: 0.66rem;
+    padding: 4px 8px;
+  }
 }
 
 .endedCard {

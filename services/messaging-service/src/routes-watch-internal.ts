@@ -54,30 +54,36 @@ const statusUpdateSchema = z
 
 const broadcastSchema = z
   .object({
-    partyId: z.string().uuid(),
+    partyId: z.string().uuid().optional(),
     event: z.enum([
       'watch:state',
       'watch:chat',
+      'watch:chat-cleared',
       'watch:reaction',
+      'watch:effect',
       'watch:member-joined',
       'watch:member-left',
       'watch:member-media',
+      'watch:hand-updated',
       'watch:queue-updated',
       'watch:settings-updated',
+      'watch:privacy-updated',
       'watch:host-transferred',
       'watch:kicked',
       'watch:muted-by-host',
       'watch:room-ended',
       'watch:invite-updated',
+      'watch:lobby-event',
     ]),
     payload: z.record(z.string(), z.unknown()),
-    targetUserIds: z.array(z.string().uuid()).max(20).optional(),
+    targetUserIds: z.array(z.string().uuid()).max(50).optional(),
+    broadcastLobby: z.boolean().optional(),
   })
   .strict();
 
 export type WatchInternalHooks = {
   onDmSent?: ((payload: SentDmEventPayload) => void) | undefined;
-  onWatchBroadcast?: ((event: { partyId: string; event: WatchRealtimeEventType; payload: Record<string, unknown>; targetUserIds?: string[] }) => void) | undefined;
+  onWatchBroadcast?: ((event: { partyId: string; event: WatchRealtimeEventType; payload: Record<string, unknown>; targetUserIds?: string[]; broadcastLobby?: boolean }) => void) | undefined;
   onWatchInviteUpdated?: ((item: WatchInviteStatusUpdateItem) => void) | undefined;
 };
 
@@ -129,10 +135,11 @@ export const registerWatchInternalRoutes = (
     if (!actorId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
     const body = broadcastSchema.parse(request.body);
     deps.hooks?.onWatchBroadcast?.({
-      partyId: body.partyId,
+      partyId: body.partyId ?? '',
       event: body.event,
       payload: body.payload,
       ...(body.targetUserIds ? { targetUserIds: body.targetUserIds } : {}),
+      ...(body.broadcastLobby ? { broadcastLobby: true } : {}),
     });
     return reply.code(200).send({ ok: true });
   });

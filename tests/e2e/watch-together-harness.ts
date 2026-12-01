@@ -89,6 +89,16 @@ export async function startWatchTogetherHarness(ports = { gateway: 4190, watch: 
 
   const blockedPairs = new Set<string>([`${TEST_USERS.alice.id}:${TEST_USERS.eve.id}`]);
   const isBlocked = (a: string, b: string) => blockedPairs.has(`${a}:${b}`) || blockedPairs.has(`${b}:${a}`);
+  // Alice follows Bob (so Bob sees Alice's FRIENDS rooms and can join them; Charlie is a stranger).
+  const followingEdges: Array<[string, string]> = [
+    [TEST_USERS.alice.id, TEST_USERS.bob.id],
+    [TEST_USERS.bob.id, TEST_USERS.alice.id],
+  ];
+  const getWatchCtx = (uid: string) => ({
+    followerIds: followingEdges.filter(([, to]) => to === uid).map(([from]) => from),
+    followingIds: followingEdges.filter(([from]) => from === uid).map(([, to]) => to),
+    blockedUserIds: Object.values(TEST_USERS).filter((u) => u.id !== uid && isBlocked(uid, u.id)).map((u) => u.id),
+  });
 
   // 1. Real watch-service with in-memory repository (zero prod DB contact).
   const watchRepo = new MemoryWatchRepository();
@@ -133,8 +143,15 @@ export async function startWatchTogetherHarness(ports = { gateway: 4190, watch: 
       cb?.({ ok: true });
     });
     bindWatchSocketHandlers(socket, async (userId, partyId) => {
+      const u = USERS_BY_ID.get(userId);
+      const ctx = getWatchCtx(userId);
       const r = await fetch(`http://127.0.0.1:${ports.watch}/v1/watch/parties/${encodeURIComponent(partyId)}`, {
-        headers: { 'x-genx-user-id': userId },
+        headers: {
+          'x-genx-user-id': userId,
+          'x-genx-account-type': u?.accountType ?? 'NORMAL',
+          ...(ctx.followerIds.length ? { 'x-genx-friend-host-ids': ctx.followerIds.join(',') } : {}),
+          ...(ctx.blockedUserIds.length ? { 'x-genx-blocked-ids': ctx.blockedUserIds.join(',') } : {}),
+        },
       });
       return r.ok;
     });
@@ -316,9 +333,10 @@ export async function startWatchTogetherHarness(ports = { gateway: 4190, watch: 
   });
 
   msgApp.post('/internal/watch/broadcast', async (req) => {
-    const b = req.body as { partyId: string; event: WatchRealtimeEventType; payload: Record<string, unknown>; targetUserIds?: string[] };
+    const b = req.body as { partyId?: string; event: WatchRealtimeEventType; payload: Record<string, unknown>; targetUserIds?: string[]; broadcastLobby?: boolean };
     const extras = (b.targetUserIds ?? []).map((uid) => `user:${uid}`);
-    broadcastWatchEvent(io as never, b.partyId, b.event, b.payload, extras);
+    if (b.broadcastLobby) extras.push('watch:lobby');
+    broadcastWatchEvent(io as never, b.partyId ?? '', b.event, b.payload, extras);
     return { ok: true };
   });
 
@@ -360,6 +378,9 @@ export async function startWatchTogetherHarness(ports = { gateway: 4190, watch: 
   const userClient = {
     request: async () => ({ status: 200, body: { ok: true } }),
     get: async (path: string, viewerId: string) => {
+      if (path === '/v1/relationships/watch-context') {
+        return { status: 200, body: getWatchCtx(viewerId) };
+      }
       if (path.startsWith('/v1/relationships/can-interact/')) {
         const target = decodeURIComponent(path.split('/').pop() ?? '');
         return { status: 200, body: { allowed: !isBlocked(viewerId, target) } };

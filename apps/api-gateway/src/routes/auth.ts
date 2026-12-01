@@ -17,7 +17,7 @@ import type { AuthServiceClient, AuthServiceResult } from '../auth-client.js';
 import { InMemoryRateLimiter } from '@genx/resilience';
 import type { UserServiceClient } from '../user-client.js';
 import { appendAvatarVersion } from './avatar-gw.js';
-import { requireNormalUser } from './helpers.js';
+import { requireNormalUser, requirePublicPostViewer } from './helpers.js';
 
 type AuthRouteDeps = {
   authClient: AuthServiceClient;
@@ -112,7 +112,7 @@ export const registerAuthRoutes = (app: FastifyInstance, { authClient, accessVer
     if (!accessVerifier || !authClient.get) {
       return reply.code(503).send({ code: 'AUTH_SESSIONS_UNAVAILABLE', requestId: request.id });
     }
-    const identity = await requireNormalUser(request, reply, accessVerifier);
+    const identity = await requirePublicPostViewer(request, reply, accessVerifier);
     if (!identity) return reply;
     try {
       const result = await authClient.get('/v1/auth/socket-token', identity.userId, request.id, identity.sessionId);

@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { WatchChatMessageDto, WatchReactionEmoji } from '../../lib/watch-api';
+import type { WatchChatMessageDto, WatchMemberDto, WatchReactionEmoji } from '../../lib/watch-api';
 import { useLocale } from '../app-providers';
+import { WatchCommandMenu } from './watch-command-menu';
 import s from './watch-floating-chat.module.css';
 
 export type FloatingReactionItem = {
@@ -28,16 +29,22 @@ const isEditableElement = (target: EventTarget | null): boolean => {
 export function WatchFloatingChat({
   enabled,
   isFullscreen,
+  isViewOnly,
   controlsVisible,
   floatingMessages,
   reactions,
+  members,
+  unlockedSecrets,
   onSendChat,
 }: {
   enabled: boolean;
   isFullscreen: boolean;
+  isViewOnly?: boolean;
   controlsVisible: boolean;
   floatingMessages: FloatingMessageItem[];
   reactions: FloatingReactionItem[];
+  members: WatchMemberDto[];
+  unlockedSecrets: string[];
   onSendChat: (body: string) => Promise<void> | void;
 }) {
   const { tr } = useLocale();
@@ -47,7 +54,7 @@ export function WatchFloatingChat({
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || isViewOnly) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (composerOpen) {
@@ -59,18 +66,19 @@ export function WatchFloatingChat({
         return;
       }
       if (isEditableElement(e.target)) return;
-      // Only intercept single printable chars when in fullscreen (or explicit 't'/'T' shortcut anytime!)
       const isSingleChar = e.key.length === 1 && !/\s/.test(e.key);
-      const shouldOpen = (isFullscreen && isSingleChar && e.key !== '?') || (!isFullscreen && (e.key === 't' || e.key === 'T'));
+      const shouldOpen =
+        (isFullscreen && isSingleChar && e.key !== '?') ||
+        (!isFullscreen && (e.key === 't' || e.key === 'T' || e.key === '/'));
       if (!shouldOpen) return;
       e.preventDefault();
       setComposerOpen(true);
-      setDraft(isFullscreen ? e.key : '');
+      setDraft(isFullscreen || e.key === '/' ? e.key : '');
       window.setTimeout(() => inputRef.current?.focus(), 0);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [composerOpen, enabled, isFullscreen]);
+  }, [composerOpen, enabled, isFullscreen, isViewOnly]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -93,7 +101,7 @@ export function WatchFloatingChat({
     <div className={s.overlay} aria-live="polite" data-testid="watch-floating-overlay">
       <div
         className={s.messagesStack}
-        style={composerOpen ? { bottom: 152 } : undefined}
+        style={composerOpen ? { bottom: 162 } : isFullscreen && controlsVisible && !isViewOnly ? { bottom: 170 } : { bottom: 138 }}
         data-testid="watch-floating-messages"
       >
         {floatingMessages.slice(-5).map((msg) => (
@@ -104,35 +112,50 @@ export function WatchFloatingChat({
         ))}
       </div>
 
-      {composerOpen && (
-        <div className={s.composerWrap} onClick={(e) => e.stopPropagation()} data-testid="watch-floating-composer">
-          <form className={s.composerForm} onSubmit={(e) => void handleSubmit(e)}>
-            <input
-              ref={inputRef}
-              className={s.composerInput}
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Escape') {
-                  e.preventDefault();
-                  setComposerOpen(false);
-                  setDraft('');
-                }
+      {composerOpen && !isViewOnly && (
+        <div className={s.composerWrap} style={{ bottom: 100 }} onClick={(e) => e.stopPropagation()} data-testid="watch-floating-composer">
+          <div style={{ position: 'relative' }}>
+            <WatchCommandMenu
+              draft={draft}
+              members={members}
+              unlockedSecrets={unlockedSecrets}
+              onSelectCommand={(spec) => {
+                setDraft(spec.acceptsText ? `/${spec.command} ` : `/${spec.command}`);
+                inputRef.current?.focus();
               }}
-              placeholder={tr('watch.floatingChatPlaceholder')}
-              maxLength={500}
-              autoFocus
-              data-testid="watch-floating-input"
+              onSelectMention={(username) => {
+                setDraft((prev) => prev.replace(/@[a-zA-Z0-9_]*$/, `@${username} `));
+                inputRef.current?.focus();
+              }}
             />
-            <button type="submit" className={s.composerSend} disabled={!draft.trim() || sending} data-testid="watch-floating-send">
-              Send
-            </button>
-          </form>
+            <form className={s.composerForm} onSubmit={(e) => void handleSubmit(e)}>
+              <input
+                ref={inputRef}
+                className={s.composerInput}
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') {
+                    e.preventDefault();
+                    setComposerOpen(false);
+                    setDraft('');
+                  }
+                }}
+                placeholder={tr('watch.floatingChatPlaceholder')}
+                maxLength={500}
+                autoFocus
+                data-testid="watch-floating-input"
+              />
+              <button type="submit" className={s.composerSend} disabled={!draft.trim() || sending} data-testid="watch-floating-send">
+                Send
+              </button>
+            </form>
+          </div>
         </div>
       )}
 
-      {isFullscreen && controlsVisible && !composerOpen && (
-        <div className={s.hint}>{tr('watch.floatingChatHint')}</div>
+      {isFullscreen && controlsVisible && !composerOpen && !isViewOnly && (
+        <div className={s.hint} style={{ bottom: 138 }}>{tr('watch.floatingChatHint')}</div>
       )}
 
       <div className={s.reactionsLayer} aria-hidden="true">

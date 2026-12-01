@@ -3,8 +3,8 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Spinner, useToast } from '@genx/ui-kit';
-import { useAuth, useLocale } from '../../components/app-providers';
-import { AppShell, LockedFeatureNotice } from '../../components/app-shell';
+import { useAuth } from '../../components/app-providers';
+import { AppShell } from '../../components/app-shell';
 import { WatchLobby } from '../../components/watch/watch-lobby';
 import { WatchRoomStage } from '../../components/watch/watch-room-stage';
 import { formatApiError } from '../../lib/error-messages';
@@ -15,15 +15,14 @@ function WatchTogetherContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { authStatus, user } = useAuth();
-  const { tr } = useLocale();
   const { addToast } = useToast();
 
   const roomParam = searchParams.get('room');
   const inviteParam = searchParams.get('invite');
-  const isNormal = authStatus === 'authenticated' && user?.accountType === 'NORMAL';
+  const codeParam = searchParams.get('code');
+  const isAuthed = authStatus === 'authenticated' && Boolean(user);
+  const isAnonymous = user?.accountType === 'ANONYMOUS';
 
-  const [parties, setParties] = useState<WatchPartyStateDto[]>([]);
-  const [loadingList, setLoadingList] = useState(false);
   const [activeParty, setActiveParty] = useState<WatchPartyStateDto | null>(null);
   const [joiningRoom, setJoiningRoom] = useState(false);
   const [joinError, setJoinError] = useState('');
@@ -32,21 +31,8 @@ function WatchTogetherContent() {
   const activePartyIdRef = useRef<string | null>(null);
   const exitingRef = useRef(false);
 
-  const loadParties = useCallback(async () => {
-    if (!isNormal) return;
-    setLoadingList(true);
-    try {
-      const page = await watchApi.listParties(20);
-      setParties(page.items ?? []);
-    } catch {
-      setParties([]);
-    } finally {
-      setLoadingList(false);
-    }
-  }, [isNormal]);
-
   useEffect(() => {
-    if (!isNormal) return;
+    if (!isAuthed) return;
     const ac = new AbortController();
     void ensurePlayBackendReady({
       signal: ac.signal,
@@ -54,14 +40,12 @@ function WatchTogetherContent() {
         setBackendStatus(st);
         setWakeSec(sec);
       },
-    }).then((ready) => {
-      if (ready && !ac.signal.aborted) void loadParties();
     });
     return () => ac.abort();
-  }, [isNormal, loadParties]);
+  }, [isAuthed]);
 
   useEffect(() => {
-    if (!isNormal || !roomParam) {
+    if (!isAuthed || !roomParam) {
       exitingRef.current = false;
       activePartyIdRef.current = null;
       setActiveParty(null);
@@ -71,7 +55,7 @@ function WatchTogetherContent() {
     }
     if (backendStatus === 'checking' || backendStatus === 'waking') return;
     if (exitingRef.current) return;
-    if (activePartyIdRef.current === roomParam && !inviteParam) {
+    if (activePartyIdRef.current === roomParam && !inviteParam && !codeParam) {
       setJoiningRoom(false);
       return;
     }
@@ -81,7 +65,7 @@ function WatchTogetherContent() {
 
     const enter = async () => {
       try {
-        if (inviteParam) {
+        if (inviteParam && !isAnonymous) {
           const accepted = await watchApi.respondInvite(inviteParam, 'ACCEPT');
           if (!cancelled && accepted.party) {
             activePartyIdRef.current = accepted.party.id;
@@ -91,14 +75,15 @@ function WatchTogetherContent() {
             return;
           }
         }
-        const joined = await watchApi.joinParty(roomParam);
+        const joined = await watchApi.joinParty(roomParam, codeParam ?? undefined);
         if (!cancelled) {
           activePartyIdRef.current = joined.id;
           setActiveParty(joined);
+          if (codeParam) router.replace(`/watch?room=${encodeURIComponent(joined.id)}`);
         }
       } catch (err: unknown) {
         if (!cancelled) {
-          const msg = formatApiError(err) || 'You need a valid invite to enter this private room.';
+          const msg = formatApiError(err) || 'You do not have access to this Watch Together room.';
           setJoinError(msg);
           addToast('error', msg);
         }
@@ -108,7 +93,7 @@ function WatchTogetherContent() {
     };
     void enter();
     return () => { cancelled = true; };
-  }, [isNormal, backendStatus, roomParam, inviteParam, router, addToast]);
+  }, [isAuthed, isAnonymous, backendStatus, roomParam, inviteParam, codeParam, router, addToast]);
 
   const handleExitToLobby = useCallback(() => {
     exitingRef.current = true;
@@ -117,16 +102,7 @@ function WatchTogetherContent() {
     setJoiningRoom(false);
     setJoinError('');
     router.replace('/watch');
-    void loadParties();
-  }, [router, loadParties]);
-
-  if (authStatus === 'authenticated' && user?.accountType === 'ANONYMOUS') {
-    return (
-      <AppShell>
-        <LockedFeatureNotice />
-      </AppShell>
-    );
-  }
+  }, [router]);
 
   if (activeParty && user) {
     return (
@@ -134,6 +110,7 @@ function WatchTogetherContent() {
         initialParty={activeParty}
         myUserId={user.id}
         myDisplayName={user.name || user.username || 'You'}
+        isAnonymous={isAnonymous}
         onExitToLobby={handleExitToLobby}
       />
     );
@@ -142,9 +119,9 @@ function WatchTogetherContent() {
   return (
     <AppShell>
       {joiningRoom ? (
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, padding: '80px 16px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, padding: '80px 16px' }} data-testid="watch-joining-state">
           <Spinner />
-          <span style={{ fontSize: '0.9rem', color: 'var(--muted)' }}>Joining private Watch Together room…</span>
+          <span style={{ fontSize: '0.9rem', color: 'var(--muted)' }}>Joining Watch Together room…</span>
         </div>
       ) : (
         <>
@@ -153,7 +130,8 @@ function WatchTogetherContent() {
               role="status"
               data-testid="watch-backend-wake-banner"
               style={{
-                marginBottom: 14,
+                margin: '12px auto 0',
+                maxWidth: 1272,
                 padding: '11px 16px',
                 borderRadius: 14,
                 border: '1px solid rgba(139, 92, 246, 0.4)',
@@ -175,7 +153,8 @@ function WatchTogetherContent() {
               role="alert"
               data-testid="watch-join-error"
               style={{
-                marginBottom: 14,
+                margin: '12px auto 0',
+                maxWidth: 1272,
                 padding: '12px 16px',
                 borderRadius: 14,
                 border: '1px solid rgba(248, 113, 113, 0.4)',
@@ -189,16 +168,21 @@ function WatchTogetherContent() {
             </div>
           )}
           <WatchLobby
-            parties={parties}
-            loading={loadingList}
-            onRefresh={() => void loadParties()}
+            myUserId={user?.id ?? null}
+            isAnonymous={isAnonymous}
+            backendReady={backendStatus !== 'checking' && backendStatus !== 'waking'}
             onCreated={(party) => {
               exitingRef.current = false;
               activePartyIdRef.current = party.id;
               setActiveParty(party);
               router.push(`/watch?room=${encodeURIComponent(party.id)}`);
             }}
-            onOpenRoom={(partyId) => router.push(`/watch?room=${encodeURIComponent(partyId)}`)}
+            onOpenRoom={(partyId, inviteId) => {
+              const url = inviteId
+                ? `/watch?room=${encodeURIComponent(partyId)}&invite=${encodeURIComponent(inviteId)}`
+                : `/watch?room=${encodeURIComponent(partyId)}`;
+              router.push(url);
+            }}
           />
         </>
       )}

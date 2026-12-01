@@ -109,7 +109,16 @@ export function WatchInvitePicker({
     <div className={s.backdrop} role="dialog" aria-modal="true" aria-label={tr('watch.inviteModalTitle')} data-testid="watch-invite-modal">
       <div className={s.modal}>
         <div className={s.header}>
-          <h2 className={s.title}>{tr('watch.inviteModalTitle')}</h2>
+          <div style={{ display: 'grid', gap: 3 }}>
+            <h2 className={s.title}>{tr('watch.inviteModalTitle')}</h2>
+            <span style={{ fontSize: '0.73rem', color: 'rgba(241,245,249,0.68)' }}>
+              {party.privacy === 'PUBLIC'
+                ? 'Public room — anyone can join from the lobby or DM invite'
+                : party.privacy === 'FRIENDS'
+                  ? 'Friends room — people you follow or invite can join'
+                  : 'Private room — only invited people can enter'}
+            </span>
+          </div>
           <button type="button" className={s.closeBtn} onClick={onClose} aria-label={tr('upload.close')}>
             <X size={16} aria-hidden="true" />
           </button>

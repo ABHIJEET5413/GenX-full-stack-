@@ -1,6 +1,8 @@
 'use client';
 
-type ApiFailure = { code?: string; message?: string };
+import type { WatchEffectKind } from './watch-commands';
+
+type ApiFailure = { code?: string; message?: string; retryAfterSeconds?: number };
 
 const watchBaseUrl = (): string =>
   typeof window !== 'undefined' && typeof window.location?.origin === 'string'
@@ -30,17 +32,40 @@ async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
     throw Object.assign(new Error(err.code ?? err.message ?? 'REQUEST_FAILED'), {
       status: response.status,
       serverMessage: err.message,
+      retryAfterSeconds: err.retryAfterSeconds,
       payload: body,
     });
   }
   return body as T;
 }
 
+export type WatchRoomPrivacy = 'PRIVATE' | 'FRIENDS' | 'PUBLIC';
+export type WatchVoicePolicy = 'OPEN' | 'STAGE_APPROVAL' | 'HOST_MOD_ONLY';
+export type WatchMemberRole = 'HOST' | 'MODERATOR' | 'GUEST';
+export type WatchLobbySort = 'ACTIVE' | 'NEWEST' | 'RECENT';
 export type WatchControlPolicy = 'HOST_ONLY' | 'EVERYONE';
 export type WatchRoomTheme = 'MIDNIGHT' | 'CINEMA' | 'SUNSET' | 'LOFI';
 export type WatchInviteStatus = 'PENDING' | 'ACCEPTED' | 'IGNORED' | 'EXPIRED' | 'ROOM_ENDED';
 export type WatchPlaybackStatus = 'PLAYING' | 'PAUSED' | 'BUFFERING';
-export type WatchReactionEmoji = '🔥' | '😂' | '❤️' | '😮' | '👏' | '😭';
+export type WatchReactionEmoji = '🔥' | '😂' | '❤️' | '😮' | '👏' | '😭' | '🥰' | '🎉';
+export type WatchModerationAction =
+  | 'KICK'
+  | 'BAN'
+  | 'TRANSFER_HOST'
+  | 'MUTE_VOICE'
+  | 'MUTE_CHAT'
+  | 'PROMOTE_MOD'
+  | 'DEMOTE_MOD'
+  | 'APPROVE_SPEAKER'
+  | 'REVOKE_SPEAKER'
+  | 'CLEAR_CHAT';
+
+export type WatchAvatarPreviewDto = {
+  userId: string;
+  username: string;
+  displayName: string;
+  avatarUrl: string | null;
+};
 
 export type WatchQueueItemDto = {
   id: string;
@@ -49,6 +74,8 @@ export type WatchQueueItemDto = {
   title: string;
   addedBy: string;
   addedByName: string;
+  votes?: string[];
+  durationSec?: number;
 };
 
 export type WatchMemberDto = {
@@ -56,9 +83,13 @@ export type WatchMemberDto = {
   username: string;
   displayName: string;
   avatarUrl: string | null;
-  role: 'HOST' | 'GUEST';
+  role: WatchMemberRole;
   micEnabled: boolean;
   camEnabled: boolean;
+  canSpeak: boolean;
+  handRaised: boolean;
+  isViewOnly: boolean;
+  chatMutedUntil: string | null;
   active: boolean;
   joinedAt: string;
 };
@@ -85,11 +116,19 @@ export type WatchPartyStateDto = {
   sourceUrl: string;
   videoId: string | null;
   videoTitle: string;
+  isPrivate: boolean;
+  privacy: WatchRoomPrivacy;
   status: WatchPlaybackStatus;
   roomState: 'ACTIVE' | 'ENDED';
   controlPolicy: WatchControlPolicy;
+  voicePolicy: WatchVoicePolicy;
   locked: boolean;
+  slowModeSec: number;
+  chatFilterEnabled: boolean;
   theme: WatchRoomTheme;
+  tags: string[];
+  language: string;
+  shareCode: string | null;
   positionMs: number;
   effectivePositionMs: number;
   playbackRate: number;
@@ -97,6 +136,9 @@ export type WatchPartyStateDto = {
   version: number;
   queue: WatchQueueItemDto[];
   memberCount: number;
+  activeMicCount?: number;
+  activeCameraCount?: number;
+  skipVoteCount?: number;
   members: WatchMemberDto[];
   pendingInvites?: WatchInviteDto[];
   limits: {
@@ -109,6 +151,39 @@ export type WatchPartyStateDto = {
   endedAt: string | null;
 };
 
+export type WatchPartySummaryDto = Omit<WatchPartyStateDto, 'members' | 'pendingInvites'> & {
+  host: WatchAvatarPreviewDto;
+  participantPreviews: WatchAvatarPreviewDto[];
+  activeMicCount: number;
+  myInviteId?: string | null;
+  myInviteStatus?: WatchInviteStatus | null;
+  myInviteExpiresAt?: string | null;
+};
+
+export type WatchLobbyResponseDto = {
+  invited: WatchPartySummaryDto[];
+  myRooms: WatchPartySummaryDto[];
+  friendsWatching: WatchPartySummaryDto[];
+  publicRooms: WatchPartySummaryDto[];
+  publicNextCursor?: string;
+  livePublicCount: number;
+};
+
+export type WatchYouTubeSearchItemDto = {
+  videoId: string;
+  url: string;
+  title: string;
+  channelTitle: string;
+  thumbnailUrl: string;
+  category: string;
+  durationLabel?: string;
+};
+
+export type WatchYouTubeSearchResultDto = {
+  source: 'DIRECT_URL' | 'YOUTUBE_API' | 'CURATED_CATALOG';
+  items: WatchYouTubeSearchItemDto[];
+};
+
 export type WatchChatMessageDto = {
   id: string;
   partyId: string;
@@ -116,9 +191,22 @@ export type WatchChatMessageDto = {
   senderUsername: string;
   senderDisplayName: string;
   senderAvatarUrl: string | null;
-  kind: 'TEXT' | 'SYSTEM';
+  kind: 'TEXT' | 'SYSTEM' | 'EFFECT';
   body: string;
+  meta?: Record<string, unknown> | null;
   createdAt: string;
+};
+
+export type WatchEffectEventDto = {
+  id: string;
+  partyId: string;
+  senderId: string;
+  senderDisplayName: string;
+  command: WatchEffectKind;
+  arg: string;
+  secret: boolean;
+  createdAtMs: number;
+  chatMessage?: WatchChatMessageDto;
 };
 
 export type WatchLiveKitGrantDto = {
@@ -146,26 +234,44 @@ export type WatchInviteCardMeta = {
 export const watchApi = {
   serverTime: () => apiFetch<{ serverNowMs: number }>('/v1/watch/time'),
 
-  listParties: (limit = 20) =>
-    apiFetch<{ items: WatchPartyStateDto[]; nextCursor?: string }>(`/v1/watch/parties?limit=${limit}`),
+  getLobby: () => apiFetch<WatchLobbyResponseDto>('/v1/watch/lobby'),
 
-  getParty: (partyId: string) =>
-    apiFetch<WatchPartyStateDto>(`/v1/watch/parties/${encodeURIComponent(partyId)}`),
+  listPublic: (params: { cursor?: string; limit?: number; sort?: WatchLobbySort; tag?: string; language?: string; q?: string } = {}) => {
+    const qs = new URLSearchParams();
+    if (params.cursor) qs.set('cursor', params.cursor);
+    if (params.limit) qs.set('limit', String(params.limit));
+    if (params.sort) qs.set('sort', params.sort);
+    if (params.tag && params.tag !== 'ALL') qs.set('tag', params.tag);
+    if (params.language && params.language !== 'ALL') qs.set('language', params.language);
+    if (params.q?.trim()) qs.set('q', params.q.trim());
+    return apiFetch<{ items: WatchPartySummaryDto[]; nextCursor?: string }>(`/v1/watch/public?${qs.toString()}`);
+  },
+
+  searchYouTube: (q: string, limit = 10) =>
+    apiFetch<WatchYouTubeSearchResultDto>(`/v1/watch/youtube/search?q=${encodeURIComponent(q)}&limit=${limit}`),
+
+  listParties: (limit = 20) =>
+    apiFetch<{ items: WatchPartySummaryDto[]; nextCursor?: string }>(`/v1/watch/parties?limit=${limit}`),
+
+  getParty: (partyId: string, code?: string) =>
+    apiFetch<WatchPartyStateDto>(`/v1/watch/parties/${encodeURIComponent(partyId)}${code ? `?code=${encodeURIComponent(code)}` : ''}`),
 
   createParty: (input: {
     title: string;
     sourceUrl: string;
     videoTitle?: string;
+    privacy?: WatchRoomPrivacy;
     controlPolicy?: WatchControlPolicy;
+    voicePolicy?: WatchVoicePolicy;
     theme?: WatchRoomTheme;
+    tags?: string[];
+    language?: string;
+    slowModeSec?: number;
+    chatFilterEnabled?: boolean;
   }) =>
     apiFetch<WatchPartyStateDto>('/v1/watch/parties', {
       method: 'POST',
-      body: JSON.stringify({
-        sourceType: 'YOUTUBE',
-        ...input,
-        idempotencyKey: crypto.randomUUID(),
-      }),
+      body: JSON.stringify({ sourceType: 'YOUTUBE', ...input, idempotencyKey: crypto.randomUUID() }),
     }),
 
   sendInvites: (partyId: string, recipientIds: string[]) =>
@@ -182,50 +288,47 @@ export const watchApi = {
   respondInvite: (inviteId: string, action: 'ACCEPT' | 'IGNORE') =>
     apiFetch<{ invite: WatchInviteDto; party?: WatchPartyStateDto }>(
       `/v1/watch/invites/${encodeURIComponent(inviteId)}/respond`,
-      {
-        method: 'POST',
-        body: JSON.stringify({ action, idempotencyKey: crypto.randomUUID() }),
-      },
+      { method: 'POST', body: JSON.stringify({ action, idempotencyKey: crypto.randomUUID() }) },
     ),
 
-  joinParty: (partyId: string) =>
+  joinParty: (partyId: string, shareCode?: string) =>
     apiFetch<WatchPartyStateDto>(`/v1/watch/parties/${encodeURIComponent(partyId)}/join`, {
       method: 'POST',
-      body: JSON.stringify({}),
+      body: JSON.stringify(shareCode ? { shareCode } : {}),
     }),
 
   leaveParty: (partyId: string, endRoomForAll = false) =>
     apiFetch<{ party: WatchPartyStateDto; roomEnded: boolean; newHostId: string | null }>(
       `/v1/watch/parties/${encodeURIComponent(partyId)}/leave`,
-      {
-        method: 'POST',
-        body: JSON.stringify({ endRoomForAll }),
-      },
+      { method: 'POST', body: JSON.stringify({ endRoomForAll }) },
     ),
 
   syncPlayback: (
     partyId: string,
-    input: {
-      status: WatchPlaybackStatus;
-      positionMs: number;
-      playbackRate?: number;
-      expectedVersion: number;
-      sourceUrl?: string;
-      videoTitle?: string;
-    },
+    input: { status: WatchPlaybackStatus; positionMs: number; playbackRate?: number; expectedVersion: number; sourceUrl?: string; videoTitle?: string },
   ) =>
     apiFetch<WatchPartyStateDto>(`/v1/watch/parties/${encodeURIComponent(partyId)}/sync`, {
       method: 'POST',
-      body: JSON.stringify({
-        playbackRate: 1,
-        ...input,
-        idempotencyKey: crypto.randomUUID(),
-      }),
+      body: JSON.stringify({ playbackRate: 1, ...input, idempotencyKey: crypto.randomUUID() }),
     }),
 
   updateSettings: (
     partyId: string,
-    input: { title?: string; controlPolicy?: WatchControlPolicy; locked?: boolean; theme?: WatchRoomTheme },
+    input: {
+      title?: string;
+      privacy?: WatchRoomPrivacy;
+      evictUnauthorized?: boolean;
+      controlPolicy?: WatchControlPolicy;
+      voicePolicy?: WatchVoicePolicy;
+      locked?: boolean;
+      slowModeSec?: number;
+      chatFilterEnabled?: boolean;
+      theme?: WatchRoomTheme;
+      tags?: string[];
+      language?: string;
+      rotateShareCode?: boolean;
+      revokeShareCode?: boolean;
+    },
   ) =>
     apiFetch<WatchPartyStateDto>(`/v1/watch/parties/${encodeURIComponent(partyId)}/settings`, {
       method: 'POST',
@@ -234,7 +337,7 @@ export const watchApi = {
 
   mutateQueue: (
     partyId: string,
-    input: { action: 'ADD' | 'REMOVE' | 'PLAY_NEXT' | 'PLAY_ITEM'; url?: string; title?: string; itemId?: string; addedByName?: string },
+    input: { action: 'ADD' | 'REMOVE' | 'PLAY_NEXT' | 'PLAY_ITEM' | 'REORDER' | 'UPVOTE' | 'VOTE_SKIP'; url?: string; title?: string; itemId?: string; direction?: 'UP' | 'DOWN'; addedByName?: string },
   ) =>
     apiFetch<WatchPartyStateDto>(`/v1/watch/parties/${encodeURIComponent(partyId)}/queue`, {
       method: 'POST',
@@ -243,20 +346,29 @@ export const watchApi = {
 
   moderateMember: (
     partyId: string,
-    input: { targetUserId: string; action: 'KICK' | 'BAN' | 'TRANSFER_HOST' | 'MUTE_VOICE'; reason?: string },
+    input: { targetUserId?: string; action: WatchModerationAction; reason?: string; durationSec?: number },
   ) =>
-    apiFetch<{ party: WatchPartyStateDto; systemMessage: WatchChatMessageDto | null }>(
+    apiFetch<{ party: WatchPartyStateDto; systemMessage: WatchChatMessageDto | null; clearedChat?: boolean }>(
       `/v1/watch/parties/${encodeURIComponent(partyId)}/moderate`,
-      {
-        method: 'POST',
-        body: JSON.stringify({ ...input, idempotencyKey: crypto.randomUUID() }),
-      },
+      { method: 'POST', body: JSON.stringify({ ...input, idempotencyKey: crypto.randomUUID() }) },
     ),
 
   updateMediaState: (partyId: string, micEnabled: boolean, camEnabled: boolean) =>
     apiFetch<WatchPartyStateDto>(`/v1/watch/parties/${encodeURIComponent(partyId)}/media-state`, {
       method: 'POST',
       body: JSON.stringify({ micEnabled, camEnabled }),
+    }),
+
+  setHandRaised: (partyId: string, raised: boolean) =>
+    apiFetch<WatchPartyStateDto>(`/v1/watch/parties/${encodeURIComponent(partyId)}/hand`, {
+      method: 'POST',
+      body: JSON.stringify({ raised }),
+    }),
+
+  triggerEffect: (partyId: string, command: WatchEffectKind, arg?: string) =>
+    apiFetch<WatchEffectEventDto>(`/v1/watch/parties/${encodeURIComponent(partyId)}/effects`, {
+      method: 'POST',
+      body: JSON.stringify({ command, ...(arg ? { arg } : {}), idempotencyKey: crypto.randomUUID() }),
     }),
 
   requestLiveKitToken: (partyId: string) =>
@@ -277,7 +389,7 @@ export const watchApi = {
       body: JSON.stringify({ body, idempotencyKey: crypto.randomUUID() }),
     }),
 
-  listChat: (partyId: string, limit = 60) =>
+  listChat: (partyId: string, limit = 50) =>
     apiFetch<{ items: WatchChatMessageDto[]; nextCursor?: string }>(
       `/v1/watch/parties/${encodeURIComponent(partyId)}/chat?limit=${limit}`,
     ),

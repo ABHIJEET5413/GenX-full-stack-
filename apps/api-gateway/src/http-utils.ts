@@ -32,9 +32,10 @@ export class BaseHttpServiceClient {
     userId: string,
     requestId: string,
     body: unknown,
-    isTeen?: boolean
+    isTeen?: boolean,
+    extraHeaders?: Record<string, string>,
   ): Promise<ServiceResult> {
-    return this.sendWithBody('POST', path, userId, requestId, body, isTeen);
+    return this.sendWithBody('POST', path, userId, requestId, body, isTeen, extraHeaders);
   }
 
   async patch(
@@ -42,9 +43,10 @@ export class BaseHttpServiceClient {
     userId: string,
     requestId: string,
     body: unknown,
-    isTeen?: boolean
+    isTeen?: boolean,
+    extraHeaders?: Record<string, string>,
   ): Promise<ServiceResult> {
-    return this.sendWithBody('PATCH', path, userId, requestId, body, isTeen);
+    return this.sendWithBody('PATCH', path, userId, requestId, body, isTeen, extraHeaders);
   }
 
   private async sendWithBody(
@@ -53,7 +55,8 @@ export class BaseHttpServiceClient {
     userId: string,
     requestId: string,
     body: unknown,
-    isTeen?: boolean
+    isTeen?: boolean,
+    extraHeaders?: Record<string, string>,
   ): Promise<ServiceResult> {
     return this.breaker.execute(async () => {
       const response = await fetch(`${this.baseUrl}${path}`, {
@@ -63,7 +66,8 @@ export class BaseHttpServiceClient {
           ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
           'x-request-id': requestId,
           'x-genx-user-id': userId,
-          ...(isTeen ? { 'x-genx-teen': 'true' } : {})
+          ...(isTeen ? { 'x-genx-teen': 'true' } : {}),
+          ...(extraHeaders ?? {}),
         },
         ...(body !== undefined ? { body: JSON.stringify(body) } : {})
       });

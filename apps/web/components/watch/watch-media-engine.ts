@@ -21,6 +21,7 @@ export type WatchDeviceLists = {
 export type WatchCameraTile = {
   userId: string;
   displayName: string;
+  avatarUrl: string | null;
   isLocal: boolean;
   micEnabled: boolean;
   camEnabled: boolean;
@@ -40,9 +41,14 @@ export type WatchMediaHookResult = {
   selectedMicId: string;
   selectedCamId: string;
   selectedSpeakerId: string;
+  localMutedIds: string[];
+  perUserVolume: Record<string, number>;
   toggleMic: () => Promise<void>;
+  setMicExplicit: (next: boolean) => Promise<void>;
   toggleCam: () => Promise<void>;
   forceMuteMic: () => Promise<void>;
+  toggleLocalMuteUser: (userId: string) => void;
+  setUserVolume: (userId: string, volume: number) => void;
   selectMic: (deviceId: string) => Promise<void>;
   selectCam: (deviceId: string) => Promise<void>;
   selectSpeaker: (deviceId: string) => void;
@@ -50,6 +56,9 @@ export type WatchMediaHookResult = {
 };
 
 function mapMediaError(err: unknown): string {
+  const msg = err instanceof Error ? err.message : '';
+  if (msg === 'VOICE_PERMISSION_REQUIRED') return 'VOICE_PERMISSION_REQUIRED';
+  if (msg === 'VIEW_ONLY_GUEST') return 'VIEW_ONLY_GUEST';
   const name = err && typeof err === 'object' && 'name' in err ? String((err as { name?: unknown }).name) : '';
   if (name === 'NotAllowedError' || name === 'PermissionDeniedError') return 'PERMISSION_DENIED';
   if (name === 'NotReadableError' || name === 'TrackStartError' || name === 'NotFoundError' || name === 'OverconstrainedError') {
@@ -88,6 +97,8 @@ export function useWatchMediaEngine(
   const [selectedMicId, setSelectedMicId] = useState('');
   const [selectedCamId, setSelectedCamId] = useState('');
   const [selectedSpeakerId, setSelectedSpeakerId] = useState('');
+  const [localMutedIds, setLocalMutedIds] = useState<string[]>([]);
+  const [perUserVolume, setPerUserVolume] = useState<Record<string, number>>({});
 
   const refreshDevices = useCallback(async () => {
     if (typeof navigator === 'undefined' || !navigator.mediaDevices?.enumerateDevices) return;
@@ -110,15 +121,19 @@ export function useWatchMediaEngine(
     return () => md.removeEventListener('devicechange', onChange);
   }, [refreshDevices]);
 
+  // Apply master voicesVolume + per-person local mute & individual gain sliders.
   useEffect(() => {
-    for (const el of audioElsRef.current.values()) {
-      el.volume = Math.max(0, Math.min(1, voicesVolume));
+    const mutedSet = new Set(localMutedIds);
+    for (const [uid, el] of audioElsRef.current.entries()) {
+      const userGain = mutedSet.has(uid) ? 0 : (perUserVolume[uid] ?? 1);
+      el.volume = Math.max(0, Math.min(1, voicesVolume * userGain));
+      el.muted = mutedSet.has(uid);
       const sinkable = el as HTMLAudioElement & { setSinkId?: (id: string) => Promise<void> };
       if (selectedSpeakerId && typeof sinkable.setSinkId === 'function') {
         void sinkable.setSinkId(selectedSpeakerId).catch(() => undefined);
       }
     }
-  }, [voicesVolume, selectedSpeakerId]);
+  }, [voicesVolume, selectedSpeakerId, localMutedIds, perUserVolume]);
 
   const cleanupMedia = useCallback(() => {
     for (const el of audioElsRef.current.values()) {
@@ -204,9 +219,7 @@ export function useWatchMediaEngine(
         setSpeakingUserIds(speakers.map((sp) => sp.identity));
       });
 
-      room.on(RoomEvent.Disconnected, () => {
-        setSfuStatus('IDLE');
-      });
+      room.on(RoomEvent.Disconnected, () => { setSfuStatus('IDLE'); });
 
       await room.connect(grant.url, grant.token);
       roomRef.current = room;
@@ -218,7 +231,6 @@ export function useWatchMediaEngine(
     }
   }, [party, selectedCamId, selectedMicId, voicesVolume]);
 
-  // Lazily connect to SFU only when at least one peer has mic or cam ON.
   const someoneHasMedia = Boolean(party?.members.some((m) => m.active && (m.micEnabled || m.camEnabled)));
   useEffect(() => {
     if (!party || !someoneHasMedia || sfuStatus !== 'IDLE') return;
@@ -234,12 +246,13 @@ export function useWatchMediaEngine(
     [party, onPartyUpdated],
   );
 
-  const toggleMic = useCallback(async () => {
-    if (!party || mediaBusy) return;
-    const nextMic = !micEnabled;
+  const setMicExplicit = useCallback(async (nextMic: boolean) => {
+    if (!party || mediaBusy || nextMic === micEnabled) return;
     setMediaBusy(true);
     setMediaError(null);
     try {
+      // Check server permission BEFORE opening mic hardware!
+      await publishMediaState(nextMic, camEnabled);
       const room = await ensureLiveKitConnected();
       if (room) {
         await room.localParticipant.setMicrophoneEnabled(nextMic, {
@@ -260,6 +273,7 @@ export function useWatchMediaEngine(
           const code = mapMediaError(err);
           if (code === 'PERMISSION_DENIED') {
             setMediaError(code);
+            await publishMediaState(false, camEnabled).catch(() => undefined);
             return;
           }
         }
@@ -268,7 +282,6 @@ export function useWatchMediaEngine(
       }
       setMicEnabled(nextMic);
       void refreshDevices();
-      await publishMediaState(nextMic, camEnabled);
     } catch (err) {
       setMediaError(mapMediaError(err));
     } finally {
@@ -276,12 +289,15 @@ export function useWatchMediaEngine(
     }
   }, [party, mediaBusy, micEnabled, camEnabled, ensureLiveKitConnected, selectedMicId, refreshDevices, publishMediaState]);
 
+  const toggleMic = useCallback(async () => setMicExplicit(!micEnabled), [setMicExplicit, micEnabled]);
+
   const toggleCam = useCallback(async () => {
     if (!party || mediaBusy) return;
     const nextCam = !camEnabled;
     setMediaBusy(true);
     setMediaError(null);
     try {
+      await publishMediaState(micEnabled, nextCam);
       const room = await ensureLiveKitConnected();
       if (room) {
         await room.localParticipant.setCameraEnabled(nextCam, {
@@ -304,6 +320,7 @@ export function useWatchMediaEngine(
           const code = mapMediaError(err);
           if (code === 'PERMISSION_DENIED') {
             setMediaError(code);
+            await publishMediaState(micEnabled, false).catch(() => undefined);
             return;
           }
           setLocalVideoTrack(null);
@@ -314,7 +331,6 @@ export function useWatchMediaEngine(
       }
       setCamEnabled(nextCam);
       void refreshDevices();
-      await publishMediaState(micEnabled, nextCam);
     } catch (err) {
       setMediaError(mapMediaError(err));
     } finally {
@@ -323,35 +339,47 @@ export function useWatchMediaEngine(
   }, [party, mediaBusy, camEnabled, micEnabled, ensureLiveKitConnected, selectedCamId, refreshDevices, publishMediaState]);
 
   const forceMuteMic = useCallback(async () => {
-    if (!micEnabled) return;
+    if (!micEnabled && !camEnabled) return;
     if (roomRef.current) await roomRef.current.localParticipant.setMicrophoneEnabled(false).catch(() => undefined);
     localStreamRef.current?.getAudioTracks().forEach((t) => t.stop());
     setMicEnabled(false);
     if (party) await publishMediaState(false, camEnabled).catch(() => undefined);
   }, [micEnabled, camEnabled, party, publishMediaState]);
 
+  const toggleLocalMuteUser = useCallback((uid: string) => {
+    setLocalMutedIds((prev) => (prev.includes(uid) ? prev.filter((x) => x !== uid) : [...prev, uid]));
+  }, []);
+
+  const setUserVolume = useCallback((uid: string, volume: number) => {
+    setPerUserVolume((prev) => ({ ...prev, [uid]: Math.max(0, Math.min(1, volume)) }));
+  }, []);
+
   const selectMic = useCallback(async (deviceId: string) => {
     setSelectedMicId(deviceId);
-    if (roomRef.current && micEnabled) {
-      await roomRef.current.switchActiveDevice('audioinput', deviceId).catch(() => undefined);
-    }
+    if (roomRef.current && micEnabled) await roomRef.current.switchActiveDevice('audioinput', deviceId).catch(() => undefined);
   }, [micEnabled]);
 
   const selectCam = useCallback(async (deviceId: string) => {
     setSelectedCamId(deviceId);
-    if (roomRef.current && camEnabled) {
-      await roomRef.current.switchActiveDevice('videoinput', deviceId).catch(() => undefined);
-    }
+    if (roomRef.current && camEnabled) await roomRef.current.switchActiveDevice('videoinput', deviceId).catch(() => undefined);
   }, [camEnabled]);
 
   const speakingSet = new Set(speakingUserIds);
+  // Show anyone with camera ON OR mic ON (camera-off speakers appear as sleek floating avatar tiles!).
   const tiles: WatchCameraTile[] = (party?.members ?? [])
-    .filter((m) => m.active && (m.camEnabled || (m.userId === myUserId && camEnabled)))
+    .filter((m) => {
+      if (!m.active) return false;
+      const isLocal = m.userId === myUserId;
+      const hasCam = isLocal ? camEnabled : m.camEnabled;
+      const hasMic = isLocal ? micEnabled : m.micEnabled;
+      return hasCam || hasMic;
+    })
     .map((m) => {
       const isLocal = m.userId === myUserId;
       return {
         userId: m.userId,
         displayName: m.displayName || m.username,
+        avatarUrl: m.avatarUrl ?? null,
         isLocal,
         micEnabled: isLocal ? micEnabled : m.micEnabled,
         camEnabled: isLocal ? camEnabled : m.camEnabled,
@@ -361,23 +389,9 @@ export function useWatchMediaEngine(
     });
 
   return {
-    micEnabled,
-    camEnabled,
-    mediaBusy,
-    sfuStatus,
-    mediaError,
-    speakingUserIds,
-    tiles,
-    devices,
-    selectedMicId,
-    selectedCamId,
-    selectedSpeakerId,
-    toggleMic,
-    toggleCam,
-    forceMuteMic,
-    selectMic,
-    selectCam,
-    selectSpeaker: setSelectedSpeakerId,
-    clearError: () => setMediaError(null),
+    micEnabled, camEnabled, mediaBusy, sfuStatus, mediaError, speakingUserIds, tiles, devices,
+    selectedMicId, selectedCamId, selectedSpeakerId, localMutedIds, perUserVolume,
+    toggleMic, setMicExplicit, toggleCam, forceMuteMic, toggleLocalMuteUser, setUserVolume,
+    selectMic, selectCam, selectSpeaker: setSelectedSpeakerId, clearError: () => setMediaError(null),
   };
 }

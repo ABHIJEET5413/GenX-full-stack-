@@ -41,6 +41,8 @@ const isAnonAllowedPath = (pathname: string): boolean =>
   pathname === '/explore' ||
   pathname === '/reels' ||
   pathname === '/search' ||
+  pathname === '/watch' ||
+  pathname.startsWith('/watch/') ||
   pathname.startsWith('/post/') ||
   pathname.startsWith('/p/') ||
   pathname.startsWith('/notifications') ||

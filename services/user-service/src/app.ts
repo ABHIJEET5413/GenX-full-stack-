@@ -351,5 +351,13 @@ export const buildApp = ({ repository }: Dependencies): FastifyInstance => {
   listBlockedRoute('/v1/relationships/blocked');
   listBlockedRoute('/v1/users/blocked');
 
+  app.get('/v1/relationships/watch-context', async (request, reply) => {
+    const userId = caller(request.headers['x-genx-user-id']);
+    if (!userId) return reply.code(401).send({ code: 'UNAUTHENTICATED' });
+    if (!repository.getWatchContext) return { followerIds: [], followingIds: [], blockedUserIds: [] };
+    try { return await repository.getWatchContext(userId); }
+    catch (error: unknown) { return handleError(reply, error); }
+  });
+
   return app;
 };

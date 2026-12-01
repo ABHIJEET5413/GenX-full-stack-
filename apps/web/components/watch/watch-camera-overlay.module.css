@@ -1,83 +1,69 @@
-.dock {
+/* WhatsApp / FaceTime-style floating rounded video & avatar tiles with magnetic corner snapping */
+
+.floatingCluster {
   position: absolute;
-  z-index: 28;
-  border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(10, 12, 22, 0.84);
-  backdrop-filter: blur(14px);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
-  overflow: hidden;
-  user-select: none;
-  touch-action: none;
-}
-
-.header {
+  z-index: 26;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
   gap: 8px;
-  padding: 6px 10px;
-  background: rgba(255, 255, 255, 0.05);
-  cursor: grab;
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: rgba(255, 255, 255, 0.88);
+  touch-action: none;
+  user-select: none;
+  transition: left 0.34s cubic-bezier(0.22, 1, 0.36, 1), top 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
 }
 
-.header:active {
+.dragging {
+  transition: none !important;
   cursor: grabbing;
 }
 
-.headerLeft {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
+.idleSoft {
+  opacity: 0.78;
 }
 
-.headerBtns {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+.idleSoft:hover {
+  opacity: 1;
 }
 
-.miniBtn {
-  height: 22px;
-  padding: 0 6px;
-  border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.06);
-  color: #fff;
-  font-size: 0.65rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.miniBtnActive {
-  border-color: #ff2e93;
-  background: rgba(255, 46, 147, 0.25);
-}
-
-.grid {
-  display: grid;
-  gap: 6px;
-  padding: 8px;
-}
-
-.tile {
-  position: relative;
+.selfTile {
+  position: absolute;
+  z-index: 28;
+  width: 152px;
   aspect-ratio: 16 / 10;
-  border-radius: 10px;
+  border-radius: 18px;
   overflow: hidden;
-  background: radial-gradient(circle at 40% 35%, #242144, #0d0f1a);
-  border: 2px solid transparent;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  background: radial-gradient(circle at 30% 20%, #242142, #0d0e1a 82%);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.52);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  transition: left 0.34s cubic-bezier(0.22, 1, 0.36, 1), top 0.34s cubic-bezier(0.22, 1, 0.36, 1), transform 0.2s ease, opacity 0.25s ease;
+}
+
+.selfTile:hover {
+  transform: scale(1.02);
+}
+
+.remoteTile {
+  position: relative;
+  width: 148px;
+  aspect-ratio: 16 / 10;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  background: radial-gradient(circle at 35% 25%, #231b3d, #0d0e1b 82%);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.48);
+  cursor: pointer;
+  transition: width 0.26s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.remoteExpanded {
+  width: 248px;
 }
 
 .tileSpeaking {
   border-color: #34d399;
-  box-shadow: 0 0 14px rgba(52, 211, 153, 0.45);
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.32), 0 12px 32px rgba(16, 185, 129, 0.26);
 }
 
 .videoEl {
@@ -91,58 +77,198 @@
   transform: scaleX(-1);
 }
 
-.avatarFallback {
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #ff2e93, #8b5cf6);
+.avatarStage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 35%, rgba(139, 92, 246, 0.32), rgba(11, 12, 24, 0.94) 76%);
+}
+
+.avatarCircle {
+  width: 46px;
+  height: 46px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ff2e93, #6366f1);
   color: #fff;
+  font-size: 1.05rem;
   font-weight: 800;
-  font-size: 1rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  object-fit: cover;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
 }
 
-.nameBar {
+.avatarSpeakingRing {
+  box-shadow: 0 0 0 3px #34d399, 0 0 0 8px rgba(52, 211, 153, 0.22);
+  animation: speakPulse 1.3s ease-in-out infinite;
+}
+
+@keyframes speakPulse {
+  0%, 100% { box-shadow: 0 0 0 2px #34d399, 0 0 0 5px rgba(52, 211, 153, 0.28); }
+  50% { box-shadow: 0 0 0 3px #34d399, 0 0 0 10px rgba(52, 211, 153, 0.08); }
+}
+
+.tileFooter {
   position: absolute;
   left: 6px;
   right: 6px;
-  bottom: 5px;
+  bottom: 6px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 4px;
+  gap: 5px;
   padding: 2px 7px;
   border-radius: 999px;
-  background: rgba(6, 7, 14, 0.72);
+  background: rgba(7, 8, 16, 0.68);
+  backdrop-filter: blur(8px);
   color: #fff;
   font-size: 0.68rem;
   font-weight: 700;
 }
 
-.nameText {
+.tileName {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.collapsedPill {
+.hoverTools {
   position: absolute;
-  top: 66px;
-  right: 16px;
-  z-index: 28;
-  height: 34px;
-  padding: 0 12px;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+
+.selfTile:hover .hoverTools,
+.remoteTile:hover .hoverTools,
+.selfTile:focus-within .hoverTools,
+.remoteTile:focus-within .hoverTools {
+  opacity: 1;
+}
+
+.iconChip {
+  width: 24px;
+  height: 24px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(10, 12, 22, 0.85);
+  background: rgba(8, 10, 18, 0.78);
+  backdrop-filter: blur(8px);
+  color: #fff;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.iconChipActive {
+  border-color: #ff2e93;
+  background: rgba(255, 46, 147, 0.78);
+}
+
+.clusterControls {
+  display: flex;
+  justify-content: flex-end;
+  gap: 5px;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.floatingCluster:hover .clusterControls,
+.floatingCluster:focus-within .clusterControls {
+  opacity: 1;
+}
+
+.collapsedAvatarPill {
+  position: absolute;
+  z-index: 26;
+  padding: 5px 10px 5px 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(10, 11, 22, 0.82);
+  backdrop-filter: blur(12px);
+  color: #fff;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+}
+
+.miniAvatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  border: 2px solid #0e0f1c;
+  background: linear-gradient(135deg, #ff2e93, #6366f1);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: -8px;
+}
+
+.miniAvatar:first-child {
+  margin-left: 0;
+}
+
+.selfPeekPill {
+  position: absolute;
+  right: 14px;
+  bottom: 98px;
+  z-index: 27;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(10, 11, 22, 0.82);
   backdrop-filter: blur(10px);
   color: #fff;
-  font-size: 0.76rem;
+  font-size: 0.72rem;
   font-weight: 700;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+}
+
+@media (max-width: 640px) {
+  .selfTile {
+    width: 102px;
+    border-radius: 13px;
+  }
+  .remoteTile {
+    width: 102px;
+    border-radius: 13px;
+  }
+  .remoteExpanded {
+    width: 164px;
+  }
+  .avatarCircle {
+    width: 30px;
+    height: 30px;
+    font-size: 0.82rem;
+  }
+  .tileFooter {
+    left: 4px;
+    right: 4px;
+    bottom: 4px;
+    padding: 1px 5px;
+    font-size: 0.62rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avatarSpeakingRing {
+    animation: none;
+  }
 }
