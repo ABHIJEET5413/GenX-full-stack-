@@ -216,26 +216,34 @@ function applyRocketboxPbrMaterials(root: THREE.Group, baseUrl: string, manifest
         return mat;
       }
       if (isHead && headMap) {
-        const mat = new THREE.MeshStandardMaterial({
+        const mat = new THREE.MeshPhysicalMaterial({
           name: orig?.name || 'head',
           map: headMap,
           normalMap: headNorm,
-          normalScale: new THREE.Vector2(0.42, 0.42),
-          roughness: 0.56,
+          normalScale: new THREE.Vector2(0.48, 0.48),
+          roughness: 0.52,
           metalness: 0.02,
-          envMapIntensity: 0.62,
+          sheen: 0.3,
+          sheenRoughness: 0.72,
+          sheenColor: new THREE.Color('#f7dbc7'),
+          clearcoat: 0.06,
+          clearcoatRoughness: 0.46,
+          envMapIntensity: 0.74,
         });
         mat.userData.slot = 'head';
         return mat;
       }
-      const mat = new THREE.MeshStandardMaterial({
+      const mat = new THREE.MeshPhysicalMaterial({
         name: orig?.name || 'body',
         map: bodyMap,
         normalMap: bodyNorm,
-        normalScale: new THREE.Vector2(0.7, 0.7),
-        roughness: 0.78,
+        normalScale: new THREE.Vector2(0.84, 0.84),
+        roughness: 0.74,
         metalness: 0.05,
-        envMapIntensity: 0.68,
+        sheen: 0.4,
+        sheenRoughness: 0.76,
+        sheenColor: new THREE.Color('#dfd9d0'),
+        envMapIntensity: 0.78,
       });
       mat.userData.slot = 'body';
       return mat;

@@ -1,5 +1,6 @@
-import { computeVoiceLevel, DEFAULT_VOICE_ECONOMY_CONFIG, type VoiceEconomyConfig } from '@genx/shared-types';
-import type { PrismaClient } from './generated/prisma/index.js';
+import { computeVoiceLevel, DEFAULT_VOICE_ECONOMY_CONFIG, type VoiceEconomyConfig, type VoiceGameActionInput } from '@genx/shared-types';
+import { Prisma, type PrismaClient } from './generated/prisma/index.js';
+import { applyVoiceGameAction, normalizeGameState, removePlayerFromGame } from './game-engine.js';
 import { VoiceError, type VoiceChatMessageDto, type VoiceRepository } from './repository.js';
 import { hydrateRoomDetail, loadProfilesMap, mapBondDto, requireActivePrismaProfile } from './prisma-helpers.js';
 import { appendPrismaLedger, bumpPrismaMissionProgress, hydrateSelfProfile, prismaCheckAccess, prismaCreateProfile, prismaGetPublicProfile, prismaUpdateProfile } from './prisma-profile.js';
@@ -75,13 +76,23 @@ export class PrismaVoiceRepository implements VoiceRepository {
       await tx.voiceRoomMember.updateMany({ where: { roomId, voiceProfileId: prof.id }, data: { active: false, leftAt: now, seatRequestedIdx: null, invitedSeatIdx: null } });
       const activeLeft = await tx.voiceRoomMember.findMany({ where: { roomId, active: true }, orderBy: { joinedAt: 'asc' } });
       if ((endForAll && room.ownerProfileId === prof.id) || activeLeft.length === 0) {
-        await tx.voiceRoom.update({ where: { id: roomId }, data: { status: 'ENDED', endedAt: now, listenerCount: 0, seatedCount: 0 } });
+        await tx.voiceRoom.update({ where: { id: roomId }, data: { status: 'ENDED', endedAt: now, listenerCount: 0, seatedCount: 0, gameState: Prisma.DbNull } });
       } else if (room.ownerProfileId === prof.id) {
         const next = activeLeft.find((m) => m.role === 'MODERATOR') ?? activeLeft[0]!;
-        await tx.voiceRoom.update({ where: { id: roomId }, data: { ownerProfileId: next.voiceProfileId, listenerCount: activeLeft.length } });
+        const curGame = normalizeGameState(room.gameState);
+        const nextGame = curGame ? removePlayerFromGame(curGame, prof.id, next.voiceProfileId, this.now()).next : null;
+        await tx.voiceRoom.update({
+          where: { id: roomId },
+          data: { ownerProfileId: next.voiceProfileId, listenerCount: activeLeft.length, ...(curGame ? { gameState: (nextGame ?? Prisma.DbNull) as Prisma.InputJsonValue } : {}) },
+        });
         await tx.voiceRoomMember.update({ where: { id: next.id }, data: { role: 'OWNER' } });
       } else {
-        await tx.voiceRoom.update({ where: { id: roomId }, data: { listenerCount: activeLeft.length } });
+        const curGame = normalizeGameState(room.gameState);
+        const nextGame = curGame ? removePlayerFromGame(curGame, prof.id, room.ownerProfileId, this.now()).next : null;
+        await tx.voiceRoom.update({
+          where: { id: roomId },
+          data: { listenerCount: activeLeft.length, ...(curGame ? { gameState: (nextGame ?? Prisma.DbNull) as Prisma.InputJsonValue } : {}) },
+        });
       }
     });
     const fresh = await this.prisma.voiceRoom.findUniqueOrThrow({ where: { id: roomId }, include: { seats: true, members: true } });
@@ -96,6 +107,43 @@ export class PrismaVoiceRepository implements VoiceRepository {
   }
   async updateRoom(userId: string, roomId: string, input: Parameters<VoiceRepository['updateRoom']>[2]) { return prismaUpdateRoom(this.prisma, userId, roomId, input, this.now()); }
   async seatAction(userId: string, roomId: string, input: Parameters<VoiceRepository['seatAction']>[2]) { return prismaSeatAction(this.prisma, this.economyConfig, userId, roomId, input, this.now()); }
+  async gameAction(userId: string, roomId: string, input: VoiceGameActionInput) {
+    const actor = await requireActivePrismaProfile(this.prisma, userId);
+    const room = await this.prisma.voiceRoom.findUnique({ where: { id: roomId }, include: { seats: true, members: true } });
+    if (!room || room.status !== 'ACTIVE') throw new VoiceError(404, 'VOICE_ROOM_NOT_FOUND', 'Room not found.');
+    if (!room.members.some((m) => m.voiceProfileId === actor.id && m.active)) throw new VoiceError(403, 'NOT_IN_ROOM', 'Join the room first.');
+    const activeIds = room.members.filter((m) => m.active).map((m) => m.voiceProfileId);
+    const profiles = await loadProfilesMap(this.prisma, activeIds);
+    const activeMembers = activeIds
+      .map((id) => profiles.get(id))
+      .filter((p): p is NonNullable<typeof p> => Boolean(p))
+      .map((p) => ({ profileId: p.id, displayName: p.displayName, voiceHandle: p.voiceHandle, level: computeVoiceLevel(p.popularity).level }));
+    const nowMs = this.now();
+    const res = applyVoiceGameAction({
+      state: normalizeGameState(room.gameState),
+      ownerProfileId: room.ownerProfileId,
+      actor: { profileId: actor.id, displayName: actor.displayName, voiceHandle: actor.voiceHandle, level: computeVoiceLevel(actor.popularity).level },
+      activeMembers,
+      action: input,
+      nowMs,
+    });
+    await this.prisma.$transaction(async (tx) => {
+      if (res.clearLoungeSeats) {
+        await tx.voiceRoomSeat.updateMany({ where: { roomId }, data: { occupantProfileId: null, micOn: false, disconnectedAt: null } });
+      }
+      await tx.voiceRoom.update({
+        where: { id: roomId },
+        data: {
+          gameState: (res.next ?? Prisma.DbNull) as Prisma.InputJsonValue,
+          ...(res.clearLoungeSeats ? { seatedCount: 0 } : {}),
+          lastActivityAt: new Date(nowMs),
+        },
+      });
+    });
+    const systemMessage = res.systemMessageText ? await createPrismaSystemChat(this.prisma, roomId, res.systemMessageText) : null;
+    const fresh = await this.prisma.voiceRoom.findUniqueOrThrow({ where: { id: roomId }, include: { seats: true, members: true } });
+    return { room: await hydrateRoomDetail(this.prisma, fresh, actor.id), systemMessage };
+  }
   async isUserAuthorizedForRoomSocket(userId: string, roomId?: string) {
     const denial = await this.prisma.voiceAgeDenial.findUnique({ where: { userId } });
     if (denial) return { allowed: false, code: 'VOICE_ROOMS_UNDER_18_LOCKED' };
@@ -186,6 +234,11 @@ export class PrismaVoiceRepository implements VoiceRepository {
         await this.prisma.$transaction(async (tx) => {
           await tx.voiceRoomSeat.updateMany({ where: { roomId, occupantProfileId: input.targetProfileId! }, data: { occupantProfileId: null, micOn: false } });
           await tx.voiceRoomMember.updateMany({ where: { roomId, voiceProfileId: input.targetProfileId! }, data: { active: false } });
+          const curGame = normalizeGameState(room.gameState);
+          if (curGame) {
+            const nextGame = removePlayerFromGame(curGame, input.targetProfileId!, room.ownerProfileId, this.now()).next;
+            await tx.voiceRoom.update({ where: { id: roomId }, data: { gameState: (nextGame ?? Prisma.DbNull) as Prisma.InputJsonValue } });
+          }
           if (input.action === 'BAN') {
             await tx.voiceRoomBan.upsert({ where: { roomId_voiceProfileId: { roomId, voiceProfileId: input.targetProfileId! } }, create: { roomId, voiceProfileId: input.targetProfileId!, bannedById: actor.id, ...(input.reason ? { reason: input.reason } : {}) }, update: {} });
           }

@@ -184,8 +184,8 @@ export const AVATAR_EMOTES: readonly { id: AvatarEmoteId; label: string; key: st
   { id: 'WAVE', label: 'Wave', key: '1' },
   { id: 'CLAP', label: 'Applaud', key: '2' },
   { id: 'CHEER', label: 'Celebrate', key: '3' },
-  { id: 'BOW', label: 'Salut', key: '4' },
-  { id: 'HEART', label: 'Admire', key: '5' },
+  { id: 'BOW', label: 'Bow', key: '4' },
+  { id: 'HEART', label: 'Dance', key: '5' },
 ] as const;
 
 export type HallSeatGeometry = {

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { DEFAULT_VOICE_ECONOMY_CONFIG, type VoiceEconomyConfig } from '@genx/shared-types';
+import { DEFAULT_VOICE_ECONOMY_CONFIG, computeVoiceLevel, type VoiceEconomyConfig, type VoiceGameActionInput } from '@genx/shared-types';
+import { applyVoiceGameAction, removePlayerFromGame } from './game-engine.js';
 import {
   VoiceError,
   type VoiceChatMessageDto,
@@ -114,6 +115,38 @@ export class MemoryVoiceRepository implements VoiceRepository {
   async seatAction(userId: string, roomId: string, input: Parameters<VoiceRepository['seatAction']>[2]) {
     return performSeatAction(this.store, userId, roomId, input);
   }
+  async gameAction(userId: string, roomId: string, input: VoiceGameActionInput) {
+    const actor = this.store.requireProfile(userId);
+    const room = this.store.rooms.get(roomId);
+    if (!room || room.status !== 'ACTIVE') throw new VoiceError(404, 'VOICE_ROOM_NOT_FOUND', 'Room not found.');
+    if (!room.members.get(actor.id)?.active) throw new VoiceError(403, 'NOT_IN_ROOM', 'Join the room first.');
+    const nowMs = this.store.now();
+    const activeMembers = [...room.members.values()]
+      .filter((m) => m.active)
+      .map((m) => {
+        const p = this.store.profilesById.get(m.profileId)!;
+        return { profileId: p.id, displayName: p.displayName, voiceHandle: p.voiceHandle, level: computeVoiceLevel(p.popularity).level };
+      });
+    const res = applyVoiceGameAction({
+      state: room.gameState,
+      ownerProfileId: room.ownerProfileId,
+      actor: { profileId: actor.id, displayName: actor.displayName, voiceHandle: actor.voiceHandle, level: computeVoiceLevel(actor.popularity).level },
+      activeMembers,
+      action: input,
+      nowMs,
+    });
+    room.gameState = res.next;
+    if (res.clearLoungeSeats) {
+      for (const st of room.seats.values()) {
+        st.occupantProfileId = null;
+        st.micOn = false;
+        st.disconnectedAtMs = null;
+      }
+    }
+    room.lastActivityAtMs = nowMs;
+    const systemMessage = res.systemMessageText ? pushSystemMsg(room, res.systemMessageText, 'SYSTEM', null, nowMs) : null;
+    return { room: this.store.toRoomDetail(room, actor.id), systemMessage };
+  }
   async isUserAuthorizedForRoomSocket(userId: string, roomId?: string) {
     if (this.store.ageDenials.has(userId)) return { allowed: false, code: 'VOICE_ROOMS_UNDER_18_LOCKED' };
     const pid = this.store.profileIdByUserId.get(userId);
@@ -192,6 +225,9 @@ export class MemoryVoiceRepository implements VoiceRepository {
       if (targetMem) { targetMem.active = false; targetMem.seatRequestedIdx = null; targetMem.invitedSeatIdx = null; }
       for (const st of room.seats.values()) {
         if (st.occupantProfileId === targetProf.id) { st.occupantProfileId = null; st.micOn = false; st.disconnectedAtMs = null; }
+      }
+      if (room.gameState?.active) {
+        room.gameState = removePlayerFromGame(room.gameState, targetProf.id, room.ownerProfileId, nowMs).next;
       }
       if (input.action === 'BAN') room.bans.add(targetProf.id);
       const sys = pushSystemMsg(

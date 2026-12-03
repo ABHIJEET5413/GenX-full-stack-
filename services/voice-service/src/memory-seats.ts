@@ -72,6 +72,19 @@ export function performSeatAction(
   let systemMessage: VoiceChatMessageDto | null = null;
   let rewardAwarded: { coins: number; label: string } | undefined;
 
+  if (
+    room.gameState?.active &&
+    input.action !== 'SET_MIC' &&
+    input.action !== 'MUTE_SEAT' &&
+    input.action !== 'UNMUTE_SEAT'
+  ) {
+    throw new VoiceError(
+      409,
+      'VOICE_GAME_SEAT_LOCKED',
+      'Seats are managed by Truth & Dare. Use Leave Game to step out of the circle.',
+    );
+  }
+
   if (input.action === 'LEAVE') {
     const cur = findCurrentSeat(room, actor.id);
     if (cur) {

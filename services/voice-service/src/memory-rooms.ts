@@ -17,6 +17,7 @@ import {
   type VoiceRoomSummaryDto,
 } from './repository.js';
 import type { MemoryVoiceStore, StoredProfile, StoredRoom, StoredSeat } from './memory-state.js';
+import { removePlayerFromGame } from './game-engine.js';
 import { hashRoomPasscode, stripHtml, utcWeekKey } from './sanitize.js';
 
 export function pushSystemMsg(
@@ -171,6 +172,7 @@ export function createVoiceRoom(
     messages: [],
     lastChatByProfile: new Map(),
     hostDistinctListeners: new Map(),
+    gameState: null,
   };
 
   pushSystemMsg(room, VOICE_COMMUNITY_RULES, 'SYSTEM', { rules: true }, nowMs);
@@ -320,8 +322,10 @@ export function leaveVoiceRoom(
   const remaining = [...room.members.values()].filter((m) => m.active);
   if (endForAll && isOwner) {
     room.status = 'ENDED';
+    room.gameState = null;
   } else if (remaining.length === 0) {
     room.status = 'ENDED';
+    room.gameState = null;
   } else if (isOwner) {
     // Cleanly transfer host to longest-standing active Moderator or active member
     const nextHost =
@@ -329,19 +333,25 @@ export function leaveVoiceRoom(
       remaining.sort((a, b) => a.joinedAtMs - b.joinedAtMs)[0]!;
     room.ownerProfileId = nextHost.profileId;
     nextHost.role = 'OWNER';
-    const hostSeat = room.seats.get(0);
-    if (hostSeat && !hostSeat.occupantProfileId) {
-      for (const st of room.seats.values()) {
-        if (st.occupantProfileId === nextHost.profileId) {
-          st.occupantProfileId = null;
-          st.micOn = false;
+    if (room.gameState?.active) {
+      room.gameState = removePlayerFromGame(room.gameState, prof.id, nextHost.profileId, store.now()).next;
+    } else {
+      const hostSeat = room.seats.get(0);
+      if (hostSeat && !hostSeat.occupantProfileId) {
+        for (const st of room.seats.values()) {
+          if (st.occupantProfileId === nextHost.profileId) {
+            st.occupantProfileId = null;
+            st.micOn = false;
+          }
         }
+        hostSeat.occupantProfileId = nextHost.profileId;
+        hostSeat.micOn = false;
       }
-      hostSeat.occupantProfileId = nextHost.profileId;
-      hostSeat.micOn = false;
     }
     const nextProf = store.profilesById.get(nextHost.profileId);
     pushSystemMsg(room, `Host transferred to ${nextProf?.displayName ?? 'new host'}.`, 'SYSTEM', null, store.now());
+  } else if (room.gameState?.active) {
+    room.gameState = removePlayerFromGame(room.gameState, prof.id, room.ownerProfileId, store.now()).next;
   }
 
   return { room: store.toRoomDetail(room, prof.id), ended: room.status === 'ENDED' };

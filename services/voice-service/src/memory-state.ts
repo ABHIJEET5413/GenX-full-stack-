@@ -9,6 +9,7 @@ import {
   type VoiceEconomyConfig,
   type VoiceGender,
   type VoiceRoomBackgroundId,
+  type VoiceRoomGameStateDto,
   type VoiceRoomPrivacy,
   type VoiceRoomType,
 } from '@genx/shared-types';
@@ -94,6 +95,7 @@ export type StoredRoom = {
   messages: VoiceChatMessageDto[];
   lastChatByProfile: Map<string, number>;
   hostDistinctListeners: Map<string, number>;
+  gameState: VoiceRoomGameStateDto | null;
 };
 
 export type StoredLedger = {
@@ -437,6 +439,7 @@ export class MemoryVoiceStore {
       mySeatIndex: seatByProfile.get(viewerProfileId) ?? null,
       myInvitedSeatIdx: me?.invitedSeatIdx ?? null,
       activeBondPairs,
+      gameState: room.gameState,
     };
   }
 }

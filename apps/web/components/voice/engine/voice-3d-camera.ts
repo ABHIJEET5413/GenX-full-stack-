@@ -88,6 +88,32 @@ export function stepThirdPersonOrbitCamera(opts: {
   camera.lookAt(camLookCurrent);
 }
 
+/** Cinematic elevated 3/4 orbit camera framing the circular Truth & Dare table, bottle & skyline */
+export function stepTruthDareTableCamera(opts: {
+  dt: number;
+  camYaw: number;
+  camPitch: number;
+  camDist: number;
+  tableRadius: number;
+  camera: THREE.PerspectiveCamera;
+  camPosCurrent: THREE.Vector3;
+  camLookCurrent: THREE.Vector3;
+}): void {
+  const { dt, camYaw, camPitch, camDist, tableRadius, camera, camPosCurrent, camLookCurrent } = opts;
+  const dist = Math.max(tableRadius + 2.6, Math.min(7.2, camDist + 1.25));
+  const pitch = Math.max(0.24, Math.min(0.68, camPitch + 0.24));
+  const cx = 0;
+  const cz = -0.45;
+  const horiz = Math.cos(pitch) * dist;
+  const desiredX = Math.max(-8.2, Math.min(8.2, cx + Math.sin(camYaw) * horiz));
+  const desiredY = Math.max(2.0, Math.min(4.7, 1.15 + Math.sin(pitch) * dist));
+  const desiredZ = Math.max(-7.2, Math.min(6.8, cz + Math.cos(camYaw) * horiz));
+  camPosCurrent.lerp(new THREE.Vector3(desiredX, desiredY, desiredZ), 1 - Math.exp(-dt * 6.5));
+  camLookCurrent.lerp(new THREE.Vector3(cx, 0.96, cz), 1 - Math.exp(-dt * 9.0));
+  camera.position.copy(camPosCurrent);
+  camera.lookAt(camLookCurrent);
+}
+
 export function computeSeatVisualStates(opts: {
   entryDone: boolean;
   localPhys: LocalPlayerPhysics;

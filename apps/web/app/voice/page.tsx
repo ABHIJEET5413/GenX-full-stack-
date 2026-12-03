@@ -52,6 +52,7 @@ function VoiceRealmContent() {
   const [joiningRoom, setJoiningRoom] = useState(false);
   const enteredRoomIdRef = useRef<string | null>(null);
   const leavingRoomIdRef = useRef<string | null>(null);
+  const pendingRoomUrlRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -134,11 +135,14 @@ function VoiceRealmContent() {
   useEffect(() => {
     if (isNonPc || accessState !== 'ready' || !profileId) return;
     if (!roomParam) {
+      if (pendingRoomUrlRef.current && activeRoom?.id === pendingRoomUrlRef.current) return;
       enteredRoomIdRef.current = null;
       leavingRoomIdRef.current = null;
+      pendingRoomUrlRef.current = null;
       setActiveRoom(null);
       return;
     }
+    if (pendingRoomUrlRef.current === roomParam) pendingRoomUrlRef.current = null;
     if (leavingRoomIdRef.current === roomParam) return;
     if (enteredRoomIdRef.current === roomParam && activeRoom?.id === roomParam) return;
     let cancelled = false;
@@ -154,6 +158,7 @@ function VoiceRealmContent() {
   const handleEnterRoom = (room: VoiceRoomDetailDto) => {
     leavingRoomIdRef.current = null;
     enteredRoomIdRef.current = room.id;
+    pendingRoomUrlRef.current = room.id;
     setActiveRoom(room);
     router.replace(`/voice?room=${encodeURIComponent(room.id)}`);
   };
@@ -161,6 +166,7 @@ function VoiceRealmContent() {
   const handleLeaveRoom = () => {
     leavingRoomIdRef.current = activeRoom?.id ?? roomParam ?? null;
     enteredRoomIdRef.current = null;
+    pendingRoomUrlRef.current = null;
     setActiveRoom(null);
     router.replace('/voice');
   };

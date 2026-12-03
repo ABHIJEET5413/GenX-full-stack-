@@ -1,6 +1,7 @@
 'use client';
 
 import * as THREE from 'three';
+import type { VoiceRoomGameStateDto } from '../../../lib/voice-api';
 import {
   createHumanAvatarRig,
   triggerAvatarEmote,
@@ -8,6 +9,7 @@ import {
   type HumanAvatarRig,
 } from './voice-3d-avatar';
 import type { LocalPlayerPhysics } from './voice-3d-controller';
+import { getTruthDareSeatTransform, TRUTH_DARE_CENTER } from './voice-3d-truth-dare';
 import { HALL_SEAT_SLOTS, type AvatarEmoteId, type VoiceAvatarConfig } from './voice-3d-types';
 
 export type SceneMemberInput = {
@@ -72,6 +74,7 @@ export class Voice3DAvatarRoster {
   private avatars = new Map<string, AvatarEntity>();
   private clickMeshes = new Map<THREE.Object3D, string>();
   private projVec = new THREE.Vector3();
+  private gameState: VoiceRoomGameStateDto | null = null;
 
   constructor(
     private readonly scene: THREE.Scene,
@@ -79,7 +82,9 @@ export class Voice3DAvatarRoster {
     private readonly myProfileId: string,
   ) {}
 
-  public syncMembers(members: SceneMemberInput[], localPhys: LocalPlayerPhysics): void {
+  public syncMembers(members: SceneMemberInput[], localPhys: LocalPlayerPhysics, gameState: VoiceRoomGameStateDto | null = null): void {
+    this.gameState = gameState;
+    const gameActive = Boolean(gameState?.active);
     const activeIds = new Set(members.map((m) => m.profileId));
     for (const [pid, ent] of this.avatars.entries()) {
       if (!activeIds.has(pid)) {
@@ -125,14 +130,36 @@ export class Voice3DAvatarRoster {
         ent.info = member;
       }
 
-      if (member.profileId !== this.myProfileId && member.seatIndex !== null) {
-        const slot = HALL_SEAT_SLOTS.find((s) => s.seatIndex === member.seatIndex);
-        if (slot) {
-          ent.targetX = slot.x;
-          ent.targetY = slot.y;
-          ent.targetZ = slot.z;
-          ent.targetYaw = slot.yaw;
+      if (member.profileId !== this.myProfileId) {
+        const gamePlayer = gameActive && gameState ? gameState.players.find((gp) => gp.profileId === member.profileId) : undefined;
+        if (gamePlayer && gameState) {
+          const pose = getTruthDareSeatTransform(gamePlayer.seatSlot, gameState.players.length);
+          ent.targetX = pose.x;
+          ent.targetY = 0;
+          ent.targetZ = pose.z;
+          ent.targetYaw = pose.yaw;
           ent.speed = 0;
+        } else if (gameActive && gameState) {
+          // Ensure standing spectators remain cleanly outside the Truth & Dare circle watching inward
+          const specR = getTruthDareSeatTransform(0, gameState.players.length).spectatorMinRadius + 0.35;
+          const dx = ent.targetX - TRUTH_DARE_CENTER.x;
+          const dz = ent.targetZ - TRUTH_DARE_CENTER.z;
+          if (Math.hypot(dx, dz) < specR) {
+            const ang = (idx * 1.15) + 0.45;
+            ent.targetX = TRUTH_DARE_CENTER.x + Math.sin(ang) * specR;
+            ent.targetZ = TRUTH_DARE_CENTER.z + Math.cos(ang) * specR;
+            ent.targetYaw = ang + Math.PI;
+            ent.speed = 0;
+          }
+        } else if (member.seatIndex !== null) {
+          const slot = HALL_SEAT_SLOTS.find((s) => s.seatIndex === member.seatIndex);
+          if (slot) {
+            ent.targetX = slot.x;
+            ent.targetY = slot.y;
+            ent.targetZ = slot.z;
+            ent.targetYaw = slot.yaw;
+            ent.speed = 0;
+          }
         }
       }
     });
@@ -142,6 +169,11 @@ export class Voice3DAvatarRoster {
     if (pose.profileId === this.myProfileId) return;
     const ent = this.avatars.get(pose.profileId);
     if (!ent) return;
+    if (this.gameState?.active) {
+      if (this.gameState.players.some((gp) => gp.profileId === pose.profileId)) return;
+      ent.targetX = pose.x; ent.targetY = 0; ent.targetZ = pose.z; ent.targetYaw = pose.rotY; ent.speed = pose.speed;
+      return;
+    }
     if (pose.seatIndex !== null) {
       const slot = HALL_SEAT_SLOTS.find((s) => s.seatIndex === pose.seatIndex);
       if (slot) {
@@ -193,14 +225,16 @@ export class Voice3DAvatarRoster {
       ent.rig.root.position.set(ent.x, ent.y, ent.z);
       ent.rig.root.rotation.y = ent.yaw;
 
-      const slot = ent.info.seatIndex !== null ? HALL_SEAT_SLOTS.find((s) => s.seatIndex === ent.info.seatIndex) : undefined;
+      const inGameSeat = Boolean(this.gameState?.active && this.gameState.players.some((gp) => gp.profileId === ent.profileId));
+      const isSeated = this.gameState?.active ? inGameSeat : ent.info.seatIndex !== null;
+      const slot = !this.gameState?.active && ent.info.seatIndex !== null ? HALL_SEAT_SLOTS.find((s) => s.seatIndex === ent.info.seatIndex) : undefined;
       updateHumanAvatarRig(ent.rig, {
         dt: opts.dt,
         elapsed: opts.elapsed,
-        moveSpeed: ent.info.seatIndex !== null ? 0 : ent.speed,
+        moveSpeed: isSeated ? 0 : ent.speed,
         turnRate: isMe ? opts.localPhys.turnRate : 0,
-        seated: ent.info.seatIndex !== null,
-        seatHeight: slot ? slot.sitSeatHeight - slot.y : 0.48,
+        seated: isSeated,
+        seatHeight: inGameSeat ? 0.44 : slot ? slot.sitSeatHeight - slot.y : 0.45,
         speaking: isMe ? opts.mySpeaking : ent.info.speaking,
         hasPartnerBond: ent.info.hasPartnerBond,
         onFootstep: isMe ? opts.onLocalFootstep : undefined,
@@ -211,7 +245,10 @@ export class Voice3DAvatarRoster {
   public projectHud(camera: THREE.Camera, width: number, height: number, myMicOn: boolean, mySpeaking: boolean): ProjectedAvatarHud[] {
     const out: ProjectedAvatarHud[] = [];
     for (const ent of this.avatars.values()) {
-      const headY = ent.y + (ent.info.seatIndex !== null ? 1.54 : 1.92);
+      const isSeated = this.gameState?.active
+        ? this.gameState.players.some((gp) => gp.profileId === ent.profileId)
+        : ent.info.seatIndex !== null;
+      const headY = ent.y + (isSeated ? 1.54 : 1.92);
       this.projVec.set(ent.x, headY, ent.z).project(camera);
       const visible = this.projVec.z > -1 && this.projVec.z < 1 && Math.abs(this.projVec.x) <= 1.1 && Math.abs(this.projVec.y) <= 1.1;
       const isMe = ent.profileId === this.myProfileId;

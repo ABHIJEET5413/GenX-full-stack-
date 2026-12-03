@@ -63,6 +63,7 @@ export function stepLocalPlayerPhysics(
   cameraYaw: number,
   dt: number,
   companionEnabled: boolean,
+  truthDareExcludeRadius?: number,
 ): void {
   const inputZ = (keys.forward ? 1 : 0) - (keys.backward ? 1 : 0);
   const inputX = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
@@ -102,28 +103,37 @@ export function stepLocalPlayerPhysics(
   state.x = Math.max(HALL_BOUNDS.minX, Math.min(HALL_BOUNDS.maxX, state.x));
   state.z = Math.max(HALL_BOUNDS.minZ, Math.min(HALL_BOUNDS.maxZ, state.z));
 
-  // Furniture & sofa circle colliders
-  for (const col of HALL_STATIC_COLLIDERS) {
-    if (col.companionOnly && !companionEnabled) continue;
-    const dx = state.x - col.x;
-    const dz = state.z - col.z;
-    const minDist = col.radius + PLAYER_RADIUS;
+  if (truthDareExcludeRadius && truthDareExcludeRadius > 0) {
+    // Spectators walk freely around the outer Truth & Dare circle perimeter without clipping seated players
+    const dx = state.x - 0;
+    const dz = state.z - -0.45;
     const dist = Math.hypot(dx, dz);
-    if (dist < minDist && dist > 0.0001) {
-      const push = minDist - dist;
-      state.x += (dx / dist) * push;
-      state.z += (dz / dist) * push;
+    if (dist < truthDareExcludeRadius) {
+      const nx = dist > 0.001 ? dx / dist : 0;
+      const nz = dist > 0.001 ? dz / dist : 1;
+      state.x = nx * truthDareExcludeRadius;
+      state.z = -0.45 + nz * truthDareExcludeRadius;
+    }
+  } else {
+    // Furniture & sofa circle colliders in normal penthouse lounge mode
+    for (const col of HALL_STATIC_COLLIDERS) {
+      if (col.companionOnly && !companionEnabled) continue;
+      const dx = state.x - col.x;
+      const dz = state.z - col.z;
+      const minDist = col.radius + PLAYER_RADIUS;
+      const dist = Math.hypot(dx, dz);
+      if (dist < minDist && dist > 0.0001) {
+        const push = minDist - dist;
+        state.x += (dx / dist) * push;
+        state.z += (dz / dist) * push;
+      }
     }
   }
 
   // Re-clamp inside hall bounds after pushout
   state.x = Math.max(HALL_BOUNDS.minX, Math.min(HALL_BOUNDS.maxX, state.x));
   state.z = Math.max(HALL_BOUNDS.minZ, Math.min(HALL_BOUNDS.maxZ, state.z));
-
-  // Raised dais step elevation (smooth gentle step onto Leader Dais)
-  const onDais = state.x > -3.25 && state.x < 4.55 && state.z < -4.55 && state.z > -7.75;
-  const targetY = onDais ? 0.24 : 0;
-  state.y += (targetY - state.y) * (1 - Math.exp(-14 * dt));
+  state.y = 0;
 
   state.speed = Math.hypot(state.vx, state.vz);
   if (state.speed > 0.12) {

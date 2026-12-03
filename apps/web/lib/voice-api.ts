@@ -148,6 +148,53 @@ export type VoiceRoomSummaryDto = {
   createdAt: string;
 };
 
+export type VoiceGameSpinMode = 'TURN_BY_TURN' | 'LEADER_ONLY';
+export type VoiceGameChoice = 'TRUTH' | 'DARE';
+export type VoiceGamePhase = 'WAITING_PLAYERS' | 'READY_TO_SPIN' | 'CHOOSING' | 'PERFORMING';
+
+export type VoiceGamePlayerDto = {
+  profileId: string;
+  displayName: string;
+  voiceHandle: string;
+  level: number;
+  seatSlot: number;
+  joinedAtMs: number;
+};
+
+export type VoiceGamePromptEntryDto = {
+  id: string;
+  authorProfileId: string;
+  authorName: string;
+  choice: VoiceGameChoice;
+  text: string;
+  createdAtMs: number;
+};
+
+export type VoiceRoomGameStateDto = {
+  kind: 'TRUTH_OR_DARE';
+  active: boolean;
+  spinMode: VoiceGameSpinMode;
+  phase: VoiceGamePhase;
+  roundNumber: number;
+  inviteWave: number;
+  invitedProfileIds: string[];
+  declinedProfileIds: string[];
+  players: VoiceGamePlayerDto[];
+  turnIndex: number;
+  currentSpinnerProfileId: string | null;
+  bottleAngle: number;
+  spinStartAngle: number;
+  spinStartedAtMs: number | null;
+  spinDurationMs: number;
+  selectedProfileId: string | null;
+  lastSelectedProfileId: string | null;
+  selectedChoice: VoiceGameChoice | null;
+  prompts: VoiceGamePromptEntryDto[];
+  activePromptId: string | null;
+  canReinvite: boolean;
+  updatedAtMs: number;
+};
+
 export type VoiceRoomDetailDto = VoiceRoomSummaryDto & {
   seatApprovalRequired: boolean;
   slowModeSec: number;
@@ -159,6 +206,7 @@ export type VoiceRoomDetailDto = VoiceRoomSummaryDto & {
   mySeatIndex: number | null;
   myInvitedSeatIdx: number | null;
   activeBondPairs: Array<{ profileAId: string; profileBId: string; bondType: 'PARTNER' | 'BESTIE'; bondTier: number; bondTierEmoji: string }>;
+  gameState: VoiceRoomGameStateDto | null;
 };
 
 export type VoiceChatMessageDto = {
@@ -321,6 +369,16 @@ export const voiceApi = {
     seatIndex?: number; targetProfileId?: string; micOn?: boolean;
   }) =>
     voiceFetch<{ room: VoiceRoomDetailDto; rewardAwarded?: { coins: number; label: string } }>(`/v1/voice/rooms/${encodeURIComponent(roomId)}/seats`, { method: 'POST', body: JSON.stringify({ ...input, idempotencyKey: uid() }) }),
+  gameAction: (roomId: string, input: {
+    action: 'START' | 'UPDATE_SETTINGS' | 'RESPOND_INVITE' | 'SEND_INVITE' | 'LEAVE_GAME' | 'SPIN' | 'CHOOSE' | 'SUBMIT_PROMPT' | 'SELECT_PROMPT' | 'COMPLETE_ROUND' | 'END';
+    kind?: 'TRUTH_OR_DARE';
+    spinMode?: VoiceGameSpinMode;
+    accept?: boolean;
+    choice?: VoiceGameChoice;
+    text?: string;
+    promptId?: string;
+  }) =>
+    voiceFetch<{ room: VoiceRoomDetailDto; systemMessage: VoiceChatMessageDto | null }>(`/v1/voice/rooms/${encodeURIComponent(roomId)}/game`, { method: 'POST', body: JSON.stringify({ ...input, idempotencyKey: uid() }) }),
   sendExpression: (roomId: string, expressionId: VoiceExpressionId) =>
     voiceFetch<{ emoji: string; profileId: string; seatIndex: number | null }>(`/v1/voice/rooms/${encodeURIComponent(roomId)}/expression`, { method: 'POST', body: JSON.stringify({ expressionId }) }),
   listChat: (roomId: string, limit = 60) => voiceFetch<{ items: VoiceChatMessageDto[] }>(`/v1/voice/rooms/${encodeURIComponent(roomId)}/chat?limit=${limit}`),

@@ -1,9 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { Power, Settings, Trash2, X } from 'lucide-react';
+import { Flame, Power, Settings, Trash2, X } from 'lucide-react';
 import { useToast } from '@genx/ui-kit';
-import { voiceApi, type VoiceRoomDetailDto } from '../../lib/voice-api';
+import { voiceApi, type VoiceGameSpinMode, type VoiceRoomDetailDto } from '../../lib/voice-api';
 import {
   VOICE_ROOM_BACKGROUNDS,
   type VoiceRoomBackgroundId,
@@ -33,6 +33,7 @@ export function VoiceRoomSettingsModal({
   const [partnerSeatEnabled, setPartnerSeatEnabled] = useState(room.partnerSeatEnabled);
   const [seatApprovalRequired, setSeatApprovalRequired] = useState(room.seatApprovalRequired);
   const [slowModeSec, setSlowModeSec] = useState(room.slowModeSec);
+  const [todSpinMode, setTodSpinMode] = useState<VoiceGameSpinMode>(room.gameState?.spinMode ?? 'TURN_BY_TURN');
   const [busy, setBusy] = useState(false);
 
   if (!open) return null;
@@ -75,6 +76,24 @@ export function VoiceRoomSettingsModal({
       addToast('info', 'Room chat cleared.');
     } catch (err: unknown) {
       addToast('error', (err as { serverMessage?: string })?.serverMessage || 'Could not clear chat.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const toggleTruthOrDare = async (action: 'START' | 'UPDATE_SETTINGS' | 'END') => {
+    setBusy(true);
+    try {
+      const res = await voiceApi.gameAction(room.id, {
+        action,
+        ...(action === 'START' ? { kind: 'TRUTH_OR_DARE' as const, spinMode: todSpinMode } : {}),
+        ...(action === 'UPDATE_SETTINGS' ? { spinMode: todSpinMode } : {}),
+      });
+      onRoomUpdated(res.room);
+      addToast('success', action === 'START' ? 'Truth & Dare started! Invites sent to the room.' : action === 'END' ? 'Truth & Dare ended.' : 'Spin control updated.');
+      if (action === 'START' || action === 'END') onClose();
+    } catch (err: unknown) {
+      addToast('error', (err as { serverMessage?: string })?.serverMessage || 'Could not update Truth & Dare.');
     } finally {
       setBusy(false);
     }
@@ -130,6 +149,88 @@ export function VoiceRoomSettingsModal({
             style={{ width: 18, height: 18, accentColor: '#e5b869' }}
           />
         </label>
+
+        {/* Leader Penthouse Games Section: Truth & Dare */}
+        <div
+          style={{
+            display: 'grid',
+            gap: 10,
+            padding: '14px',
+            borderRadius: 16,
+            border: `1px solid ${room.gameState?.active ? 'rgba(229,184,105,0.65)' : 'rgba(245,239,230,0.16)'}`,
+            background: room.gameState?.active ? 'rgba(229,184,105,0.12)' : 'rgba(18,21,33,0.78)',
+          }}
+          data-testid="voice-settings-games-card"
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+              <Flame size={16} color="#e5b869" />
+              <span style={{ fontWeight: 800, fontSize: '0.86rem', color: '#f5efe6' }}>Room Games · Truth &amp; Dare</span>
+            </div>
+            {room.gameState?.active && (
+              <span style={{ fontSize: '0.68rem', fontWeight: 800, padding: '2px 8px', borderRadius: 999, background: 'rgba(229,184,105,0.24)', color: '#f7dba0' }}>
+                ACTIVE · {room.gameState.players.length} SEATED
+              </span>
+            )}
+          </div>
+          <div style={{ fontSize: '0.73rem', color: 'rgba(245,239,230,0.7)', lineHeight: 1.4 }}>
+            Invites everyone in the hall to sit around a circular table with a 3D spinning bottle. Spectators can watch freely and join after any spin.
+          </div>
+          <label style={{ display: 'grid', gap: 4, fontSize: '0.72rem', fontWeight: 700, color: '#e5b869' }}>
+            Bottle Spin Control
+            <select
+              className={sol.selectInput}
+              disabled={!isOwner}
+              value={todSpinMode}
+              onChange={(e) => setTodSpinMode(e.target.value as VoiceGameSpinMode)}
+              data-testid="voice-settings-tod-spinmode"
+            >
+              <option value="TURN_BY_TURN">One by One (Each Seated Player Takes Turns)</option>
+              <option value="LEADER_ONLY">Leader Only (Leader Controls Every Spin)</option>
+            </select>
+          </label>
+          {isOwner ? (
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {!room.gameState?.active ? (
+                <button
+                  type="button"
+                  disabled={busy}
+                  className={sol.goldBtn}
+                  style={{ height: 34, padding: '0 16px', fontSize: '0.78rem' }}
+                  onClick={() => void toggleTruthOrDare('START')}
+                  data-testid="voice-settings-start-tod"
+                >
+                  Enable Truth &amp; Dare &amp; Send Invites
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    className={sol.ghostBtn}
+                    style={{ height: 34, padding: '0 14px', fontSize: '0.76rem' }}
+                    onClick={() => void toggleTruthOrDare('UPDATE_SETTINGS')}
+                    data-testid="voice-settings-update-tod"
+                  >
+                    Update Spin Mode
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    className={sol.ghostBtn}
+                    style={{ height: 34, padding: '0 14px', fontSize: '0.76rem', borderColor: 'rgba(248,113,113,0.45)', color: '#fecaca' }}
+                    onClick={() => void toggleTruthOrDare('END')}
+                    data-testid="voice-settings-end-tod"
+                  >
+                    End Truth &amp; Dare
+                  </button>
+                </>
+              )}
+            </div>
+          ) : (
+            <div style={{ fontSize: '0.72rem', color: 'rgba(245,239,230,0.56)' }}>Only the room leader can enable or configure Room Games.</div>
+          )}
+        </div>
 
         <div style={{ display: 'grid', gap: 6 }}>
           <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#e5b869' }}>3D Lighting Atmosphere</span>

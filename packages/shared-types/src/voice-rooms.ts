@@ -314,3 +314,90 @@ export const voiceHistoryQuerySchema = z
     direction: z.enum(['ALL', 'SENT', 'RECEIVED']).default('ALL'),
   })
   .strict();
+
+export const voiceGameKindSchema = z.enum(['TRUTH_OR_DARE']);
+export type VoiceGameKind = z.infer<typeof voiceGameKindSchema>;
+
+export const voiceGameSpinModeSchema = z.enum(['TURN_BY_TURN', 'LEADER_ONLY']);
+export type VoiceGameSpinMode = z.infer<typeof voiceGameSpinModeSchema>;
+
+export const voiceGamePhaseSchema = z.enum([
+  'WAITING_PLAYERS',
+  'READY_TO_SPIN',
+  'CHOOSING',
+  'PERFORMING',
+]);
+export type VoiceGamePhase = z.infer<typeof voiceGamePhaseSchema>;
+
+export const voiceGameChoiceSchema = z.enum(['TRUTH', 'DARE']);
+export type VoiceGameChoice = z.infer<typeof voiceGameChoiceSchema>;
+
+export type VoiceGamePlayerDto = {
+  profileId: string;
+  displayName: string;
+  voiceHandle: string;
+  level: number;
+  seatSlot: number;
+  joinedAtMs: number;
+};
+
+export type VoiceGamePromptEntryDto = {
+  id: string;
+  authorProfileId: string;
+  authorName: string;
+  choice: VoiceGameChoice;
+  text: string;
+  createdAtMs: number;
+};
+
+export type VoiceRoomGameStateDto = {
+  kind: VoiceGameKind;
+  active: boolean;
+  spinMode: VoiceGameSpinMode;
+  phase: VoiceGamePhase;
+  roundNumber: number;
+  inviteWave: number;
+  invitedProfileIds: string[];
+  declinedProfileIds: string[];
+  players: VoiceGamePlayerDto[];
+  turnIndex: number;
+  currentSpinnerProfileId: string | null;
+  bottleAngle: number;
+  spinStartAngle: number;
+  spinStartedAtMs: number | null;
+  spinDurationMs: number;
+  selectedProfileId: string | null;
+  lastSelectedProfileId: string | null;
+  selectedChoice: VoiceGameChoice | null;
+  prompts: VoiceGamePromptEntryDto[];
+  activePromptId: string | null;
+  canReinvite: boolean;
+  updatedAtMs: number;
+};
+
+export const voiceGameActionSchema = z
+  .object({
+    action: z.enum([
+      'START',
+      'UPDATE_SETTINGS',
+      'RESPOND_INVITE',
+      'SEND_INVITE',
+      'LEAVE_GAME',
+      'SPIN',
+      'CHOOSE',
+      'SUBMIT_PROMPT',
+      'SELECT_PROMPT',
+      'COMPLETE_ROUND',
+      'END',
+    ]),
+    kind: voiceGameKindSchema.optional(),
+    spinMode: voiceGameSpinModeSchema.optional(),
+    accept: z.boolean().optional(),
+    choice: voiceGameChoiceSchema.optional(),
+    text: z.string().trim().min(2).max(220).optional(),
+    promptId: z.string().uuid().optional(),
+    idempotencyKey: z.string().uuid().optional(),
+  })
+  .strict();
+
+export type VoiceGameActionInput = z.infer<typeof voiceGameActionSchema>;

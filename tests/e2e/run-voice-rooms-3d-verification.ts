@@ -8,6 +8,7 @@ import {
   VOICE_TEST_USERS,
   type VoiceTestAccount,
 } from './voice-rooms-harness.js';
+import { runTruthDareAndEmotesFlow } from './voice-rooms-truth-dare-flow.js';
 
 const ROOT = process.cwd();
 const ARTIFACT_DIR =
@@ -159,6 +160,9 @@ async function main() {
         '--no-sandbox',
         '--use-fake-device-for-media-stream',
         '--use-fake-ui-for-media-stream',
+        '--disable-renderer-backgrounding',
+        '--disable-background-timer-throttling',
+        '--disable-backgrounding-occluded-windows',
       ],
     };
     const browser = await chromium.launch(launchOpts);
@@ -259,26 +263,38 @@ async function main() {
       await alice.page.waitForTimeout(2_350);
       (report.screenshots as string[]).push(await shot(alice.page, 'voice-3d-door-entry.png'));
 
-      // Let cinematic finish into third-person PC gameplay!
+      // Let cinematic finish into third-person PC gameplay & switch to ULTRA showpiece preset!
       await alice.page.getByTestId('voice-room-dock').waitFor({ timeout: 10_000 });
+      await alice.page.getByTestId('voice-room-graphics-select').selectOption('ULTRA');
       await alice.page.waitForTimeout(1_400);
       (report.screenshots as string[]).push(await shot(alice.page, 'voice-3d-hall-alice.png'));
-      (report.passed as string[]).push('Cinematic 3D door-opening entry & smooth transition to PC gameplay');
+      (report.passed as string[]).push('Cinematic 3D door-opening entry & ULTRA luxury graphics transition to PC gameplay');
 
       // Bob sees the public hall in the redesigned Game Lobby (1/8 Players)
       await bob.page.getByTestId(`voice-lobby-card-${roomId}`).waitFor({ timeout: 25_000 });
       await bob.page.getByTestId('voice-graphics-select').selectOption('ULTRA');
       await bob.page.waitForTimeout(500);
       (report.screenshots as string[]).push(await shot(bob.page, 'voice-3d-lobby-desktop.png'));
+      await bob.page.getByTestId('voice-graphics-select').selectOption('HIGH');
       (report.passed as string[]).push('Game-style PC Lobby displays 1/8 player slots, leader, topic & Ultra graphics option');
 
       // F. Bob enters the 3D Hall, walks with WASD, tests Boss Sofa lock, sits on Sofa 1, Alice toggles Companion Seat ON!
       console.log('[7/9] Testing Multi-user 3D Hall movement, sitting, Boss Sofa lock & Companion Seat toggle...');
+      await bob.page.bringToFront();
       await bob.page.getByTestId(`voice-card-enter-${roomId}`).click();
       await bob.page.getByTestId('voice-room-stage').waitFor({ timeout: 30_000 });
-      const skipBob = bob.page.getByTestId('voice-skip-entry-btn');
-      await skipBob.click({ timeout: 6_000 }).catch(() => undefined);
-      await bob.page.getByTestId('voice-room-dock').waitFor({ timeout: 20_000 });
+      try {
+        const skipBob = bob.page.getByTestId('voice-skip-entry-btn');
+        await skipBob.click({ timeout: 6_000 }).catch(() => undefined);
+        await bob.page.getByTestId('voice-room-dock').waitFor({ timeout: 20_000 });
+      } catch (err) {
+        await shot(bob.page, 'voice-3d-debug-bob-stage.png').catch(() => undefined);
+        const bobTxt = await bob.page.evaluate(() => document.body.innerText.slice(0, 600)).catch(() => 'eval failed');
+        console.error('BOB_STAGE_TEXT:', bobTxt);
+        console.error('BOB_ERRORS:', bob.errors);
+        console.error('ALICE_ERRORS:', alice.errors);
+        throw err;
+      }
       await bob.page.waitForTimeout(400);
 
       // Simulate Bob walking forward & slightly left in 3D hall using WASD
@@ -374,10 +390,24 @@ async function main() {
       (report.screenshots as string[]).push(await shot(bob.page, 'voice-3d-gift-drawer.png'));
 
       await bob.page.getByTestId('voice-gift-send-btn').click();
-      await alice.page.getByTestId('voice-gift-banner').waitFor({ timeout: 10_000 });
+      await alice.page.bringToFront();
+      await alice.page.getByTestId('voice-gift-banner').waitFor({ timeout: 15_000 });
       await alice.page.waitForTimeout(1_100);
       (report.screenshots as string[]).push(await shot(alice.page, 'voice-3d-mythic-spectacle.png'));
       (report.passed as string[]).push('3D Gift Drawer (non-emoji art), Mythic 3D Aether Phoenix flight & whole-hall spectacle');
+
+      // H2. Distinct Emotes + Full 3-Player Truth & Dare Circular Table + Bottle Spin + Re-Invite + Leave Game!
+      const { charlieErrors } = await runTruthDareAndEmotesFlow({
+        browser,
+        webOrigin: WEB_ORIGIN,
+        roomId,
+        alice,
+        bob,
+        openAuthedContext,
+        skipPortalIfShown,
+        shot,
+        report: report as { passed: string[]; screenshots: string[] },
+      });
 
       // I. Temporary Hall Auto-Close when last user leaves!
       console.log('[9/9] Verifying Temporary Hall auto-closes & disappears when last player leaves...');
@@ -390,7 +420,7 @@ async function main() {
       if (stillExists > 0) throw new Error('Temporary hall did NOT disappear from lobby after last user left!');
       (report.passed as string[]).push('Temporary 3D hall auto-closed & removed from lobby after last player exited');
 
-      report.errors = [...alice.errors, ...bob.errors];
+      report.errors = [...alice.errors, ...bob.errors, ...charlieErrors];
       await alice.ctx.close();
       await bob.ctx.close();
     } finally {

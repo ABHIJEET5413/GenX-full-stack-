@@ -208,6 +208,46 @@ export class Voice3DSoundEngine {
     });
   }
 
+  /** Subtle glass-on-marble click tick while Truth & Dare bottle spins */
+  public playBottleTick(speedFactor = 1): void {
+    if (this.muted) return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.masterGain) return;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(1180 + speedFactor * 420, t);
+    osc.frequency.exponentialRampToValueAtTime(420, t + 0.032);
+    gain.gain.setValueAtTime(0.055, t);
+    gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.038);
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(t);
+    osc.stop(t + 0.042);
+  }
+
+  /** Dramatic champagne chime when the spinning bottle lands on a chosen player */
+  public playBottleLand(): void {
+    if (this.muted) return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.masterGain) return;
+    const t = ctx.currentTime;
+    for (const [idx, freq] of [523.25, 659.25, 783.99, 1046.5].entries()) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t + idx * 0.06);
+      gain.gain.setValueAtTime(0.001, t + idx * 0.06);
+      gain.gain.linearRampToValueAtTime(0.095, t + idx * 0.06 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0008, t + idx * 0.06 + 0.72);
+      osc.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start(t + idx * 0.06);
+      osc.stop(t + idx * 0.06 + 0.76);
+    }
+  }
+
   /** Warm subtle penthouse twilight ambient chord (kept soft for voice clarity) */
   public startAmbience(): void {
     const ctx = this.ensureContext();

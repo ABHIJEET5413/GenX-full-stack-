@@ -10,6 +10,7 @@ import {
   type VoiceRoomType,
 } from '@genx/shared-types';
 import type { Prisma, PrismaClient } from './generated/prisma/index.js';
+import { normalizeGameState } from './game-engine.js';
 import {
   VoiceError,
   type VoiceBondSummaryDto,
@@ -239,6 +240,7 @@ export async function hydrateRoomDetail(
         bondTierEmoji: bt.emoji,
       };
     }),
+    gameState: normalizeGameState(room.gameState),
   };
 }
 

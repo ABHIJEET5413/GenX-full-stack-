@@ -17,6 +17,7 @@ import { VoiceProfileCardModal } from './voice-profile-card-modal';
 import { useVoiceRoom3DEffects, VoiceRoom3DBottomDock, VoiceRoom3DTopHud } from './voice-room-3d-hud';
 import { VoiceRoom3DOverlays, type AvatarBubbleItem, type LevelUpNotice } from './voice-room-3d-overlays';
 import { VoiceRoomListenersDrawer } from './voice-room-listeners-drawer';
+import { VoiceRoomGameOverlay } from './voice-room-game-overlay';
 import { VoiceRoomSettingsModal } from './voice-room-settings-modal';
 import { useVoiceRoomSocket } from './voice-room-socket';
 import sol from './voice-solaris.module.css';
@@ -56,6 +57,7 @@ export function VoiceRoomStage({
 
   const canvasHostRef = useRef<HTMLDivElement | null>(null);
   const sceneRef = useRef<Voice3DRoomScene | null>(null);
+  const skipWantedRef = useRef(false);
   const chatInputRef = useRef<HTMLInputElement | null>(null);
   const lastInteractionRef = useRef(Date.now());
   const giftTimerRef = useRef<number | null>(null);
@@ -194,9 +196,12 @@ export function VoiceRoomStage({
       });
       engine.sound.setMuted(soundMuted);
       sceneRef.current = engine;
+      if (skipWantedRef.current) engine.skipEntryCinematic();
       setSceneReady((v) => v + 1);
     });
+    const entryGuard = window.setTimeout(() => { skipWantedRef.current = true; setEntryPhase('PLAYING'); sceneRef.current?.skipEntryCinematic(); }, 6_000);
     return () => {
+      window.clearTimeout(entryGuard);
       window.cancelAnimationFrame(raf);
       engine?.dispose();
       sceneRef.current = null;
@@ -242,6 +247,7 @@ export function VoiceRoomStage({
         occupantName: st.occupant?.displayName ?? null,
         locked: st.locked,
       })),
+      gameState: room.gameState,
     });
   }, [room, audio.micOn, audio.speakingIds, myProfile.profileId, sceneReady]);
 
@@ -321,7 +327,7 @@ export function VoiceRoomStage({
       <VoiceRoom3DOverlays
         roomTitle={room.title}
         entryPhase={entryPhase}
-        onSkipEntry={() => sceneRef.current?.skipEntryCinematic()}
+        onSkipEntry={() => { skipWantedRef.current = true; setEntryPhase('PLAYING'); sceneRef.current?.skipEntryCinematic(); }}
         projectedHud={projectedHud}
         bubbles={bubbles}
         prompt={prompt}
@@ -339,6 +345,10 @@ export function VoiceRoomStage({
         activeGift={activeGift}
         levelUp={levelUp}
       />
+
+      {entryPhase === 'PLAYING' && (
+        <VoiceRoomGameOverlay room={room} myProfileId={myProfile.profileId} onRoomUpdated={applyRoomForMe} />
+      )}
 
       {entryPhase === 'PLAYING' && (
         <VoiceRoom3DBottomDock

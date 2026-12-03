@@ -1,9 +1,11 @@
 import type {
   VoiceAvatarConfig,
   VoiceEconomyConfig,
+  VoiceGameActionInput,
   VoiceGender,
   VoiceMissionPeriod,
   VoiceRoomBackgroundId,
+  VoiceRoomGameStateDto,
   VoiceRoomPrivacy,
   VoiceRoomType,
 } from '@genx/shared-types';
@@ -131,6 +133,7 @@ export type VoiceRoomDetailDto = VoiceRoomSummaryDto & {
   mySeatIndex: number | null;
   myInvitedSeatIdx: number | null;
   activeBondPairs: Array<{ profileAId: string; profileBId: string; bondType: 'PARTNER' | 'BESTIE'; bondTier: number; bondTierEmoji: string }>;
+  gameState: VoiceRoomGameStateDto | null;
 };
 
 export type VoiceChatMessageDto = {
@@ -311,6 +314,7 @@ export interface VoiceRepository {
     targetProfileId?: string;
     micOn?: boolean;
   }): Promise<{ room: VoiceRoomDetailDto; systemMessage: VoiceChatMessageDto | null; rewardAwarded?: { coins: number; label: string } }>;
+  gameAction(userId: string, roomId: string, input: VoiceGameActionInput): Promise<{ room: VoiceRoomDetailDto; systemMessage: VoiceChatMessageDto | null }>;
   isUserAuthorizedForRoomSocket(userId: string, roomId?: string): Promise<{ allowed: boolean; profileId?: string; code?: string }>;
 
   // Chat & Moderation

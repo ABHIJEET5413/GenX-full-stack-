@@ -155,14 +155,14 @@ export function buildEndTableWithLamp(
   const shadeMat = new THREE.MeshStandardMaterial({
     color: '#fff3dd',
     emissive: '#ffcf86',
-    emissiveIntensity: 1.55,
+    emissiveIntensity: 1.05,
     roughness: 0.85,
     side: THREE.DoubleSide,
   });
   const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.215, 0.29, 32, 1, true), shadeMat);
   shade.position.y = 1.16;
 
-  const light = new THREE.PointLight('#ffca80', 4.2, 9.5, 1.55);
+  const light = new THREE.PointLight('#ffca80', 2.1, 7.2, 1.8);
   light.position.set(0, 1.14, 0);
 
   g.add(lampBase, brassNeck, shade, light);

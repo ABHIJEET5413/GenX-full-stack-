@@ -1,6 +1,7 @@
 import type { VoiceEconomyConfig } from '@genx/shared-types';
 import type { PrismaClient } from './generated/prisma/index.js';
 import { VoiceError, type VoiceChatMessageDto, type VoiceRoomDetailDto } from './repository.js';
+import { normalizeGameState } from './game-engine.js';
 import { hydrateRoomDetail, requireActivePrismaProfile } from './prisma-helpers.js';
 import { appendPrismaLedger, bumpPrismaMissionProgress } from './prisma-profile.js';
 import { createPrismaSystemChat } from './prisma-rooms.js';
@@ -24,6 +25,19 @@ export async function prismaSeatAction(
   const isStaff = isOwner || member.role === 'MODERATOR';
   let systemMessage: VoiceChatMessageDto | null = null;
   let rewardAwarded: { coins: number; label: string } | undefined;
+
+  if (
+    normalizeGameState(room.gameState)?.active &&
+    input.action !== 'SET_MIC' &&
+    input.action !== 'MUTE_SEAT' &&
+    input.action !== 'UNMUTE_SEAT'
+  ) {
+    throw new VoiceError(
+      409,
+      'VOICE_GAME_SEAT_LOCKED',
+      'Seats are managed by Truth & Dare. Use Leave Game to step out of the circle.',
+    );
+  }
 
   if (input.action === 'LEAVE') {
     await prisma.$transaction(async (tx) => {

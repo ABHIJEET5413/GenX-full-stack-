@@ -1,25 +1,21 @@
 'use client';
 
 import * as THREE from 'three';
-import {
-  cloneFurnitureModel,
-  createContactShadowPlane,
-  loadImageTexture,
-  loadPbrTextureSet,
-} from './voice-3d-assets';
-import {
-  buildBotanicalPlanter,
-  buildCentralCoffeeTable,
-  buildEndTableWithLamp,
-  buildPhotorealSeatSlot,
-  buildPleatedCurtainPanel,
-} from './voice-3d-furniture';
+import type { Reflector } from 'three/examples/jsm/objects/Reflector.js';
+import { cloneFurnitureModel, createContactShadowPlane, loadImageTexture, loadPbrTextureSet } from './voice-3d-assets';
+import { buildAmbientDustMotes, buildArchitecturalSconces, buildCofferedCeilingTrim, buildCrystalChandelier, createLuxuryFloorReflector } from './voice-3d-graphics';
+import { buildBotanicalPlanter, buildCentralCoffeeTable, buildEndTableWithLamp, buildPhotorealSeatSlot, buildPleatedCurtainPanel } from './voice-3d-furniture';
 import { HALL_BOUNDS, HALL_SEAT_SLOTS } from './voice-3d-types';
 
 export type SeatVisualState = 'OPEN' | 'OCCUPIED' | 'LOCKED' | 'PROXIMITY' | 'MINE';
 
 export type SolarisHallRefs = {
   group: THREE.Group;
+  loungeFurnitureGroup: THREE.Group;
+  floorReflector: Reflector | null;
+  floorMat: THREE.MeshPhysicalMaterial;
+  chandelier: THREE.Group;
+  dustMotes: THREE.Points;
   leftDoorPivot: THREE.Group;
   rightDoorPivot: THREE.Group;
   doorSpillLight: THREE.SpotLight;
@@ -35,14 +31,18 @@ export type SolarisHallRefs = {
 };
 
 /**
- * Builds the Photorealistic Twilight Sky-Penthouse Hall:
- * - Poly Haven CC0 PBR marble tile perimeter + plush cream woven lounge rug
- * - Floor-to-ceiling panoramic twilight waterfront windows + pleated sheer curtains
- * - Upper glass-balustrade mezzanine balcony + veined marble art wall with gallery canvas
- * - Real photoscanned CC0 sofas, wingback Boss Chair, Companion Chair, coffee table & plants
- * - Hinged double walnut & brass entry doors for the 4.2s cinematic entrance
+ * Builds the High-Class Luxury Twilight Sky-Penthouse Hall:
+ * - Live real-time planar marble floor reflections beneath dark veined PBR marble
+ * - Coffered walnut ceiling beams, 3-tier brass & crystal chandelier & wall sconces
+ * - Floor-to-ceiling twilight skyline windows, pleated sheer curtains & upper glass mezzanine
+ * - Modular loungeFurnitureGroup that morphs seamlessly into Truth & Dare circular arena
  */
-export function buildSolarisPenthouseHall(_velvetBump: THREE.Texture, shadowsEnabled: boolean): SolarisHallRefs {
+export function buildSolarisPenthouseHall(
+  _velvetBump: THREE.Texture,
+  shadowsEnabled: boolean,
+  planarMirrorEnabled = true,
+  allowMirrorAllocation = true,
+): SolarisHallRefs {
   let disposed = false;
   const isDisposed = () => disposed;
   const group = new THREE.Group();
@@ -54,45 +54,70 @@ export function buildSolarisPenthouseHall(_velvetBump: THREE.Texture, shadowsEna
   const skylineTex = loadImageTexture('/voice-3d/textures/skyline-waterfront.jpg', 1, 1, true);
   const artTex = loadImageTexture('/voice-3d/textures/penthouse-art.jpg', 1, 1, true);
 
-  const floorMat = new THREE.MeshStandardMaterial({
+  const floorMat = new THREE.MeshPhysicalMaterial({
     map: floorPbr.map, normalMap: floorPbr.normalMap, roughnessMap: floorPbr.roughnessMap,
-    color: '#1f2532', roughness: 0.24, metalness: 0.16, envMapIntensity: 0.85,
+    color: '#121824', roughness: 0.14, metalness: 0.2, clearcoat: 0.96, clearcoatRoughness: 0.12,
+    transparent: planarMirrorEnabled, opacity: planarMirrorEnabled ? 0.78 : 1.0, envMapIntensity: 1.15,
   });
-  const rugMat = new THREE.MeshStandardMaterial({
-    map: rugPbr.map, normalMap: rugPbr.normalMap, roughnessMap: rugPbr.roughnessMap,
-    normalScale: new THREE.Vector2(1.15, 1.15), color: '#8f8476', roughness: 0.95, metalness: 0.0,
+  const rugMat = new THREE.MeshPhysicalMaterial({
+    normalMap: rugPbr.normalMap, roughnessMap: rugPbr.roughnessMap,
+    normalScale: new THREE.Vector2(1.4, 1.4), color: '#7a7065', roughness: 0.94, metalness: 0.0,
+    sheen: 0.65, sheenRoughness: 0.78, sheenColor: new THREE.Color('#cfc2b0'),
   });
   const walnutMat = new THREE.MeshStandardMaterial({
     map: walnutPbr.map, normalMap: walnutPbr.normalMap, roughnessMap: walnutPbr.roughnessMap,
-    color: '#6e503a', roughness: 0.52, metalness: 0.04, envMapIntensity: 0.65,
+    color: '#5f4330', roughness: 0.46, metalness: 0.05, envMapIntensity: 0.75,
   });
-  const marbleWallMat = new THREE.MeshStandardMaterial({
+  const marbleWallMat = new THREE.MeshPhysicalMaterial({
     map: wallMarblePbr.map, normalMap: wallMarblePbr.normalMap, roughnessMap: wallMarblePbr.roughnessMap,
-    color: '#b4ada4', roughness: 0.34, metalness: 0.08, envMapIntensity: 0.85,
+    color: '#aba49c', roughness: 0.26, metalness: 0.08, clearcoat: 0.45, clearcoatRoughness: 0.25, envMapIntensity: 0.95,
   });
-  const steelMat = new THREE.MeshStandardMaterial({ color: '#171b24', metalness: 0.72, roughness: 0.32 });
-  const brassMat = new THREE.MeshStandardMaterial({ color: '#cfa55c', metalness: 0.88, roughness: 0.24 });
-  const plasterMat = new THREE.MeshStandardMaterial({ color: '#222022', roughness: 0.86, metalness: 0.02 });
+  const steelMat = new THREE.MeshStandardMaterial({ color: '#141821', metalness: 0.78, roughness: 0.28 });
+  const brassMat = new THREE.MeshStandardMaterial({ color: '#d7ae62', metalness: 0.92, roughness: 0.2 });
+  const plasterMat = new THREE.MeshStandardMaterial({ color: '#1c1b20', roughness: 0.84, metalness: 0.02 });
   const coveLights: THREE.Mesh[] = [];
-  const coveMat = new THREE.MeshStandardMaterial({ color: '#fff2db', emissive: '#ffc980', emissiveIntensity: 1.45, roughness: 0.4 });
+  const coveMat = new THREE.MeshStandardMaterial({ color: '#fff2db', emissive: '#ffca82', emissiveIntensity: 1.05, roughness: 0.36 });
 
-  // 1. Dark Polished Marble Tile Perimeter Floor & Thick Plush Lounge Rug
+  // 1. Live Planar Mirror Floor Reflections + Dark Polished Marble Glaze + Plush Inlaid Rug
+  const floorReflector = createLuxuryFloorReflector(allowMirrorAllocation);
+  if (floorReflector) {
+    floorReflector.visible = planarMirrorEnabled;
+    group.add(floorReflector);
+  }
+
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(21, 23), floorMat);
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(0, 0, 2.2);
   floor.receiveShadow = true;
   group.add(floor);
 
-  const rug = new THREE.Mesh(new THREE.BoxGeometry(10.8, 0.018, 9.4), rugMat);
-  rug.position.set(0, 0.009, -0.5);
+  const rug = new THREE.Mesh(new THREE.BoxGeometry(9.4, 0.024, 8.0), rugMat);
+  rug.position.set(0, 0.022, -0.5);
   rug.receiveShadow = true;
   group.add(rug);
+  // 4 separate perimeter champagne-brass inlay strips (zero overlapping faces with rug!)
+  for (const [bx, bz, bw, bd] of [
+    [0, -4.535, 9.54, 0.07], [0, 3.535, 9.54, 0.07],
+    [-4.735, -0.5, 0.07, 8.0], [4.735, -0.5, 0.07, 8.0],
+  ] as const) {
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.018, bd), brassMat);
+    trim.position.set(bx, 0.019, bz);
+    group.add(trim);
+  }
 
-  // 2. Architectural Recessed Cove Ceiling
+  // 2. Coffered Walnut Ceiling, Recessed LED Cove, 3-Tier Crystal Chandelier, Wall Sconces & Dust Motes
   const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(21, 22), plasterMat);
   ceiling.rotation.x = Math.PI / 2;
   ceiling.position.set(0, 5.55, 2.0);
-  group.add(ceiling);
+  const chandelier = buildCrystalChandelier(brassMat);
+  const dust = buildAmbientDustMotes();
+  group.add(
+    ceiling,
+    buildCofferedCeilingTrim(walnutMat, brassMat),
+    chandelier,
+    buildArchitecturalSconces(brassMat),
+    dust.points,
+  );
 
   for (const [cx, cz, w, d] of [
     [-2.5, -5.8, 12.2, 0.14], [-2.5, 4.6, 12.2, 0.14],
@@ -182,9 +207,12 @@ export function buildSolarisPenthouseHall(_velvetBump: THREE.Texture, shadowsEna
   // Upper Mezzanine Balcony Overlooking East Wing (steel fascia + smoked-glass balustrade)
   const mezzBeam = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.28, 14.2), steelMat);
   mezzBeam.position.set(7.45, 3.72, -0.2);
-  const mezzSoffit = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.06, 13.6), coveMat);
-  mezzSoffit.position.set(7.45, 3.57, -0.2);
-  coveLights.push(mezzSoffit);
+  const mezzSoffit = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.08, 13.6), plasterMat);
+  mezzSoffit.position.set(7.45, 3.56, -0.2);
+  const mezzCove = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.04, 13.6), coveMat);
+  mezzCove.position.set(6.05, 3.53, -0.2);
+  coveLights.push(mezzCove);
+  group.add(mezzCove);
   const mezzGlass = new THREE.Mesh(
     new THREE.BoxGeometry(0.05, 1.05, 13.8),
     new THREE.MeshPhysicalMaterial({ color: '#7084a0', roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.28 }),
@@ -242,18 +270,17 @@ export function buildSolarisPenthouseHall(_velvetBump: THREE.Texture, shadowsEna
   const rightDoorPivot = buildDoorLeaf(1);
   group.add(leftDoorPivot, rightDoorPivot);
 
-  // 6. Photoscanned CC0 Furniture Ensemble (Central Coffee Table, Lamps, Botanicals & 8 Seats)
+  // 6. Photoscanned CC0 Furniture Ensemble (loungeFurnitureGroup hides cleanly during Truth & Dare)
   group.add(
-    buildCentralCoffeeTable(isDisposed),
-    buildBotanicalPlanter(-7.1, -5.8, 1.38, isDisposed),
-    buildBotanicalPlanter(7.0, -5.6, 1.32, isDisposed),
-    buildBotanicalPlanter(-7.2, 5.2, 1.28, isDisposed),
-    buildBotanicalPlanter(7.2, 5.2, 1.25, isDisposed),
+    buildBotanicalPlanter(-7.1, -5.8, 1.38, isDisposed), buildBotanicalPlanter(7.0, -5.6, 1.32, isDisposed),
+    buildBotanicalPlanter(-7.2, 5.2, 1.28, isDisposed), buildBotanicalPlanter(7.2, 5.2, 1.25, isDisposed),
   );
-
-  const lampLeft = buildEndTableWithLamp(-1.95, -4.55, brassMat, isDisposed);
-  const lampRight = buildEndTableWithLamp(2.95, -4.15, brassMat, isDisposed);
+  const lampLeft = buildEndTableWithLamp(-2.35, -5.1, brassMat, isDisposed);
+  const lampRight = buildEndTableWithLamp(3.35, -4.8, brassMat, isDisposed);
   group.add(lampLeft.group, lampRight.group);
+
+  const loungeFurnitureGroup = new THREE.Group();
+  loungeFurnitureGroup.add(buildCentralCoffeeTable(isDisposed));
 
   const seatRings = new Map<number, THREE.Mesh>();
   const seatClickMeshes = new Map<THREE.Object3D, number>();
@@ -266,18 +293,19 @@ export function buildSolarisPenthouseHall(_velvetBump: THREE.Texture, shadowsEna
       companionGroup = built.group;
       companionGroup.visible = false;
     }
-    group.add(built.group);
+    loungeFurnitureGroup.add(built.group);
   }
+  group.add(loungeFurnitureGroup);
 
-  // 7. Moody Twilight + Warm Architectural Lamp Lighting Rig
-  const ambientLight = new THREE.HemisphereLight('#96b7e6', '#2a1f18', 0.44);
+  // 7. High-Contrast Twilight + Warm Crystal Chandelier Lighting Rig
+  const ambientLight = new THREE.HemisphereLight('#8fb3e8', '#241a14', 0.42);
 
-  // Cool twilight key light pouring from panoramic waterfront windows
-  const mainSpot = new THREE.DirectionalLight('#a7c4ee', 1.18);
+  // Cool twilight key light pouring from panoramic waterfront windows (2048px soft shadows)
+  const mainSpot = new THREE.DirectionalLight('#a7c6f2', 1.28);
   mainSpot.position.set(-7.5, 6.4, -8.5);
   mainSpot.target.position.set(0.5, 0.3, 0.4);
   mainSpot.castShadow = shadowsEnabled;
-  mainSpot.shadow.mapSize.set(1024, 1024);
+  mainSpot.shadow.mapSize.set(2048, 2048);
   mainSpot.shadow.camera.near = 1;
   mainSpot.shadow.camera.far = 26;
   mainSpot.shadow.camera.left = -9.5;
@@ -287,10 +315,14 @@ export function buildSolarisPenthouseHall(_velvetBump: THREE.Texture, shadowsEna
   mainSpot.shadow.bias = -0.0004;
   mainSpot.shadow.normalBias = 0.03;
 
-  // Warm overhead gallery spotlight centered over conversation rug & wingback Boss Chair
-  const bossSpot = new THREE.SpotLight('#ffd29b', 4.8, 20, Math.PI * 0.5, 0.78, 1.25);
-  bossSpot.position.set(0.2, 5.25, -0.6);
-  bossSpot.target.position.set(0, 0.2, -1.4);
+  // Warm overhead crystal chandelier downlight casting soft grounded shadows over center lounge/table
+  const bossSpot = new THREE.SpotLight('#ffd49b', 6.4, 22, Math.PI * 0.48, 0.72, 1.18);
+  bossSpot.position.set(0.0, 5.15, -0.45);
+  bossSpot.target.position.set(0, 0.2, -0.55);
+  bossSpot.castShadow = shadowsEnabled;
+  bossSpot.shadow.mapSize.set(1024, 1024);
+  bossSpot.shadow.bias = -0.0005;
+  bossSpot.shadow.normalBias = 0.03;
 
   // Mezzanine warm architectural cove bounce
   const mezzFill = new THREE.PointLight('#ffbe74', 3.1, 13, 1.5);
@@ -307,18 +339,17 @@ export function buildSolarisPenthouseHall(_velvetBump: THREE.Texture, shadowsEna
   );
 
   const dispose = () => {
-    disposed = true;
+    disposed = true; dust.dispose(); floorReflector?.dispose();
     group.traverse((o) => {
       if (o instanceof THREE.Mesh) {
         o.geometry.dispose();
-        if (Array.isArray(o.material)) o.material.forEach((m) => m.dispose());
-        else o.material.dispose();
+        if (Array.isArray(o.material)) o.material.forEach((m) => m.dispose()); else o.material.dispose();
       }
     });
   };
-
   return {
-    group, leftDoorPivot, rightDoorPivot, doorSpillLight, companionGroup,
+    group, loungeFurnitureGroup, floorReflector, floorMat, chandelier, dustMotes: dust.points,
+    leftDoorPivot, rightDoorPivot, doorSpillLight, companionGroup,
     seatRings, seatClickMeshes, lampLights: [lampLeft.light, lampRight.light],
     ambientLight, mainSpot, bossSpot, coveLights, dispose,
   };
@@ -335,27 +366,19 @@ const ATMOSPHERE_PALETTES: Record<string, { main: string; cove: string; sky: str
 
 /** Animates twilight lounge atmosphere, table lamp glow & subtle proximity floor rings */
 export function updateHallAtmosphere(
-  hall: SolarisHallRefs,
-  backgroundId: string,
-  elapsed: number,
-  companionEnabled: boolean,
-  seatStates: Map<number, SeatVisualState>,
-  mythicDimFactor = 0,
+  hall: SolarisHallRefs, backgroundId: string, elapsed: number,
+  companionEnabled: boolean, seatStates: Map<number, SeatVisualState>, mythicDimFactor = 0,
 ): void {
   hall.companionGroup.visible = companionEnabled;
   const pal = ATMOSPHERE_PALETTES[backgroundId] ?? ATMOSPHERE_PALETTES.GOLDEN_PAVILION!;
   const dim = 1 - mythicDimFactor * 0.58;
-  hall.mainSpot.color.set(pal.main);
-  hall.mainSpot.intensity = 1.18 * dim;
-  hall.bossSpot.intensity = 4.8 * dim;
-  hall.ambientLight.color.set(pal.sky);
-  hall.ambientLight.intensity = 0.44 * dim;
-  for (const cove of hall.coveLights) {
-    (cove.material as THREE.MeshStandardMaterial).emissive.set(pal.cove);
-  }
+  hall.mainSpot.color.set(pal.main); hall.mainSpot.intensity = 1.28 * dim;
+  hall.bossSpot.intensity = 5.4 * dim;
+  hall.ambientLight.color.set(pal.sky); hall.ambientLight.intensity = 0.42 * dim;
+  hall.chandelier.rotation.y = elapsed * 0.04; hall.dustMotes.rotation.y = elapsed * 0.018;
+  for (const cove of hall.coveLights) (cove.material as THREE.MeshStandardMaterial).emissive.set(pal.cove);
   const lampWave = 1 + Math.sin(elapsed * 2.1) * 0.03;
-  for (const l of hall.lampLights) l.intensity = 3.2 * lampWave * dim;
-
+  for (const l of hall.lampLights) l.intensity = 1.9 * lampWave * dim;
   for (const [seatIdx, ring] of hall.seatRings.entries()) {
     const st = seatStates.get(seatIdx) ?? 'OPEN';
     const mat = ring.material as THREE.MeshBasicMaterial;

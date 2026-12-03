@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import {
   VOICE_SEAT_EXPRESSIONS,
   voiceChatCreateSchema,
+  voiceGameActionSchema,
   voiceGiftSendSchema,
   voiceLobbyQuerySchema,
   voiceModerationSchema,
@@ -163,6 +164,16 @@ export function registerVoiceRoomRoutes(
         ...(body.targetProfileId !== undefined ? { targetProfileId: body.targetProfileId } : {}),
         ...(body.micOn !== undefined ? { micOn: body.micOn } : {}),
       });
+    } catch (err) { return handleVoiceErr(reply, err); }
+  });
+
+  app.post('/v1/voice/rooms/:roomId/game', { schema: { params: voiceRoomParamsSchema, body: voiceGameActionSchema } }, async (request, reply) => {
+    const actor = requireVoiceActor(request, reply);
+    if (!actor) return reply;
+    try {
+      const { roomId } = voiceRoomParamsSchema.parse(request.params);
+      const body = voiceGameActionSchema.parse(request.body);
+      return await repository.gameAction(actor.userId, roomId, body);
     } catch (err) { return handleVoiceErr(reply, err); }
   });
 

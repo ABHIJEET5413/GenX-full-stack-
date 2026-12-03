@@ -74,6 +74,7 @@ model VoiceRoom {
   popularityScore      Int      @default(0)
   seatedCount          Int      @default(1)
   listenerCount        Int      @default(1)
+  gameState            Json?
   chatClearedAt        DateTime?
   lastActivityAt       DateTime @default(now())
   createdAt            DateTime @default(now())

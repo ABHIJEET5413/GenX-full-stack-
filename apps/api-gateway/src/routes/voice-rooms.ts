@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import {
   voiceChatCreateSchema,
+  voiceGameActionSchema,
   voiceGiftSendSchema,
   voiceLobbyQuerySchema,
   voiceModerationSchema,
@@ -136,6 +137,22 @@ export function registerVoiceRoomsGatewayRoutes(app: FastifyInstance, deps: Voic
         broadcastLobby: body.action === 'TAKE' || body.action === 'LEAVE' || body.action === 'REMOVE_FROM_SEAT',
       });
       if (b.systemMessage) await emitVoiceBroadcast(messagingClient, actor.userId, request.id, { roomId, event: 'voice:chat', payload: { message: b.systemMessage } });
+    }
+    return reply.code(res.status).send(res.body);
+  });
+
+  app.post('/v1/voice/rooms/:roomId/game', { schema: { params: voiceRoomParamsSchema, body: voiceGameActionSchema } }, async (request, reply) => {
+    const actor = await authorizeVoiceGatewayActor(request, reply, deps);
+    if (!actor || !voiceClient) return reply;
+    const { roomId } = voiceRoomParamsSchema.parse(request.params);
+    const body = voiceGameActionSchema.parse(request.body);
+    const res = await voiceClient.request(`/v1/voice/rooms/${encodeURIComponent(roomId)}/game`, actor.userId, request.id, body, false, actor.headers);
+    if (res.status < 300) {
+      const b = res.body as { room?: Record<string, unknown>; systemMessage?: Record<string, unknown> | null };
+      await emitVoiceBroadcast(messagingClient, actor.userId, request.id, { roomId, event: 'voice:room-state', payload: { room: b.room } });
+      if (b.systemMessage) {
+        await emitVoiceBroadcast(messagingClient, actor.userId, request.id, { roomId, event: 'voice:chat', payload: { message: b.systemMessage } });
+      }
     }
     return reply.code(res.status).send(res.body);
   });
