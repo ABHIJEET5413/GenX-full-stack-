@@ -5,7 +5,7 @@
 **A full-stack, observable, privacy-aware social platform combining visual feeds, reels, stories, real-time messaging, WebRTC/LiveKit calls, synchronized watch parties, multiplayer games, and 3D Voice Rooms.**
 
 [![Live Demo](https://img.shields.io/badge/Live_App-gen--x--full--stack.vercel.app-a3e635?style=for-the-badge&logo=vercel&logoColor=111111)](https://gen-x-full-stack.vercel.app)
-[![License: MIT](https://img.shields.io/badge/License-MIT-e5b869?style=for-the-badge)](./LICENSE)
+[![License: All Rights Reserved](https://img.shields.io/badge/License-All_Rights_Reserved-e11d48?style=for-the-badge)](./LICENSE)
 [![CI](https://img.shields.io/github/actions/workflow/status/ABHIJEET5413/GenX-full-stack-/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/ABHIJEET5413/GenX-full-stack-/actions/workflows/ci.yml)
 
 ![Next.js 15](https://img.shields.io/badge/Next.js-15-000000?logo=nextdotjs&logoColor=white)
@@ -235,7 +235,7 @@ pnpm dev
 
 ## Contributing, Security & License
 
-- **License:** Released under the [MIT License](./LICENSE) — Copyright (c) 2026 Abhijeet Singh Thakur.
+- **License:** Proprietary — **All Rights Reserved** ([LICENSE](./LICENSE)) — Copyright (c) 2026 Abhijeet Singh Thakur. Unauthorized copying, modification, redistribution, or deployment without prior written permission is prohibited.
 - **Contributing:** Please read [CONTRIBUTING.md](./CONTRIBUTING.md) and [AGENTS.md](./AGENTS.md) before opening a pull request.
 - **Code of Conduct:** Participation is governed by [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md).
 - **Security:** To report a vulnerability responsibly, see [SECURITY.md](./SECURITY.md).

@@ -1,7 +1,7 @@
 # Current state
 
-- Session update: Added complete repository documentation, licensing, and GitHub community standards (`LICENSE` MIT, comprehensive `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `.github/PULL_REQUEST_TEMPLATE.md`, `.github/ISSUE_TEMPLATE/{bug_report,feature_request}.md`, and root `package.json` metadata/license) following the Voice Rooms 3D High-Class Graphics + Truth & Dare + 5 Distinct Emotes release (`f07f517`).
-- Current phase: Repository Launch Polish (README, MIT License, Security/Contributing/GitHub Templates) — Verified on `main`
+- Session update: Added complete repository documentation, proprietary licensing (`LICENSE` — All Rights Reserved / `UNLICENSED`), and GitHub community standards (comprehensive `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `.github/PULL_REQUEST_TEMPLATE.md`, `.github/ISSUE_TEMPLATE/{bug_report,feature_request}.md`, and root `package.json` metadata) following the Voice Rooms 3D High-Class Graphics + Truth & Dare + 5 Distinct Emotes release (`f07f517`).
+- Current phase: Repository Launch Polish (README, Proprietary All-Rights-Reserved License, Security/Contributing/GitHub Templates) — Verified on `main`
 - NEXT STEP: Push `main` to `origin` and paste the prepared About Description & Topics into GitHub Repository Details.
 - Last green commit: `main` (local commit ready to push)
 - In-flight branch: `main`

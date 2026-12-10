@@ -50,4 +50,4 @@ pnpm build
 
 ## License
 
-By contributing to GenX, you agree that your contributions will be licensed under the project's [MIT License](./LICENSE).
+By contributing to GenX, you agree that your contributions are governed by the project's proprietary [LICENSE](./LICENSE) (All Rights Reserved — Copyright (c) 2026 Abhijeet Singh Thakur).
