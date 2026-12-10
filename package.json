@@ -1,5 +1,14 @@
 {
   "name": "genx",
+  "version": "1.0.0",
+  "description": "GenX — Full-stack social platform combining visual feeds, reels, stories, real-time messaging, WebRTC/LiveKit calls, synchronized watch parties, multiplayer games, and 3D multiplayer Voice Rooms.",
+  "license": "MIT",
+  "author": "Abhijeet Singh Thakur",
+  "homepage": "https://gen-x-full-stack.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ABHIJEET5413/GenX-full-stack-.git"
+  },
   "private": true,
   "packageManager": "pnpm@9.15.4",
   "scripts": {
